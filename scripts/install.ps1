@@ -58,6 +58,20 @@ if (Test-Path $Publish) { Remove-Item -Recurse -Force $Publish }
 Run dotnet @("publish", (Join-Path $Src "StationEngine\StationEngine.csproj"),
     "-c", "Release", "-r", "win-x64", "--self-contained", "true", "-o", $Publish, "--nologo", "-v", "q")
 
+# Firewall: de HL2 stuurt UDP naar de engine. Met Tailscale/VPN staat het netwerk vaak
+# op "Openbaar" en blokkeert Windows dat. Regelnaam = die waar de engine zelf op controleert.
+$EngineExe = Join-Path $Publish "StationEngine.exe"
+$RuleName  = "ZeusSDR (HPSDR receive)"
+Write-Host "   firewall-regel voor de engine (Windows vraagt om toestemming)"
+$fw = "netsh advfirewall firewall delete rule name=`"$RuleName`" | Out-Null; " +
+      "netsh advfirewall firewall add rule name=`"$RuleName`" dir=in action=allow program=`"$EngineExe`" enable=yes profile=any"
+try {
+    $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($fw))
+    Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "-NoProfile", "-EncodedCommand", $enc
+} catch {
+    Write-Warning "Firewall-regel niet toegevoegd ($($_.Exception.Message)). Kan later via de knop in BoltStation."
+}
+
 # ── 4. BoltStation-app bouwen ─────────────────────────────────────────────
 $App = Join-Path $Dir "frontend\BoltStation.exe"
 if (-not $EngineOnly) {

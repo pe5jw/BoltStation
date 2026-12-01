@@ -32,6 +32,22 @@ export interface DiscoveredRadio {
   macAddress?: string;
 }
 
+export interface FirewallStatus {
+  supported: boolean;
+  canApply: boolean;
+  ruleName: string;
+  programPath: string | null;
+  rulePresent: boolean | null;
+  ruleMatchesProgram: boolean | null;
+  message: string;
+}
+
+export interface EngineLog {
+  engineVersion: string;
+  logPath: string;
+  recentLines: string[];
+}
+
 type Listener = () => void;
 
 /** Klein reactief store-object; React leest het via useSyncExternalStore. */
@@ -166,8 +182,14 @@ export class EngineClient {
   // ── Radio-commando's ──────────────────────────────────────────────────
   discover = () => this.get<DiscoveredRadio[]>("/api/radios");
   probe = (ip: string) => this.get<DiscoveredRadio>(`/api/radios/probe?ip=${encodeURIComponent(ip)}`);
-  connect = (ip: string, sampleRate = 192_000) =>
-    this.post("/api/connect", { endpoint: `${ip}:1024`, sampleRate });
+  /** boardId 6 = Hermes-Lite 2; zo weet de engine wat hij heeft, ook als hij de radio niet zelf kan vinden. */
+  /** force = radio overnemen als een ander programma hem nog vasthoudt. */
+  connect = (ip: string, sampleRate = 48_000, force = false) =>
+    this.post("/api/connect", { endpoint: `${ip}:1024`, sampleRate, boardId: 6, force });
+
+  firewallStatus = () => this.get<FirewallStatus>("/api/system/windows-firewall");
+  firewallAllow = () => this.post<{ applied: boolean; message: string }>("/api/system/windows-firewall/allow");
+  engineLog = (lines = 300) => this.get<EngineLog>(`/api/diagnostics/engine-log?lines=${lines}`);
   disconnect = () => this.post("/api/disconnect");
 
   setVfo = (hz: number, receiver = 0) => {

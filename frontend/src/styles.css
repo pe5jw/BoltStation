@@ -75,3 +75,9 @@ input[type="range"] { padding: 0; width: 8em; }
 .pan-wf { background: #000; }
 
 .placeholder { padding: 1.5em; }
+
+.info { font-size: 0.8em; }
+.banner.row { gap: 0.8em; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.modal-box { width: min(90vw, 70em); height: min(85vh, 45em); background: var(--panel); border: 1px solid var(--line); border-radius: 0.4em; padding: 0.8em; display: flex; flex-direction: column; gap: 0.5em; }
+.log { flex: 1; overflow: auto; margin: 0; padding: 0.5em; background: #080b0f; font-size: 0.75em; line-height: 1.35; white-space: pre-wrap; word-break: break-all; }

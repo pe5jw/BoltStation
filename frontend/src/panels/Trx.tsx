@@ -3,6 +3,7 @@ import { MODES, type DiscoveredRadio, type RxMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 import { isBypassed } from "../engine/wire";
 import { Panadapter } from "./Panadapter";
+import { FirewallBanner, LogDialog } from "./Diagnostics";
 
 // Hoofdscherm: verbinding, VFO, band, mode, filter, TX, meters, panadapter.
 
@@ -111,6 +112,8 @@ export function Trx() {
   );
 }
 
+const RATES = [48_000, 96_000, 192_000, 384_000];
+
 function ConnectBar() {
   const engine = useEngine();
   const link = useSignal(engine.link);
@@ -118,14 +121,25 @@ function ConnectBar() {
   const err = useSignal(engine.lastError);
   const [radios, setRadios] = useState<DiscoveredRadio[]>([]);
   const [ip, setIp] = useState(() => localStorage.getItem("boltstation.radioIp") ?? "");
+  const [rate, setRate] = useState(() => Number(localStorage.getItem("boltstation.sampleRate")) || 48_000);
   const [busy, setBusy] = useState(false);
+  const [info, setInfo] = useState<string | null>(null);
+  const [showLog, setShowLog] = useState(false);
+
+  const describe = (r: DiscoveredRadio) =>
+    `${r.boardId} op ${r.ipAddress}, firmware ${r.firmwareVersion}${r.busy ? " — BEZET door ander programma" : ""}`;
 
   const discover = async () => {
     setBusy(true);
+    setInfo(null);
     try {
       const found = await engine.discover();
       setRadios(found);
-      if (found[0] && !ip) setIp(found[0].ipAddress);
+      if (found.length === 0) setInfo("Geen radio gevonden in het eigen netwerk. Zit hij in een ander subnet? Vul het IP in en klik Probe.");
+      else {
+        setInfo(found.map(describe).join(" · "));
+        if (!ip) setIp(found[0].ipAddress);
+      }
     } catch (e) {
       engine.lastError.set(String(e));
     } finally {
@@ -135,63 +149,89 @@ function ConnectBar() {
 
   const probe = async () => {
     setBusy(true);
+    setInfo(null);
     try {
       const r = await engine.probe(ip);
       setRadios([r]);
+      setInfo(describe(r));
+      engine.lastError.set(null);
     } catch {
-      engine.lastError.set(`geen HL2 gevonden op ${ip}`);
+      engine.lastError.set(`Geen antwoord van ${ip} op UDP-poort 1024. Klopt het IP, en is het subnet bereikbaar (ping)?`);
     } finally {
       setBusy(false);
     }
   };
 
-  const connect = async () => {
+  const connect = async (force = false) => {
     localStorage.setItem("boltstation.radioIp", ip);
-    await engine.connect(ip);
+    localStorage.setItem("boltstation.sampleRate", String(rate));
+    setBusy(true);
+    setInfo(force ? "Radio overnemen…" : "Verbinden…");
+    await engine.connect(ip, rate, force);
+    setBusy(false);
+    setInfo(null);
   };
 
   const connected = state?.status === "Connected";
+  const radioBusy = err?.includes("already in use") ?? false;
 
   return (
-    <div className="row connect">
-      <span className={`led ${link}`} title={`engine: ${link}`} />
-      <span className="dim">engine {link === "online" ? "verbonden" : link === "connecting" ? "verbinden…" : "offline"}</span>
-      <span className="sep" />
-      <span className={`led ${connected ? "online" : "offline"}`} />
-      <span className="dim">{state?.status ?? "—"}</span>
-      {connected ? (
-        <>
-          <span>{state?.endpoint}</span>
-          <button onClick={() => engine.disconnect()}>Verbreek</button>
-        </>
-      ) : (
-        <>
-          <button disabled={busy || link !== "online"} onClick={discover}>Zoek HL2</button>
-          <input
-            list="radios"
-            placeholder="IP-adres HL2"
-            value={ip}
-            onChange={(e) => setIp(e.target.value.trim())}
-            size={15}
-          />
-          <datalist id="radios">
-            {radios.map((r) => (
-              <option key={r.ipAddress} value={r.ipAddress}>
-                {r.boardId} fw {r.firmwareVersion}
-                {r.busy ? " (bezet)" : ""}
-              </option>
-            ))}
-          </datalist>
-          <button disabled={busy || !ip || link !== "online"} onClick={probe} title="Unicast probe, ook over subnetten">
-            Probe
-          </button>
-          <button disabled={!ip || link !== "online"} onClick={connect} className="primary">
-            Verbind
-          </button>
-        </>
-      )}
-      {err && <span className="error">{err}</span>}
-    </div>
+    <>
+      <div className="row connect wrap">
+        <span className={`led ${link}`} title={`engine: ${link}`} />
+        <span className="dim">engine {link === "online" ? "verbonden" : link === "connecting" ? "verbinden…" : "offline"}</span>
+        <span className="sep" />
+        <span className={`led ${connected ? "online" : state?.status === "Connecting" ? "connecting" : "offline"}`} />
+        <span className="dim">{state?.status ?? "—"}</span>
+        {connected ? (
+          <>
+            <span>{state?.endpoint}</span>
+            <span className="dim">{(state?.sampleRate ?? 0) / 1000} kHz</span>
+            <button onClick={() => engine.disconnect()}>Verbreek</button>
+          </>
+        ) : (
+          <>
+            <button disabled={busy || link !== "online"} onClick={discover}>Zoek HL2</button>
+            <input
+              list="radios"
+              placeholder="IP-adres HL2"
+              value={ip}
+              onChange={(e) => setIp(e.target.value.trim())}
+              size={15}
+            />
+            <datalist id="radios">
+              {radios.map((r) => (
+                <option key={r.ipAddress} value={r.ipAddress}>
+                  {describe(r)}
+                </option>
+              ))}
+            </datalist>
+            <button disabled={busy || !ip || link !== "online"} onClick={probe} title="Vraag de HL2 direct op dit IP, ook in een ander subnet">
+              Probe
+            </button>
+            <select value={rate} onChange={(e) => setRate(+e.target.value)} title="Lager = minder data; 48 kHz is aan te raden via VPN/Tailscale">
+              {RATES.map((r) => (
+                <option key={r} value={r}>{r / 1000} kHz</option>
+              ))}
+            </select>
+            <button disabled={busy || !ip || link !== "online"} onClick={() => connect()} className="primary">
+              Verbind
+            </button>
+            {radioBusy && (
+              <button disabled={busy} onClick={() => connect(true)} title="Stopt het andere programma dat de radio vasthoudt">
+                Overnemen
+              </button>
+            )}
+          </>
+        )}
+        <span className="spacer" />
+        <button className="ghost" onClick={() => setShowLog(true)}>Engine-log</button>
+      </div>
+      {info && <div className="dim info">{info}</div>}
+      {err && <div className="error">{err}</div>}
+      <FirewallBanner />
+      {showLog && <LogDialog onClose={() => setShowLog(false)} />}
+    </>
   );
 }
 

@@ -1,38 +1,96 @@
 diff --git a/Station.Engine.Hosting/RadioConnectionEndpoints.cs b/Station.Engine.Hosting/RadioConnectionEndpoints.cs
-index 5c140e4..a3cf614 100644
+index aabc5fb..88a7eff 100644
 --- a/Station.Engine.Hosting/RadioConnectionEndpoints.cs
 +++ b/Station.Engine.Hosting/RadioConnectionEndpoints.cs
-@@ -333,6 +333,33 @@ public static class RadioConnectionEndpoints
+@@ -387,9 +387,78 @@ public static class RadioConnectionEndpoints
              return Results.Ok(await radio.DisconnectAsync(ctx.RequestAborted).ConfigureAwait(false));
          });
  
-+        // PE5JW 2026: unicast probe for cross-subnet radio discovery
++        // BoltStation: unicast discovery for a radio on another subnet (VPN,
++        // routed LAN), where the broadcast discovery above cannot reach it.
++        // GET /api/radios/probe?ip=192.168.8.20
 +        endpoints.MapGet("/api/radios/probe", async (string ip, HttpContext ctx) =>
 +        {
-+            if (!System.Net.IPAddress.TryParse(ip, out var addr))
-+                return Results.BadRequest(new { error = "Invalid IP" });
-+            try
++            if (!IPAddress.TryParse(ip, out var address)
++                || address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
 +            {
-+                using var udp = new System.Net.Sockets.UdpClient();
-+                udp.Client.ReceiveTimeout = 1500;
-+                var packet = new byte[] { 0xEF, 0xFE, 0x02, 0x00, 0x00, 0x00 };
-+                var remoteEp = new System.Net.IPEndPoint(addr, 1024);
-+                await udp.SendAsync(packet, packet.Length, remoteEp).ConfigureAwait(false);
-+                var result = await Task.Run(() => {
-+                    try {
-+                        var from = new System.Net.IPEndPoint(System.Net.IPAddress.Any, 0);
-+                        var data = udp.Receive(ref from);
-+                        if (data.Length >= 60 && data[0] == 0xEF && data[1] == 0xFE && data[2] == 0x02 && data[3] == 0x02)
-+                            return (object?)new { ipAddress = from.Address.ToString(), macAddress = BitConverter.ToString(data, 4, 6).Replace("-", ""), boardId = "HermesLite2", firmwareVersion = data[9].ToString() + "." + data[10].ToString(), busy = data[11] == 0x03 };
-+                        return null;
-+                    } catch { return null; }
-+                }).ConfigureAwait(false);
-+                if (result != null) return Results.Ok(result);
-+                return Results.NotFound(new { error = "No response from " + ip });
++                return Results.BadRequest(new { error = "invalid IPv4 address" });
 +            }
-+            catch (Exception ex) { return Results.Problem(ex.Message); }
++            var radio = await UnicastProbeP1Async(address, TimeSpan.FromMilliseconds(1500), ctx.RequestAborted)
++                .ConfigureAwait(false);
++            return radio is null
++                ? Results.NotFound(new { error = $"no HPSDR reply from {address}" })
++                : Results.Ok(MapP1(radio));
 +        });
 +
          return endpoints;
      }
  
++    // BoltStation: sends the standard 63-byte Protocol-1 discovery packet straight
++    // to one address (three attempts, like broadcast discovery) and parses the
++    // reply with the same ReplyParser. Returns null on timeout.
++    internal static async Task<P1Radio?> UnicastProbeP1Async(
++        IPAddress address,
++        TimeSpan timeout,
++        CancellationToken ct)
++    {
++        var packet = new byte[63];
++        packet[0] = 0xEF;
++        packet[1] = 0xFE;
++        packet[2] = 0x02;
++        var target = new IPEndPoint(address, 1024);
++        using var socket = new System.Net.Sockets.Socket(
++            System.Net.Sockets.AddressFamily.InterNetwork,
++            System.Net.Sockets.SocketType.Dgram,
++            System.Net.Sockets.ProtocolType.Udp);
++        socket.Bind(new IPEndPoint(IPAddress.Any, 0));
++        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
++        timeoutCts.CancelAfter(timeout);
++        try
++        {
++            for (var attempt = 0; attempt < 3; attempt++)
++            {
++                await socket.SendToAsync(packet, System.Net.Sockets.SocketFlags.None, target, timeoutCts.Token)
++                    .ConfigureAwait(false);
++                if (attempt < 2) await Task.Delay(50, timeoutCts.Token).ConfigureAwait(false);
++            }
++            var buffer = new byte[2048];
++            EndPoint any = new IPEndPoint(IPAddress.Any, 0);
++            while (true)
++            {
++                var res = await socket.ReceiveFromAsync(buffer, System.Net.Sockets.SocketFlags.None, any, timeoutCts.Token)
++                    .ConfigureAwait(false);
++                if (res.RemoteEndPoint is IPEndPoint from
++                    && from.Address.Equals(address)
++                    && ReplyParser.TryParse(buffer.AsSpan(0, res.ReceivedBytes), from.Address, out var radio))
++                {
++                    return radio;
++                }
++            }
++        }
++        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
++        {
++            return null; // timeout
++        }
++        catch (System.Net.Sockets.SocketException)
++        {
++            return null;
++        }
++    }
++
+     internal static bool CanBypassBusyProbe(bool isP2, bool force) =>
+         force && !isP2;
+ 
+@@ -552,7 +621,11 @@ public static class RadioConnectionEndpoints
+         {
+             var found = await discovery.DiscoverAsync(timeout, cancellationToken)
+                 .ConfigureAwait(false);
+-            return found.FirstOrDefault(d => d.Ip.Equals(endpoint.Address));
++            // BoltStation: a radio on another subnet never answers broadcast;
++            // ask it directly so board, firmware and busy state are known.
++            return found.FirstOrDefault(d => d.Ip.Equals(endpoint.Address))
++                ?? await UnicastProbeP1Async(endpoint.Address, timeout, cancellationToken)
++                    .ConfigureAwait(false);
+         }
+         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+         {
