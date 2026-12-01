@@ -1,0 +1,14 @@
+import { createContext, useContext, useSyncExternalStore } from "react";
+import type { EngineClient, Signal } from "./client";
+
+export const EngineContext = createContext<EngineClient | null>(null);
+
+export function useEngine(): EngineClient {
+  const e = useContext(EngineContext);
+  if (!e) throw new Error("EngineContext ontbreekt");
+  return e;
+}
+
+export function useSignal<T>(s: Signal<T>): T {
+  return useSyncExternalStore(s.subscribe, s.get);
+}

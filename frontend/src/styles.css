@@ -1,0 +1,77 @@
+/* Alle maten in em: één font-size (gezet door <Zoom>) schaalt het hele venster. */
+:root {
+  color-scheme: dark;
+  --bg: #0d1117;
+  --panel: #151b23;
+  --line: #263241;
+  --text: #d8e1ea;
+  --dim: #7d8b99;
+  --accent: #ffc400;
+  --ok: #3ccf6e;
+  --bad: #ff4d4d;
+  font-family: system-ui, "Segoe UI", Ubuntu, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+
+.zoom-root { height: 100%; display: flex; flex-direction: column; }
+.zoom-badge { position: fixed; right: 0.4em; bottom: 0.3em; font-size: 0.65em; color: var(--dim); opacity: 0.6; pointer-events: none; }
+
+.bar { display: flex; align-items: center; gap: 0.5em; padding: 0.35em 0.6em; background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand { font-weight: 700; color: var(--accent); }
+.spacer { flex: 1; }
+.dim { color: var(--dim); }
+.banner { background: #3a2a00; color: var(--accent); padding: 0.4em 0.8em; font-size: 0.85em; }
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+button, select, input {
+  font: inherit; font-size: 0.85em; color: var(--text);
+  background: #1d2631; border: 1px solid var(--line); border-radius: 0.3em; padding: 0.25em 0.6em;
+}
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.4; cursor: default; }
+button.on { background: var(--accent); color: #111; border-color: var(--accent); }
+button.primary { border-color: var(--accent); }
+button.ghost { background: transparent; border-color: transparent; color: var(--dim); }
+button.ghost:hover { color: var(--text); }
+button.tx { min-width: 5em; font-weight: 700; }
+button.tx.keyed { background: var(--bad); border-color: var(--bad); color: #fff; }
+label { display: inline-flex; align-items: center; gap: 0.4em; }
+input[type="range"] { padding: 0; width: 8em; }
+
+.trx { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.4em; padding: 0.5em; }
+.row { display: flex; align-items: center; gap: 0.35em; }
+.row.wrap { flex-wrap: wrap; }
+.sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 0.3em; }
+.connect { font-size: 0.9em; }
+.led { width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--bad); display: inline-block; }
+.led.online { background: var(--ok); }
+.led.connecting { background: var(--accent); }
+.error { color: var(--bad); font-size: 0.85em; }
+
+.trx-top { display: flex; gap: 1em; align-items: center; }
+.trx-col { flex: 1; min-width: 0; }
+.vfo { font-family: "Cascadia Mono", "DejaVu Sans Mono", monospace; font-size: 3em; font-weight: 600; color: var(--accent); user-select: none; white-space: nowrap; }
+.vfo .digit { cursor: ns-resize; }
+.vfo .digit:hover { color: #fff; }
+.vfo .digit.lead { color: #3a3320; }
+.vfo .dot { color: var(--dim); }
+.vfo .unit { font-size: 0.35em; color: var(--dim); margin-left: 0.4em; }
+.vfo input { font-size: 0.5em; width: 9em; }
+
+.meters { display: flex; flex-direction: column; gap: 0.25em; }
+.meter { display: grid; grid-template-columns: 3em 1fr 9em; align-items: center; gap: 0.5em; font-size: 0.85em; }
+.meter-label { color: var(--dim); }
+.meter-track { height: 0.7em; background: #0a0e13; border: 1px solid var(--line); border-radius: 0.2em; overflow: hidden; }
+.meter-fill { height: 100%; background: linear-gradient(90deg, var(--ok), var(--accent)); transition: width 80ms linear; }
+.meter-fill.hot { background: var(--bad); }
+.meter-value { font-family: monospace; text-align: right; }
+
+.pan { flex: 1; min-height: 8em; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 0.3em; overflow: hidden; }
+.pan-tools { display: flex; align-items: center; gap: 0.5em; padding: 0.25em 0.5em; background: var(--panel); font-size: 0.85em; }
+.pan-area { flex: 1; min-height: 0; display: flex; flex-direction: column; cursor: crosshair; }
+.pan-spec, .pan-wf { display: block; width: 100%; min-height: 0; flex-basis: 0; }
+.pan-wf { background: #000; }
+
+.placeholder { padding: 1.5em; }

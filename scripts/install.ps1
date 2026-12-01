@@ -1,124 +1,117 @@
-# BoltStation install script — Windows x64
-# Gebruik: .\install.ps1 [-Port 4040] [-Dir C:\BoltStation]
+# BoltStation — installatie op Windows x64
+#
+#   .\scripts\install.ps1 [-Dir C:\BoltStation] [-Port 4040] [-EngineOnly]
+#
+# 1. haalt station-engine op (vaste versie uit engine.lock)
+# 2. past engine-patches\ toe
+# 3. bouwt de engine (self-contained, .NET 10 SDK nodig)
+# 4. bouwt de BoltStation-app (Node 20+, Rust en VS Build Tools nodig; overslaan met -EngineOnly)
+# 5. schrijft config\engine.json, start.bat en een snelkoppeling in het Startmenu
 param(
+    [string]$Dir = "C:\BoltStation",
     [int]$Port = 4040,
-    [string]$Dir = "C:\BoltStation"
+    [switch]$EngineOnly
 )
-
 $ErrorActionPreference = "Stop"
-$ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+$RepoDir    = Resolve-Path (Join-Path $PSScriptRoot "..")
 $EngineRepo = "https://github.com/pe5jw/station-engine"
-$EngineRef  = (Get-Content (Join-Path $ScriptDir "..\engine.lock")).Split(" ")[0]
-$PatchDir   = Join-Path $ScriptDir "..\engine-patches"
+$EngineRef  = ((Get-Content (Join-Path $RepoDir "engine.lock") -TotalCount 1) -split "\s+")[0]
+
+function Need($cmd, $hint) {
+    if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) { throw "'$cmd' niet gevonden. $hint" }
+}
+function Run($exe, [string[]]$argv) {
+    & $exe @argv
+    if ($LASTEXITCODE -ne 0) { throw "$exe $($argv -join ' ') mislukt (exit $LASTEXITCODE)" }
+}
+
+if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64") { throw "Alleen Windows x64 wordt ondersteund." }
+Need git "Installeer Git for Windows."
+Need dotnet "Installeer de .NET 10 SDK: https://dot.net"
+if ([int]((dotnet --version).Split('.')[0]) -lt 10) { throw ".NET 10 SDK nodig (gevonden $(dotnet --version))." }
 
 Write-Host "=== BoltStation installatie ===" -ForegroundColor Cyan
-Write-Host "Installatiemap: $Dir"
-Write-Host "Engine poort:   $Port"
+Write-Host "map: $Dir   poort: $Port   engine: $EngineRef"
+"engine", "frontend", "config" | ForEach-Object { New-Item -ItemType Directory -Force -Path (Join-Path $Dir $_) | Out-Null }
 
-# Vereisten controleren
-if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-    Write-Error "FOUT: .NET SDK niet gevonden. Installeer .NET 10 SDK van https://dot.net"
-}
-$dotnetVer = [int]((dotnet --version).Split('.')[0])
-if ($dotnetVer -lt 10) {
-    Write-Error "FOUT: .NET 10 of hoger vereist (gevonden: $(dotnet --version))"
-}
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    Write-Error "FOUT: git niet gevonden. Installeer Git for Windows."
+# ── 1. engine-broncode ────────────────────────────────────────────────────
+Write-Host "`n── 1/5 engine-broncode ophalen" -ForegroundColor Yellow
+$Src = Join-Path $Dir "engine-src"
+if (Test-Path (Join-Path $Src ".git")) { Run git @("-C", $Src, "fetch", "-q", "origin") }
+else { Run git @("clone", "-q", $EngineRepo, $Src) }
+Run git @("-C", $Src, "checkout", "-q", "--force", $EngineRef)
+Run git @("-C", $Src, "clean", "-fdq")
+
+# ── 2. patches ────────────────────────────────────────────────────────────
+Write-Host "── 2/5 patches toepassen" -ForegroundColor Yellow
+Get-ChildItem (Join-Path $RepoDir "engine-patches") -Filter "[0-9][0-9]-*.diff" | Sort-Object Name | ForEach-Object {
+    Write-Host "   $($_.Name)"
+    & git -C $Src apply $_.FullName
+    if ($LASTEXITCODE -ne 0) { throw "$($_.Name) past niet op $EngineRef" }
 }
 
-# Mappen aanmaken
-@("$Dir\engine", "$Dir\frontend", "$Dir\config") | ForEach-Object {
-    New-Item -ItemType Directory -Path $_ -Force | Out-Null
-}
+# ── 3. engine bouwen ──────────────────────────────────────────────────────
+Write-Host "── 3/5 engine bouwen (kan enkele minuten duren)" -ForegroundColor Yellow
+$Publish = Join-Path $Dir "engine\publish"
+if (Test-Path $Publish) { Remove-Item -Recurse -Force $Publish }
+Run dotnet @("publish", (Join-Path $Src "StationEngine\StationEngine.csproj"),
+    "-c", "Release", "-r", "win-x64", "--self-contained", "true", "-o", $Publish, "--nologo", "-v", "q")
 
-# ── Stap 1: Station Engine klonen ─────────────────────────────────────────
-Write-Host "`n── Stap 1/4: Station Engine klonen..." -ForegroundColor Yellow
-$EngineSrc = "$Dir\engine-src"
-if (Test-Path "$EngineSrc\.git") {
-    Write-Host "   Bestaande kloon gevonden, updaten..."
-    git -C $EngineSrc fetch origin
+# ── 4. BoltStation-app bouwen ─────────────────────────────────────────────
+$App = Join-Path $Dir "frontend\BoltStation.exe"
+if (-not $EngineOnly) {
+    Write-Host "── 4/5 BoltStation bouwen" -ForegroundColor Yellow
+    Need npm "Installeer Node.js 20 of nieuwer."
+    Need cargo "Installeer Rust via https://rustup.rs (met de MSVC-toolchain)."
+    Push-Location (Join-Path $RepoDir "frontend")
+    try {
+        Run npm @("ci", "--no-audit", "--no-fund")
+        Run npx @("tauri", "build", "--no-bundle")
+    } finally { Pop-Location }
+    Copy-Item (Join-Path $RepoDir "frontend\src-tauri\target\release\boltstation.exe") $App -Force
 } else {
-    git clone $EngineRepo $EngineSrc
-}
-git -C $EngineSrc checkout -q --force $EngineRef
-git -C $EngineSrc clean -fdq
-
-# ── Stap 2: PE5JW-patches toepassen ───────────────────────────────────────
-Write-Host "`n── Stap 2/4: PE5JW-patches toepassen..." -ForegroundColor Yellow
-Push-Location $EngineSrc
-Get-ChildItem "$PatchDir\0[1-9]-*.diff" | Sort-Object Name | ForEach-Object {
-    Write-Host "   Patch: $($_.Name)"
-    git apply $_.FullName
-    if ($LASTEXITCODE -ne 0) { throw "Patch past niet op ${EngineRef}: $($_.Name)" }
-}
-Pop-Location
-
-# ── Stap 3: Engine bouwen ──────────────────────────────────────────────────
-Write-Host "`n── Stap 3/4: Station Engine bouwen (self-contained)..." -ForegroundColor Yellow
-$PublishDir = "$Dir\engine\publish"
-dotnet publish "$EngineSrc\StationEngine\StationEngine.csproj" `
-    -c Release `
-    -r win-x64 `
-    --self-contained `
-    -o $PublishDir `
-    -p:PublishSingleFile=true `
-    --nologo -v q
-
-# Native libs kopiëren
-@("wdsp.dll", "zeus_rade.dll", "zeus_rade_c.dll") | ForEach-Object {
-    $lib = $_
-    $found = Get-ChildItem $EngineSrc -Recurse -Filter $lib -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($found) {
-        Copy-Item $found.FullName $PublishDir
-        Write-Host "   Gekopieerd: $lib"
-    }
+    Write-Host "── 4/5 BoltStation overgeslagen (-EngineOnly)" -ForegroundColor Yellow
 }
 
-# ── Stap 4: Config wegschrijven ────────────────────────────────────────────
-Write-Host "`n── Stap 4/4: Configuratie aanmaken..." -ForegroundColor Yellow
-$Config = "$Dir\config\engine.json"
-if (-not (Test-Path $Config)) {
-    @{
-        port    = $Port
-        bind    = "loopback"
-        webroot = "$Dir\frontend\dist"
-        optional = @{
-            dxCluster = @{ enabled = $false; host = ""; port = 7300 }
+# ── 5. config + start ─────────────────────────────────────────────────────
+Write-Host "── 5/5 configuratie" -ForegroundColor Yellow
+$Cfg = Join-Path $Dir "config\engine.json"
+if (-not (Test-Path $Cfg)) {
+    [ordered]@{
+        port              = $Port
+        bind              = "loopback"
+        nativeAudioOutput = $true
+        optional          = [ordered]@{
+            dxCluster = [ordered]@{ enabled = $false; host = ""; port = 7300 }
             qrz       = @{ enabled = $false }
             aprsIs    = @{ enabled = $false }
             ntpCheck  = @{ enabled = $false }
         }
-    } | ConvertTo-Json -Depth 5 | Set-Content $Config
-    Write-Host "   Aangemaakt: $Config"
+    } | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $Cfg
+    Write-Host "   $Cfg aangemaakt"
 } else {
-    Write-Host "   Bestaande config behouden: $Config"
+    Write-Host "   bestaande $Cfg behouden"
 }
 
-# Start-script aanmaken
 @"
 @echo off
-for /f "tokens=*" %%p in ('powershell -Command "(Get-Content '$Config' | ConvertFrom-Json).port"') do set PORT=%%p
-for /f "tokens=*" %%b in ('powershell -Command "(Get-Content '$Config' | ConvertFrom-Json).bind"') do set BIND=%%b
-for /f "tokens=*" %%w in ('powershell -Command "(Get-Content '$Config' | ConvertFrom-Json).webroot"') do set WEBROOT=%%w
+rem BoltStation start de engine zelf (en stopt hem bij afsluiten).
+cd /d "$Dir"
+if exist "frontend\BoltStation.exe" (
+  start "" "frontend\BoltStation.exe"
+) else (
+  "engine\publish\StationEngine.exe" --port $Port --bind loopback --native-audio-output true
+)
+"@ | Set-Content -Encoding ASCII (Join-Path $Dir "start.bat")
 
-echo Station Engine starten op poort %PORT%...
-start "" "$Dir\engine\publish\StationEngine.exe" --port %PORT% --bind %BIND% --webroot "%WEBROOT%"
-timeout /t 2 /nobreak >nul
+if (Test-Path $App) {
+    $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "BoltStation.lnk"
+    $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+    $sh.TargetPath = $App
+    $sh.WorkingDirectory = Join-Path $Dir "frontend"
+    $sh.Save()
+    Write-Host "   snelkoppeling in het Startmenu aangemaakt"
+}
 
-echo BoltStation frontend starten...
-set BOLTSTATION_ENGINE_URL=http://127.0.0.1:%PORT%
-start "" "$Dir\frontend\BoltStation.exe"
-"@ | Set-Content "$Dir\start.bat"
-
-Write-Host ""
-Write-Host "╔══════════════════════════════════════════╗" -ForegroundColor Green
-Write-Host "║  BoltStation installatie voltooid!       ║" -ForegroundColor Green
-Write-Host "╚══════════════════════════════════════════╝" -ForegroundColor Green
-Write-Host ""
-Write-Host "Starten:   $Dir\start.bat"
-Write-Host "Config:    $Config"
-Write-Host "Engine:    $Dir\engine\publish\StationEngine.exe"
-Write-Host ""
-Write-Host "Frontend binary nog installeren:"
-Write-Host "  Kopieer BoltStation.exe naar $Dir\frontend\"
+Write-Host "`nKlaar. Starten: $Dir\start.bat of via het Startmenu." -ForegroundColor Green

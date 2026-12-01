@@ -1,0 +1,212 @@
+import { useEffect, useRef, useState } from "react";
+import { useEngine, useSignal } from "../engine/hooks";
+import type { DisplayFrame } from "../engine/wire";
+
+// Panadapter (spectrum) + waterval op één canvas-paar.
+//  - klik = afstemmen, muiswiel = afstemmen met stapgrootte, Shift+wiel = grove stap
+//  - zoom-knoppen sturen de spectrale zoom van de engine (/api/rx/zoom)
+
+const SPLIT = 0.4; // deel van de hoogte voor het spectrum
+
+function wfColor(t: number): [number, number, number] {
+  // zwart → blauw → cyaan → geel → rood → wit
+  const stops: [number, number, number][] = [
+    [0, 0, 0], [0, 0, 140], [0, 170, 220], [240, 230, 0], [230, 30, 0], [255, 255, 255],
+  ];
+  const x = Math.min(0.9999, Math.max(0, t)) * (stops.length - 1);
+  const i = Math.floor(x);
+  const f = x - i;
+  const a = stops[i], b = stops[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+const PALETTE = Array.from({ length: 256 }, (_, i) => wfColor(i / 255));
+
+export function Panadapter({ step }: { step: number }) {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const specRef = useRef<HTMLCanvasElement>(null);
+  const wfRef = useRef<HTMLCanvasElement>(null);
+  const lastFrame = useRef<DisplayFrame | null>(null);
+  const [range, setRange] = useState({ floor: -140, ceil: -50 });
+  const rangeRef = useRef(range);
+  rangeRef.current = range;
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  // Canvas-afmetingen volgen het element (device-pixels).
+  useEffect(() => {
+    const ro = new ResizeObserver(() => {
+      const dpr = window.devicePixelRatio || 1;
+      for (const c of [specRef.current, wfRef.current]) {
+        if (!c) continue;
+        const r = c.getBoundingClientRect();
+        const w = Math.max(1, Math.round(r.width * dpr));
+        const h = Math.max(1, Math.round(r.height * dpr));
+        if (c.width !== w || c.height !== h) {
+          c.width = w;
+          c.height = h;
+        }
+      }
+    });
+    if (wrapRef.current) ro.observe(wrapRef.current);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let raf = 0;
+    let pending: DisplayFrame | null = null;
+    const off = engine.onDisplay((f) => {
+      if (f.rxId !== 0) return;
+      // kopie: de buffer hoort bij het WS-bericht
+      pending = { ...f, pan: f.pan.slice(), wf: f.wf.slice() };
+      if (!raf) raf = requestAnimationFrame(draw);
+    });
+
+    function resample(src: Float32Array, n: number): Float32Array {
+      const out = new Float32Array(n);
+      const ratio = src.length / n;
+      for (let x = 0; x < n; x++) {
+        const a = Math.floor(x * ratio);
+        const b = Math.max(a + 1, Math.floor((x + 1) * ratio));
+        let m = -1e9;
+        for (let i = a; i < b && i < src.length; i++) if (src[i] > m) m = src[i];
+        out[x] = m;
+      }
+      return out;
+    }
+
+    function draw() {
+      raf = 0;
+      const f = pending;
+      pending = null;
+      if (!f) return;
+      lastFrame.current = f;
+      const { floor, ceil } = rangeRef.current;
+      const norm = (db: number) => (db - floor) / (ceil - floor);
+
+      // Spectrum
+      const sc = specRef.current;
+      const sx = sc?.getContext("2d");
+      if (sc && sx && f.panValid) {
+        const W = sc.width, H = sc.height;
+        sx.fillStyle = "#0b0f14";
+        sx.fillRect(0, 0, W, H);
+        // rasterlijnen per 10 dB
+        sx.strokeStyle = "#1c2733";
+        sx.lineWidth = 1;
+        for (let db = Math.ceil(floor / 10) * 10; db < ceil; db += 10) {
+          const y = H - norm(db) * H;
+          sx.beginPath();
+          sx.moveTo(0, y);
+          sx.lineTo(W, y);
+          sx.stroke();
+        }
+        // doorlaatband
+        const s = stateRef.current;
+        if (s) {
+          const hzToX = (hz: number) => ((hz - f.centerHz) / (f.hzPerPixel * f.width) + 0.5) * W;
+          const x1 = hzToX(s.vfoHz + s.filterLowHz);
+          const x2 = hzToX(s.vfoHz + s.filterHighHz);
+          sx.fillStyle = "rgba(255,196,0,0.12)";
+          sx.fillRect(Math.min(x1, x2), 0, Math.abs(x2 - x1), H);
+          const xv = hzToX(s.vfoHz);
+          sx.strokeStyle = "#ffc400";
+          sx.beginPath();
+          sx.moveTo(xv, 0);
+          sx.lineTo(xv, H);
+          sx.stroke();
+        }
+        const pan = resample(f.pan, W);
+        sx.beginPath();
+        for (let x = 0; x < W; x++) {
+          const y = H - Math.max(0, Math.min(1, norm(pan[x]))) * H;
+          if (x === 0) sx.moveTo(x, y);
+          else sx.lineTo(x, y);
+        }
+        sx.strokeStyle = "#7fd4ff";
+        sx.lineWidth = Math.max(1, window.devicePixelRatio);
+        sx.stroke();
+        sx.lineTo(W, H);
+        sx.lineTo(0, H);
+        sx.closePath();
+        sx.fillStyle = "rgba(127,212,255,0.12)";
+        sx.fill();
+      }
+
+      // Waterval: één regel erbij bovenaan, rest schuift omlaag
+      const wc = wfRef.current;
+      const wx = wc?.getContext("2d");
+      if (wc && wx && f.wfValid) {
+        const W = wc.width, H = wc.height;
+        if (H > 1) wx.drawImage(wc, 0, 0, W, H - 1, 0, 1, W, H - 1);
+        const row = wx.createImageData(W, 1);
+        const wf = resample(f.wf, W);
+        for (let x = 0; x < W; x++) {
+          const c = PALETTE[Math.max(0, Math.min(255, Math.round(norm(wf[x]) * 255)))];
+          row.data[x * 4] = c[0];
+          row.data[x * 4 + 1] = c[1];
+          row.data[x * 4 + 2] = c[2];
+          row.data[x * 4 + 3] = 255;
+        }
+        wx.putImageData(row, 0, 0);
+      }
+    }
+
+    return () => {
+      off();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [engine]);
+
+  const xToHz = (clientX: number, el: HTMLElement) => {
+    const f = lastFrame.current;
+    if (!f) return null;
+    const r = el.getBoundingClientRect();
+    const t = (clientX - r.left) / r.width - 0.5;
+    return f.centerHz + t * f.hzPerPixel * f.width;
+  };
+
+  const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const hz = xToHz(e.clientX, e.currentTarget);
+    if (hz != null) engine.setVfo(Math.round(hz / step) * step);
+  };
+
+  const onWheel = (e: React.WheelEvent) => {
+    if (e.ctrlKey || !state) return; // Ctrl+wiel = venster-zoom
+    const st = e.shiftKey ? step * 10 : step;
+    const dir = e.deltaY < 0 ? 1 : -1;
+    engine.setVfo(Math.round(state.vfoHz / st) * st + dir * st);
+  };
+
+  const zoom = state?.zoomLevel ?? 1;
+
+  return (
+    <div className="pan">
+      <div className="pan-tools">
+        <button onClick={() => engine.setZoom(Math.max(1, zoom - 1), state?.vfoHz)}>− zoom</button>
+        <span className="dim">×{zoom}</span>
+        <button onClick={() => engine.setZoom(zoom + 1, state?.vfoHz)}>+ zoom</button>
+        <span className="spacer" />
+        <label>
+          vloer
+          <input
+            type="range" min={-160} max={-80} value={range.floor}
+            onChange={(e) => setRange({ ...range, floor: Math.min(+e.target.value, range.ceil - 10) })}
+          />
+        </label>
+        <label>
+          top
+          <input
+            type="range" min={-100} max={0} value={range.ceil}
+            onChange={(e) => setRange({ ...range, ceil: Math.max(+e.target.value, range.floor + 10) })}
+          />
+        </label>
+      </div>
+      <div ref={wrapRef} className="pan-area" onClick={onClick} onWheel={onWheel}>
+        <canvas ref={specRef} className="pan-spec" style={{ flex: SPLIT }} />
+        <canvas ref={wfRef} className="pan-wf" style={{ flex: 1 - SPLIT }} />
+      </div>
+    </div>
+  );
+}

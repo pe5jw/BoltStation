@@ -48,7 +48,9 @@ BoltStation maakt standaard **geen enkele internetverbinding**. Onderstaande fun
 
 ## Installatie
 
-Vereisten: **git** en de **.NET 10 SDK** (alleen nodig om de engine te bouwen).
+Vereisten om te bouwen: **git**, de **.NET 10 SDK**, **Node.js 20+** en **Rust** ([rustup.rs](https://rustup.rs)).
+Op Linux daarnaast: `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev build-essential pkg-config`.
+Op Windows daarnaast: de Visual Studio Build Tools (C++); WebView2 zit al in Windows 10/11.
 
 **Linux x64**
 
@@ -66,7 +68,20 @@ cd BoltStation
 .\scripts\install.ps1              # optioneel: -Port 4040 -Dir C:\BoltStation
 ```
 
+Starten gaat daarna met `start.sh` / `start.bat` of via het menu. BoltStation start de engine zelf en stopt hem weer bij afsluiten, ook als de app crasht.
+
 Het script haalt de engine-broncode op (vastgepinde, geteste versie uit [`engine.lock`](engine.lock)), past de patches uit [`engine-patches/`](engine-patches/) toe en bouwt alles lokaal.
+
+## Bediening
+
+| Actie | Hoe |
+|---|---|
+| Afstemmen | Muiswiel op een cijfer van de VFO, of muiswiel / klik in de panadapter |
+| Frequentie typen | Dubbelklik op de VFO (`7.074` = MHz, `7074` = kHz) |
+| Grove stap | Shift + muiswiel in de panadapter |
+| Venster groter/kleiner | Gewoon slepen: de inhoud schaalt mee |
+| Inzoomen binnen een venster | Ctrl + muiswiel, Ctrl +/−, Ctrl 0 = terug naar 100% |
+| Ander venster openen | Knoppen rechtsboven; positie en grootte worden onthouden |
 
 ## Hoe het in elkaar zit
 
@@ -84,6 +99,8 @@ BoltStation is een aparte applicatie die alleen via de lokale API met de engine 
 ```
 BoltStation/
 ├── frontend/          Tauri 2 + React app
+│   ├── src/           UI (React/TypeScript)
+│   └── src-tauri/     native shell (Rust): vensters, engine starten/stoppen
 ├── engine-patches/    kleine aanpassingen op de engine (GPL-2.0-or-later)
 ├── engine.lock        geteste engine-versie
 ├── scripts/           install.sh / install.ps1
@@ -95,12 +112,28 @@ BoltStation/
 
 - [x] Install-scripts Windows/Linux
 - [x] Engine-patches tegen vastgepinde versie
-- [ ] Tauri-skelet, engine als child-process
-- [ ] WebSocket-client voor alle frames
-- [ ] TRX-venster met panadapter en waterval
-- [ ] Losse vensters + layout opslaan
+- [x] Tauri-skelet, engine als child-process (stopt mee, ook bij crash)
+- [x] WebSocket-client: spectrum, waterval, RX/TX-meters, MOX, VFO
+- [x] TRX-venster: verbinden/probe, VFO, band, mode, filter, MOX/TUNE, drive, panadapter + waterval
+- [x] Losse vensters, positie/grootte onthouden, schalen en zoomen per venster
+- [ ] RX2 / split
+- [ ] Engine-audit: uitgaande verbindingen van de engine zelf uitschakelen
 - [ ] DSP, CW, geheugen, hardware
 - [ ] Optionele netwerkfuncties
+
+## Ontwikkelen
+
+```bash
+cd frontend
+npm install
+npx tauri dev                 # app met hot-reload, start de engine als die gevonden wordt
+```
+
+Zonder engine-installatie: zet `BOLTSTATION_ENGINE_BIN` naar een gebouwde `StationEngine`,
+of `BOLTSTATION_ENGINE_URL=http://127.0.0.1:4040` om een al draaiende engine te gebruiken.
+In een gewone browser kan ook: `npm run dev` en open `http://127.0.0.1:5173/?engine=http://127.0.0.1:4040`.
+
+Elke push naar `main` bouwt engine + app op Windows x64 en Linux x64 via GitHub Actions.
 
 ## Licentie
 
