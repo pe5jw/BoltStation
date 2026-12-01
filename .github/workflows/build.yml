@@ -40,6 +40,28 @@ jobs:
       - name: Engine bouwen
         run: dotnet publish engine-src/StationEngine/StationEngine.csproj -c Release -r ${{ matrix.rid }} --self-contained true -o engine-publish --nologo
 
+      - name: Engine-rooktest (starten zoals BoltStation dat doet)
+        shell: bash
+        run: |
+          EXE=engine-publish/StationEngine; [ "$RUNNER_OS" = Windows ] && EXE=engine-publish/StationEngine.exe
+          "$EXE" --port 4040 --bind loopback --native-audio-output true > engine-console.log 2>&1 &
+          PID=$!
+          ok=0
+          for i in $(seq 1 60); do
+            if curl -s -o /dev/null http://127.0.0.1:4040/api/state; then ok=1; break; fi
+            kill -0 $PID 2>/dev/null || { echo "ENGINE GESTOPT"; break; }
+            sleep 2
+          done
+          echo "== console =="; tail -n 60 engine-console.log || true
+          [ $ok = 1 ] || exit 1
+          echo "== /api/state met Tauri-origin =="
+          curl -s -i -H "Origin: http://tauri.localhost" http://127.0.0.1:4040/api/state | head -20
+          echo "== preflight =="
+          curl -s -i -X OPTIONS -H "Origin: http://tauri.localhost" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type" -H "Access-Control-Request-Private-Network: true" http://127.0.0.1:4040/api/connect | head -20
+          echo "== websocket handshake =="
+          curl -s -i --max-time 3 -H "Origin: http://tauri.localhost" -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" "http://127.0.0.1:4040/ws?audio=0" | head -8 || true
+          kill $PID || true
+
       - name: Linux-afhankelijkheden
         if: runner.os == 'Linux'
         run: |
