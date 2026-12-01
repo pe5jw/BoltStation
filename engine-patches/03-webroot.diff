@@ -1,0 +1,76 @@
+diff --git a/StationEngine/Program.cs b/StationEngine/Program.cs
+index 5cd6249..d7469db 100644
+--- a/StationEngine/Program.cs
++++ b/StationEngine/Program.cs
+@@ -54,7 +54,7 @@ public partial class Program
+             Console.Error.WriteLine(
+                 "usage: StationEngine --port <1..65535> [--bind <loopback|lan>] " +
+                 "[--product-lan-https-port <1..65535>] [--lan-https-port <1..65535>] " +
+-                "[--native-audio-output <true|false>] [--receive-only <true|false>] [--supervise-pid <pid>]");
++                "[--native-audio-output <true|false>] [--receive-only <true|false>] [--supervise-pid <pid>] [--webroot <dir>]");
+             diagnosticLogFileSink.Dispose();
+             return 2;
+         }
+@@ -136,6 +136,7 @@ public partial class Program
+         {
+             Args = args,
+             ContentRootPath = AppContext.BaseDirectory,
++            WebRootPath = options.WebRoot,  // BoltStation: optional static frontend
+         });
+ 
+         // Self-diagnostic log capture, mirroring the product host (ZeusHost): a
+@@ -288,6 +289,12 @@ public partial class Program
+                 "(default loopback)");
+         }
+         app.UseCors(CorsPolicyName);
++        if (options.WebRoot is not null)
++        {
++            // BoltStation: serve the browser build of the frontend from --webroot.
++            app.UseDefaultFiles();
++            app.UseStaticFiles();
++        }
+         app.UseStationAccessTokenAuthorization(
+             Environment.GetEnvironmentVariable(StationAccessTokenEnvironmentVariable),
+             allRequests: options.ReceiveOnly);
+@@ -349,6 +356,7 @@ public partial class Program
+         bool? nativeAudioOutputEnabled = null;
+         bool? receiveOnly = null;
+         int? supervisePid = null;
++        string? webRoot = null;
+         for (var index = 0; index < args.Count; index++)
+         {
+             switch (args[index])
+@@ -384,6 +392,13 @@ public partial class Program
+                             "--product-lan-https-port requires an integer from 1 through 65535");
+                     productLanHttpsPort = parsedProductHttpsPort;
+                     break;
++                case "--webroot":
++                    if (webRoot is not null || ++index >= args.Count)
++                        throw new ArgumentException("--webroot requires a directory and may be specified only once");
++                    webRoot = Path.GetFullPath(args[index]);
++                    if (!Directory.Exists(webRoot))
++                        throw new ArgumentException($"--webroot directory not found: {webRoot}");
++                    break;
+                 case "--bind":
+                     if (bindMode is not null)
+                         throw new ArgumentException("--bind may be specified only once");
+@@ -454,7 +469,8 @@ public partial class Program
+             ProductLanHttpsPort: productLanHttpsPort,
+             NativeAudioOutputEnabled: nativeAudioOutputEnabled ?? false,
+             ReceiveOnly: receiveOnly ?? false,
+-            SupervisePid: supervisePid);
++            SupervisePid: supervisePid,
++            WebRoot: webRoot);
+     }
+ 
+     internal static bool ListenOnAllInterfaces(
+@@ -476,7 +492,8 @@ public partial class Program
+         int? ProductLanHttpsPort,
+         bool NativeAudioOutputEnabled,
+         bool ReceiveOnly = false,
+-        int? SupervisePid = null);
++        int? SupervisePid = null,
++        string? WebRoot = null);
+ 
+     internal static void PrepareEnginePreferences()
+     {

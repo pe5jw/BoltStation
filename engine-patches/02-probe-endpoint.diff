@@ -1,0 +1,38 @@
+diff --git a/Station.Engine.Hosting/RadioConnectionEndpoints.cs b/Station.Engine.Hosting/RadioConnectionEndpoints.cs
+index 5c140e4..a3cf614 100644
+--- a/Station.Engine.Hosting/RadioConnectionEndpoints.cs
++++ b/Station.Engine.Hosting/RadioConnectionEndpoints.cs
+@@ -333,6 +333,33 @@ public static class RadioConnectionEndpoints
+             return Results.Ok(await radio.DisconnectAsync(ctx.RequestAborted).ConfigureAwait(false));
+         });
+ 
++        // PE5JW 2026: unicast probe for cross-subnet radio discovery
++        endpoints.MapGet("/api/radios/probe", async (string ip, HttpContext ctx) =>
++        {
++            if (!System.Net.IPAddress.TryParse(ip, out var addr))
++                return Results.BadRequest(new { error = "Invalid IP" });
++            try
++            {
++                using var udp = new System.Net.Sockets.UdpClient();
++                udp.Client.ReceiveTimeout = 1500;
++                var packet = new byte[] { 0xEF, 0xFE, 0x02, 0x00, 0x00, 0x00 };
++                var remoteEp = new System.Net.IPEndPoint(addr, 1024);
++                await udp.SendAsync(packet, packet.Length, remoteEp).ConfigureAwait(false);
++                var result = await Task.Run(() => {
++                    try {
++                        var from = new System.Net.IPEndPoint(System.Net.IPAddress.Any, 0);
++                        var data = udp.Receive(ref from);
++                        if (data.Length >= 60 && data[0] == 0xEF && data[1] == 0xFE && data[2] == 0x02 && data[3] == 0x02)
++                            return (object?)new { ipAddress = from.Address.ToString(), macAddress = BitConverter.ToString(data, 4, 6).Replace("-", ""), boardId = "HermesLite2", firmwareVersion = data[9].ToString() + "." + data[10].ToString(), busy = data[11] == 0x03 };
++                        return null;
++                    } catch { return null; }
++                }).ConfigureAwait(false);
++                if (result != null) return Results.Ok(result);
++                return Results.NotFound(new { error = "No response from " + ip });
++            }
++            catch (Exception ex) { return Results.Problem(ex.Message); }
++        });
++
+         return endpoints;
+     }
+ 

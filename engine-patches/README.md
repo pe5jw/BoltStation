@@ -1,0 +1,23 @@
+# engine-patches
+
+Kleine wijzigingen op station-engine. Licentie: **GPL-2.0-or-later** (net als de code die ze wijzigen).
+Getest tegen de commit in [`../engine.lock`](../engine.lock). Het install-script stopt als een patch niet past.
+
+| Patch | Doel |
+|---|---|
+| `01-local-origins-only.diff` | Haalt de gehoste web-origins uit de CORS-lijst en staat alleen de lokale Tauri-webview (`http://tauri.localhost`, `tauri://localhost`) en de dev-server toe. Een website in je browser kan dan je radio niet bedienen. |
+| `02-probe-endpoint.diff` | `GET /api/radios/probe?ip=…` — unicast discovery voor een HL2 op een ander subnet. |
+| `03-webroot.diff` | `--webroot <map>` — de engine serveert optioneel de browser-build van BoltStation. Toegangstoken-controle blijft altijd actief. |
+
+`--bind loopback|lan` zit sinds v2 standaard in de engine en heeft geen patch meer nodig.
+
+## Nieuwe engine-versie
+
+```bash
+git clone https://github.com/pe5jw/station-engine /tmp/se && cd /tmp/se
+git checkout <nieuwe-commit>
+for p in <pad>/engine-patches/0*.diff; do git apply --check "$p" && echo "OK $p" || echo "CONFLICT $p"; done
+```
+
+Alles OK → commit-hash in `engine.lock` zetten, bouwen, testen, committen.
+Conflict → patch opnieuw maken met `git apply --3way`, oplossen, `git diff > engine-patches/0x-….diff`.
