@@ -84,6 +84,10 @@ if (-not $EngineOnly) {
         Run npx @("tauri", "build", "--no-bundle")
     } finally { Pop-Location }
     Copy-Item (Join-Path $RepoDir "frontend\src-tauri\target\release\boltstation.exe") $App -Force
+    # De engine serveert deze bestanden zelf (--webroot): zelfde origin als de API.
+    $Dist = Join-Path $Dir "frontend\dist"
+    if (Test-Path $Dist) { Remove-Item -Recurse -Force $Dist }
+    Copy-Item (Join-Path $RepoDir "frontend\dist") $Dist -Recurse
 } else {
     Write-Host "── 4/5 BoltStation overgeslagen (-EngineOnly)" -ForegroundColor Yellow
 }

@@ -11,7 +11,7 @@
 use serde::{Deserialize, Serialize};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command};
+use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
 #[derive(Deserialize)]
@@ -32,6 +32,14 @@ pub struct EngineInfo {
     pub running: bool,
     pub binary: Option<String>,
     pub error: Option<String>,
+    /// exit-code als de engine (onverwacht) gestopt is
+    pub exit_code: Option<i32>,
+    /// iets anders luistert al op de poort; BoltStation gebruikt dat dan
+    pub port_taken_by_other: bool,
+    /// pad naar de console-uitvoer van de engine
+    pub console_log: Option<String>,
+    /// laatste regels van die uitvoer
+    pub console_tail: Vec<String>,
 }
 
 pub struct Engine {
@@ -40,8 +48,13 @@ pub struct Engine {
     native_audio: bool,
     external_url: Option<String>,
     binary: Option<PathBuf>,
+    /// map met de gebouwde interface (index.html); de engine serveert die dan zelf
+    webroot: Option<PathBuf>,
     child: Option<Child>,
     last_error: Option<String>,
+    exit_code: Option<i32>,
+    port_taken_by_other: bool,
+    console_log: PathBuf,
 }
 
 const DEFAULT_PORT: u16 = 4040;
@@ -78,7 +91,15 @@ impl Engine {
                 p.is_file().then_some(p)
             });
 
+        let webroot = std::env::var_os("BOLTSTATION_WEBROOT")
+            .map(PathBuf::from)
+            .or_else(|| Some(dir.join("dist")))
+            .filter(|p| p.join("index.html").is_file())
+            .and_then(|p| p.canonicalize().ok())
+            .map(strip_verbatim);
+
         Engine {
+            webroot,
             port: cfg.as_ref().and_then(|c| c.port).unwrap_or(DEFAULT_PORT),
             bind: cfg.as_ref().and_then(|c| c.bind.clone()).unwrap_or_else(|| "loopback".into()),
             native_audio: cfg.as_ref().and_then(|c| c.native_audio_output).unwrap_or(true),
@@ -86,6 +107,13 @@ impl Engine {
             binary,
             child: None,
             last_error: None,
+            exit_code: None,
+            port_taken_by_other: false,
+            console_log: {
+                let logs = dir.join("../logs");
+                if std::fs::create_dir_all(&logs).is_ok() { logs } else { std::env::temp_dir() }
+            }
+            .join("engine-console.log"),
         }
     }
 
@@ -96,8 +124,14 @@ impl Engine {
 
     pub fn start(&mut self) -> Result<(), String> {
         self.last_error = None;
-        if self.external_url.is_some() || self.port_in_use() {
-            return Ok(()); // externe of al draaiende engine gebruiken
+        self.exit_code = None;
+        self.port_taken_by_other = false;
+        if self.external_url.is_some() {
+            return Ok(()); // externe engine gebruiken
+        }
+        if self.port_in_use() {
+            self.port_taken_by_other = true; // al draaiende engine (of iets anders) gebruiken
+            return Ok(());
         }
         let Some(bin) = self.binary.clone() else {
             let msg = format!(
@@ -111,9 +145,19 @@ impl Engine {
         cmd.arg("--port").arg(self.port.to_string())
             .arg("--bind").arg(&self.bind)
             .arg("--native-audio-output").arg(if self.native_audio { "true" } else { "false" });
+        if let Some(w) = &self.webroot {
+            cmd.arg("--webroot").arg(w);
+        }
         if let Some(dir) = bin.parent() {
             cmd.current_dir(dir);
         }
+        // Console-uitvoer van de engine naar een bestand, voor als hij niet opstart.
+        if let Ok(f) = std::fs::File::create(&self.console_log) {
+            if let Ok(f2) = f.try_clone() {
+                cmd.stdout(Stdio::from(f)).stderr(Stdio::from(f2));
+            }
+        }
+        cmd.stdin(Stdio::null());
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -148,6 +192,14 @@ impl Engine {
         }
     }
 
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+
+    pub fn has_webroot(&self) -> bool {
+        self.webroot.is_some() && self.external_url.is_none()
+    }
+
     pub fn stop(&mut self) {
         if let Some(mut child) = self.child.take() {
             let _ = child.kill();
@@ -157,9 +209,22 @@ impl Engine {
 
     pub fn info(&mut self) -> EngineInfo {
         let running = match self.child.as_mut() {
-            Some(c) => matches!(c.try_wait(), Ok(None)),
+            Some(c) => match c.try_wait() {
+                Ok(None) => true,
+                Ok(Some(status)) => {
+                    self.exit_code = Some(status.code().unwrap_or(-1));
+                    false
+                }
+                Err(_) => false,
+            },
             None => false,
         };
+        let console_tail = std::fs::read_to_string(&self.console_log)
+            .map(|t| {
+                let lines: Vec<String> = t.lines().map(str::to_owned).collect();
+                lines[lines.len().saturating_sub(40)..].to_vec()
+            })
+            .unwrap_or_default();
         EngineInfo {
             base_url: self
                 .external_url
@@ -169,6 +234,10 @@ impl Engine {
             running,
             binary: self.binary.as_ref().map(|p| p.display().to_string()),
             error: self.last_error.clone(),
+            exit_code: self.exit_code,
+            port_taken_by_other: self.port_taken_by_other,
+            console_log: self.child.as_ref().map(|_| self.console_log.display().to_string()),
+            console_tail,
         }
     }
 }
@@ -214,4 +283,26 @@ mod kill_on_close {
             }
         }
     }
+}
+
+/// Windows: canonicalize() geeft \\?\C:\... terug; dat pad snapt de engine niet.
+fn strip_verbatim(p: PathBuf) -> PathBuf {
+    let s = p.display().to_string();
+    match s.strip_prefix(r"\\?\") {
+        Some(rest) => PathBuf::from(rest),
+        None => p,
+    }
+}
+
+/// Minimale HTTP GET naar 127.0.0.1 zonder browser ertussen; geeft de statuscode.
+pub fn http_status(port: u16, path: &str) -> Option<u16> {
+    use std::io::{Read, Write};
+    let addr: SocketAddr = ([127, 0, 0, 1], port).into();
+    let mut s = TcpStream::connect_timeout(&addr, Duration::from_millis(500)).ok()?;
+    s.set_read_timeout(Some(Duration::from_secs(3))).ok()?;
+    write!(s, "GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n").ok()?;
+    let mut head = [0u8; 32];
+    let n = s.read(&mut head).ok()?;
+    let line = std::str::from_utf8(&head[..n]).ok()?;
+    line.split_whitespace().nth(1)?.parse().ok()
 }

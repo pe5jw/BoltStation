@@ -1,8 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Rechten voor alle BoltStation-vensters",
-  "windows": ["*"],
+  "description": "Rechten voor alle BoltStation-vensters, ook als de engine de interface serveert",
+  "windows": [
+    "*"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-set-title",
@@ -10,6 +12,15 @@
     "core:window:allow-unminimize",
     "core:window:allow-show",
     "core:webview:allow-create-webview-window",
-    "window-state:default"
-  ]
+    "window-state:default",
+    "allow-engine-info",
+    "allow-engine-restart",
+    "allow-engine-ready"
+  ],
+  "remote": {
+    "urls": [
+      "http://127.0.0.1:*/*",
+      "http://localhost:*/*"
+    ]
+  }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { EngineLog, FirewallStatus } from "../engine/client";
+import { shellEngineInfo, type EngineLog, type FirewallStatus, type ShellEngineInfo } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 
 /**
@@ -91,6 +91,75 @@ export function LogDialog({ onClose }: { onClose: () => void }) {
         {error && <div className="error">{error}</div>}
         <pre className="log">{lines.join("\n") || "(geen regels)"}</pre>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Verschijnt als de app de engine niet bereikt. Laat zien wat er met het
+ * engine-proces aan de hand is (draait niet, gestopt met code, poort bezet)
+ * plus de laatste console-regels, en biedt een herstart.
+ */
+export function EngineDownBanner() {
+  const engine = useEngine();
+  const link = useSignal(engine.link);
+  const reachError = useSignal(engine.reachError);
+  const [info, setInfo] = useState<ShellEngineInfo | null>(null);
+  const [since, setSince] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [open, setOpen] = useState(false);
+
+  const down = link !== "online";
+  useEffect(() => {
+    setSince(down ? Date.now() : null);
+  }, [down]);
+  useEffect(() => {
+    if (!down) return;
+    const t = window.setInterval(() => {
+      setNow(Date.now());
+      shellEngineInfo().then(setInfo).catch(() => setInfo(null));
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [down]);
+
+  // De engine heeft bij de eerste start even nodig; pas na 5 s melden.
+  if (!down || since === null || now - since < 5000) return null;
+
+  let reason: string;
+  if (info?.error) reason = info.error;
+  else if (info?.managed && !info.running)
+    reason = `De engine is gestopt${info.exitCode !== null ? ` (exit-code ${info.exitCode})` : ""}.`;
+  else if (info?.portTakenByOther)
+    reason = `Er draait al iets op ${info.baseUrl} (een andere engine?) en BoltStation krijgt er geen verbinding mee.`;
+  else if (info?.managed && info.running)
+    reason = `De engine draait, maar BoltStation krijgt geen verbinding met ${engine.baseUrl}.`;
+  else reason = `Geen verbinding met de engine op ${engine.baseUrl}.`;
+
+  return (
+    <div className="banner col">
+      <div className="row">
+        <strong>Engine niet bereikbaar.</strong>
+        <span>{reason}</span>
+        <span className="spacer" />
+        {info && (
+          <button onClick={() => shellEngineInfo(true).then(setInfo)}>Engine herstarten</button>
+        )}
+        <button onClick={() => setOpen(!open)}>{open ? "Minder" : "Details"}</button>
+      </div>
+      {open && (
+        <pre className="log small">
+          {[
+            `adres:        ${engine.baseUrl}`,
+            `fout /api/state: ${reachError ?? "—"}`,
+            `engine-binary: ${info?.binary ?? "—"}`,
+            `door app gestart: ${info?.managed ?? "—"}   draait: ${info?.running ?? "—"}   exit-code: ${info?.exitCode ?? "—"}`,
+            `poort al bezet bij start: ${info?.portTakenByOther ?? "—"}`,
+            `console-log: ${info?.consoleLog ?? "—"}`,
+            "",
+            ...(info?.consoleTail ?? []),
+          ].join("\n")}
+        </pre>
+      )}
     </div>
   );
 }

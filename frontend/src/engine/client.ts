@@ -74,6 +74,8 @@ export class EngineClient {
   readonly txMeters = new Signal<TxMeters | null>(null);
   readonly mox = new Signal({ mox: false, tun: false });
   readonly lastError = new Signal<string | null>(null);
+  /** waarom /api/state niet lukt (netwerk/CORS/HTTP), null als het werkt */
+  readonly reachError = new Signal<string | null>(null);
 
   private displayListeners = new Set<(f: DisplayFrame) => void>();
   private ws: WebSocket | null = null;
@@ -149,8 +151,9 @@ export class EngineClient {
   private async pollState() {
     try {
       this.state.set(await this.get<EngineState>("/api/state"));
-    } catch {
-      /* engine (nog) niet bereikbaar — WebSocket-status laat dat al zien */
+      if (this.reachError.get()) this.reachError.set(null);
+    } catch (e) {
+      this.reachError.set(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -205,14 +208,54 @@ export class EngineClient {
   setDrive = (percent: number) => this.post("/api/tx/drive", { percent });
 }
 
+export interface ShellEngineInfo {
+  baseUrl: string;
+  managed: boolean;
+  running: boolean;
+  binary: string | null;
+  error: string | null;
+  exitCode: number | null;
+  portTakenByOther: boolean;
+  consoleLog: string | null;
+  consoleTail: string[];
+}
+
+export const isTauri = () => "__TAURI_INTERNALS__" in window;
+
+/** Status van het engine-proces volgens de desktop-shell (null in een browser). */
+export async function shellEngineInfo(restart = false): Promise<ShellEngineInfo | null> {
+  if (!isTauri()) return null;
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<ShellEngineInfo>(restart ? "engine_restart" : "engine_info");
+}
+
+/** Draait deze pagina uit de app zelf (en niet geserveerd door de engine)? */
+export const isBundledPage = () =>
+  isTauri() && (location.hostname === "tauri.localhost" || location.protocol === "tauri:");
+
+/**
+ * Wacht tot de engine klaar is. Serveert hij de interface zelf (--webroot), dan
+ * geeft dit dat adres terug: zelfde origin als de API, dus geen CORS en geen
+ * blokkade van de webview op verzoeken naar 127.0.0.1.
+ */
+export async function shellEngineReady(timeoutMs: number): Promise<{ ready: boolean; uiUrl: string | null }> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke("engine_ready", { timeoutMs });
+}
+
 /** Engine-adres: van de Tauri-shell, of (browser/dev) uit ?engine= of standaard. */
 export async function resolveEngineUrl(): Promise<{ url: string; error?: string | null }> {
   const fromQuery = new URLSearchParams(location.search).get("engine");
   if (fromQuery) return { url: fromQuery };
-  if ("__TAURI_INTERNALS__" in window) {
-    const { invoke } = await import("@tauri-apps/api/core");
-    const info = await invoke<{ baseUrl: string; error: string | null }>("engine_info");
-    return { url: info.baseUrl, error: info.error };
+  // Geserveerd door de engine zelf: zelfde origin is altijd goed.
+  if (isTauri() && !isBundledPage() && location.protocol === "http:" && location.port !== "5173") {
+    return { url: location.origin };
+  }
+  try {
+    const info = await shellEngineInfo();
+    if (info) return { url: info.baseUrl, error: info.error };
+  } catch (e) {
+    return { url: "http://127.0.0.1:4040", error: `desktop-shell niet bereikbaar: ${e}` };
   }
   // Geserveerd door de engine zelf via --webroot: zelfde origin.
   if (location.port && location.port !== "5173") return { url: location.origin };

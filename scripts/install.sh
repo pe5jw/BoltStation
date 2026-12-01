@@ -77,6 +77,8 @@ if [[ $ENGINE_ONLY -eq 0 ]]; then
   fi
   (cd "$REPO_DIR/frontend" && npm ci --no-audit --no-fund && npx tauri build --no-bundle)
   install -m 755 "$REPO_DIR/frontend/src-tauri/target/release/boltstation" "$INSTALL_DIR/frontend/BoltStation"
+  # De engine serveert deze bestanden zelf (--webroot): zelfde origin als de API.
+  rm -rf "$INSTALL_DIR/frontend/dist" && cp -r "$REPO_DIR/frontend/dist" "$INSTALL_DIR/frontend/dist"
 else
   echo "── 4/5 BoltStation overgeslagen (--engine-only)"
 fi

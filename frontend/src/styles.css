@@ -81,3 +81,8 @@ input[type="range"] { padding: 0; width: 8em; }
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 10; }
 .modal-box { width: min(90vw, 70em); height: min(85vh, 45em); background: var(--panel); border: 1px solid var(--line); border-radius: 0.4em; padding: 0.8em; display: flex; flex-direction: column; gap: 0.5em; }
 .log { flex: 1; overflow: auto; margin: 0; padding: 0.5em; background: #080b0f; font-size: 0.75em; line-height: 1.35; white-space: pre-wrap; word-break: break-all; }
+.status { display: inline-block; min-width: 7.5em; }
+.banner.col { display: flex; flex-direction: column; gap: 0.4em; }
+.banner.col .row { gap: 0.6em; flex-wrap: wrap; }
+.log.small { max-height: 18em; font-size: 0.7em; color: var(--text); }
+.splash { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6em; font-size: 1.4em; }

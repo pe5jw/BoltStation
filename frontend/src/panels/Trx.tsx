@@ -3,7 +3,7 @@ import { MODES, type DiscoveredRadio, type RxMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 import { isBypassed } from "../engine/wire";
 import { Panadapter } from "./Panadapter";
-import { FirewallBanner, LogDialog } from "./Diagnostics";
+import { EngineDownBanner, FirewallBanner, LogDialog } from "./Diagnostics";
 
 // Hoofdscherm: verbinding, VFO, band, mode, filter, TX, meters, panadapter.
 
@@ -179,10 +179,10 @@ function ConnectBar() {
     <>
       <div className="row connect wrap">
         <span className={`led ${link}`} title={`engine: ${link}`} />
-        <span className="dim">engine {link === "online" ? "verbonden" : link === "connecting" ? "verbinden…" : "offline"}</span>
+        <span className="dim status">engine {link === "online" ? "verbonden" : "offline"}</span>
         <span className="sep" />
         <span className={`led ${connected ? "online" : state?.status === "Connecting" ? "connecting" : "offline"}`} />
-        <span className="dim">{state?.status ?? "—"}</span>
+        <span className="dim status">{state?.status ?? "—"}</span>
         {connected ? (
           <>
             <span>{state?.endpoint}</span>
@@ -229,6 +229,7 @@ function ConnectBar() {
       </div>
       {info && <div className="dim info">{info}</div>}
       {err && <div className="error">{err}</div>}
+      <EngineDownBanner />
       <FirewallBanner />
       {showLog && <LogDialog onClose={() => setShowLog(false)} />}
     </>

@@ -18,7 +18,10 @@ const isTauri = () => "__TAURI_INTERNALS__" in window;
 
 export async function openPanel(id: PanelId) {
   const p = PANELS.find((x) => x.id === id)!;
-  const url = `index.html?panel=${id}`;
+  // Geserveerd door de engine: absoluut adres, anders zou Tauri de ingebouwde kopie laden.
+  const url = location.protocol === "http:" && !location.hostname.endsWith("tauri.localhost")
+    ? new URL(`index.html?panel=${id}`, location.href).href
+    : `index.html?panel=${id}`;
   if (!isTauri()) {
     window.open(url, `boltstation-${id}`, `width=${p.w},height=${p.h}`);
     return;

@@ -19,6 +19,34 @@ fn engine_info(state: tauri::State<EngineState>) -> engine::EngineInfo {
     state.0.lock().unwrap().info()
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Ready {
+    ready: bool,
+    /// adres waar de engine de interface zelf serveert (zelfde origin = geen CORS)
+    ui_url: Option<String>,
+}
+
+/// Wacht (max. `timeout_ms`) tot de engine antwoordt. Draait buiten de UI-thread.
+#[tauri::command]
+async fn engine_ready(state: tauri::State<'_, EngineState>, timeout_ms: u64) -> Result<Ready, String> {
+    let (port, webroot, base) = {
+        let mut e = state.0.lock().unwrap();
+        (e.port(), e.has_webroot(), e.info().base_url)
+    };
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(timeout_ms);
+    loop {
+        if engine::http_status(port, "/api/state") == Some(200) {
+            let ui = webroot && engine::http_status(port, "/index.html") == Some(200);
+            return Ok(Ready { ready: true, ui_url: ui.then(|| format!("{base}/index.html")) });
+        }
+        if std::time::Instant::now() >= deadline {
+            return Ok(Ready { ready: false, ui_url: None });
+        }
+        std::thread::sleep(std::time::Duration::from_millis(300));
+    }
+}
+
 #[tauri::command]
 fn engine_restart(state: tauri::State<EngineState>) -> Result<engine::EngineInfo, String> {
     let mut e = state.0.lock().unwrap();
@@ -38,7 +66,7 @@ pub fn run() {
             app.manage(EngineState(Mutex::new(eng)));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![engine_info, engine_restart])
+        .invoke_handler(tauri::generate_handler![engine_info, engine_restart, engine_ready])
         .build(tauri::generate_context!())
         .expect("BoltStation kon niet starten");
 
