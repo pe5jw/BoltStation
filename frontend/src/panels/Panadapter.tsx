@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useEngine, useSignal } from "../engine/hooks";
+import { Slider } from "../ui/Slider";
 import type { DisplayFrame } from "../engine/wire";
 
 // Panadapter (spectrum) + waterval op één canvas-paar.
@@ -245,24 +246,27 @@ export function Panadapter({ step }: { step: number }) {
           <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
           volg
         </label>
-        <span className="dim mono">{range.floor} / {range.ceil} dB</span>
-        <label>
-          vloer
-          <input
-            type="range" min={-170} max={-40} value={range.floor}
-            onChange={(e) => {
-              setFollow(false); // handmatig = niet meer automatisch volgen
-              setRange({ ...range, floor: Math.min(+e.target.value, range.ceil - 10) });
-            }}
-          />
-        </label>
-        <label>
-          top
-          <input
-            type="range" min={-130} max={0} value={range.ceil}
-            onChange={(e) => setRange({ ...range, ceil: Math.max(+e.target.value, range.floor + 10) })}
-          />
-        </label>
+        <Slider
+          label="vloer"
+          min={-170}
+          max={-40}
+          value={range.floor}
+          format={(v) => `${v}`}
+          title="Onderkant van spectrum en waterval (dB). Muiswiel = 1 dB, Shift = 10 dB."
+          onChange={(v) => {
+            setFollow(false); // handmatig = niet meer automatisch volgen
+            setRange((r) => ({ ...r, floor: Math.min(v, r.ceil - 10) }));
+          }}
+        />
+        <Slider
+          label="top"
+          min={-130}
+          max={0}
+          value={range.ceil}
+          format={(v) => `${v}`}
+          title="Bovenkant van spectrum en waterval (dB). Muiswiel = 1 dB, Shift = 10 dB."
+          onChange={(v) => setRange((r) => ({ ...r, ceil: Math.max(v, r.floor + 10) }))}
+        />
       </div>
       <div ref={wrapRef} className="pan-area" onClick={onClick} onWheel={onWheel}>
         <canvas ref={specRef} className="pan-spec" style={{ flex: SPLIT }} />

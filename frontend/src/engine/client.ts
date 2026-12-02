@@ -23,6 +23,22 @@ export interface EngineState {
   micGainDb?: number;
   rxAfGainDb?: number;
   rxLevelerEnabled?: boolean;
+  agcTopDb?: number;
+  autoAgcEnabled?: boolean;
+  agc?: AgcConfig;
+}
+
+export type AgcMode = "Fixed" | "Long" | "Slow" | "Med" | "Fast" | "Custom";
+export const AGC_MODES: AgcMode[] = ["Fixed", "Long", "Slow", "Med", "Fast", "Custom"];
+
+/** Zoals de engine: null = waarde van het gekozen profiel. */
+export interface AgcConfig {
+  mode: AgcMode;
+  slope: number | null;
+  decayMs: number | null;
+  hangMs: number | null;
+  hangThreshold: number | null;
+  fixedGainDb: number | null;
 }
 
 export interface DiscoveredRadio {
@@ -219,6 +235,23 @@ export class EngineClient {
     const s = this.state.get();
     if (s) this.state.set({ ...s, rxLevelerEnabled: enabled });
     return this.post("/api/rx/leveler", { enabled });
+  };
+  /** AGC-profiel (mode + Custom-parameters), vervangt het hele object. */
+  setAgc = (agc: AgcConfig) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, agc });
+    return this.post("/api/rx/agc", { agc });
+  };
+  /** AGC-T: maximale AGC-versterking (30…120 dB); in Fixed-mode de vaste versterking. */
+  setAgcTop = (topDb: number) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, agcTopDb: topDb });
+    return this.post("/api/agcGain", { topDb });
+  };
+  setAutoAgc = (enabled: boolean) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, autoAgcEnabled: enabled });
+    return this.post("/api/auto-agc", { enabled });
   };
   getMute = () => this.get<{ muted: boolean }>("/api/audio/mute");
   setMute = (muted: boolean) => this.post<{ muted: boolean }>("/api/audio/mute", { muted });

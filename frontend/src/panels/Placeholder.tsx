@@ -1,6 +1,6 @@
 // Tijdelijk paneel: laat zien wat er in dit venster komt.
 const PLANNED: Record<string, string[]> = {
-  dsp: ["AGC-modus en drempel", "NR1–NR4, NB, ANF", "Squelch", "RX/TX-equalizer", "Compressor, CFC, leveler"],
+  dsp: ["NR1–NR4, NB, ANF", "Squelch", "RX/TX-equalizer", "Compressor, CFC, leveler"],
   cw: ["Keyer-snelheid en -modus", "Macro's", "CW-decoder", "Break-in"],
   digital: ["FT8-decoder", "WSPR", "RADE"],
   memory: ["Geheugenkanalen en mappen", "Bandstack", "Favorieten"],

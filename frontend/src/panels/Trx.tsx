@@ -3,6 +3,8 @@ import { MODES, type DiscoveredRadio, type RxMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 import { isBypassed } from "../engine/wire";
 import { Panadapter } from "./Panadapter";
+import { AgcControls } from "./Agc";
+import { Slider } from "../ui/Slider";
 import { EngineDownBanner, FirewallBanner, LogDialog } from "./Diagnostics";
 
 // Hoofdscherm: verbinding, VFO, band, mode, filter, TX, meters, panadapter.
@@ -106,6 +108,7 @@ export function Trx() {
           </select>
         </label>
       </div>
+      <AgcControls />
       <TxBar disabled={!connected} />
       <Panadapter step={step} />
     </div>
@@ -341,33 +344,22 @@ function Meters() {
 const AF_MIN = -20;
 const AF_MAX = 50; // engine-patch 04; ongepatcht stopt de engine bij +20
 
-/** Volume: schuif, muiswiel (1 dB) en mute. */
+/** Volume: schuif (muiswiel = 1 dB), mute en leveler. */
 function AfControl() {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const link = useSignal(engine.link);
   const [muted, setMuted] = useState(false);
-  const db = state?.rxAfGainDb ?? 0;
 
   useEffect(() => {
     if (link === "online") engine.getMute().then((m) => setMuted(m.muted)).catch(() => {});
   }, [engine, link]);
 
-  const set = (v: number) => engine.setAfGain(Math.max(AF_MIN, Math.min(AF_MAX, Math.round(v))));
-
   return (
-    <label
-      className="dim"
-      title="Volume. Muiswiel = 1 dB. Dubbelklik = 0 dB."
-      onWheel={(e) => {
-        if (e.ctrlKey) return;
-        set(db + (e.deltaY < 0 ? 1 : -1));
-      }}
-    >
+    <div className="row">
       <button
         className={muted ? "on" : ""}
-        onClick={async (e) => {
-          e.preventDefault();
+        onClick={async () => {
           const r = await engine.setMute(!muted);
           if (r) setMuted(r.muted);
         }}
@@ -375,30 +367,25 @@ function AfControl() {
       >
         {muted ? "🔇" : "🔊"}
       </button>
-      AF
-      <input
-        type="range"
+      <Slider
+        label="AF"
         min={AF_MIN}
         max={AF_MAX}
-        step={1}
-        value={db}
-        onChange={(e) => set(+e.target.value)}
-        onDoubleClick={() => set(0)}
+        value={state?.rxAfGainDb ?? 0}
+        reset={0}
+        warnAbove={30}
+        format={(v) => `${v > 0 ? "+" : ""}${v} dB`}
+        title="Volume. Muiswiel = 1 dB, Shift = 10 dB, dubbelklik = 0 dB. Boven +30 dB kunnen sterke signalen vervormen."
+        onChange={(v) => engine.setAfGain(v)}
       />
-      <span className={`mono af-value ${db > 30 ? "warn" : ""}`} title={db > 30 ? "Hoog: sterke signalen kunnen vervormen. Leveler is veiliger." : ""}>
-        {db > 0 ? `+${db}` : db} dB
-      </span>
       <button
         className={state?.rxLevelerEnabled ? "on" : ""}
-        onClick={(e) => {
-          e.preventDefault();
-          engine.setRxLeveler(!state?.rxLevelerEnabled);
-        }}
+        onClick={() => engine.setRxLeveler(!state?.rxLevelerEnabled)}
         title="Leveler: maakt zacht geluid tot +24 dB luider en houdt sterke signalen binnen de perken (limiter)"
       >
         Leveler
       </button>
-    </label>
+    </div>
   );
 }
 
@@ -414,17 +401,15 @@ function TxBar({ disabled }: { disabled: boolean }) {
       <button disabled={disabled} className={`tx ${tun ? "keyed" : ""}`} onClick={() => engine.setTun(!tun)}>
         TUNE
       </button>
-      <label className="dim">
-        drive
-        <input
-          type="range"
-          min={0}
-          max={100}
-          disabled={disabled}
-          defaultValue={state?.drivePct ?? 0}
-          onChange={(e) => engine.setDrive(+e.target.value)}
-        />
-      </label>
+      <Slider
+        label="drive"
+        min={0}
+        max={100}
+        value={state?.drivePct ?? 0}
+        disabled={disabled}
+        format={(v) => `${v} %`}
+        onChange={(v) => engine.setDrive(v)}
+      />
       <span className="sep" />
       <AfControl />
     </div>

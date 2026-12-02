@@ -6,6 +6,7 @@ import { Zoom } from "./ui/Zoom";
 import { PANELS, openPanel, type PanelId } from "./ui/windows";
 import { Trx } from "./panels/Trx";
 import { Placeholder } from "./panels/Placeholder";
+import { AgcControls } from "./panels/Agc";
 import "./styles.css";
 
 const panel = (new URLSearchParams(location.search).get("panel") ?? "trx") as PanelId;
@@ -66,7 +67,20 @@ function App() {
           ))}
         </header>
         {shellError && <div className="banner">{shellError}</div>}
-        <main>{panel === "trx" ? <Trx /> : <Placeholder panel={panel} />}</main>
+        <main>
+          {panel === "trx" ? (
+            <Trx />
+          ) : panel === "dsp" ? (
+            <div className="panel-body">
+              <h3>AGC</h3>
+              <AgcControls full />
+              <h3>Verder</h3>
+              <Placeholder panel={panel} />
+            </div>
+          ) : (
+            <Placeholder panel={panel} />
+          )}
+        </main>
       </Zoom>
     </EngineContext.Provider>
   );
