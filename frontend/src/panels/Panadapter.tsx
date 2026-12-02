@@ -21,6 +21,20 @@ function wfColor(t: number): [number, number, number] {
 }
 const PALETTE = Array.from({ length: 256 }, (_, i) => wfColor(i / 255));
 
+/**
+ * Ruisvloer: het 20e percentiel van alle bins. Signalen beslaan maar een klein
+ * deel van de bins, dus dit landt op de ruis ernaast en negeert de pieken.
+ */
+function noiseFloorDb(pan: Float32Array): number | null {
+  const v = Array.from(pan).filter((x) => Number.isFinite(x) && x > -250);
+  if (v.length < 16) return null;
+  v.sort((a, b) => a - b);
+  return v[Math.floor(v.length * 0.2)];
+}
+
+const NOISE_MARGIN_DB = 6; // vloer zo ver onder de ruis: ruis blijft net zichtbaar
+const RANGE_KEY = "boltstation.pan.range";
+
 export function Panadapter({ step }: { step: number }) {
   const engine = useEngine();
   const state = useSignal(engine.state);
@@ -28,7 +42,43 @@ export function Panadapter({ step }: { step: number }) {
   const specRef = useRef<HTMLCanvasElement>(null);
   const wfRef = useRef<HTMLCanvasElement>(null);
   const lastFrame = useRef<DisplayFrame | null>(null);
-  const [range, setRange] = useState({ floor: -140, ceil: -50 });
+  const [range, setRange] = useState<{ floor: number; ceil: number }>(() => {
+    try {
+      const r = JSON.parse(localStorage.getItem(RANGE_KEY) ?? "");
+      if (Number.isFinite(r.floor) && Number.isFinite(r.ceil)) return r;
+    } catch {
+      /* standaard */
+    }
+    return { floor: -140, ceil: -50 };
+  });
+  const [follow, setFollow] = useState(() => localStorage.getItem(RANGE_KEY + ".follow") === "1");
+  useEffect(() => {
+    localStorage.setItem(RANGE_KEY, JSON.stringify(range));
+  }, [range]);
+  useEffect(() => {
+    localStorage.setItem(RANGE_KEY + ".follow", follow ? "1" : "0");
+  }, [follow]);
+
+  /** Zet de vloer net onder de ruis; het bereik (top − vloer) blijft gelijk. */
+  const autoFloor = (smooth: boolean) => {
+    const f = lastFrame.current;
+    const nf = f && noiseFloorDb(f.pan);
+    if (nf == null) return;
+    setRange((r) => {
+      const target = Math.round(nf - NOISE_MARGIN_DB);
+      const floor = smooth ? Math.round(r.floor + (target - r.floor) * 0.3) : target;
+      if (floor === r.floor) return r;
+      const span = r.ceil - r.floor;
+      return { floor, ceil: floor + span };
+    });
+  };
+
+  useEffect(() => {
+    if (!follow) return;
+    autoFloor(false);
+    const t = window.setInterval(() => autoFloor(true), 1000);
+    return () => window.clearInterval(t);
+  }, [follow]); // eslint-disable-line react-hooks/exhaustive-deps
   const rangeRef = useRef(range);
   rangeRef.current = range;
   const stateRef = useRef(state);
@@ -188,17 +238,28 @@ export function Panadapter({ step }: { step: number }) {
         <span className="dim">×{zoom}</span>
         <button onClick={() => engine.setZoom(zoom + 1, state?.vfoHz)}>+ zoom</button>
         <span className="spacer" />
+        <button onClick={() => autoFloor(false)} title="Vloer net onder de gemeten ruisvloer zetten">
+          Auto
+        </button>
+        <label title="Vloer elke seconde bijwerken">
+          <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
+          volg
+        </label>
+        <span className="dim mono">{range.floor} / {range.ceil} dB</span>
         <label>
           vloer
           <input
-            type="range" min={-160} max={-80} value={range.floor}
-            onChange={(e) => setRange({ ...range, floor: Math.min(+e.target.value, range.ceil - 10) })}
+            type="range" min={-170} max={-40} value={range.floor}
+            onChange={(e) => {
+              setFollow(false); // handmatig = niet meer automatisch volgen
+              setRange({ ...range, floor: Math.min(+e.target.value, range.ceil - 10) });
+            }}
           />
         </label>
         <label>
           top
           <input
-            type="range" min={-100} max={0} value={range.ceil}
+            type="range" min={-130} max={0} value={range.ceil}
             onChange={(e) => setRange({ ...range, ceil: Math.max(+e.target.value, range.floor + 10) })}
           />
         </label>
