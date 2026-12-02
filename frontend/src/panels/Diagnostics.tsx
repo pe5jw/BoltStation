@@ -127,8 +127,11 @@ export function EngineDownBanner() {
 
   let reason: string;
   if (info?.error) reason = info.error;
-  else if (info?.managed && !info.running)
-    reason = `De engine is gestopt${info.exitCode !== null ? ` (exit-code ${info.exitCode})` : ""}.`;
+  else if (info?.managed && !info.running) {
+    // De engine schrijft bij een fout eerst "StationEngine: <reden>".
+    const why = info.consoleTail.find((l) => l.startsWith("StationEngine:"));
+    reason = `De engine is gestopt${info.exitCode !== null ? ` (exit-code ${info.exitCode})` : ""}.${why ? ` ${why}` : ""}`;
+  }
   else if (info?.portTakenByOther)
     reason = `Er draait al iets op ${info.baseUrl} (een andere engine?) en BoltStation krijgt er geen verbinding mee.`;
   else if (info?.managed && info.running)

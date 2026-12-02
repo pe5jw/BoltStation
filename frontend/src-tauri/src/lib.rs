@@ -40,7 +40,13 @@ async fn engine_ready(state: tauri::State<'_, EngineState>, timeout_ms: u64) -> 
             let ui = webroot && engine::http_status(port, "/index.html") == Some(200);
             return Ok(Ready { ready: true, ui_url: ui.then(|| format!("{base}/index.html")) });
         }
-        if std::time::Instant::now() >= deadline {
+        // Engine al gestopt (bijv. ongeldig argument): niet blijven wachten.
+        let stopped = {
+            let mut e = state.0.lock().unwrap();
+            let i = e.info();
+            i.managed && !i.running
+        };
+        if stopped || std::time::Instant::now() >= deadline {
             return Ok(Ready { ready: false, ui_url: None });
         }
         std::thread::sleep(std::time::Duration::from_millis(300));
