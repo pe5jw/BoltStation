@@ -207,6 +207,14 @@ export class EngineClient {
   setMox = (on: boolean) => this.post("/api/tx/mox", { on });
   setTun = (on: boolean) => this.post("/api/tx/tun", { on });
   setDrive = (percent: number) => this.post("/api/tx/drive", { percent });
+  /** Volume (AF) in dB, −50…+20; de engine past het toe in de DSP vóór de geluidskaart. */
+  setAfGain = (db: number) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, rxAfGainDb: db }); // optimistisch
+    return this.post("/api/rx/afGain", { db });
+  };
+  getMute = () => this.get<{ muted: boolean }>("/api/audio/mute");
+  setMute = (muted: boolean) => this.post<{ muted: boolean }>("/api/audio/mute", { muted });
 }
 
 export interface ShellEngineInfo {

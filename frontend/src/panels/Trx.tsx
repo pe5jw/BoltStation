@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MODES, type DiscoveredRadio, type RxMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 import { isBypassed } from "../engine/wire";
@@ -338,6 +338,58 @@ function Meters() {
   );
 }
 
+const AF_MIN = -50;
+const AF_MAX = 20;
+
+/** Volume: schuif, muiswiel (1 dB) en mute. */
+function AfControl() {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const link = useSignal(engine.link);
+  const [muted, setMuted] = useState(false);
+  const db = state?.rxAfGainDb ?? 0;
+
+  useEffect(() => {
+    if (link === "online") engine.getMute().then((m) => setMuted(m.muted)).catch(() => {});
+  }, [engine, link]);
+
+  const set = (v: number) => engine.setAfGain(Math.max(AF_MIN, Math.min(AF_MAX, Math.round(v))));
+
+  return (
+    <label
+      className="dim"
+      title="Volume. Muiswiel = 1 dB. Dubbelklik = 0 dB."
+      onWheel={(e) => {
+        if (e.ctrlKey) return;
+        set(db + (e.deltaY < 0 ? 1 : -1));
+      }}
+    >
+      <button
+        className={muted ? "on" : ""}
+        onClick={async (e) => {
+          e.preventDefault();
+          const r = await engine.setMute(!muted);
+          if (r) setMuted(r.muted);
+        }}
+        title={muted ? "Geluid aan" : "Geluid uit"}
+      >
+        {muted ? "🔇" : "🔊"}
+      </button>
+      AF
+      <input
+        type="range"
+        min={AF_MIN}
+        max={AF_MAX}
+        step={1}
+        value={db}
+        onChange={(e) => set(+e.target.value)}
+        onDoubleClick={() => set(0)}
+      />
+      <span className="mono af-value">{db > 0 ? `+${db}` : db} dB</span>
+    </label>
+  );
+}
+
 function TxBar({ disabled }: { disabled: boolean }) {
   const engine = useEngine();
   const { mox, tun } = useSignal(engine.mox);
@@ -361,6 +413,8 @@ function TxBar({ disabled }: { disabled: boolean }) {
           onChange={(e) => engine.setDrive(+e.target.value)}
         />
       </label>
+      <span className="sep" />
+      <AfControl />
     </div>
   );
 }
