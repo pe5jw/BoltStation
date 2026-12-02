@@ -89,3 +89,4 @@ input[type="range"] { padding: 0; width: 8em; }
 .mono { font-family: monospace; }
 .pan-tools input[type="checkbox"] { width: auto; }
 .af-value { display: inline-block; min-width: 4.5em; text-align: right; }
+.af-value.warn { color: var(--accent); }

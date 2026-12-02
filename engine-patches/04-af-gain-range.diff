@@ -1,0 +1,31 @@
+diff --git a/Station.Engine.Hosting/RadioService.cs b/Station.Engine.Hosting/RadioService.cs
+index 7ed36e9..f69a670 100644
+--- a/Station.Engine.Hosting/RadioService.cs
++++ b/Station.Engine.Hosting/RadioService.cs
+@@ -2750,7 +2750,7 @@ public sealed partial class RadioService : IDisposable
+                 if (filterLowHz is int fl) e.FilterLowHz = fl;
+                 if (filterHighHz is int fh) e.FilterHighHz = fh;
+                 if (filterPresetName is string fp) e.FilterPresetName = fp;
+-                if (afGainDb is double af) e.AfGainDb = Math.Clamp(af, -50.0, 20.0);
++                if (afGainDb is double af) e.AfGainDb = Math.Clamp(af, -50.0, MaxRxAfGainDb);
+                 if (zoomLevel is int z)
+                     e.ZoomLevel = Math.Clamp(z, SyntheticDspEngine.MinZoomLevel, SyntheticDspEngine.MaxZoomLevel);
+                 if (nrMode is NrMode nm) e.NrMode = NormalizeNrMode(nm);
+@@ -2804,7 +2804,7 @@ public sealed partial class RadioService : IDisposable
+                     : s.VfoHz;
+             var nextMode = req.AudioMode ?? s.Rx2AudioMode;
+             double nextGain = req.AfGainDb.HasValue
+-                ? Math.Clamp(req.AfGainDb.Value, -50.0, 20.0)
++                ? Math.Clamp(req.AfGainDb.Value, -50.0, MaxRxAfGainDb)
+                 : rx2.AfGainDb;
+             bool nextEnabled = req.Enabled ?? s.Rx2Enabled;
+             var next = WithRx2(
+@@ -7102,7 +7102,7 @@ public sealed partial class RadioService : IDisposable
+     // quiet signals. Range mirrors Thetis's ptbAF (console.cs:4312-4313:
+     // tbAF.Minimum = -50, Maximum = 20).
+     public const double MinRxAfGainDb = -50.0;
+-    public const double MaxRxAfGainDb = 20.0;
++    public const double MaxRxAfGainDb = 50.0; // BoltStation: was 20.0 — meer volume-ruimte
+ 
+     /// <summary>Coerces a persisted AF-gain field into the operator range.
+     /// A missing, non-finite or out-of-range stored value must never reach the

@@ -338,8 +338,8 @@ function Meters() {
   );
 }
 
-const AF_MIN = -50;
-const AF_MAX = 20;
+const AF_MIN = -20;
+const AF_MAX = 50; // engine-patch 04; ongepatcht stopt de engine bij +20
 
 /** Volume: schuif, muiswiel (1 dB) en mute. */
 function AfControl() {
@@ -385,7 +385,19 @@ function AfControl() {
         onChange={(e) => set(+e.target.value)}
         onDoubleClick={() => set(0)}
       />
-      <span className="mono af-value">{db > 0 ? `+${db}` : db} dB</span>
+      <span className={`mono af-value ${db > 30 ? "warn" : ""}`} title={db > 30 ? "Hoog: sterke signalen kunnen vervormen. Leveler is veiliger." : ""}>
+        {db > 0 ? `+${db}` : db} dB
+      </span>
+      <button
+        className={state?.rxLevelerEnabled ? "on" : ""}
+        onClick={(e) => {
+          e.preventDefault();
+          engine.setRxLeveler(!state?.rxLevelerEnabled);
+        }}
+        title="Leveler: maakt zacht geluid tot +24 dB luider en houdt sterke signalen binnen de perken (limiter)"
+      >
+        Leveler
+      </button>
     </label>
   );
 }

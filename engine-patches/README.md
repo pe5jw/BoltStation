@@ -8,6 +8,7 @@ Getest tegen de commit in [`../engine.lock`](../engine.lock). Het install-script
 | `01-local-origins-only.diff` | Haalt de gehoste web-origins uit de CORS-lijst en staat alleen de lokale Tauri-webview (`http://tauri.localhost`, `tauri://localhost`) en de dev-server toe. Een website in je browser kan dan je radio niet bedienen. |
 | `02-probe-endpoint.diff` | `GET /api/radios/probe?ip=…` — unicast discovery voor een HL2 op een ander subnet (VPN/Tailscale, gerouteerd LAN). Ook bij verbinden vraagt de engine de radio dan direct, zodat board, firmware en bezet-status bekend zijn. |
 | `03-webroot.diff` | `--webroot <map>` — de engine serveert optioneel de browser-build van BoltStation. Toegangstoken-controle blijft altijd actief. |
+| `04-af-gain-range.diff` | AF-volume tot +50 dB i.p.v. +20 dB (geen limiter: hoog volume kan vervormen; de RX-leveler is de veilige weg). |
 
 `--bind loopback|lan` zit sinds v2 standaard in de engine en heeft geen patch meer nodig.
 
