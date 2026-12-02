@@ -1,0 +1,78 @@
+diff --git a/Station.Engine.Hosting/DspPipelineService.cs b/Station.Engine.Hosting/DspPipelineService.cs
+index 8cda238..8b01f35 100644
+--- a/Station.Engine.Hosting/DspPipelineService.cs
++++ b/Station.Engine.Hosting/DspPipelineService.cs
+@@ -176,6 +176,30 @@ public partial class DspPipelineService : BackgroundService,
+     private double _txMonitorVolumeDb;
+     public double TxMonitorVolumeDb => Volatile.Read(ref _txMonitorVolumeDb);
+ 
++    // BoltStation: 3-bands RX-equalizer (preamp/laag/midden/hoog, -12..+12 dB)
++    // op de hoofdontvanger. De DSP kon dit al (Thetis RXEQ3), maar het werd
++    // alleen voor luister-ontvangers gebruikt. Wordt opnieuw toegepast als er een
++    // nieuw ontvangstkanaal opent (verbinden, samplerate wisselen).
++    private readonly object _boltRxEqSync = new();
++    private (bool Enabled, int PreampDb, int LowDb, int MidDb, int HighDb) _boltRxEq;
++
++    public (bool Enabled, int PreampDb, int LowDb, int MidDb, int HighDb) GetBoltStationRxEqualizer()
++    {
++        lock (_boltRxEqSync) return _boltRxEq;
++    }
++
++    public (bool Enabled, int PreampDb, int LowDb, int MidDb, int HighDb) SetBoltStationRxEqualizer(
++        bool enabled, int preampDb, int lowDb, int midDb, int highDb)
++    {
++        var eq = (enabled, Math.Clamp(preampDb, -12, 12), Math.Clamp(lowDb, -12, 12),
++            Math.Clamp(midDb, -12, 12), Math.Clamp(highDb, -12, 12));
++        lock (_boltRxEqSync) _boltRxEq = eq;
++        var engine = _engine;
++        if (engine is not null)
++            engine.SetReceiveEqualizer(_channelId, eq.Item1, eq.Item2, eq.Item3, eq.Item4, eq.Item5);
++        return eq;
++    }
++
+     public double SetTxMonitorVolumeDb(double db)
+     {
+         lock (_txMonitorVolumeSync)
+@@ -7523,6 +7547,11 @@ public partial class DspPipelineService : BackgroundService,
+         engine.SetCtunShift(channelId, ctunShiftHz);
+         engine.SetAgcTop(channelId, effectiveAgc);
+         engine.SetRxAfGainDb(channelId, EffectiveAfGainDb(s.RxAfGainDb, s.Rx1AfGainDb));
++        {
++            // BoltStation: RX-equalizer op het nieuwe kanaal terugzetten.
++            var boltEq = GetBoltStationRxEqualizer();
++            engine.SetReceiveEqualizer(channelId, boltEq.Enabled, boltEq.PreampDb, boltEq.LowDb, boltEq.MidDb, boltEq.HighDb);
++        }
+         // Re-push TX mic gain + Leveler on every fresh engine so the channel
+         // doesn't sit at the WDSP open-time defaults when the operator's last
+         // values differ. The engine's TXA reopen path resets PanelGain1=1.0 and
+diff --git a/Station.Engine.Hosting/RadioDspControlEndpoints.cs b/Station.Engine.Hosting/RadioDspControlEndpoints.cs
+index a6e314a..cbff1f6 100644
+--- a/Station.Engine.Hosting/RadioDspControlEndpoints.cs
++++ b/Station.Engine.Hosting/RadioDspControlEndpoints.cs
+@@ -189,6 +189,19 @@ public static class RadioDspControlEndpoints
+         // CFC profile + master flags. Defaults to OFF so existing operators see no
+         // behavior change. Validation is done by RadioService.SetCfc — bad shapes
+         // throw ArgumentException which the framework returns as 400.
++        // BoltStation: RX-equalizer (3 banden + preamp, -12..+12 dB) op de hoofdontvanger.
++        endpoints.MapGet("/api/rx/eq", (DspPipelineService pipe) =>
++        {
++            var eq = pipe.GetBoltStationRxEqualizer();
++            return Results.Ok(new BoltStationRxEqDto(eq.Enabled, eq.PreampDb, eq.LowDb, eq.MidDb, eq.HighDb));
++        });
++        endpoints.MapPost("/api/rx/eq", (BoltStationRxEqDto req, DspPipelineService pipe) =>
++        {
++            if (req is null) return Results.BadRequest(new { error = "body required" });
++            var eq = pipe.SetBoltStationRxEqualizer(req.Enabled, req.PreampDb, req.LowDb, req.MidDb, req.HighDb);
++            return Results.Ok(new BoltStationRxEqDto(eq.Enabled, eq.PreampDb, eq.LowDb, eq.MidDb, eq.HighDb));
++        });
++
+         endpoints.MapPost("/api/tx/cfc", (CfcSetRequest req, RadioService r) =>
+         {
+             if (req?.Config is null)
+@@ -313,3 +326,6 @@ public static class RadioDspControlEndpoints
+         _ => throw new ArgumentOutOfRangeException(nameof(hz), hz, "validate before calling"),
+     };
+ }
++
++// BoltStation: RX-equalizer, waarden in dB (-12..+12).
++internal sealed record BoltStationRxEqDto(bool Enabled, int PreampDb, int LowDb, int MidDb, int HighDb);

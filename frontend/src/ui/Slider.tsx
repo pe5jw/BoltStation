@@ -21,12 +21,14 @@ export interface SliderProps {
   title?: string;
   warnAbove?: number;
   width?: string;
+  /** staand (voor equalizers) */
+  vertical?: boolean;
 }
 
 const SEND_INTERVAL_MS = 40;
 
 export function Slider({
-  label, value, min, max, step = 1, reset, disabled, format, onChange, title, warnAbove, width,
+  label, value, min, max, step = 1, reset, disabled, format, onChange, title, warnAbove, width, vertical,
 }: SliderProps) {
   // Eigen waarde zodat de schuif direct reageert, ook als de engine later antwoordt.
   const [local, setLocal] = useState(value);
@@ -69,7 +71,7 @@ export function Slider({
 
   return (
     <label
-      className={`slider ${disabled ? "disabled" : ""}`}
+      className={`slider ${vertical ? "vertical" : ""} ${disabled ? "disabled" : ""}`}
       title={title ?? "Muiswiel = stap, Shift+wiel = 10 stappen" + (reset !== undefined ? ", dubbelklik = standaard" : "")}
       onWheel={(e) => {
         if (disabled || e.ctrlKey) return; // Ctrl+wiel = venster-zoom

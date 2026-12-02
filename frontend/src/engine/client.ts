@@ -26,6 +26,70 @@ export interface EngineState {
   agcTopDb?: number;
   autoAgcEnabled?: boolean;
   agc?: AgcConfig;
+  cfc?: CfcConfig | null;
+}
+
+export interface AudioDevice {
+  id: string;
+  name: string;
+  isDefault: boolean;
+}
+
+/** GET /api/audio/devices (subset). Device-id null = standaardapparaat van het OS. */
+export interface AudioDevices {
+  supported: boolean;
+  inputDeviceId: string | null;
+  outputDeviceId: string | null;
+  activeInputDeviceId: string | null;
+  activeOutputDeviceId: string | null;
+  inputs: AudioDevice[];
+  outputs: AudioDevice[];
+  error: string | null;
+  inputChannels: number | null;
+  inputChannel: number | null;
+  backend: string;
+  availableBackends: string[] | null;
+  asioDrivers: { id: string; name: string }[] | null;
+  asioDriverId: string | null;
+  asioInputs: { index: number; name: string }[] | null;
+  asioOutputs: { index: number; name: string }[] | null;
+  asioInputChannel: number;
+  asioOutputChannel: number;
+  asioError: string | null;
+}
+
+export interface AudioDevicesUpdate {
+  inputDeviceId: string | null;
+  outputDeviceId: string | null;
+  inputChannel?: number;
+  backend?: string;
+  asioDriverId?: string | null;
+  asioInputChannel?: number;
+  asioOutputChannel?: number;
+}
+
+export interface RxEq {
+  enabled: boolean;
+  preampDb: number;
+  lowDb: number;
+  midDb: number;
+  highDb: number;
+}
+
+export interface TxEq {
+  enabled: boolean;
+  preampDb: number;
+  frequenciesHz: number[];
+  gainsDb: number[];
+}
+
+export interface CfcConfig {
+  enabled: boolean;
+  postEqEnabled: boolean;
+  preCompDb: number;
+  prePeqDb: number;
+  bands: { freqHz: number; compLevelDb: number; postGainDb: number }[];
+  fftSize?: number;
 }
 
 export type AgcMode = "Fixed" | "Long" | "Slow" | "Med" | "Fast" | "Custom";
@@ -64,6 +128,9 @@ export interface EngineLog {
   logPath: string;
   recentLines: string[];
 }
+
+/** RX-EQ zit niet in de opslag van de engine; de app bewaart hem en zet hem terug. */
+export const RX_EQ_KEY = "boltstation.rxEq";
 
 type Listener = () => void;
 
@@ -134,6 +201,7 @@ export class EngineClient {
       this.link.set("online");
       ws.send(audioStreamRequest(false));
       ws.send(displayStreamRequest(true));
+      this.restoreRxEq();
     };
     ws.onmessage = (ev) => {
       if (!(ev.data instanceof ArrayBuffer) || ev.data.byteLength === 0) return;
@@ -164,6 +232,16 @@ export class EngineClient {
       if (!this.stopped) this.reconnectTimer = window.setTimeout(() => this.openSocket(), 1500);
     };
     this.ws = ws;
+  }
+
+  /** Na (her)start van de engine: opgeslagen RX-EQ terugzetten. */
+  private restoreRxEq() {
+    try {
+      const saved = localStorage.getItem(RX_EQ_KEY);
+      if (saved) void this.post("/api/rx/eq", JSON.parse(saved));
+    } catch {
+      /* niets opgeslagen of ongeldige waarde */
+    }
   }
 
   private async pollState() {
@@ -252,6 +330,35 @@ export class EngineClient {
     const s = this.state.get();
     if (s) this.state.set({ ...s, autoAgcEnabled: enabled });
     return this.post("/api/auto-agc", { enabled });
+  };
+  // ── Audio ─────────────────────────────────────────────────────────────
+  audioDevices = () => this.get<AudioDevices>("/api/audio/devices");
+  setAudioDevices = async (u: AudioDevicesUpdate) => {
+    const r = await fetch(this.baseUrl + "/api/audio/devices", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...u, inputDeviceId: u.inputDeviceId ?? "", outputDeviceId: u.outputDeviceId ?? "" }),
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) throw new Error(data?.error ?? `HTTP ${r.status}`);
+    return data as AudioDevices;
+  };
+  /** Mic-versterking in dB (engine: −96…+70). */
+  setMicGain = (db: number) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, micGainDb: db });
+    return this.post("/api/mic-gain", { db: Math.round(db) });
+  };
+  /** RX-EQ (engine-patch 07): 3 banden + preamp, −12…+12 dB. */
+  getRxEq = () => this.get<RxEq>("/api/rx/eq");
+  setRxEq = (eq: RxEq) => this.post<RxEq>("/api/rx/eq", eq);
+  /** TX-EQ: 10 banden + preamp, −24…+24 dB. */
+  getTxEq = () => this.get<TxEq>("/api/tx/legacy-eq");
+  setTxEq = (eq: TxEq) => this.post("/api/tx/legacy-eq", eq);
+  setCfc = (config: CfcConfig) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, cfc: config });
+    return this.post("/api/tx/cfc", { config });
   };
   getMute = () => this.get<{ muted: boolean }>("/api/audio/mute");
   setMute = (muted: boolean) => this.post<{ muted: boolean }>("/api/audio/mute", { muted });

@@ -101,3 +101,15 @@ input[type="range"] { padding: 0; width: 8em; }
 .small { font-size: 0.8em; margin: 0; }
 .bar { overflow-x: auto; }
 .bar button, .brand { white-space: nowrap; }
+
+.col { display: flex; flex-direction: column; gap: 0.5em; }
+.audio-cols { display: grid; grid-template-columns: minmax(15em, 1fr) minmax(27em, 2fr); gap: 1.5em; margin-top: 0.5em; }
+@media (max-width: 760px) { .audio-cols { grid-template-columns: 1fr; } }
+.devices { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em 1.2em; }
+.devices label { display: inline-flex; align-items: center; gap: 0.4em; }
+.devices select { max-width: 22em; }
+.eq-bands { display: flex; gap: 0.15em; align-items: flex-end; flex-wrap: nowrap; overflow-x: auto; }
+.slider.vertical { flex-direction: column-reverse; gap: 0.25em; width: 2.6em; flex: 0 0 auto; }
+.slider.vertical input[type="range"] { writing-mode: vertical-lr; direction: rtl; width: 1.4em; height: 9em; }
+.slider.vertical .slider-value { min-width: 0; text-align: center; font-size: 0.75em; }
+.slider.vertical .slider-label { font-size: 0.75em; }

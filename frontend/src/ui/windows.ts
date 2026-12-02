@@ -1,10 +1,11 @@
 // Losse vensters per paneel. In Tauri: echte native vensters (vrij over alle
 // monitoren, positie/grootte onthouden in <data>/windows.json). In een browser: popup.
 
-export type PanelId = "trx" | "dsp" | "cw" | "digital" | "memory" | "hardware" | "log" | "settings";
+export type PanelId = "trx" | "audio" | "dsp" | "cw" | "digital" | "memory" | "hardware" | "log" | "settings";
 
 export const PANELS: { id: PanelId; title: string; w: number; h: number }[] = [
   { id: "trx", title: "TRX", w: 1280, h: 800 },
+  { id: "audio", title: "Audio", w: 980, h: 760 },
   { id: "dsp", title: "DSP", w: 520, h: 640 },
   { id: "cw", title: "CW", w: 560, h: 480 },
   { id: "digital", title: "Digitaal", w: 900, h: 600 },

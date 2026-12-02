@@ -11,6 +11,7 @@ Getest tegen de commit in [`../engine.lock`](../engine.lock). Het install-script
 | `04-af-gain-range.diff` | AF-volume tot +50 dB i.p.v. +20 dB (geen limiter: hoog volume kan vervormen; de RX-leveler is de veilige weg). |
 | `05-egress-guard.diff` | Blokkeert al het verkeer naar internet. Alleen lokale bestemmingen (loopback, LAN, link-local, Tailscale 100.64.0.0/10 en `*.ts.net`, `.local`/`.lan`) zijn bereikbaar. Extra hosts alleen via `BOLTSTATION_EGRESS_ALLOW` (standaard leeg). Geblokkeerde pogingen staan als `boltstation.egress blocked host=…` in de engine-console. |
 | `06-own-data-folders.diff` | Alle engine-data (instellingen, logboek, logs, WDSP-wisdom, certificaten, plugins) in `<installatiemap>/data` in plaats van `%LOCALAPPDATA%\Zeus`, `%APPDATA%\Zeus` of `%PROGRAMDATA%\ZeusSDR` (Linux: `~/.local/share`). Submappen `local`, `roaming`, `common`. Te overschrijven met `BOLTSTATION_DATA_DIR`. Zo kan er nooit een mix ontstaan met een Zeus-installatie. |
+| `07-rx-eq.diff` | RX-equalizer (preamp, laag, midden, hoog; −12…+12 dB) op de hoofdontvanger via `GET/POST /api/rx/eq`. De DSP had dit al, maar alleen voor luister-ontvangers. Wordt opnieuw toegepast als er een nieuw ontvangstkanaal opent; de app bewaart de waarden en zet ze terug na een herstart van de engine. |
 
 `--bind loopback|lan` zit sinds v2 standaard in de engine en heeft geen patch meer nodig.
 

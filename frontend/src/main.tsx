@@ -7,6 +7,7 @@ import { PANELS, openPanel, type PanelId } from "./ui/windows";
 import { Trx } from "./panels/Trx";
 import { Placeholder } from "./panels/Placeholder";
 import { AgcControls } from "./panels/Agc";
+import { AudioPanel } from "./panels/Audio";
 import "./styles.css";
 
 const panel = (new URLSearchParams(location.search).get("panel") ?? "trx") as PanelId;
@@ -70,6 +71,8 @@ function App() {
         <main>
           {panel === "trx" ? (
             <Trx />
+          ) : panel === "audio" ? (
+            <AudioPanel />
           ) : panel === "dsp" ? (
             <div className="panel-body">
               <h3>AGC</h3>
