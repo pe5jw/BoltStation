@@ -31,12 +31,14 @@ struct Ready {
 /// Wacht (max. `timeout_ms`) tot de engine antwoordt. Draait buiten de UI-thread.
 #[tauri::command]
 async fn engine_ready(state: tauri::State<'_, EngineState>, timeout_ms: u64) -> Result<Ready, String> {
-    let (port, webroot, base) = {
-        let mut e = state.0.lock().unwrap();
-        (e.port(), e.has_webroot(), e.info().base_url)
-    };
+    let webroot = state.0.lock().unwrap().has_webroot();
     let deadline = std::time::Instant::now() + std::time::Duration::from_millis(timeout_ms);
     loop {
+        // Poort per ronde opnieuw lezen: die kan wisselen als de engine uitwijkt.
+        let (port, base) = {
+            let mut e = state.0.lock().unwrap();
+            (e.port(), e.info().base_url)
+        };
         if engine::http_status(port, "/api/state") == Some(200) {
             let webroot = webroot && state.0.lock().unwrap().has_webroot();
             let ui = webroot && engine::http_status(port, "/index.html") == Some(200);
@@ -46,7 +48,10 @@ async fn engine_ready(state: tauri::State<'_, EngineState>, timeout_ms: u64) -> 
         let stopped = {
             let mut e = state.0.lock().unwrap();
             let i = e.info();
-            i.managed && !i.running && !e.retry_without_webroot_if_unsupported()
+            i.managed
+                && !i.running
+                && !e.retry_without_webroot_if_unsupported()
+                && !e.retry_on_other_port_if_bind_failed()
         };
         if stopped || std::time::Instant::now() >= deadline {
             return Ok(Ready { ready: false, ui_url: None });

@@ -55,6 +55,9 @@ pub struct Engine {
     exit_code: Option<i32>,
     port_taken_by_other: bool,
     console_log: PathBuf,
+    /// poort uit engine.json (of 4040)
+    configured_port: u16,
+    port_retry_done: bool,
 }
 
 const DEFAULT_PORT: u16 = 4040;
@@ -111,6 +114,8 @@ impl Engine {
         Engine {
             webroot,
             port: cfg.as_ref().and_then(|c| c.port).unwrap_or(DEFAULT_PORT),
+            configured_port: cfg.as_ref().and_then(|c| c.port).unwrap_or(DEFAULT_PORT),
+            port_retry_done: false,
             bind: cfg.as_ref().and_then(|c| c.bind.clone()).unwrap_or_else(|| "loopback".into()),
             native_audio: cfg.as_ref().and_then(|c| c.native_audio_output).unwrap_or(true),
             external_url: std::env::var("BOLTSTATION_ENGINE_URL").ok().filter(|s| !s.is_empty()),
@@ -132,6 +137,63 @@ impl Engine {
         TcpStream::connect_timeout(&addr, Duration::from_millis(250)).is_ok()
     }
 
+    /// Kiest een poort die de engine echt kan openen. Windows reserveert na een
+    /// herstart wisselende poortblokken (Hyper-V/WSL/Docker); een poort daarin
+    /// geeft "toegang geweigerd" (10013), ook al gebruikt niemand hem.
+    /// Volgorde: ingestelde poort, eerder gekozen poort, daarna een vrije van het OS.
+    /// Een uitwijkpoort wordt onthouden, zodat het adres (en daarmee de opgeslagen
+    /// interface-instellingen) zo veel mogelijk gelijk blijft.
+    fn choose_port(&mut self, avoid: Option<u16>) {
+        let remembered = std::fs::read_to_string(port_file())
+            .ok()
+            .and_then(|s| s.trim().parse::<u16>().ok());
+        let candidates = [Some(self.configured_port), remembered];
+        for p in candidates.into_iter().flatten() {
+            if Some(p) != avoid && can_bind(p) {
+                self.set_port(p);
+                return;
+            }
+        }
+        if let Ok(l) = std::net::TcpListener::bind(("127.0.0.1", 0)) {
+            if let Ok(a) = l.local_addr() {
+                drop(l);
+                self.set_port(a.port());
+            }
+        }
+    }
+
+    fn set_port(&mut self, p: u16) {
+        self.port = p;
+        if p == self.configured_port {
+            let _ = std::fs::remove_file(port_file());
+        } else {
+            let _ = std::fs::write(port_file(), p.to_string());
+        }
+    }
+
+    /// Engine stopte omdat hij zijn poort niet kon openen: één keer op een andere poort.
+    pub fn retry_on_other_port_if_bind_failed(&mut self) -> bool {
+        if self.port_retry_done || self.external_url.is_some() {
+            return false;
+        }
+        let log = std::fs::read_to_string(&self.console_log).unwrap_or_default();
+        let bind_failed = log.contains("SocketException (10013)")
+            || log.contains("SocketException (10048)")
+            || log.contains("Address already in use")
+            || (log.contains("Permission denied") && log.contains("Bind"));
+        if !bind_failed {
+            return false;
+        }
+        self.port_retry_done = true;
+        let bad = self.port;
+        self.stop();
+        self.choose_port(Some(bad));
+        if self.port == bad {
+            return false;
+        }
+        self.start().is_ok()
+    }
+
     pub fn start(&mut self) -> Result<(), String> {
         self.last_error = None;
         self.exit_code = None;
@@ -140,8 +202,15 @@ impl Engine {
             return Ok(()); // externe engine gebruiken
         }
         if self.port_in_use() {
-            self.port_taken_by_other = true; // al draaiende engine (of iets anders) gebruiken
-            return Ok(());
+            if http_status(self.port, "/api/state") == Some(200) {
+                self.port_taken_by_other = true; // er draait al een engine: die gebruiken
+                return Ok(());
+            }
+            // iets anders zit op deze poort: uitwijken
+            let taken = self.port;
+            self.choose_port(Some(taken));
+        } else if !can_bind(self.port) {
+            self.choose_port(None);
         }
         let Some(bin) = self.binary.clone() else {
             let msg = format!(
@@ -326,6 +395,15 @@ fn strip_verbatim(p: PathBuf) -> PathBuf {
         Some(rest) => PathBuf::from(rest),
         None => p,
     }
+}
+
+fn port_file() -> PathBuf {
+    data_dir().join("engine-port")
+}
+
+/// Kan deze poort op 127.0.0.1 geopend worden? (vrij én niet door Windows gereserveerd)
+fn can_bind(port: u16) -> bool {
+    std::net::TcpListener::bind(("127.0.0.1", port)).is_ok()
 }
 
 /// Minimale HTTP GET naar 127.0.0.1 zonder browser ertussen; geeft de statuscode.
