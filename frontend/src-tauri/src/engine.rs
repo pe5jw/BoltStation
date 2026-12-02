@@ -196,6 +196,21 @@ impl Engine {
         self.port
     }
 
+    /// Oudere/ongepatchte engine kent --webroot niet: zonder opnieuw starten.
+    /// Geeft true als er herstart is.
+    pub fn retry_without_webroot_if_unsupported(&mut self) -> bool {
+        if self.webroot.is_none() {
+            return false;
+        }
+        let log = std::fs::read_to_string(&self.console_log).unwrap_or_default();
+        if !log.contains("unknown argument '--webroot'") {
+            return false;
+        }
+        self.webroot = None;
+        self.stop();
+        self.start().is_ok()
+    }
+
     pub fn has_webroot(&self) -> bool {
         self.webroot.is_some() && self.external_url.is_none()
     }

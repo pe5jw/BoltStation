@@ -37,6 +37,7 @@ async fn engine_ready(state: tauri::State<'_, EngineState>, timeout_ms: u64) -> 
     let deadline = std::time::Instant::now() + std::time::Duration::from_millis(timeout_ms);
     loop {
         if engine::http_status(port, "/api/state") == Some(200) {
+            let webroot = webroot && state.0.lock().unwrap().has_webroot();
             let ui = webroot && engine::http_status(port, "/index.html") == Some(200);
             return Ok(Ready { ready: true, ui_url: ui.then(|| format!("{base}/index.html")) });
         }
@@ -44,7 +45,7 @@ async fn engine_ready(state: tauri::State<'_, EngineState>, timeout_ms: u64) -> 
         let stopped = {
             let mut e = state.0.lock().unwrap();
             let i = e.info();
-            i.managed && !i.running
+            i.managed && !i.running && !e.retry_without_webroot_if_unsupported()
         };
         if stopped || std::time::Instant::now() >= deadline {
             return Ok(Ready { ready: false, ui_url: None });

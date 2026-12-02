@@ -46,14 +46,18 @@ SRC="$INSTALL_DIR/engine-src"
 if [[ -d "$SRC/.git" ]]; then
   git -C "$SRC" fetch -q origin
 else
-  git clone -q "$ENGINE_REPO" "$SRC"
+  git -c core.autocrlf=false clone -q "$ENGINE_REPO" "$SRC"
 fi
+git -C "$SRC" config core.autocrlf false
 git -C "$SRC" checkout -q --force "$ENGINE_REF"
 git -C "$SRC" clean -fdq
 
 # ── 2. patches ────────────────────────────────────────────────────────────
 echo "── 2/5 patches toepassen"
-for p in "$REPO_DIR"/engine-patches/[0-9][0-9]-*.diff; do
+shopt -s nullglob
+PATCHES=("$REPO_DIR"/engine-patches/[0-9][0-9]-*.diff)
+[[ ${#PATCHES[@]} -gt 0 ]] || { echo "FOUT: geen patches gevonden in engine-patches/"; exit 1; }
+for p in "${PATCHES[@]}"; do
   echo "   $(basename "$p")"
   git -C "$SRC" apply "$p" || { echo "FOUT: $(basename "$p") past niet op $ENGINE_REF"; exit 1; }
 done
@@ -64,6 +68,12 @@ rm -rf "$INSTALL_DIR/engine/publish"
 dotnet publish "$SRC/StationEngine/StationEngine.csproj" \
   -c Release -r linux-x64 --self-contained true \
   -o "$INSTALL_DIR/engine/publish" --nologo -v q
+
+# Controle: zit de webroot-patch echt in de gebouwde engine? (UTF-16 string in de dll)
+if ! LC_ALL=C grep -qaP '\-\x00\-\x00w\x00e\x00b\x00r\x00o\x00o\x00t\x00' "$INSTALL_DIR/engine/publish/StationEngine.dll"; then
+  echo "FOUT: de gebouwde engine bevat de BoltStation-patches niet."; exit 1
+fi
+echo "   patches zitten in de engine"
 
 # ── 4. BoltStation-app bouwen ─────────────────────────────────────────────
 if [[ $ENGINE_ONLY -eq 0 ]]; then

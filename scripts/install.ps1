@@ -39,16 +39,21 @@ Write-Host "map: $Dir   poort: $Port   engine: $EngineRef"
 Write-Host "`n── 1/5 engine-broncode ophalen" -ForegroundColor Yellow
 $Src = Join-Path $Dir "engine-src"
 if (Test-Path (Join-Path $Src ".git")) { Run git @("-C", $Src, "fetch", "-q", "origin") }
-else { Run git @("clone", "-q", $EngineRepo, $Src) }
+else { Run git @("-c", "core.autocrlf=false", "clone", "-q", $EngineRepo, $Src) }
+Run git @("-C", $Src, "config", "core.autocrlf", "false")
 Run git @("-C", $Src, "checkout", "-q", "--force", $EngineRef)
 Run git @("-C", $Src, "clean", "-fdq")
 
 # ── 2. patches ────────────────────────────────────────────────────────────
 Write-Host "── 2/5 patches toepassen" -ForegroundColor Yellow
-Get-ChildItem (Join-Path $RepoDir "engine-patches") -Filter "[0-9][0-9]-*.diff" | Sort-Object Name | ForEach-Object {
-    Write-Host "   $($_.Name)"
-    & git -C $Src apply $_.FullName
-    if ($LASTEXITCODE -ne 0) { throw "$($_.Name) past niet op $EngineRef" }
+# Let op: -Filter kent geen [0-9]; daarom filteren met een regex.
+$Patches = Get-ChildItem (Join-Path $RepoDir "engine-patches") -File |
+    Where-Object { $_.Name -match '^\d\d-.+\.diff$' } | Sort-Object Name
+if ($Patches.Count -eq 0) { throw "Geen patches gevonden in engine-patches\" }
+foreach ($patch in $Patches) {
+    Write-Host "   $($patch.Name)"
+    & git -C $Src apply --ignore-whitespace $patch.FullName
+    if ($LASTEXITCODE -ne 0) { throw "$($patch.Name) past niet op $EngineRef" }
 }
 
 # ── 3. engine bouwen ──────────────────────────────────────────────────────
@@ -71,6 +76,15 @@ try {
 } catch {
     Write-Warning "Firewall-regel niet toegevoegd ($($_.Exception.Message)). Kan later via de knop in BoltStation."
 }
+
+# Controle: zit de webroot-patch echt in de gebouwde engine?
+$dll = [IO.File]::ReadAllBytes((Join-Path $Publish "StationEngine.dll"))
+$needle = [Text.Encoding]::Unicode.GetBytes("--webroot")
+$hex = [BitConverter]::ToString($dll)
+if (-not $hex.Contains([BitConverter]::ToString($needle))) {
+    throw "De gebouwde engine bevat de BoltStation-patches niet. Installatie gestopt."
+}
+Write-Host "   patches zitten in de engine"
 
 # ── 4. BoltStation-app bouwen ─────────────────────────────────────────────
 $App = Join-Path $Dir "frontend\BoltStation.exe"
