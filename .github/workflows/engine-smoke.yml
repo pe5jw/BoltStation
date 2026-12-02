@@ -1,0 +1,46 @@
+# Snelle test: engine (met patches) bouwen en starten zoals BoltStation dat doet,
+# inclusief --webroot met een absoluut Windows-pad.
+name: engine-smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [engine-patches/**, engine.lock, .github/workflows/engine-smoke.yml]
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Engine ophalen en patchen
+        shell: bash
+        run: |
+          git clone -q https://github.com/pe5jw/station-engine engine-src
+          git -C engine-src checkout -q "$(awk '{print $1; exit}' engine.lock)"
+          for p in engine-patches/[0-9][0-9]-*.diff; do git -C engine-src apply "../$p"; done
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Engine bouwen
+        run: dotnet publish engine-src/StationEngine/StationEngine.csproj -c Release -r win-x64 --self-contained true -o engine-publish --nologo -v q
+      - name: Starten met --webroot
+        shell: pwsh
+        run: |
+          $web = Join-Path $PWD "webroot"
+          New-Item -ItemType Directory -Force $web | Out-Null
+          Set-Content (Join-Path $web "index.html") "<!doctype html><title>ok</title>"
+          $p = Start-Process -FilePath "engine-publish\StationEngine.exe" `
+               -ArgumentList "--port","4040","--bind","loopback","--native-audio-output","true","--webroot",$web `
+               -RedirectStandardOutput out.log -RedirectStandardError err.log -PassThru -NoNewWindow
+          $ok = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep 2
+            if ($p.HasExited) { Write-Host "GESTOPT exit=$($p.ExitCode)"; break }
+            try { $r = Invoke-WebRequest http://127.0.0.1:4040/index.html -UseBasicParsing; $ok = $true; break } catch {}
+          }
+          Write-Host "== stderr =="; Get-Content err.log -ErrorAction SilentlyContinue
+          Write-Host "== stdout (laatste 40) =="; Get-Content out.log -Tail 40 -ErrorAction SilentlyContinue
+          if ($ok) { Write-Host "index.html: $($r.StatusCode)"; (Invoke-WebRequest http://127.0.0.1:4040/api/state -UseBasicParsing).StatusCode }
+          if (-not $p.HasExited) { Stop-Process $p -Force }
+          if (-not $ok) { exit 1 }
