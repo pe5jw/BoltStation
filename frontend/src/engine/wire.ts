@@ -17,6 +17,7 @@ export const MsgType = {
   CwDecodedText: 0x31,
   // client → server
   AudioStreamRequest: 0x21,
+  DisplayStreamRequest: 0x22,
 } as const;
 
 const HEADER = 16;
@@ -169,4 +170,9 @@ export function parseFrame(buf: ArrayBuffer): Frame {
 /** Vraag de engine om (geen) audio-PCM over de WebSocket te sturen. */
 export function audioStreamRequest(on: boolean): Uint8Array {
   return new Uint8Array([MsgType.AudioStreamRequest, on ? 1 : 0]);
+}
+
+/** Vraag de engine om panadapter/waterval-frames. Zonder dit stuurt hij ze niet. */
+export function displayStreamRequest(on: boolean): Uint8Array {
+  return new Uint8Array([MsgType.DisplayStreamRequest, on ? 1 : 0]);
 }

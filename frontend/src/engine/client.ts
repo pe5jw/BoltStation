@@ -1,7 +1,7 @@
 // Verbinding met de lokale station-engine: REST (JSON) + WebSocket (binair).
 // Uitsluitend 127.0.0.1 — er gaat niets naar buiten.
 
-import { parseFrame, audioStreamRequest, type DisplayFrame, type RxMeters, type TxMeters } from "./wire";
+import { parseFrame, audioStreamRequest, displayStreamRequest, type DisplayFrame, type RxMeters, type TxMeters } from "./wire";
 
 export type RxMode =
   | "LSB" | "USB" | "CWL" | "CWU" | "AM" | "FM" | "SAM" | "DSB" | "DIGL" | "DIGU" | "FreeDv";
@@ -116,6 +116,7 @@ export class EngineClient {
     ws.onopen = () => {
       this.link.set("online");
       ws.send(audioStreamRequest(false));
+      ws.send(displayStreamRequest(true));
     };
     ws.onmessage = (ev) => {
       if (!(ev.data instanceof ArrayBuffer) || ev.data.byteLength === 0) return;
