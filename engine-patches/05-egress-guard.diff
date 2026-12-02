@@ -1,0 +1,174 @@
+diff --git a/Station.Engine.Hosting/BoltStationEgressGuard.cs b/Station.Engine.Hosting/BoltStationEgressGuard.cs
+new file mode 100644
+index 0000000..d2c5f4f
+--- /dev/null
++++ b/Station.Engine.Hosting/BoltStationEgressGuard.cs
+@@ -0,0 +1,103 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// BoltStation: blokkeert uitgaand verkeer naar internet.
++//
++// Toegestaan zijn alleen lokale bestemmingen: loopback, privé-netwerken (RFC 1918),
++// link-local, CGNAT/Tailscale (100.64.0.0/10), IPv6 ULA/link-local en namen als
++// "localhost", namen zonder punt, *.local, *.lan, *.home.arpa en *.ts.net.
++// Extra hosts kunnen via de omgevingsvariabele BOLTSTATION_EGRESS_ALLOW
++// (komma-gescheiden; "example.org" staat ook subdomeinen toe). Standaard leeg.
++//
++// HTTP en WebSockets lopen via HttpClient.DefaultProxy: geblokkeerde adressen gaan
++// naar een dode proxy op 127.0.0.1 en falen direct, zonder DNS-opvraging.
++// Losse TCP/WebSocket-verbindingen roepen ThrowIfBlocked aan.
++
++using System.Net;
++using System.Net.Sockets;
++
++namespace Zeus.Server;
++
++public static class BoltStationEgressGuard
++{
++    private static readonly Uri DeadProxy = new("http://127.0.0.1:9");
++    private static readonly string[] LocalSuffixes = [".local", ".lan", ".home.arpa", ".ts.net", ".localhost"];
++    private static string[] _allow = [];
++    private static readonly HashSet<string> Logged = new(StringComparer.OrdinalIgnoreCase);
++    private static int _installed;
++
++    public static void Install()
++    {
++        if (Interlocked.Exchange(ref _installed, 1) == 1) return;
++        _allow = (Environment.GetEnvironmentVariable("BOLTSTATION_EGRESS_ALLOW") ?? "")
++            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
++            .Select(h => h.TrimStart('.').ToLowerInvariant())
++            .ToArray();
++        HttpClient.DefaultProxy = new GuardProxy();
++        Console.WriteLine(
++            $"boltstation.egress guard=on allow=[{string.Join(",", _allow)}] (alleen lokale netwerken)");
++    }
++
++    public static bool IsAllowedHost(string host)
++    {
++        if (string.IsNullOrWhiteSpace(host)) return false;
++        host = host.Trim().TrimEnd('.').Trim('[', ']').ToLowerInvariant();
++        if (IPAddress.TryParse(host, out var ip)) return IsLocalAddress(ip);
++        if (host == "localhost" || !host.Contains('.')) return true;
++        foreach (var s in LocalSuffixes)
++            if (host.EndsWith(s, StringComparison.Ordinal)) return true;
++        foreach (var a in _allow)
++            if (host == a || host.EndsWith("." + a, StringComparison.Ordinal)) return true;
++        return false;
++    }
++
++    public static bool IsLocalAddress(IPAddress ip)
++    {
++        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
++        if (IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any)) return true;
++        if (ip.AddressFamily == AddressFamily.InterNetwork)
++        {
++            var b = ip.GetAddressBytes();
++            return b[0] == 10
++                || (b[0] == 172 && b[1] >= 16 && b[1] <= 31)
++                || (b[0] == 192 && b[1] == 168)
++                || (b[0] == 169 && b[1] == 254)
++                || (b[0] == 100 && b[1] >= 64 && b[1] <= 127)   // CGNAT / Tailscale
++                || b[0] >= 224;                                   // multicast/broadcast
++        }
++        if (ip.AddressFamily == AddressFamily.InterNetworkV6)
++        {
++            var b = ip.GetAddressBytes();
++            return ip.IsIPv6LinkLocal || ip.IsIPv6Multicast || (b[0] & 0xFE) == 0xFC; // fc00::/7 ULA
++        }
++        return false;
++    }
++
++    /// <summary>Gooit een SocketException als de bestemming niet lokaal en niet toegestaan is.</summary>
++    public static void ThrowIfBlocked(string host)
++    {
++        if (IsAllowedHost(host)) return;
++        LogBlocked(host);
++        throw new SocketException((int)SocketError.AccessDenied);
++    }
++
++    public static void ThrowIfBlocked(Uri uri) => ThrowIfBlocked(uri.Host);
++
++    private static void LogBlocked(string host)
++    {
++        bool first;
++        lock (Logged) first = Logged.Add(host);
++        if (first) Console.WriteLine($"boltstation.egress blocked host={host}");
++    }
++
++    private sealed class GuardProxy : IWebProxy
++    {
++        public ICredentials? Credentials { get; set; }
++
++        public Uri GetProxy(Uri destination)
++        {
++            LogBlocked(destination.Host);
++            return DeadProxy;
++        }
++
++        public bool IsBypassed(Uri host) => IsAllowedHost(host.Host);
++    }
++}
+diff --git a/Station.Engine.Hosting/Kiwi/KiwiSdrClient.cs b/Station.Engine.Hosting/Kiwi/KiwiSdrClient.cs
+index 3af192e..71851d5 100644
+--- a/Station.Engine.Hosting/Kiwi/KiwiSdrClient.cs
++++ b/Station.Engine.Hosting/Kiwi/KiwiSdrClient.cs
+@@ -218,6 +218,7 @@ public sealed class KiwiSdrClient : IAsyncDisposable
+             ws.Options.SetRequestHeader("User-Agent", "ZeusSDR");
+             using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+             connectCts.CancelAfter(ConnectTimeout);
++            BoltStationEgressGuard.ThrowIfBlocked(uri);
+             await ws.ConnectAsync(uri, connectCts.Token).ConfigureAwait(false);
+             return ws;
+         }
+diff --git a/Station.Engine.Hosting/Tdoa/KiwiTdoaContributionSource.cs b/Station.Engine.Hosting/Tdoa/KiwiTdoaContributionSource.cs
+index d967ee9..7f0122d 100644
+--- a/Station.Engine.Hosting/Tdoa/KiwiTdoaContributionSource.cs
++++ b/Station.Engine.Hosting/Tdoa/KiwiTdoaContributionSource.cs
+@@ -234,6 +234,7 @@ public sealed class KiwiTdoaCaptureTransport(ILogger<KiwiTdoaCaptureTransport> l
+     private static async Task<ClientWebSocket> OpenAsync(string host, int port, bool secure, CancellationToken token)
+     {
+         long stamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
++        global::Zeus.Server.BoltStationEgressGuard.ThrowIfBlocked(host);
+         var socket = new ClientWebSocket();
+         socket.Options.SetRequestHeader("User-Agent", "ZeusSDR");
+         try
+diff --git a/StationEngine/Program.cs b/StationEngine/Program.cs
+index 5cd6249..84809fa 100644
+--- a/StationEngine/Program.cs
++++ b/StationEngine/Program.cs
+@@ -116,6 +116,8 @@ public partial class Program
+     /// </summary>
+     public static WebApplication Build(string[] args, DiagnosticLogFileSink? diagnosticLogFileSink)
+     {
++        // BoltStation: geen verkeer naar internet, alleen lokale netwerken.
++        Zeus.Server.BoltStationEgressGuard.Install();
+         var options = ParseOptions(args);
+         var port = options.Port;
+         var lanCertificate = options.LanHttpsPort is not null
+diff --git a/Zeus.Server.Hosting/Aprs/AprsConnector.cs b/Zeus.Server.Hosting/Aprs/AprsConnector.cs
+index 4b1c82c..841e221 100644
+--- a/Zeus.Server.Hosting/Aprs/AprsConnector.cs
++++ b/Zeus.Server.Hosting/Aprs/AprsConnector.cs
+@@ -19,6 +19,9 @@ public sealed class AprsConnector : IAprsConnector
+     public const string Host = "rotate.aprs2.net";
+     public async Task<IAprsConnection> ConnectAsync(CancellationToken ct)
+     {
++#if !ZEUS_PRODUCT_HOST
++        global::Zeus.Server.BoltStationEgressGuard.ThrowIfBlocked(Host);
++#endif
+         var client = new TcpClient();
+         try { await client.ConnectAsync(Host, 14580, ct).ConfigureAwait(false); return new Connection(client); }
+         catch { client.Dispose(); throw; }
+diff --git a/Zeus.Server.Hosting/GodsEye/AisStreamClient.cs b/Zeus.Server.Hosting/GodsEye/AisStreamClient.cs
+index 3b9bad9..6b94fc1 100644
+--- a/Zeus.Server.Hosting/GodsEye/AisStreamClient.cs
++++ b/Zeus.Server.Hosting/GodsEye/AisStreamClient.cs
+@@ -27,6 +27,9 @@ public sealed class AisStreamClient : IAisStreamClient
+ 
+     public async Task RunAsync(string apiKey, GodsEyeBounds bounds, Func<string, Task> onMessage, CancellationToken cancellationToken)
+     {
++#if !ZEUS_PRODUCT_HOST
++        global::Zeus.Server.BoltStationEgressGuard.ThrowIfBlocked(Endpoint);
++#endif
+         using var socket = new ClientWebSocket();
+         socket.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
+         using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

@@ -26,47 +26,32 @@ jobs:
         run: dotnet publish engine-src/StationEngine/StationEngine.csproj -c Release -r linux-x64 --self-contained true -o engine-publish --nologo -v q
       - name: strace installeren
         run: sudo apt-get install -y -q strace >/dev/null
-      - name: Engine 150 s laten draaien onder strace
+      - name: Meten (A = blokkade, B = controle met toestemmingslijst)
         run: |
           mkdir -p web && echo '<!doctype html>' > web/index.html
-          strace -f -qq -e trace=connect,sendto,sendmsg -s 256 -o trace.log \
-            engine-publish/StationEngine --port 4040 --bind loopback --native-audio-output true --webroot "$PWD/web" > console.log 2>&1 &
-          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:4040/api/state && break; sleep 2; done
-          # gebruik zoals BoltStation: state pollen
-          for i in $(seq 1 140); do curl -s -o /dev/null http://127.0.0.1:4040/api/state; sleep 1; done
-          pkill -f engine-publish/StationEngine || true
-          sleep 2
-      - name: Rapport
-        run: |
-          echo "== connect() naar niet-lokale adressen =="
-          grep -E 'connect\(' trace.log | grep -oE 'sin6?_addr=inet_(addr|pton)\([^)]*\)|sin_port=htons\([0-9]+\)' | paste - - 2>/dev/null | sort | uniq -c | sort -rn \
-            | grep -v -E '"127\.|"::1"|"0\.0\.0\.0"|"::"' || echo "(geen)"
+          run() {   # $1 = label, $2 = BOLTSTATION_EGRESS_ALLOW
+            BOLTSTATION_EGRESS_ALLOW="$2" strace -f -qq -e trace=connect,sendto,sendmsg,sendmmsg -s 256 -o "trace-$1.log" \
+              engine-publish/StationEngine --port 4040 --bind loopback --native-audio-output true --webroot "$PWD/web" > "console-$1.log" 2>&1 &
+            for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:4040/api/state && break; sleep 2; done
+            for p in /api/plugins/registry /api/kiwi/directory /api/godseye/satellites /api/godseye/layers /api/godseye/cameras; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 "http://127.0.0.1:4040$p"); echo "  GET $p -> $code"
+            done
+            for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:4040/api/state; sleep 1; done
+            pkill -f engine-publish/StationEngine || true; sleep 3
+            echo "== $1 =="; python3 .github/scripts/egress-report.py "trace-$1.log" "count-$1.txt"
+            echo "  engine-meldingen:"; grep -h "boltstation.egress" "console-$1.log" | sed 's/^/    /' | head -20
+          }
+          run A ""
+          run B "raw.githubusercontent.com,celestrak.org"
+          read pubA dnsA < count-A.txt; read pubB dnsB < count-B.txt
           echo
-          echo "== alle connect()-doelen (ruw, uniek) =="
-          grep -oE 'connect\([0-9]+, \{sa_family=AF_INET6?, [^}]*\}' trace.log | sed -E 's/connect\([0-9]+, //' | sort | uniq -c | sort -rn | head -40 || true
-          echo
-          echo "== DNS-namen die opgevraagd werden =="
-          python3 - <<'PY'
-          import re
-          names=set()
-          for line in open("trace.log", errors="ignore"):
-              if "sendto(" not in line and "sendmsg(" not in line: continue
-              if "htons(53)" not in line and "127.0.0.53" not in line: continue
-              m=re.search(r'"((?:\\[0-7]{1,3}|\\x[0-9a-f]{2}|[^"\\]|\\.)*)"', line)
-              if not m: continue
-              raw=m.group(1).encode().decode('unicode_escape').encode('latin1')
-              # DNS-query: header 12 bytes, dan labels
-              i=12; parts=[]
-              while i < len(raw) and raw[i] != 0 and len(parts) < 20:
-                  l=raw[i]; parts.append(raw[i+1:i+1+l].decode('ascii','replace')); i+=1+l
-              if parts: names.add(".".join(parts))
-          print("\n".join(sorted(names)) or "(geen)")
-          PY
-          echo
-          echo "== laatste console-regels =="; tail -n 15 console.log
+          echo "RESULTAAT: A (blokkade) $pubA verbindingen / $dnsA DNS — B (controle) $pubB verbindingen / $dnsB DNS"
+          [ "$pubA" = 0 ] && [ "$dnsA" = 0 ] || { echo "FOUT: engine ging naar internet ondanks de blokkade"; exit 1; }
+          [ "$pubB" -gt 0 ] || { echo "FOUT: controle zag geen verkeer; meting niet betrouwbaar"; exit 1; }
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: egress-trace
           path: |
-            trace.log
-            console.log
+            trace-*.log
+            console-*.log
