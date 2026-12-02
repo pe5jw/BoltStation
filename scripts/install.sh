@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # BoltStation — installatie op Linux x64
 #
-#   bash scripts/install.sh [--dir /opt/boltstation] [--port 4040] [--engine-only]
+#   bash scripts/install.sh [--dir /opt/boltstation] [--port 4040] [--engine-only] [--app-only] [--force-engine]
+#
+# De engine wordt alleen opnieuw gebouwd als engine.lock of engine-patches/ veranderd
+# zijn sinds de vorige keer (of met --force-engine). --app-only slaat de engine altijd over.
 #
 # 1. haalt station-engine op (vaste versie uit engine.lock)
 # 2. past engine-patches/ toe
@@ -14,6 +17,8 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALL_DIR="/opt/boltstation"
 PORT=4040
 ENGINE_ONLY=0
+APP_ONLY=0
+FORCE_ENGINE=0
 ENGINE_REPO="https://github.com/pe5jw/station-engine"
 ENGINE_REF="$(awk '{print $1; exit}' "$REPO_DIR/engine.lock")"
 
@@ -22,15 +27,30 @@ while [[ $# -gt 0 ]]; do
     --dir) INSTALL_DIR="$2"; shift 2 ;;
     --port) PORT="$2"; shift 2 ;;
     --engine-only) ENGINE_ONLY=1; shift ;;
+    --app-only) APP_ONLY=1; shift ;;
+    --force-engine) FORCE_ENGINE=1; shift ;;
     *) echo "Onbekend argument: $1"; exit 1 ;;
   esac
 done
 
 [[ "$(uname -m)" == "x86_64" ]] || { echo "FOUT: alleen Linux x64 wordt ondersteund."; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || { echo "FOUT: '$1' niet gevonden. $2"; exit 1; }; }
-need git "Installeer git."
-need dotnet "Installeer de .NET 10 SDK: https://learn.microsoft.com/dotnet/core/install/linux"
-[[ "$(dotnet --version | cut -d. -f1)" -ge 10 ]] || { echo "FOUT: .NET 10 SDK nodig (gevonden $(dotnet --version))."; exit 1; }
+[[ $APP_ONLY -eq 1 && ( $ENGINE_ONLY -eq 1 || $FORCE_ENGINE -eq 1 ) ]] && { echo "FOUT: --app-only gaat niet samen met --engine-only/--force-engine."; exit 1; }
+
+PUBLISH="$INSTALL_DIR/engine/publish"
+STAMP_FILE="$PUBLISH/.boltstation-build"
+# Vingerafdruk van alles waar de engine-build van afhangt.
+STAMP="$(cd "$REPO_DIR" && sha256sum engine.lock engine-patches/[0-9][0-9]-*.diff | sha256sum | cut -d' ' -f1)"
+if [[ $APP_ONLY -eq 1 ]]; then
+  [[ -x "$PUBLISH/StationEngine" ]] || { echo "FOUT: geen engine in $PUBLISH; draai eerst zonder --app-only."; exit 1; }
+  BUILD_ENGINE=0
+elif [[ $ENGINE_ONLY -eq 1 || $FORCE_ENGINE -eq 1 ]]; then
+  BUILD_ENGINE=1
+elif [[ -x "$PUBLISH/StationEngine" && -f "$STAMP_FILE" && "$(cat "$STAMP_FILE")" == "$STAMP" ]]; then
+  BUILD_ENGINE=0
+else
+  BUILD_ENGINE=1
+fi
 
 echo "=== BoltStation installatie ==="
 echo "map: $INSTALL_DIR   poort: $PORT   engine: $ENGINE_REF"
@@ -39,6 +59,16 @@ if [[ ! -w "$(dirname "$INSTALL_DIR")" ]]; then
   sudo mkdir -p "$INSTALL_DIR" && sudo chown "$USER" "$INSTALL_DIR"
 fi
 mkdir -p "$INSTALL_DIR"/{engine,frontend,config}
+
+# Draaiende BoltStation/engine uit deze installatie eerst stoppen.
+pkill -f "^$INSTALL_DIR/(frontend/BoltStation|engine/publish/StationEngine)" 2>/dev/null && sleep 1 || true
+
+if [[ $BUILD_ENGINE -eq 0 ]]; then
+  echo; echo "── 1-3/5 engine overgeslagen ($([[ $APP_ONLY -eq 1 ]] && echo --app-only || echo 'engine.lock en patches ongewijzigd'))"
+else
+need git "Installeer git."
+need dotnet "Installeer de .NET 10 SDK: https://learn.microsoft.com/dotnet/core/install/linux"
+[[ "$(dotnet --version | cut -d. -f1)" -ge 10 ]] || { echo "FOUT: .NET 10 SDK nodig (gevonden $(dotnet --version))."; exit 1; }
 
 # ── 1. engine-broncode ────────────────────────────────────────────────────
 echo; echo "── 1/5 engine-broncode ophalen"
@@ -74,6 +104,8 @@ if ! LC_ALL=C grep -qaP '\-\x00\-\x00w\x00e\x00b\x00r\x00o\x00o\x00t\x00' "$INST
   echo "FOUT: de gebouwde engine bevat de BoltStation-patches niet."; exit 1
 fi
 echo "   patches zitten in de engine"
+echo "$STAMP" > "$STAMP_FILE"
+fi
 
 # ── 4. BoltStation-app bouwen ─────────────────────────────────────────────
 if [[ $ENGINE_ONLY -eq 0 ]]; then

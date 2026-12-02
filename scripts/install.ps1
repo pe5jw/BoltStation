@@ -1,6 +1,9 @@
 # BoltStation — installatie op Windows x64
 #
-#   .\scripts\install.ps1 [-Dir C:\BoltStation] [-Port 4040] [-EngineOnly]
+#   .\scripts\install.ps1 [-Dir C:\BoltStation] [-Port 4040] [-EngineOnly] [-AppOnly] [-ForceEngine]
+#
+# De engine wordt alleen opnieuw gebouwd als engine.lock of engine-patches\ veranderd
+# zijn sinds de vorige keer (of met -ForceEngine). -AppOnly slaat de engine altijd over.
 #
 # 1. haalt station-engine op (vaste versie uit engine.lock)
 # 2. past engine-patches\ toe
@@ -10,7 +13,9 @@
 param(
     [string]$Dir = "C:\BoltStation",
     [int]$Port = 4040,
-    [switch]$EngineOnly
+    [switch]$EngineOnly,
+    [switch]$AppOnly,
+    [switch]$ForceEngine
 )
 $ErrorActionPreference = "Stop"
 
@@ -27,13 +32,51 @@ function Run($exe, [string[]]$argv) {
 }
 
 if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64") { throw "Alleen Windows x64 wordt ondersteund." }
-Need git "Installeer Git for Windows."
-Need dotnet "Installeer de .NET 10 SDK: https://dot.net"
-if ([int]((dotnet --version).Split('.')[0]) -lt 10) { throw ".NET 10 SDK nodig (gevonden $(dotnet --version))." }
+if ($AppOnly -and ($EngineOnly -or $ForceEngine)) { throw "-AppOnly gaat niet samen met -EngineOnly of -ForceEngine." }
+
+$Publish  = Join-Path $Dir "engine\publish"
+$StampFile = Join-Path $Publish ".boltstation-build"
+
+# Vingerafdruk van alles waar de engine-build van afhangt.
+function EngineStamp {
+    $parts = @((Get-FileHash (Join-Path $RepoDir "engine.lock")).Hash)
+    Get-ChildItem (Join-Path $RepoDir "engine-patches") -File |
+        Where-Object { $_.Name -match '^\d\d-.+\.diff$' } | Sort-Object Name |
+        ForEach-Object { $parts += "$($_.Name)=$((Get-FileHash $_.FullName).Hash)" }
+    $parts -join ";"
+}
+$Stamp = EngineStamp
+$EngineCurrent = (Test-Path (Join-Path $Publish "StationEngine.exe")) -and
+                 (Test-Path $StampFile) -and ((Get-Content $StampFile -Raw).Trim() -eq $Stamp)
+
+if ($AppOnly) {
+    if (-not (Test-Path (Join-Path $Publish "StationEngine.exe"))) { throw "Geen engine in $Publish; draai eerst zonder -AppOnly." }
+    $BuildEngine = $false
+} elseif ($EngineOnly -or $ForceEngine) {
+    $BuildEngine = $true
+} else {
+    $BuildEngine = -not $EngineCurrent
+}
 
 Write-Host "=== BoltStation installatie ===" -ForegroundColor Cyan
 Write-Host "map: $Dir   poort: $Port   engine: $EngineRef"
 "engine", "frontend", "config" | ForEach-Object { New-Item -ItemType Directory -Force -Path (Join-Path $Dir $_) | Out-Null }
+
+# Draaiende BoltStation/engine houdt bestanden vast; eerst netjes stoppen.
+$running = Get-Process -Name "BoltStation", "StationEngine" -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -and $_.Path.StartsWith($Dir, [StringComparison]::OrdinalIgnoreCase) }
+if ($running) {
+    Write-Host "   BoltStation draait nog; wordt gestopt" -ForegroundColor Yellow
+    $running | Stop-Process -Force
+    Start-Sleep -Seconds 1
+}
+
+if (-not $BuildEngine) {
+    Write-Host "`n── 1-3/5 engine overgeslagen ($(if ($AppOnly) { '-AppOnly' } else { 'engine.lock en patches ongewijzigd' }))" -ForegroundColor Yellow
+} else {
+Need git "Installeer Git for Windows."
+Need dotnet "Installeer de .NET 10 SDK: https://dot.net"
+if ([int]((dotnet --version).Split('.')[0]) -lt 10) { throw ".NET 10 SDK nodig (gevonden $(dotnet --version))." }
 
 # ── 1. engine-broncode ────────────────────────────────────────────────────
 Write-Host "`n── 1/5 engine-broncode ophalen" -ForegroundColor Yellow
@@ -58,7 +101,6 @@ foreach ($patch in $Patches) {
 
 # ── 3. engine bouwen ──────────────────────────────────────────────────────
 Write-Host "── 3/5 engine bouwen (kan enkele minuten duren)" -ForegroundColor Yellow
-$Publish = Join-Path $Dir "engine\publish"
 if (Test-Path $Publish) { Remove-Item -Recurse -Force $Publish }
 Run dotnet @("publish", (Join-Path $Src "StationEngine\StationEngine.csproj"),
     "-c", "Release", "-r", "win-x64", "--self-contained", "true", "-o", $Publish, "--nologo", "-v", "q")
@@ -85,6 +127,8 @@ if (-not $hex.Contains([BitConverter]::ToString($needle))) {
     throw "De gebouwde engine bevat de BoltStation-patches niet. Installatie gestopt."
 }
 Write-Host "   patches zitten in de engine"
+Set-Content -Encoding ASCII $StampFile $Stamp
+}
 
 # ── 4. BoltStation-app bouwen ─────────────────────────────────────────────
 $App = Join-Path $Dir "frontend\BoltStation.exe"
