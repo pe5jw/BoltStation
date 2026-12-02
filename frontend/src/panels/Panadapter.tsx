@@ -32,7 +32,7 @@ function noiseFloorDb(pan: Float32Array): number | null {
   return v[Math.floor(v.length * 0.2)];
 }
 
-const NOISE_MARGIN_DB = 6; // vloer zo ver onder de ruis: ruis blijft net zichtbaar
+const NOISE_MARGIN_DB = 0; // vloer op de ruis: ruis valt weg in donkerblauw, signalen springen eruit
 const RANGE_KEY = "boltstation.pan.range";
 
 export function Panadapter({ step }: { step: number }) {
