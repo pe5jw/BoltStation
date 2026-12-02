@@ -35,6 +35,24 @@ BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. 
 
 > Status: in ontwikkeling. Zie [Roadmap](#roadmap).
 
+## Alles in één map
+
+BoltStation schrijft niets in je gebruikersprofiel. Alles staat in de installatiemap:
+
+```
+C:\BoltStation\            (Linux: /opt/boltstation/)
+├── frontend\               de app
+├── engine\publish\         de engine
+├── config\engine.json      poort en instellingen
+└── data\                   alle gegevens
+    ├── local\  roaming\  common\   engine-instellingen, logboek, logs
+    ├── webview\            opgeslagen interface-instellingen
+    ├── windows.json        positie en grootte van elke venster
+    └── logs\               console-uitvoer van de engine
+```
+
+Map weg = alles weg. Een andere installatie (ook van andere software op basis van station-engine) deelt hier niets mee.
+
 ## Privacy
 
 BoltStation maakt standaard **geen enkele internetverbinding**. Onderstaande functies zijn optioneel en staan uit tot jij ze inschakelt:
@@ -133,7 +151,7 @@ Zonder engine-installatie: zet `BOLTSTATION_ENGINE_BIN` naar een gebouwde `Stati
 of `BOLTSTATION_ENGINE_URL=http://127.0.0.1:4040` om een al draaiende engine te gebruiken.
 In een gewone browser kan ook: `npm run dev` en open `http://127.0.0.1:5173/?engine=http://127.0.0.1:4040`.
 
-Elke push naar `main` bouwt engine + app op Windows x64 en Linux x64 via GitHub Actions.
+Elke push naar `main` bouwt engine + app op Windows x64 en Linux x64 via GitHub Actions. Wijzigingen aan de engine-patches worden daarnaast getest op opstarten (Windows), datamappen en uitgaand netwerkverkeer (strace).
 
 ## Licentie
 

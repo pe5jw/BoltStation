@@ -44,3 +44,11 @@ jobs:
           if ($ok) { Write-Host "index.html: $($r.StatusCode)"; (Invoke-WebRequest http://127.0.0.1:4040/api/state -UseBasicParsing).StatusCode }
           if (-not $p.HasExited) { Stop-Process $p -Force }
           if (-not $ok) { exit 1 }
+          # Patch 06: alle engine-data in <installatiemap>\data, niets in het gebruikersprofiel
+          Write-Host "== datamappen =="
+          $leaks = @("$env:LOCALAPPDATA\Zeus", "$env:APPDATA\Zeus", "$env:PROGRAMDATA\ZeusSDR") | Where-Object { Test-Path $_ }
+          $data = Resolve-Path "engine-publish\..\..\data" -ErrorAction SilentlyContinue
+          Write-Host "data-map: $data"
+          if ($data) { Get-ChildItem $data -Recurse -Depth 2 | Select-Object -First 15 | ForEach-Object { "  $($_.FullName)" } }
+          if ($leaks) { Write-Host "FOUT: data in het profiel: $leaks"; exit 1 }
+          if (-not $data) { Write-Host "FOUT: geen data-map naast de installatie"; exit 1 }

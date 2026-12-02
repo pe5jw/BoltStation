@@ -11,11 +11,10 @@
     "core:window:allow-set-focus",
     "core:window:allow-unminimize",
     "core:window:allow-show",
-    "core:webview:allow-create-webview-window",
-    "window-state:default",
     "allow-engine-info",
     "allow-engine-restart",
-    "allow-engine-ready"
+    "allow-engine-ready",
+    "allow-open-panel"
   ],
   "remote": {
     "urls": [

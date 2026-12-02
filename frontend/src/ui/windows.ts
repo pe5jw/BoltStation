@@ -1,5 +1,5 @@
 // Losse vensters per paneel. In Tauri: echte native vensters (vrij over alle
-// monitoren, positie/grootte onthouden door window-state). In een browser: popup.
+// monitoren, positie/grootte onthouden in <data>/windows.json). In een browser: popup.
 
 export type PanelId = "trx" | "dsp" | "cw" | "digital" | "memory" | "hardware" | "log" | "settings";
 
@@ -26,21 +26,7 @@ export async function openPanel(id: PanelId) {
     window.open(url, `boltstation-${id}`, `width=${p.w},height=${p.h}`);
     return;
   }
-  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
-  const existing = await WebviewWindow.getByLabel(id);
-  if (existing) {
-    await existing.unminimize();
-    await existing.show();
-    await existing.setFocus();
-    return;
-  }
-  new WebviewWindow(id, {
-    url,
-    title: `BoltStation — ${p.title}`,
-    width: p.w,
-    height: p.h,
-    minWidth: 320,
-    minHeight: 200,
-    resizable: true,
-  });
+  // De desktop-shell maakt het venster: webview-opslag en positie in de data-map.
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("open_panel", { label: id, url, title: `BoltStation — ${p.title}`, width: p.w, height: p.h });
 }

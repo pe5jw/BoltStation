@@ -8,6 +8,7 @@
 //! Er wordt nergens een internetverbinding gemaakt: alleen 127.0.0.1.
 
 mod engine;
+mod windows;
 
 use std::sync::Mutex;
 use tauri::{Manager, RunEvent};
@@ -54,6 +55,21 @@ async fn engine_ready(state: tauri::State<'_, EngineState>, timeout_ms: u64) -> 
     }
 }
 
+/// Paneelvenster openen; positie/grootte en webview-opslag in de data-map.
+#[tauri::command]
+fn open_panel(
+    app: tauri::AppHandle,
+    label: String,
+    url: String,
+    title: String,
+    width: f64,
+    height: f64,
+) -> Result<(), String> {
+    windows::open(&app, &label, &url, &title, width, height)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn engine_restart(state: tauri::State<EngineState>) -> Result<engine::EngineInfo, String> {
     let mut e = state.0.lock().unwrap();
@@ -62,23 +78,44 @@ fn engine_restart(state: tauri::State<EngineState>) -> Result<engine::EngineInfo
     Ok(e.info())
 }
 
+/// Zet per-gebruiker-mappen van dit proces om naar <data>/app/…
+/// (Linux: XDG; Windows: WebView2-gebruikersmap als extra vangnet).
+pub fn redirect_user_dirs() {
+    let base = engine::data_dir().join("app");
+    for (var, sub) in [("XDG_DATA_HOME", "share"), ("XDG_CONFIG_HOME", "config"), ("XDG_CACHE_HOME", "cache")] {
+        let d = base.join(sub);
+        let _ = std::fs::create_dir_all(&d);
+        if cfg!(target_os = "linux") {
+            std::env::set_var(var, &d);
+        }
+    }
+    if cfg!(windows) {
+        std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", windows::webview_data_dir());
+    }
+}
+
 pub fn run() {
     let app = tauri::Builder::default()
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .manage(windows::WindowStore::load())
+        .on_window_event(windows::on_event)
         .setup(|app| {
             let mut eng = engine::Engine::from_environment();
             if let Err(err) = eng.start() {
                 eprintln!("BoltStation: engine niet gestart: {err}");
             }
             app.manage(EngineState(Mutex::new(eng)));
+            // Hoofdvenster zelf maken (niet via tauri.conf.json), zodat ook dat zijn
+            // webview-opslag in de data-map heeft.
+            windows::open(app.handle(), "trx", "index.html?panel=trx", "BoltStation — TRX", 1280.0, 800.0)?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![engine_info, engine_restart, engine_ready])
+        .invoke_handler(tauri::generate_handler![engine_info, engine_restart, engine_ready, open_panel])
         .build(tauri::generate_context!())
         .expect("BoltStation kon niet starten");
 
     app.run(|handle, event| {
         if let RunEvent::Exit = event {
+            handle.state::<windows::WindowStore>().save();
             if let Some(state) = handle.try_state::<EngineState>() {
                 state.0.lock().unwrap().stop();
             }

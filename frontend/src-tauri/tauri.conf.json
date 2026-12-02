@@ -11,25 +11,18 @@
   },
   "app": {
     "withGlobalTauri": false,
-    "windows": [
-      {
-        "label": "trx",
-        "title": "BoltStation — TRX",
-        "url": "index.html?panel=trx",
-        "width": 1280,
-        "height": 800,
-        "minWidth": 480,
-        "minHeight": 320,
-        "resizable": true
-      }
-    ],
+    "windows": [],
     "security": {
       "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*"
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "deb", "appimage"],
+    "targets": [
+      "nsis",
+      "deb",
+      "appimage"
+    ],
     "category": "Utility",
     "shortDescription": "Desktop frontend voor de Hermes-Lite 2",
     "icon": [

@@ -59,7 +59,17 @@ pub struct Engine {
 
 const DEFAULT_PORT: u16 = 4040;
 
-fn exe_dir() -> PathBuf {
+/// Alle data van BoltStation (app én engine) staat in <installatiemap>/data:
+/// naast de map met BoltStation(.exe). Niets in het gebruikersprofiel.
+pub fn data_dir() -> PathBuf {
+    let d = std::env::var_os("BOLTSTATION_DATA_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| exe_dir().join("..").join("data"));
+    let _ = std::fs::create_dir_all(&d);
+    d.canonicalize().map(strip_verbatim).unwrap_or(d)
+}
+
+pub fn exe_dir() -> PathBuf {
     std::env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(Path::to_path_buf))
@@ -110,7 +120,7 @@ impl Engine {
             exit_code: None,
             port_taken_by_other: false,
             console_log: {
-                let logs = dir.join("../logs");
+                let logs = data_dir().join("logs");
                 if std::fs::create_dir_all(&logs).is_ok() { logs } else { std::env::temp_dir() }
             }
             .join("engine-console.log"),
@@ -145,6 +155,15 @@ impl Engine {
         cmd.arg("--port").arg(self.port.to_string())
             .arg("--bind").arg(&self.bind)
             .arg("--native-audio-output").arg(if self.native_audio { "true" } else { "false" });
+        // Geen ZEUS_*-variabelen doorgeven: die kunnen de datamappen van de
+        // engine terugzetten naar die van een Zeus-installatie.
+        for (key, _) in std::env::vars_os() {
+            if key.to_string_lossy().to_ascii_uppercase().starts_with("ZEUS_") {
+                cmd.env_remove(&key);
+            }
+        }
+        // Engine-data (instellingen, logboek, logs) in dezelfde data-map.
+        cmd.env("BOLTSTATION_DATA_DIR", data_dir());
         if let Some(w) = &self.webroot {
             cmd.arg("--webroot").arg(w);
         }
