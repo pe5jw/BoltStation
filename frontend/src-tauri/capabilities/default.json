@@ -14,7 +14,8 @@
     "allow-engine-info",
     "allow-engine-restart",
     "allow-engine-ready",
-    "allow-open-panel"
+    "allow-open-panel",
+    "allow-selftest-done"
   ],
   "remote": {
     "urls": [

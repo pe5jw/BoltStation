@@ -86,6 +86,31 @@ jobs:
           npm ci
           npx tauri build
 
+      - name: Zelftest vensters (Windows, echte engine)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP "bs-data"
+          New-Item -ItemType Directory -Force $data | Out-Null
+          $env:BOLTSTATION_SELFTEST = "1"
+          $env:BOLTSTATION_DATA_DIR = $data
+          $env:BOLTSTATION_ENGINE_BIN = (Resolve-Path "engine-publish\StationEngine.exe").Path
+          $env:BOLTSTATION_WEBROOT = (Resolve-Path "frontend\dist").Path
+          $app = Start-Process "frontend\src-tauri\target\release\boltstation.exe" -PassThru
+          $done = $false
+          for ($i = 0; $i -lt 90; $i++) {
+            Start-Sleep 1
+            if (Test-Path "$data\selftest.txt") { $done = $true; break }
+            if ($app.HasExited) { break }
+          }
+          if (-not $app.HasExited) { Stop-Process $app -Force }
+          Get-Process StationEngine -ErrorAction SilentlyContinue | Stop-Process -Force
+          Write-Host "== engine-console (laatste 20) =="; Get-Content "$data\logs\engine-console.log" -Tail 20 -ErrorAction SilentlyContinue
+          if (-not $done) { Write-Host "FOUT: zelftest niet afgerond"; exit 1 }
+          $r = Get-Content "$data\selftest.txt" -Raw
+          Write-Host "== resultaat =="; Write-Host $r
+          if ($r -notmatch "audio" -or $r -notmatch "dsp") { Write-Host "FOUT: paneelvensters niet geopend"; exit 1 }
+
       - uses: actions/upload-artifact@v4
         with:
           name: boltstation-${{ matrix.rid }}

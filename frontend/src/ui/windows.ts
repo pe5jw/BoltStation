@@ -29,5 +29,19 @@ export async function openPanel(id: PanelId) {
   }
   // De desktop-shell maakt het venster: webview-opslag en positie in de data-map.
   const { invoke } = await import("@tauri-apps/api/core");
-  await invoke("open_panel", { label: id, url, title: `BoltStation — ${p.title}`, width: p.w, height: p.h });
+  try {
+    await invoke("open_panel", { label: id, url, title: `BoltStation — ${p.title}`, width: p.w, height: p.h });
+  } catch (e) {
+    // Niet stil falen: laat zien waarom het venster niet openging.
+    alertLater(`Venster "${p.title}" kon niet openen: ${e}`);
+  }
+}
+
+/** Toon een melding zonder een blokkerende browser-dialoog. */
+function alertLater(msg: string) {
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = msg;
+  document.body.appendChild(el);
+  window.setTimeout(() => el.remove(), 8000);
 }

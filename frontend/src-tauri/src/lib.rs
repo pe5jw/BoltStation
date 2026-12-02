@@ -61,8 +61,10 @@ async fn engine_ready(state: tauri::State<'_, EngineState>, timeout_ms: u64) -> 
 }
 
 /// Paneelvenster openen; positie/grootte en webview-opslag in de data-map.
+/// Moet async zijn: een venster maken vanuit een synchroon commando loopt op
+/// Windows vast (WebView2 wacht op de UI-thread die het commando uitvoert).
 #[tauri::command]
-fn open_panel(
+async fn open_panel(
     app: tauri::AppHandle,
     label: String,
     url: String,
@@ -73,6 +75,23 @@ fn open_panel(
     windows::open(&app, &label, &url, &title, width, height)
         .map(|_| ())
         .map_err(|e| e.to_string())
+}
+
+/// Zelftest (alleen met BOLTSTATION_SELFTEST=1, voor CI): schrijft de open
+/// vensters naar <data>/selftest.txt en sluit de app.
+#[tauri::command]
+async fn selftest_done(app: tauri::AppHandle, note: String) -> Result<(), String> {
+    if std::env::var("BOLTSTATION_SELFTEST").as_deref() != Ok("1") {
+        return Err("zelftest staat uit".into());
+    }
+    let mut labels: Vec<String> = app.webview_windows().keys().cloned().collect();
+    labels.sort();
+    let _ = std::fs::write(
+        engine::data_dir().join("selftest.txt"),
+        format!("windows={}\nnote={note}\n", labels.join(",")),
+    );
+    app.exit(0);
+    Ok(())
 }
 
 #[tauri::command]
@@ -111,10 +130,15 @@ pub fn run() {
             app.manage(EngineState(Mutex::new(eng)));
             // Hoofdvenster zelf maken (niet via tauri.conf.json), zodat ook dat zijn
             // webview-opslag in de data-map heeft.
-            windows::open(app.handle(), "trx", "index.html?panel=trx", "BoltStation — TRX", 1280.0, 800.0)?;
+            let start = if std::env::var("BOLTSTATION_SELFTEST").as_deref() == Ok("1") {
+                "index.html?panel=trx&selftest=1"
+            } else {
+                "index.html?panel=trx"
+            };
+            windows::open(app.handle(), "trx", start, "BoltStation — TRX", 1280.0, 800.0)?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![engine_info, engine_restart, engine_ready, open_panel])
+        .invoke_handler(tauri::generate_handler![engine_info, engine_restart, engine_ready, open_panel, selftest_done])
         .build(tauri::generate_context!())
         .expect("BoltStation kon niet starten");
 

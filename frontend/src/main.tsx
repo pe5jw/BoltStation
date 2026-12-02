@@ -37,6 +37,7 @@ function App() {
       client = new EngineClient(url);
       client.start();
       setEngine(client);
+      if (panel === "trx" && new URLSearchParams(location.search).get("selftest") === "1") void runSelftest();
     })();
     return () => {
       cancelled = true;
@@ -87,6 +88,22 @@ function App() {
       </Zoom>
     </EngineContext.Provider>
   );
+}
+
+/** CI-zelftest: vensters openen via dezelfde weg als de menuknoppen. */
+async function runSelftest() {
+  const { invoke } = await import("@tauri-apps/api/core");
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  let note = `origin=${location.origin}`;
+  try {
+    await wait(3000);
+    await openPanel("audio");
+    await openPanel("dsp");
+    await wait(4000);
+  } catch (e) {
+    note += ` fout=${e}`;
+  }
+  await invoke("selftest_done", { note });
 }
 
 createRoot(document.getElementById("root")!).render(

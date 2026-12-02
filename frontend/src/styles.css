@@ -113,3 +113,4 @@ input[type="range"] { padding: 0; width: 8em; }
 .slider.vertical input[type="range"] { writing-mode: vertical-lr; direction: rtl; width: 1.4em; height: 9em; }
 .slider.vertical .slider-value { min-width: 0; text-align: center; font-size: 0.75em; }
 .slider.vertical .slider-label { font-size: 0.75em; }
+.toast { position: fixed; left: 50%; bottom: 1.5em; transform: translateX(-50%); background: #3a1414; color: #ffd0d0; border: 1px solid var(--bad); padding: 0.6em 1em; border-radius: 0.3em; z-index: 20; font-size: 0.9em; }
