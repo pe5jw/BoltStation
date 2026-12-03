@@ -27,7 +27,50 @@ export interface EngineState {
   autoAgcEnabled?: boolean;
   agc?: AgcConfig;
   cfc?: CfcConfig | null;
+  nr?: NrConfig | null;
+  wdspNr3RnnrAvailable?: boolean;
+  nr3ModelName?: string | null;
 }
+
+/** Ruisonderdrukking. Anr = NR1, Emnr = NR2, Rnnr = NR3, Sbnr = NR4. */
+export type NrMode = "Off" | "Anr" | "Emnr" | "Rnnr" | "Sbnr" | "Nnr";
+export type NbMode = "Off" | "Nb1" | "Nb2";
+
+/** Zoals de engine (NrConfig): null = standaardwaarde van de engine. */
+export interface NrConfig {
+  nrMode: NrMode;
+  anfEnabled: boolean;
+  snbEnabled: boolean;
+  nbpNotchesEnabled: boolean;
+  nbMode: NbMode;
+  /** 0…100 (Thetis-schaal, standaard 20) */
+  nbThreshold: number;
+  emnrPost2Run?: boolean | null;
+  emnrPost2Factor?: number | null;
+  emnrPost2Nlevel?: number | null;
+  emnrPost2Rate?: number | null;
+  emnrPost2Taper?: number | null;
+  nr4ReductionAmount?: number | null;
+  nr4SmoothingFactor?: number | null;
+  nr4WhiteningFactor?: number | null;
+  nr4NoiseRescale?: number | null;
+  nr4PostFilterThreshold?: number | null;
+  nr4NoiseScalingType?: number | null;
+  nr4Position?: number | null;
+  emnrGainMethod?: number | null;
+  emnrNpeMethod?: number | null;
+  emnrAeRun?: boolean | null;
+  [k: string]: unknown;
+}
+
+export const DEFAULT_NR: NrConfig = {
+  nrMode: "Off",
+  anfEnabled: false,
+  snbEnabled: false,
+  nbpNotchesEnabled: false,
+  nbMode: "Off",
+  nbThreshold: 20,
+};
 
 export interface AudioDevice {
   id: string;
@@ -338,6 +381,13 @@ export class EngineClient {
     const s = this.state.get();
     if (s) this.state.set({ ...s, autoAgcEnabled: enabled });
     return this.post("/api/auto-agc", { enabled });
+  };
+  /** Ruisonderdrukking/noise blanker: stuurt het hele NR-blok (engine vervangt het). */
+  setNr = (patch: Partial<NrConfig>) => {
+    const s = this.state.get();
+    const nr: NrConfig = { ...DEFAULT_NR, ...(s?.nr ?? {}), ...patch };
+    if (s) this.state.set({ ...s, nr });
+    return this.post("/api/rx/nr", { nr });
   };
   // ── Audio ─────────────────────────────────────────────────────────────
   audioDevices = () => this.get<AudioDevices>("/api/audio/devices");

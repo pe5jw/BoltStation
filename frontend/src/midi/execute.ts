@@ -1,7 +1,7 @@
 // Voert MIDI-acties uit (event "midi-action" van de desktop-shell).
 // Draait alleen in het TRX-venster, zodat elke actie precies één keer gebeurt.
 
-import { AGC_MODES, MODES, type EngineClient, type RxMode } from "../engine/client";
+import { AGC_MODES, MODES, type EngineClient, type NbMode, type NrMode, type RxMode } from "../engine/client";
 import { BANDS, currentStep, cycleStep, nextBand } from "../engine/tuning";
 import { MIDI_ACTIONS, type MidiActionEvent } from "./actions";
 
@@ -21,6 +21,7 @@ const LEVELS: Record<string, Level> = {
   af: { min: -20, max: 50, get: (e) => e.state.get()?.rxAfGainDb ?? 0, set: (e, v) => e.setAfGain(v) },
   drive: { min: 0, max: 100, get: (e) => e.state.get()?.drivePct ?? 0, set: (e, v) => e.setDrive(v) },
   mic: { min: -40, max: 40, get: (e) => e.state.get()?.micGainDb ?? 0, set: (e, v) => e.setMicGain(v) },
+  nbThr: { min: 0, max: 100, get: (e) => e.state.get()?.nr?.nbThreshold ?? 20, set: (e, v) => e.setNr({ nbThreshold: v }) },
   agcTop: { min: 30, max: 120, get: (e) => e.state.get()?.agcTopDb ?? 90, set: (e, v) => e.setAgcTop(v) },
 };
 
@@ -109,6 +110,26 @@ export class MidiExecutor {
         }
         return;
       }
+      case "nr": {
+        const cur = s.nr?.nrMode ?? "Off";
+        if (arg === "next") {
+          const order: NrMode[] = ["Off", "Anr", "Emnr", "Sbnr"];
+          e.setNr({ nrMode: order[(order.indexOf(cur) + 1) % order.length] });
+        } else if (arg === "off") e.setNr({ nrMode: "Off" });
+        else e.setNr({ nrMode: cur === arg ? "Off" : (arg as NrMode) });
+        return;
+      }
+      case "nb": {
+        const order: NbMode[] = ["Off", "Nb1", "Nb2"];
+        e.setNr({ nbMode: order[(order.indexOf(s.nr?.nbMode ?? "Off") + 1) % order.length] });
+        return;
+      }
+      case "anf":
+        e.setNr({ anfEnabled: !s.nr?.anfEnabled });
+        return;
+      case "snb":
+        e.setNr({ snbEnabled: !s.nr?.snbEnabled });
+        return;
       case "agc": {
         if (!s.agc) return;
         const i = AGC_MODES.indexOf(s.agc.mode);

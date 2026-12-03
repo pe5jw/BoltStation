@@ -53,6 +53,18 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     ],
   },
   {
+    group: "DSP",
+    actions: [
+      { id: "nr.next", label: "NR: volgende (uit/NR1/NR2/NR4)" },
+      { id: "nr.off", label: "NR uit" },
+      { id: "nr.Emnr", label: "NR2 aan/uit" },
+      { id: "nb.next", label: "NB: volgende (uit/NB1/NB2)" },
+      { id: "anf", label: "ANF aan/uit" },
+      { id: "snb", label: "SNB aan/uit" },
+      { id: "nbThr", label: "NB-drempel", turn: true },
+    ],
+  },
+  {
     group: "AGC",
     actions: [
       { id: "agc.next", label: "Volgende AGC-modus" },

@@ -1,0 +1,126 @@
+import { DEFAULT_NR, type NbMode, type NrConfig, type NrMode } from "../engine/client";
+import { useEngine, useSignal } from "../engine/hooks";
+import { Slider } from "../ui/Slider";
+
+// Ruisonderdrukking (NR1/NR2/NR3/NR4), noise blanker (NB1/NB2), auto-notch (ANF)
+// en spectrale noise blanker (SNB). Standaardwaarden volgens de engine (Thetis).
+
+const NR_LABEL: Record<NrMode, string> = { Off: "uit", Anr: "NR1", Emnr: "NR2", Rnnr: "NR3", Sbnr: "NR4", Nnr: "NNR" };
+const NR_TITLE: Record<NrMode, string> = {
+  Off: "Geen ruisonderdrukking",
+  Anr: "NR1 — adaptief LMS-filter. Licht, goed voor CW en zwakke draaggolven",
+  Emnr: "NR2 — spectrale ruisonderdrukking. Sterk, het meest gebruikt voor SSB",
+  Rnnr: "NR3 — RNNoise (neuraal netwerk), voor spraak",
+  Sbnr: "NR4 — libspecbleach spectrale ruisonderdrukking, instelbare sterkte",
+  Nnr: "Neurale NR",
+};
+const NB_LABEL: Record<NbMode, string> = { Off: "uit", Nb1: "NB1", Nb2: "NB2" };
+const NB_TITLE: Record<NbMode, string> = {
+  Off: "Geen noise blanker",
+  Nb1: "NB1 — snijdt korte pulsen (ontsteking, schrikdraad) weg",
+  Nb2: "NB2 — vervangt pulsen door een interpolatie (zachter)",
+};
+
+// Engine-standaarden (WdspDspEngine.NrDefaults)
+const POST2 = { run: true, factor: 15, nlevel: 15, rate: 5, taper: 12 };
+const NR4 = { reduction: 10, smoothing: 0, whitening: 0, rescale: 2, postThr: -10 };
+
+export function DspControls() {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const off = state?.status !== "Connected";
+  const nr: NrConfig = { ...DEFAULT_NR, ...(state?.nr ?? {}) };
+  const set = (p: Partial<NrConfig>) => engine.setNr(p);
+
+  const modes: NrMode[] = ["Off", "Anr", "Emnr"];
+  if (state?.wdspNr3RnnrAvailable && state?.nr3ModelName) modes.push("Rnnr");
+  modes.push("Sbnr");
+
+  return (
+    <div className="agc-full">
+      <div className="row wrap">
+        <span className="dim">NR</span>
+        {modes.map((m) => (
+          <button key={m} disabled={off} title={NR_TITLE[m]} className={nr.nrMode === m ? "on" : ""} onClick={() => set({ nrMode: m })}>
+            {NR_LABEL[m]}
+          </button>
+        ))}
+      </div>
+
+      {nr.nrMode === "Emnr" && (
+        <div className="agc-custom">
+          <div className="row">
+            <label className="row" title="Voegt een beetje zachte ruis toe die de 'tjirpende' bijgeluiden van NR2 maskeert">
+              <input type="checkbox" disabled={off} checked={nr.emnrPost2Run ?? POST2.run} onChange={(e) => set({ emnrPost2Run: e.target.checked })} />
+              comfort-ruis
+            </label>
+          </div>
+          <Slider label="sterkte" min={0} max={100} value={nr.emnrPost2Factor ?? POST2.factor} reset={POST2.factor} disabled={off}
+            title="Hoeveel comfort-ruis wordt bijgemengd. Dubbelklik = 15"
+            onChange={(v) => set({ emnrPost2Factor: v })} />
+          <Slider label="niveau" min={0} max={100} value={nr.emnrPost2Nlevel ?? POST2.nlevel} reset={POST2.nlevel} disabled={off}
+            title="Niveau van de comfort-ruis. Dubbelklik = 15"
+            onChange={(v) => set({ emnrPost2Nlevel: v })} />
+          <Slider label="snelheid" min={1} max={30} value={nr.emnrPost2Rate ?? POST2.rate} reset={POST2.rate} disabled={off}
+            format={(v) => `${v} s`} title="Tijdconstante. Dubbelklik = 5 s"
+            onChange={(v) => set({ emnrPost2Rate: v })} />
+          <Slider label="taper" min={0} max={100} value={nr.emnrPost2Taper ?? POST2.taper} reset={POST2.taper} disabled={off}
+            title="Overgang aan de randen van de doorlaat (bins). Dubbelklik = 12"
+            onChange={(v) => set({ emnrPost2Taper: v })} />
+          <div className="row wrap">
+            <span className="dim">versterkingsfunctie</span>
+            {["lineair", "log", "gamma", "getraind"].map((l, i) => (
+              <button key={l} disabled={off} className={(nr.emnrGainMethod ?? 2) === i ? "on" : ""} onClick={() => set({ emnrGainMethod: i })}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {nr.nrMode === "Sbnr" && (
+        <div className="agc-custom">
+          <Slider label="reductie" min={0} max={40} value={nr.nr4ReductionAmount ?? NR4.reduction} reset={NR4.reduction} disabled={off}
+            format={(v) => `${v} dB`} title="Hoeveel de ruis wordt verlaagd. Dubbelklik = 10 dB"
+            onChange={(v) => set({ nr4ReductionAmount: v })} />
+          <Slider label="smoothing" min={0} max={100} value={nr.nr4SmoothingFactor ?? NR4.smoothing} reset={NR4.smoothing} disabled={off}
+            format={(v) => `${v} %`} title="Afvlakking tegen 'muzikale' ruis. Dubbelklik = 0"
+            onChange={(v) => set({ nr4SmoothingFactor: v })} />
+          <Slider label="whitening" min={0} max={100} value={nr.nr4WhiteningFactor ?? NR4.whitening} reset={NR4.whitening} disabled={off}
+            format={(v) => `${v} %`} title="Maakt de restruis vlakker. Dubbelklik = 0"
+            onChange={(v) => set({ nr4WhiteningFactor: v })} />
+          <Slider label="ruisschaal" min={0} max={12} value={nr.nr4NoiseRescale ?? NR4.rescale} reset={NR4.rescale} disabled={off}
+            format={(v) => `${v} dB`} title="Schaal van de ruisschatting. Dubbelklik = 2 dB"
+            onChange={(v) => set({ nr4NoiseRescale: v })} />
+          <Slider label="SNR-drempel" min={-20} max={20} value={nr.nr4PostFilterThreshold ?? NR4.postThr} reset={NR4.postThr} disabled={off}
+            format={(v) => `${v} dB`} title="Drempel van het nafilter. Dubbelklik = −10 dB"
+            onChange={(v) => set({ nr4PostFilterThreshold: v })} />
+        </div>
+      )}
+
+      <div className="row wrap">
+        <span className="dim">NB</span>
+        {(["Off", "Nb1", "Nb2"] as NbMode[]).map((m) => (
+          <button key={m} disabled={off} title={NB_TITLE[m]} className={nr.nbMode === m ? "on" : ""} onClick={() => set({ nbMode: m })}>
+            {NB_LABEL[m]}
+          </button>
+        ))}
+      </div>
+      <Slider label="NB-drempel" min={0} max={100} value={Math.round(nr.nbThreshold)} reset={20} disabled={off || nr.nbMode === "Off"}
+        title="Lager = gevoeliger (pakt meer pulsen, maar kan het signaal vervormen). Dubbelklik = 20"
+        onChange={(v) => set({ nbThreshold: v })} />
+
+      <div className="row wrap">
+        <button disabled={off} className={nr.anfEnabled ? "on" : ""} title="Automatische notch: onderdrukt vaste tonen (draaggolven, fluittonen)"
+          onClick={() => set({ anfEnabled: !nr.anfEnabled })}>
+          ANF
+        </button>
+        <button disabled={off} className={nr.snbEnabled ? "on" : ""} title="Spectrale noise blanker: onderdrukt pulsstoring in het frequentiedomein"
+          onClick={() => set({ snbEnabled: !nr.snbEnabled })}>
+          SNB
+        </button>
+      </div>
+      {off && <p className="dim small">Verbind eerst met de radio.</p>}
+    </div>
+  );
+}

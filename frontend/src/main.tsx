@@ -7,6 +7,7 @@ import { PANELS, openPanel, type PanelId } from "./ui/windows";
 import { Trx } from "./panels/Trx";
 import { Placeholder } from "./panels/Placeholder";
 import { AgcControls } from "./panels/Agc";
+import { DspControls } from "./panels/Dsp";
 import { AudioPanel } from "./panels/Audio";
 import { startMidi } from "./midi/execute";
 import { MidiSettings } from "./panels/MidiSettings";
@@ -92,10 +93,10 @@ function App() {
             <AudioPanel />
           ) : panel === "dsp" ? (
             <div className="panel-body">
+              <h3>Ruisonderdrukking</h3>
+              <DspControls />
               <h3>AGC</h3>
               <AgcControls full />
-              <h3>Verder</h3>
-              <Placeholder panel={panel} />
             </div>
           ) : (
             <Placeholder panel={panel} />
