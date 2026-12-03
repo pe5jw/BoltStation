@@ -149,6 +149,7 @@ export function MidiSettings() {
         draaiknop: eerst een paar klikjes rechtsom, dan linksom; het type wordt vanzelf herkend. Een knop doet maar één ding.
       </p>
 
+      <div className="midi-list">
       {MIDI_GROUPS.map(({ group, actions }) => (
         <section key={group}>
           <h3>{group}</h3>
@@ -174,6 +175,7 @@ export function MidiSettings() {
           ))}
         </section>
       ))}
+      </div>
     </div>
   );
 }

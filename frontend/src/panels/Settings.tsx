@@ -77,7 +77,7 @@ export function SettingsPanel() {
         ) : tab === "memory" ? (
           <Placeholder panel="memory" />
         ) : (
-          <div className="panel-body">
+          <div className="panel-body midi-page">
             <h3>MIDI</h3>
             <MidiSettings />
           </div>

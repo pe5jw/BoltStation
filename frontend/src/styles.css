@@ -115,13 +115,16 @@ input[type="range"] { padding: 0; width: 8em; }
 .slider.vertical .slider-label { font-size: 0.75em; }
 .toast { position: fixed; left: 50%; bottom: 1.5em; transform: translateX(-50%); background: #3a1414; color: #ffd0d0; border: 1px solid var(--bad); padding: 0.6em 1em; border-radius: 0.3em; z-index: 20; font-size: 0.9em; }
 
-.midi { display: flex; flex-direction: column; gap: 0.5em; }
+.midi { display: flex; flex-direction: column; gap: 0.5em; min-height: 0; height: 100%; }
+/* bovenkant (apparaat, monitor) blijft staan; de lijst met koppelingen scrolt */
+.midi-list { flex: 1; min-height: 8em; overflow-y: auto; border-top: 1px solid var(--line); padding-right: 0.4em; }
+.midi-list section:first-child h3 { margin-top: 0.4em; }
 .midi section h3 { margin: 0.8em 0 0.3em; }
-.midi-row { display: grid; grid-template-columns: 11em auto auto auto 1fr; gap: 0.4em; align-items: center; padding: 0.12em 0; }
+.midi-row { display: grid; grid-template-columns: 15em auto auto auto 1fr; gap: 0.4em; align-items: center; padding: 0.12em 0; }
 .midi-label { font-size: 0.9em; }
 .midi-binding { font-size: 0.78em; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .midi-monitor { font-size: 0.8em; background: #080b0f; border: 1px solid var(--line); padding: 0.35em 0.6em; border-radius: 0.3em; }
-.midi-editor { margin: 0.2em 0 0.5em 11.4em; gap: 0.5em; font-size: 0.9em; }
+.midi-editor { margin: 0.2em 0 0.5em 15.4em; gap: 0.5em; font-size: 0.9em; }
 .learn { color: var(--accent); font-size: 0.9em; }
 .ok { color: var(--ok); font-size: 0.9em; }
 
@@ -138,8 +141,18 @@ button.warn { border-color: #ff6b4a; }
 .notch-row { gap: 0.6em; }
 
 /* Instellingen: tabbladen links, inhoud rechts */
-.settings { display: flex; align-items: stretch; min-height: 100%; }
-.settings { min-height: calc(100vh - 2.6em); }
+.settings { display: flex; align-items: stretch; flex: 1; min-height: 0; }
 .settings-tabs { display: flex; flex-direction: column; gap: 0.25em; padding: 0.8em 0.5em; border-right: 1px solid #ffffff14; min-width: 8.5em; }
 .settings-tabs button { text-align: left; }
-.settings-content { flex: 1; min-width: 0; }
+.settings-content { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.settings-content > * { flex: 1; min-height: 0; overflow: auto; }
+.settings-tabs { overflow-y: auto; }
+.settings-content > .midi-page { display: flex; flex-direction: column; overflow: hidden; }
+.midi-page > h3 { margin-top: 0; }
+.midi-page .midi { flex: 1; height: auto; }
+
+/* zichtbare, donkere scrollbalk */
+.midi-list, .settings-content > *, .panel-body { scrollbar-width: thin; scrollbar-color: #4a5868 transparent; }
+.midi-list::-webkit-scrollbar { width: 10px; }
+.midi-list::-webkit-scrollbar-thumb { background: #4a5868; border-radius: 5px; }
+.midi-list::-webkit-scrollbar-thumb:hover { background: var(--accent); }
