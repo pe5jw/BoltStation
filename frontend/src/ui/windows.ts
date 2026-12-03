@@ -10,7 +10,7 @@ export const PANELS: { id: PanelId; title: string; w: number; h: number }[] = [
   { id: "cw", title: "CW", w: 560, h: 480 },
   { id: "digital", title: "Digitaal", w: 900, h: 600 },
   { id: "memory", title: "Geheugen", w: 640, h: 560 },
-  { id: "hardware", title: "Hardware", w: 600, h: 640 },
+  { id: "hardware", title: "Hardware", w: 820, h: 820 },
   { id: "log", title: "Log & spots", w: 800, h: 520 },
   { id: "settings", title: "Instellingen", w: 820, h: 760 },
 ];

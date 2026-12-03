@@ -124,3 +124,64 @@ export function DspControls() {
     </div>
   );
 }
+
+const fmtMHz = (hz: number) => {
+  const t = (hz / 1e6).toFixed(6);
+  return t.slice(0, -3) + "." + t.slice(-3);
+};
+
+/** Lijst met handmatige notches. Plaatsen gaat het makkelijkst met rechtsklik in het spectrum. */
+export function NotchList() {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const notches = useSignal(engine.notches);
+  const off = state?.status !== "Connected";
+
+  // Notch midden in de doorlaatband (handig zonder spectrum)
+  const addInPassband = () => {
+    if (!state) return;
+    engine.addNotch(Math.round(state.vfoHz + (state.filterLowHz + state.filterHighHz) / 2));
+  };
+
+  return (
+    <div className="agc-full">
+      <p className="dim small">
+        Rechtsklik in het spectrum plaatst een notch op die plek; rechtsklik op een notch verwijdert hem. Alt+muiswiel op een notch
+        maakt hem breder of smaller. Notches liggen vast op de frequentie, ook als je verder afstemt.
+      </p>
+      {notches.length === 0 && <p className="dim small">Nog geen notches.</p>}
+      {notches.map((n, i) => (
+        <div key={i} className="row wrap notch-row">
+          <input type="checkbox" disabled={off} checked={n.active} title="Notch aan/uit" onChange={(e) => engine.updateNotch(i, { active: e.target.checked })} />
+          <span className="mono">{fmtMHz(n.centerHz)}</span>
+          <span className="dim small">({Math.round(n.centerHz - (state?.vfoHz ?? 0)) >= 0 ? "+" : ""}{Math.round(n.centerHz - (state?.vfoHz ?? 0))} Hz)</span>
+          <Slider
+            label="breedte"
+            min={10}
+            max={1000}
+            step={10}
+            value={Math.round(n.widthHz / 10) * 10}
+            reset={100}
+            disabled={off}
+            format={(v) => `${v} Hz`}
+            title="Breedte van de notch. Muiswiel = 10 Hz, Shift = 100 Hz, dubbelklik = 100 Hz"
+            onChange={(v) => engine.updateNotch(i, { widthHz: v })}
+          />
+          <button disabled={off} title="Notch verwijderen" onClick={() => engine.removeNotch(i)}>
+            ✕
+          </button>
+        </div>
+      ))}
+      <div className="row wrap">
+        <button disabled={off} onClick={addInPassband} title="Notch in het midden van de doorlaatband plaatsen">
+          + notch in doorlaat
+        </button>
+        {notches.length > 0 && (
+          <button disabled={off} onClick={() => engine.setNotches([])}>
+            alle verwijderen
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

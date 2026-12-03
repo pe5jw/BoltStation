@@ -61,7 +61,15 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
       { id: "nb.next", label: "NB: volgende (uit/NB1/NB2)" },
       { id: "anf", label: "ANF aan/uit" },
       { id: "snb", label: "SNB aan/uit" },
+      { id: "notch", label: "Notches aan/uit" },
       { id: "nbThr", label: "NB-drempel", turn: true },
+    ],
+  },
+  {
+    group: "Hardware",
+    actions: [
+      { id: "lna", label: "LNA-versterking", turn: true },
+      { id: "autoAtt", label: "Auto-ATT aan/uit" },
     ],
   },
   {

@@ -124,3 +124,15 @@ input[type="range"] { padding: 0; width: 8em; }
 .midi-editor { margin: 0.2em 0 0.5em 11.4em; gap: 0.5em; font-size: 0.9em; }
 .learn { color: var(--accent); font-size: 0.9em; }
 .ok { color: var(--ok); font-size: 0.9em; }
+
+/* Hardware */
+.hw-status { gap: 1.4em; }
+.warn { color: #ff6b4a; }
+button.warn { border-color: #ff6b4a; }
+.hw-bands { border-collapse: collapse; margin: 0.3em 0 0.6em; }
+.hw-bands th { text-align: left; font-weight: normal; color: var(--dim, #8a97a6); padding: 0 0.6em 0.2em 0; font-size: 0.9em; }
+.hw-bands td { padding: 0.1em 0.6em 0.1em 0; vertical-align: middle; }
+.oc-bits { display: inline-flex; gap: 0.1em; }
+.oc-bits input { margin: 0 1px; }
+.oc-bits input.oc-auto { outline: 1px solid var(--accent); outline-offset: 1px; }
+.notch-row { gap: 0.6em; }

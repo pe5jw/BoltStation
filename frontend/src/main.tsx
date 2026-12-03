@@ -7,7 +7,8 @@ import { PANELS, openPanel, type PanelId } from "./ui/windows";
 import { Trx } from "./panels/Trx";
 import { Placeholder } from "./panels/Placeholder";
 import { AgcControls } from "./panels/Agc";
-import { DspControls } from "./panels/Dsp";
+import { DspControls, NotchList } from "./panels/Dsp";
+import { HardwarePanel } from "./panels/Hardware";
 import { AudioPanel } from "./panels/Audio";
 import { startMidi } from "./midi/execute";
 import { MidiSettings } from "./panels/MidiSettings";
@@ -91,10 +92,14 @@ function App() {
             </div>
           ) : panel === "audio" ? (
             <AudioPanel />
+          ) : panel === "hardware" ? (
+            <HardwarePanel />
           ) : panel === "dsp" ? (
             <div className="panel-body">
               <h3>Ruisonderdrukking</h3>
               <DspControls />
+              <h3>Notches</h3>
+              <NotchList />
               <h3>AGC</h3>
               <AgcControls full />
             </div>

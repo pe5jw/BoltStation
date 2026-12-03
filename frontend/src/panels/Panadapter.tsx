@@ -84,6 +84,9 @@ export function Panadapter({ step }: { step: number }) {
   rangeRef.current = range;
   const stateRef = useRef(state);
   stateRef.current = state;
+  const notches = useSignal(engine.notches);
+  const notchesRef = useRef(notches);
+  notchesRef.current = notches;
 
   // Canvas-afmetingen volgen het element (device-pixels).
   useEffect(() => {
@@ -168,6 +171,26 @@ export function Panadapter({ step }: { step: number }) {
           sx.lineTo(xv, H);
           sx.stroke();
         }
+        // handmatige notches: rood vlak, gestreept als uitgeschakeld
+        {
+          const hzToX = (hz: number) => ((hz - f.centerHz) / (f.hzPerPixel * f.width) + 0.5) * W;
+          for (const n of notchesRef.current) {
+            const xa = hzToX(n.centerHz - n.widthHz / 2);
+            const xb = hzToX(n.centerHz + n.widthHz / 2);
+            if (xb < 0 || xa > W) continue;
+            const w = Math.max(2, xb - xa);
+            const x0 = (xa + xb) / 2 - w / 2;
+            sx.fillStyle = n.active ? "rgba(255,70,70,0.28)" : "rgba(255,70,70,0.08)";
+            sx.fillRect(x0, 0, w, H);
+            sx.strokeStyle = n.active ? "#ff4646" : "rgba(255,70,70,0.5)";
+            sx.setLineDash(n.active ? [] : [4, 4]);
+            sx.beginPath();
+            sx.moveTo(x0, 0); sx.lineTo(x0, H);
+            sx.moveTo(x0 + w, 0); sx.lineTo(x0 + w, H);
+            sx.stroke();
+            sx.setLineDash([]);
+          }
+        }
         const pan = resample(f.pan, W);
         sx.beginPath();
         for (let x = 0; x < W; x++) {
@@ -223,8 +246,36 @@ export function Panadapter({ step }: { step: number }) {
     if (hz != null) engine.setVfo(Math.round(hz / step) * step);
   };
 
-  const onWheel = (e: React.WheelEvent) => {
+  /** marge in Hz die overeenkomt met een paar schermpixels, voor het raken van smalle notches */
+  const hitMargin = (el: HTMLElement) => {
+    const f = lastFrame.current;
+    if (!f) return 0;
+    return (6 / el.getBoundingClientRect().width) * f.hzPerPixel * f.width;
+  };
+
+  // Rechtermuisknop: notch plaatsen, of de notch onder de muis verwijderen.
+  const onContextMenu = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const hz = xToHz(e.clientX, e.currentTarget);
+    if (hz == null || state?.status !== "Connected") return;
+    const i = engine.notchAt(hz, hitMargin(e.currentTarget));
+    if (i >= 0) engine.removeNotch(i);
+    else engine.addNotch(Math.round(hz));
+  };
+
+  const onWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     if (e.ctrlKey || !state) return; // Ctrl+wiel = venster-zoom
+    if (e.altKey) {
+      // Alt+wiel boven een notch: breedte aanpassen
+      const hz = xToHz(e.clientX, e.currentTarget);
+      const i = hz == null ? -1 : engine.notchAt(hz, hitMargin(e.currentTarget));
+      if (i >= 0) {
+        const n = engine.notches.get()[i];
+        const f = e.deltaY < 0 ? 1.25 : 0.8;
+        engine.updateNotch(i, { widthHz: Math.round(n.widthHz * f) });
+      }
+      return;
+    }
     const st = e.shiftKey ? step * 10 : step;
     const dir = e.deltaY < 0 ? 1 : -1;
     engine.setVfo(Math.round(state.vfoHz / st) * st + dir * st);
@@ -238,6 +289,18 @@ export function Panadapter({ step }: { step: number }) {
         <button onClick={() => engine.setZoom(Math.max(1, zoom - 1), state?.vfoHz)}>− zoom</button>
         <span className="dim">×{zoom}</span>
         <button onClick={() => engine.setZoom(zoom + 1, state?.vfoHz)}>+ zoom</button>
+        {notches.length > 0 && (
+          <button
+            className={notches.some((n) => n.active) ? "on" : ""}
+            title="Alle notches aan/uit (rechtsklik in het spectrum = notch plaatsen/verwijderen)"
+            onClick={() => {
+              const on = !notches.some((n) => n.active);
+              engine.setNotches(notches.map((n) => ({ ...n, active: on })));
+            }}
+          >
+            notch {notches.length}
+          </button>
+        )}
         <span className="spacer" />
         <button onClick={() => autoFloor(false)} title="Vloer net onder de gemeten ruisvloer zetten">
           Auto
@@ -268,7 +331,14 @@ export function Panadapter({ step }: { step: number }) {
           onChange={(v) => setRange((r) => ({ ...r, ceil: Math.max(v, r.floor + 10) }))}
         />
       </div>
-      <div ref={wrapRef} className="pan-area" onClick={onClick} onWheel={onWheel}>
+      <div
+        ref={wrapRef}
+        className="pan-area"
+        onClick={onClick}
+        onWheel={onWheel}
+        onContextMenu={onContextMenu}
+        title="Klik = afstemmen · rechtsklik = notch plaatsen/verwijderen · Alt+wiel op notch = breedte"
+      >
         <canvas ref={specRef} className="pan-spec" style={{ flex: SPLIT }} />
         <canvas ref={wfRef} className="pan-wf" style={{ flex: 1 - SPLIT }} />
       </div>

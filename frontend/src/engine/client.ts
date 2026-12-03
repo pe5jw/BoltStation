@@ -28,6 +28,11 @@ export interface EngineState {
   agc?: AgcConfig;
   cfc?: CfcConfig | null;
   nr?: NrConfig | null;
+  autoAttEnabled?: boolean;
+  attOffsetDb?: number;
+  adcOverloadWarning?: boolean;
+  driveMaxPct?: number;
+  tunePct?: number;
   wdspNr3RnnrAvailable?: boolean;
   nr3ModelName?: string | null;
 }
@@ -62,6 +67,36 @@ export interface NrConfig {
   emnrAeRun?: boolean | null;
   [k: string]: unknown;
 }
+
+/** Handmatige notch: absolute RF-frequentie en breedte in Hz. */
+export interface Notch {
+  centerHz: number;
+  widthHz: number;
+  active: boolean;
+  source?: string | null;
+}
+
+/** PA-instellingen per band. HL2: paGainDb = uitgang in % (0…100). OC = bits pin 1…7. */
+export interface PaBand {
+  band: string;
+  paGainDb: number;
+  disablePa: boolean;
+  ocTx: number;
+  ocRx: number;
+  autoOcMask: number;
+  ocDxTx: number;
+  ocDxRx: number;
+  ocTune: number;
+  ocFollowIfBand?: boolean | null;
+}
+export interface PaSettings {
+  global: { paEnabled: boolean; paMaxPowerWatts: number; paCalibrationSafetyPercent: number };
+  bands: PaBand[];
+}
+export interface SupplyVolts { supported: boolean; available: boolean; volts: number | null }
+export interface PaThermal { supportsTemperatureTelemetry: boolean; temperatureAvailable: boolean; tempC: number | null; warningTempC: number; criticalTempC: number; status: string }
+
+export const NOTCH_DEFAULT_WIDTH = 100;
 
 export const DEFAULT_NR: NrConfig = {
   nrMode: "Off",
@@ -197,6 +232,9 @@ export type LinkState = "offline" | "connecting" | "online";
 export class EngineClient {
   readonly link = new Signal<LinkState>("offline");
   readonly state = new Signal<EngineState | null>(null);
+  /** handmatige notches (GET /api/rx/notches), gedeeld via de engine tussen vensters */
+  readonly notches = new Signal<Notch[]>([]);
+  private notchesJson = "[]";
   readonly rxMeters = new Signal<RxMeters | null>(null);
   readonly txMeters = new Signal<TxMeters | null>(null);
   readonly mox = new Signal({ mox: false, tun: false });
@@ -291,6 +329,7 @@ export class EngineClient {
     try {
       this.state.set(await this.get<EngineState>("/api/state"));
       if (this.reachError.get()) this.reachError.set(null);
+      this.applyNotches(await this.get<Notch[]>("/api/rx/notches").catch(() => null));
     } catch (e) {
       this.reachError.set(e instanceof Error ? e.message : String(e));
     }
@@ -301,6 +340,18 @@ export class EngineClient {
     const r = await fetch(this.baseUrl + path);
     if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
     return r.json() as Promise<T>;
+  }
+
+  /** PUT; gooit bij een fout de melding van de engine. */
+  async put<T = unknown>(path: string, body: unknown): Promise<T> {
+    const r = await fetch(this.baseUrl + path, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) throw new Error(data?.error ?? `${path}: HTTP ${r.status}`);
+    return data as T;
   }
 
   async post<T = unknown>(path: string, body?: unknown): Promise<T | null> {
@@ -389,6 +440,64 @@ export class EngineClient {
     if (s) this.state.set({ ...s, nr });
     return this.post("/api/rx/nr", { nr });
   };
+  private applyNotches(list: Notch[] | null) {
+    if (!Array.isArray(list)) return;
+    const j = JSON.stringify(list);
+    if (j === this.notchesJson) return;
+    this.notchesJson = j;
+    this.notches.set(list);
+  }
+  /** Volledige notch-lijst naar de engine (de engine vervangt de lijst). */
+  setNotches = async (list: Notch[]) => {
+    const clean = list.map((n) => ({
+      centerHz: Math.round(n.centerHz),
+      widthHz: Math.round(Math.min(5000, Math.max(10, n.widthHz))),
+      active: n.active,
+      source: n.source ?? "BoltStation",
+    }));
+    this.applyNotches(clean); // optimistisch
+    this.applyNotches(await this.post<Notch[]>("/api/rx/notches", { notches: clean }));
+  };
+  addNotch = (centerHz: number, widthHz = NOTCH_DEFAULT_WIDTH) =>
+    this.setNotches([...this.notches.get(), { centerHz, widthHz, active: true }]);
+  removeNotch = (i: number) => this.setNotches(this.notches.get().filter((_, k) => k !== i));
+  updateNotch = (i: number, patch: Partial<Notch>) =>
+    this.setNotches(this.notches.get().map((n, k) => (k === i ? { ...n, ...patch } : n)));
+  /** Index van de notch onder `hz` (binnen de breedte of `marginHz`), anders −1. */
+  notchAt = (hz: number, marginHz = 0) =>
+    this.notches.get().findIndex((n) => Math.abs(n.centerHz - hz) <= n.widthHz / 2 + marginHz);
+  // ── Hardware ──────────────────────────────────────────────────────────
+  /** Ontvangstverzwakking 0…31 dB. HL2: versterking = 19 − dB (dus +19…−12 dB). */
+  setAtten = (db: number) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, attenDb: db });
+    return this.post("/api/attenuator", { db: Math.round(db) });
+  };
+  setAutoAtt = (enabled: boolean) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, autoAttEnabled: enabled });
+    return this.post("/api/auto-att", { enabled });
+  };
+  setDriveMax = (percent: number) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, driveMaxPct: percent });
+    return this.post("/api/tx/drive-max", { percent: Math.round(percent) });
+  };
+  setTuneDrive = (percent: number) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, tunePct: percent });
+    return this.post("/api/tx/tune-drive", { percent: Math.round(percent) });
+  };
+  getPaSettings = () => this.get<PaSettings>("/api/pa-settings");
+  getPaDefaults = () => this.get<PaSettings>("/api/pa-settings/defaults");
+  setPaSettings = (p: PaSettings) => this.put<PaSettings>("/api/pa-settings", p);
+  getHl2Options = () => this.get<{ bandVolts: boolean }>("/api/radio/hl2-options");
+  setHl2Options = (bandVolts: boolean) => this.put<{ bandVolts: boolean }>("/api/radio/hl2-options", { bandVolts });
+  getHl2Gpio = () => this.get<{ supported: boolean; bits: number }>("/api/radio/hl2-gpio");
+  setHl2Gpio = (bits: number) => this.put<{ supported: boolean; bits: number }>("/api/radio/hl2-gpio", { bits });
+  getSupplyVolts = () => this.get<SupplyVolts>("/api/radio/supply-volts");
+  getPaThermal = () => this.get<PaThermal>("/api/radio/pa-thermal");
+
   // ── Audio ─────────────────────────────────────────────────────────────
   audioDevices = () => this.get<AudioDevices>("/api/audio/devices");
   setAudioDevices = async (u: AudioDevicesUpdate) => {

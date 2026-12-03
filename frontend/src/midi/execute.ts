@@ -22,6 +22,7 @@ const LEVELS: Record<string, Level> = {
   drive: { min: 0, max: 100, get: (e) => e.state.get()?.drivePct ?? 0, set: (e, v) => e.setDrive(v) },
   mic: { min: -40, max: 40, get: (e) => e.state.get()?.micGainDb ?? 0, set: (e, v) => e.setMicGain(v) },
   nbThr: { min: 0, max: 100, get: (e) => e.state.get()?.nr?.nbThreshold ?? 20, set: (e, v) => e.setNr({ nbThreshold: v }) },
+  lna: { min: -12, max: 19, get: (e) => 19 - (e.state.get()?.attenDb ?? 0), set: (e, v) => e.setAtten(19 - v) },
   agcTop: { min: 30, max: 120, get: (e) => e.state.get()?.agcTopDb ?? 90, set: (e, v) => e.setAgcTop(v) },
 };
 
@@ -126,6 +127,15 @@ export class MidiExecutor {
       }
       case "anf":
         e.setNr({ anfEnabled: !s.nr?.anfEnabled });
+        return;
+      case "notch": {
+        const list = e.notches.get();
+        const on = !list.some((n) => n.active);
+        e.setNotches(list.map((n) => ({ ...n, active: on })));
+        return;
+      }
+      case "autoAtt":
+        e.setAutoAtt(!s.autoAttEnabled);
         return;
       case "snb":
         e.setNr({ snbEnabled: !s.nr?.snbEnabled });
