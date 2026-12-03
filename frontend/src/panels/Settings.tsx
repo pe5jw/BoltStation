@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AgcControls } from "./Agc";
 import { AudioPanel } from "./Audio";
 import { DspControls, NotchList } from "./Dsp";
@@ -28,9 +28,7 @@ const TABS = [
   { id: "midi", title: "MIDI" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
-export const SETTINGS_TABS: readonly string[] = TABS.map((t) => t.id);
-/** Laat het Instellingen-venster een tabblad tonen (vanuit de menubalk in hetzelfde venster). */
-export const showSettingsTab = (id: string) => window.dispatchEvent(new CustomEvent("settings-tab", { detail: id }));
+
 const TAB_KEY = "boltstation.settingsTab";
 
 function initialTab(): TabId {
@@ -50,14 +48,6 @@ export function SettingsPanel() {
       /* niet erg */
     }
   };
-  useEffect(() => {
-    const h = (e: Event) => {
-      const id = (e as CustomEvent<string>).detail;
-      if (SETTINGS_TABS.includes(id)) choose(id as TabId);
-    };
-    window.addEventListener("settings-tab", h);
-    return () => window.removeEventListener("settings-tab", h);
-  }, []);
   return (
     <div className="settings">
       <nav className="settings-tabs">

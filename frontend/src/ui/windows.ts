@@ -3,6 +3,9 @@
 
 export type PanelId = "trx" | "audio" | "dsp" | "cw" | "digital" | "memory" | "hardware" | "log" | "settings";
 
+/** Vensters die in de menubalk staan; Audio, DSP, Hardware en Geheugen zitten in Instellingen. */
+export const MENU: PanelId[] = ["trx", "cw", "digital", "log", "settings"];
+
 export const PANELS: { id: PanelId; title: string; w: number; h: number }[] = [
   { id: "trx", title: "TRX", w: 1280, h: 800 },
   { id: "audio", title: "Audio", w: 980, h: 760 },

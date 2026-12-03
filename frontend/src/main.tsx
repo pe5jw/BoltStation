@@ -3,11 +3,11 @@ import { createRoot } from "react-dom/client";
 import { EngineClient, isBundledPage, resolveEngineUrl, shellEngineReady } from "./engine/client";
 import { EngineContext } from "./engine/hooks";
 import { Zoom } from "./ui/Zoom";
-import { PANELS, openPanel, type PanelId } from "./ui/windows";
+import { MENU, PANELS, openPanel, type PanelId } from "./ui/windows";
 import { Trx } from "./panels/Trx";
 import { Placeholder } from "./panels/Placeholder";
 import { HardwarePanel } from "./panels/Hardware";
-import { DspPanel, SETTINGS_TABS, SettingsPanel, showSettingsTab } from "./panels/Settings";
+import { DspPanel, SettingsPanel } from "./panels/Settings";
 import { AudioPanel } from "./panels/Audio";
 import { startMidi } from "./midi/execute";
 import "./styles.css";
@@ -73,15 +73,8 @@ function App() {
           <span className="brand">⚡ BoltStation</span>
           <span className="dim">{meta.title}</span>
           <span className="spacer" />
-          {PANELS.filter((p) => p.id !== panel).map((p) => (
-            <button
-              key={p.id}
-              className="ghost"
-              title={panel === "settings" && SETTINGS_TABS.includes(p.id) ? "Toon dit tabblad (Shift+klik = eigen venster)" : undefined}
-              onClick={(e) =>
-                panel === "settings" && SETTINGS_TABS.includes(p.id) && !e.shiftKey ? showSettingsTab(p.id) : openPanel(p.id)
-              }
-            >
+          {PANELS.filter((p) => p.id !== panel && MENU.includes(p.id)).map((p) => (
+            <button key={p.id} className="ghost" onClick={() => openPanel(p.id)}>
               {p.title}
             </button>
           ))}
