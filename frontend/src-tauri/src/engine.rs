@@ -299,6 +299,17 @@ impl Engine {
         self.start().is_ok()
     }
 
+    /// Versie van de geïnstalleerde interface: wijzigingstijd van dist/index.html.
+    pub fn ui_version(&self) -> String {
+        self.webroot
+            .as_ref()
+            .and_then(|w| std::fs::metadata(w.join("index.html")).ok())
+            .and_then(|m| m.modified().ok())
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs().to_string())
+            .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string())
+    }
+
     pub fn has_webroot(&self) -> bool {
         self.webroot.is_some() && self.external_url.is_none()
     }

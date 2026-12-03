@@ -402,7 +402,7 @@ export const isBundledPage = () =>
  * geeft dit dat adres terug: zelfde origin als de API, dus geen CORS en geen
  * blokkade van de webview op verzoeken naar 127.0.0.1.
  */
-export async function shellEngineReady(timeoutMs: number): Promise<{ ready: boolean; uiUrl: string | null }> {
+export async function shellEngineReady(timeoutMs: number): Promise<{ ready: boolean; uiUrl: string | null; uiVersion: string }> {
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke("engine_ready", { timeoutMs });
 }

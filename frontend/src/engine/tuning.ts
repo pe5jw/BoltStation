@@ -7,8 +7,17 @@ const STEP_KEY = "boltstation.step";
 export const tuneStep = new Signal<number>(Number(localStorage.getItem(STEP_KEY)) || 100);
 tuneStep.subscribe(() => localStorage.setItem(STEP_KEY, String(tuneStep.get())));
 
+/**
+ * Huidige stap. Ook uit de gedeelde opslag gelezen, zodat MIDI altijd de laatste
+ * keuze uit het TRX-venster volgt, ongeacht welk venster hem zette.
+ */
+export function currentStep(): number {
+  const saved = Number(localStorage.getItem(STEP_KEY));
+  return STEPS.includes(saved) ? saved : tuneStep.get();
+}
+
 export function cycleStep(dir: 1 | -1) {
-  const i = Math.max(0, STEPS.indexOf(tuneStep.get()));
+  const i = Math.max(0, STEPS.indexOf(currentStep()));
   tuneStep.set(STEPS[(i + dir + STEPS.length) % STEPS.length]);
 }
 

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import {
   ENCODER_CHOICES,
+  MIDI_ACTIONS,
+  type MidiActionEvent,
   MIDI_GROUPS,
   describeControl,
   describeMessage,
@@ -41,6 +43,8 @@ export function MidiSettings() {
   const [learn, setLearn] = useState<LearnEvent | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [lastAction, setLastAction] = useState<MidiActionEvent | null>(null);
+  const [saved, setSaved] = useState<{ ok: boolean; text: string } | null>(null);
 
   const reload = async () => {
     setConfig(await call<MidiConfig>("midi_config"));
@@ -61,6 +65,7 @@ export function MidiSettings() {
         listen("midi-config", () => void reload()),
         listen("midi-status", () => call<Status>("midi_status").then(setStatus)),
         listen<string>("midi-safety", (e) => setNotice(e.payload)),
+        listen<MidiActionEvent>("midi-action", (e) => setLastAction(e.payload)),
       ]);
     })();
     return () => offs.forEach((o) => o());
@@ -69,10 +74,21 @@ export function MidiSettings() {
   if (!isTauri()) return <p className="dim">MIDI werkt alleen in de desktop-app.</p>;
   if (!config) return <p className="dim">laden…</p>;
 
-  const save = async (next: MidiConfig) => {
+  /** Opslaan in de app en teruglezen wat er echt actief is. */
+  const save = async (next: MidiConfig, what?: (c: MidiConfig) => string) => {
     setConfig(next);
-    setStatus(await call<Status>("midi_set_config", { config: next }));
+    try {
+      setStatus(await call<Status>("midi_set_config", { config: next }));
+      const active = await call<MidiConfig>("midi_config");
+      setConfig(active);
+      if (what) setSaved({ ok: true, text: `Opgeslagen en actief: ${what(active)}` });
+    } catch (e) {
+      setSaved({ ok: false, text: `Opslaan mislukt: ${e}` });
+      setConfig(await call<MidiConfig>("midi_config").catch(() => next));
+    }
   };
+  const pttText = (c: MidiConfig) =>
+    c.pttMode === "hold" ? "PTT — zenden zolang de knop ingedrukt is" : "MOX — druk aan, nog eens drukken = uit";
   const bindingFor = (id: string) => config.bindings.find((b) => b.action === id);
   const setBinding = (b: MidiBinding) => {
     // een knop doet maar één ding: oude koppeling van deze actie én van deze knop weg
@@ -107,14 +123,21 @@ export function MidiSettings() {
         <span className="dim">{status?.open ? "open" : status?.error ?? "niet open"}</span>
         <label>
           <span className="slider-label">PTT</span>
-          <select value={config.pttMode} onChange={(e) => void save({ ...config, pttMode: e.target.value as MidiConfig["pttMode"] })}>
-            <option value="hold">vasthouden = zenden</option>
-            <option value="toggle">druk aan / druk uit</option>
+          <select
+            value={config.pttMode}
+            onChange={(e) => void save({ ...config, pttMode: e.target.value as MidiConfig["pttMode"] }, pttText)}
+          >
+            <option value="hold">PTT — zenden zolang ingedrukt</option>
+            <option value="toggle">MOX — druk aan / druk uit</option>
           </select>
         </label>
       </div>
 
-      <div className="midi-monitor mono">{last ? `ontvangen: ${describeMessage(last)}` : "ontvangen: — (druk op of draai aan je controller)"}</div>
+      <div className="midi-monitor mono">
+        <div>{last ? `ontvangen: ${describeMessage(last)}` : "ontvangen: — (druk op of draai aan je controller)"}</div>
+        <div>actie: {lastAction ? describeAction(lastAction) : "—"}</div>
+      </div>
+      {saved && <div className={saved.ok ? "ok" : "error"}>{saved.text}</div>}
       {learn && (
         <div className={learn.state === "failed" ? "error" : learn.state === "done" ? "ok" : "learn"}>
           {learn.message}
@@ -236,4 +259,22 @@ function Editor({ def, binding, onSave }: { def: MidiActionDef; binding?: MidiBi
       </button>
     </div>
   );
+}
+
+function describeAction(a: MidiActionEvent): string {
+  const label = MIDI_ACTIONS.get(a.action)?.label ?? a.action;
+  switch (a.event) {
+    case "on":
+      return `${label} → zenden aan`;
+    case "off":
+      return `${label} → zenden uit`;
+    case "toggle":
+      return `${label} → omschakelen (MOX)`;
+    case "turn":
+      return `${label} → ${a.steps > 0 ? "+" : ""}${a.steps}`;
+    case "value":
+      return `${label} → stand ${a.value}`;
+    default:
+      return `${label} → ${a.event === "press" ? "ingedrukt" : "losgelaten"}`;
+  }
 }

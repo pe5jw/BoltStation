@@ -2,7 +2,7 @@
 // Draait alleen in het TRX-venster, zodat elke actie precies één keer gebeurt.
 
 import { AGC_MODES, MODES, type EngineClient, type RxMode } from "../engine/client";
-import { BANDS, cycleStep, nextBand, tuneStep } from "../engine/tuning";
+import { BANDS, currentStep, cycleStep, nextBand } from "../engine/tuning";
 import { MIDI_ACTIONS, type MidiActionEvent } from "./actions";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -42,7 +42,7 @@ export class MidiExecutor {
     }
     if (ev.action === "vfo") {
       if (ev.event === "turn" || ev.event === "value") {
-        const step = tuneStep.get();
+        const step = currentStep();
         e.setVfo(Math.max(0, Math.round(s.vfoHz / step) * step + ev.steps * step));
       }
       return;

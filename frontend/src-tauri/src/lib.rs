@@ -27,12 +27,16 @@ struct Ready {
     ready: bool,
     /// adres waar de engine de interface zelf serveert (zelfde origin = geen CORS)
     ui_url: Option<String>,
+    /// verandert bij elke installatie; in het adres zodat de webview geen oude
+    /// index.html uit zijn cache gebruikt
+    ui_version: String,
 }
 
 /// Wacht (max. `timeout_ms`) tot de engine antwoordt. Draait buiten de UI-thread.
 #[tauri::command]
 async fn engine_ready(state: tauri::State<'_, EngineState>, timeout_ms: u64) -> Result<Ready, String> {
     let webroot = state.0.lock().unwrap().has_webroot();
+    let ui_version = state.0.lock().unwrap().ui_version();
     let deadline = std::time::Instant::now() + std::time::Duration::from_millis(timeout_ms);
     loop {
         // Poort per ronde opnieuw lezen: die kan wisselen als de engine uitwijkt.
@@ -43,7 +47,7 @@ async fn engine_ready(state: tauri::State<'_, EngineState>, timeout_ms: u64) -> 
         if engine::http_status(port, "/api/state") == Some(200) {
             let webroot = webroot && state.0.lock().unwrap().has_webroot();
             let ui = webroot && engine::http_status(port, "/index.html") == Some(200);
-            return Ok(Ready { ready: true, ui_url: ui.then(|| format!("{base}/index.html")) });
+            return Ok(Ready { ready: true, ui_url: ui.then(|| format!("{base}/index.html")), ui_version });
         }
         // Engine al gestopt (bijv. ongeldig argument): niet blijven wachten.
         let stopped = {
@@ -55,7 +59,7 @@ async fn engine_ready(state: tauri::State<'_, EngineState>, timeout_ms: u64) -> 
                 && !e.retry_on_other_port_if_bind_failed()
         };
         if stopped || std::time::Instant::now() >= deadline {
-            return Ok(Ready { ready: false, ui_url: None });
+            return Ok(Ready { ready: false, ui_url: None, ui_version });
         }
         std::thread::sleep(std::time::Duration::from_millis(300));
     }

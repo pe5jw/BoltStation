@@ -26,9 +26,13 @@ function App() {
     (async () => {
       if (isBundledPage()) {
         // Eerst wachten op de engine; serveert die de interface, dan daarheen.
-        const r = await shellEngineReady(60_000).catch(() => ({ ready: false, uiUrl: null }));
+        const r = await shellEngineReady(60_000).catch(() => ({ ready: false, uiUrl: null, uiVersion: "" }));
         if (r.uiUrl) {
-          location.replace(r.uiUrl + location.search);
+          // v = installatieversie: na een update laadt de webview de nieuwe index.html
+          const target = new URL(r.uiUrl);
+          new URLSearchParams(location.search).forEach((v, k) => target.searchParams.set(k, v));
+          target.searchParams.set("v", r.uiVersion);
+          location.replace(target.href);
           return;
         }
       }
@@ -152,7 +156,8 @@ async function runPttSelftest(engineUrl: string) {
   await mark("toggle-phase");
   await wait(4000);
   const cfg = await invoke<Record<string, unknown>>("midi_config");
-  await invoke("midi_set_config", { config: { ...cfg, pttMode: "hold" } }); // zoals het keuzemenu in Instellingen
+  // omzetten naar de andere modus, zoals het keuzemenu in Instellingen
+  await invoke("midi_set_config", { config: { ...cfg, pttMode: cfg.pttMode === "hold" ? "toggle" : "hold" } });
   await mark("hold-phase");
   await wait(4000);
   await invoke("selftest_done", { note: "ptt" });
