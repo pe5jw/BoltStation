@@ -2,6 +2,7 @@
 // Draait alleen in het TRX-venster, zodat elke actie precies één keer gebeurt.
 
 import { AGC_MODES, MODES, type EngineClient, type NbMode, type NrMode, type RxMode } from "../engine/client";
+import { rememberRecalled, saveCurrent, stepMemory, suggestName } from "../engine/memories";
 import { BANDS, currentStep, cycleStep, nextBand } from "../engine/tuning";
 import { MIDI_ACTIONS, type MidiActionEvent } from "./actions";
 
@@ -134,6 +135,11 @@ export class MidiExecutor {
         e.setNotches(list.map((n) => ({ ...n, active: on })));
         return;
       }
+      case "mem":
+        if (arg === "save") {
+          void saveCurrent(e, suggestName(s.vfoHz, s.mode), null).then((m) => rememberRecalled(m.id)).catch(() => {});
+        } else void stepMemory(e, arg === "prev" ? -1 : 1).catch(() => {});
+        return;
       case "autoAtt":
         e.setAutoAtt(!s.autoAttEnabled);
         return;

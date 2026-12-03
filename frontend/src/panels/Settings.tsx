@@ -4,7 +4,7 @@ import { AudioPanel } from "./Audio";
 import { DspControls, NotchList } from "./Dsp";
 import { HardwarePanel } from "./Hardware";
 import { MidiSettings } from "./MidiSettings";
-import { Placeholder } from "./Placeholder";
+import { MemoryPanel } from "./Memory";
 
 /** DSP-inhoud, gedeeld door het DSP-venster en het tabblad in Instellingen. */
 export function DspPanel() {
@@ -65,7 +65,7 @@ export function SettingsPanel() {
         ) : tab === "hardware" ? (
           <HardwarePanel />
         ) : tab === "memory" ? (
-          <Placeholder panel="memory" />
+          <MemoryPanel />
         ) : (
           <div className="panel-body midi-page">
             <h3>MIDI</h3>

@@ -7,6 +7,7 @@ import { MENU, PANELS, openPanel, type PanelId } from "./ui/windows";
 import { Trx } from "./panels/Trx";
 import { Placeholder } from "./panels/Placeholder";
 import { HardwarePanel } from "./panels/Hardware";
+import { MemoryPanel } from "./panels/Memory";
 import { DspPanel, SettingsPanel } from "./panels/Settings";
 import { AudioPanel } from "./panels/Audio";
 import { startMidi } from "./midi/execute";
@@ -87,6 +88,8 @@ function App() {
             <SettingsPanel />
           ) : panel === "audio" ? (
             <AudioPanel />
+          ) : panel === "memory" ? (
+            <MemoryPanel />
           ) : panel === "hardware" ? (
             <HardwarePanel />
           ) : panel === "dsp" ? (

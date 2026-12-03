@@ -66,6 +66,14 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     ],
   },
   {
+    group: "Geheugen",
+    actions: [
+      { id: "mem.next", label: "Volgend kanaal" },
+      { id: "mem.prev", label: "Vorig kanaal" },
+      { id: "mem.save", label: "Huidige frequentie opslaan" },
+    ],
+  },
+  {
     group: "Hardware",
     actions: [
       { id: "lna", label: "LNA-versterking", turn: true },

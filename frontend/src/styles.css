@@ -156,3 +156,17 @@ button.warn { border-color: #ff6b4a; }
 .midi-list::-webkit-scrollbar { width: 10px; }
 .midi-list::-webkit-scrollbar-thumb { background: #4a5868; border-radius: 5px; }
 .midi-list::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* Geheugen */
+.memory input { background: #080b0f; color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.25em 0.5em; font: inherit; }
+.mem-name { width: 14em; } .mem-group { width: 11em; } .mem-search { width: 14em; }
+.mem-table { border-collapse: collapse; width: 100%; margin-top: 0.4em; font-size: 0.92em; }
+.mem-table th { text-align: left; font-weight: normal; color: var(--dim); padding: 0.2em 0.6em 0.3em 0; border-bottom: 1px solid var(--line); }
+.mem-table td { padding: 0.18em 0.6em 0.18em 0; vertical-align: middle; }
+.mem-table tbody tr { cursor: default; }
+.mem-table tbody tr:hover { background: #ffffff08; }
+.mem-table tr.current td:first-child { color: var(--accent); }
+.mem-table tr.current td:first-child::before { content: "▸ "; }
+.mem-table td input { width: 100%; box-sizing: border-box; }
+.mem-actions { white-space: nowrap; text-align: right; }
+.mem-actions button { margin-left: 0.2em; }
