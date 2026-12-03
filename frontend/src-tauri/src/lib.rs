@@ -8,6 +8,7 @@
 //! Er wordt nergens een internetverbinding gemaakt: alleen 127.0.0.1.
 
 mod engine;
+mod midi;
 mod windows;
 
 use std::sync::Mutex;
@@ -81,7 +82,7 @@ async fn open_panel(
 /// vensters naar <data>/selftest.txt en sluit de app.
 #[tauri::command]
 async fn selftest_done(app: tauri::AppHandle, note: String) -> Result<(), String> {
-    if std::env::var("BOLTSTATION_SELFTEST").as_deref() != Ok("1") {
+    if std::env::var("BOLTSTATION_SELFTEST").map(|v| v.is_empty()).unwrap_or(true) {
         return Err("zelftest staat uit".into());
     }
     let mut labels: Vec<String> = app.webview_windows().keys().cloned().collect();
@@ -92,6 +93,37 @@ async fn selftest_done(app: tauri::AppHandle, note: String) -> Result<(), String
     );
     app.exit(0);
     Ok(())
+}
+
+// ── MIDI ────────────────────────────────────────────────────────────────
+#[tauri::command]
+async fn midi_devices() -> Vec<String> {
+    midi::Midi::devices()
+}
+
+#[tauri::command]
+fn midi_config(m: tauri::State<'_, midi::Midi>) -> midi::MidiConfig {
+    m.config()
+}
+
+#[tauri::command]
+async fn midi_set_config(m: tauri::State<'_, midi::Midi>, config: midi::MidiConfig) -> Result<midi::MidiStatus, String> {
+    Ok(m.set_config(config))
+}
+
+#[tauri::command]
+fn midi_status(m: tauri::State<'_, midi::Midi>) -> midi::MidiStatus {
+    m.status()
+}
+
+#[tauri::command]
+fn midi_learn(m: tauri::State<'_, midi::Midi>, action: String, turn: bool) {
+    m.learn(action, turn)
+}
+
+#[tauri::command]
+fn midi_cancel_learn(m: tauri::State<'_, midi::Midi>) {
+    m.cancel_learn()
 }
 
 #[tauri::command]
@@ -128,23 +160,30 @@ pub fn run() {
                 eprintln!("BoltStation: engine niet gestart: {err}");
             }
             app.manage(EngineState(Mutex::new(eng)));
+            app.manage(midi::Midi::start(app.handle().clone()));
             // Hoofdvenster zelf maken (niet via tauri.conf.json), zodat ook dat zijn
             // webview-opslag in de data-map heeft.
-            let start = if std::env::var("BOLTSTATION_SELFTEST").as_deref() == Ok("1") {
-                "index.html?panel=trx&selftest=1"
-            } else {
-                "index.html?panel=trx"
+            let start = match std::env::var("BOLTSTATION_SELFTEST") {
+                Ok(v) if !v.is_empty() => format!("index.html?panel=trx&selftest={v}"),
+                _ => "index.html?panel=trx".to_string(),
             };
-            windows::open(app.handle(), "trx", start, "BoltStation — TRX", 1280.0, 800.0)?;
+            windows::open(app.handle(), "trx", &start, "BoltStation — TRX", 1280.0, 800.0)?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![engine_info, engine_restart, engine_ready, open_panel, selftest_done])
+        .invoke_handler(tauri::generate_handler![
+            engine_info, engine_restart, engine_ready, open_panel, selftest_done,
+            midi_devices, midi_config, midi_set_config, midi_status, midi_learn, midi_cancel_learn
+        ])
         .build(tauri::generate_context!())
         .expect("BoltStation kon niet starten");
 
     app.run(|handle, event| {
         if let RunEvent::Exit = event {
             handle.state::<windows::WindowStore>().save();
+            // eerst MIDI (MOX uit als er via MIDI gezonden kon worden), dan de engine stoppen
+            if let Some(m) = handle.try_state::<midi::Midi>() {
+                m.shutdown();
+            }
             if let Some(state) = handle.try_state::<EngineState>() {
                 state.0.lock().unwrap().stop();
             }

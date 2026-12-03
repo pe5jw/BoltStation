@@ -8,6 +8,8 @@ import { Trx } from "./panels/Trx";
 import { Placeholder } from "./panels/Placeholder";
 import { AgcControls } from "./panels/Agc";
 import { AudioPanel } from "./panels/Audio";
+import { startMidi } from "./midi/execute";
+import { MidiSettings } from "./panels/MidiSettings";
 import "./styles.css";
 
 const panel = (new URLSearchParams(location.search).get("panel") ?? "trx") as PanelId;
@@ -37,7 +39,11 @@ function App() {
       client = new EngineClient(url);
       client.start();
       setEngine(client);
-      if (panel === "trx" && new URLSearchParams(location.search).get("selftest") === "1") void runSelftest();
+      const selftest = new URLSearchParams(location.search).get("selftest");
+      if (panel === "trx" && selftest === "1") void runSelftest();
+      if (panel === "trx" && selftest === "midi") void runMidiSelftest(url);
+      // MIDI-acties alleen in het TRX-venster uitvoeren (anders dubbel)
+      if (panel === "trx") void startMidi(client);
     })();
     return () => {
       cancelled = true;
@@ -72,6 +78,11 @@ function App() {
         <main>
           {panel === "trx" ? (
             <Trx />
+          ) : panel === "settings" ? (
+            <div className="panel-body">
+              <h3>MIDI</h3>
+              <MidiSettings />
+            </div>
           ) : panel === "audio" ? (
             <AudioPanel />
           ) : panel === "dsp" ? (
@@ -104,6 +115,31 @@ async function runSelftest() {
     note += ` fout=${e}`;
   }
   await invoke("selftest_done", { note });
+}
+
+/**
+ * MIDI-zelftest (alleen met BOLTSTATION_SELFTEST=midi): leert twee koppelingen.
+ * Synchroniseert met het testscript via /__mark op de (nep-)engine.
+ */
+async function runMidiSelftest(engineUrl: string) {
+  const { invoke } = await import("@tauri-apps/api/core");
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const mark = (m: string) => fetch(`${engineUrl}/__mark?${m}`).catch(() => {});
+  await wait(2000);
+  const st = await invoke("midi_status").catch((e) => `fout ${e}`);
+  await mark(`status=${encodeURIComponent(JSON.stringify(st))}`);
+  const { listen } = await import("@tauri-apps/api/event");
+  await listen("midi-learn", (e) => void mark(`learn=${encodeURIComponent(JSON.stringify(e.payload))}`));
+  await listen("midi-message", (e) => void mark(`msg=${encodeURIComponent(JSON.stringify(e.payload))}`));
+  await invoke("midi_learn", { action: "band.20", turn: false });
+  await mark("learn-button");
+  await wait(5000);
+  await invoke("midi_learn", { action: "af", turn: true });
+  await mark("learn-turn");
+  await wait(9000);
+  await mark("actions");
+  await wait(6000);
+  await invoke("selftest_done", { note: "midi" });
 }
 
 createRoot(document.getElementById("root")!).render(

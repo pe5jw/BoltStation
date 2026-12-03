@@ -3,25 +3,14 @@ import { MODES, type DiscoveredRadio, type RxMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 import { isBypassed } from "../engine/wire";
 import { Panadapter } from "./Panadapter";
+import { BANDS, STEPS, tuneStep } from "../engine/tuning";
 import { AgcControls } from "./Agc";
 import { Slider } from "../ui/Slider";
 import { EngineDownBanner, FirewallBanner, LogDialog } from "./Diagnostics";
 
 // Hoofdscherm: verbinding, VFO, band, mode, filter, TX, meters, panadapter.
 
-const BANDS: { name: string; hz: number; mode: RxMode }[] = [
-  { name: "160", hz: 1_840_000, mode: "LSB" },
-  { name: "80", hz: 3_700_000, mode: "LSB" },
-  { name: "60", hz: 5_354_000, mode: "USB" },
-  { name: "40", hz: 7_100_000, mode: "LSB" },
-  { name: "30", hz: 10_136_000, mode: "DIGU" },
-  { name: "20", hz: 14_200_000, mode: "USB" },
-  { name: "17", hz: 18_130_000, mode: "USB" },
-  { name: "15", hz: 21_200_000, mode: "USB" },
-  { name: "12", hz: 24_940_000, mode: "USB" },
-  { name: "10", hz: 28_500_000, mode: "USB" },
-  { name: "6", hz: 50_150_000, mode: "USB" },
-];
+
 
 const FILTERS: Record<string, number[]> = {
   ssb: [1800, 2100, 2400, 2700, 3000, 3600],
@@ -48,12 +37,11 @@ function filterEdges(mode: RxMode, bw: number): [number, number] {
   }
 }
 
-const STEPS = [1, 10, 50, 100, 500, 1000, 5000, 10000];
 
 export function Trx() {
   const engine = useEngine();
   const state = useSignal(engine.state);
-  const [step, setStep] = useState(100);
+  const step = useSignal(tuneStep);
   const connected = state?.status === "Connected";
 
   return (
@@ -99,7 +87,7 @@ export function Trx() {
         <span className="sep" />
         <label className="dim">
           stap
-          <select value={step} onChange={(e) => setStep(+e.target.value)}>
+          <select value={step} onChange={(e) => tuneStep.set(+e.target.value)}>
             {STEPS.map((s) => (
               <option key={s} value={s}>
                 {s >= 1000 ? `${s / 1000} kHz` : `${s} Hz`}

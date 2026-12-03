@@ -114,3 +114,13 @@ input[type="range"] { padding: 0; width: 8em; }
 .slider.vertical .slider-value { min-width: 0; text-align: center; font-size: 0.75em; }
 .slider.vertical .slider-label { font-size: 0.75em; }
 .toast { position: fixed; left: 50%; bottom: 1.5em; transform: translateX(-50%); background: #3a1414; color: #ffd0d0; border: 1px solid var(--bad); padding: 0.6em 1em; border-radius: 0.3em; z-index: 20; font-size: 0.9em; }
+
+.midi { display: flex; flex-direction: column; gap: 0.5em; }
+.midi section h3 { margin: 0.8em 0 0.3em; }
+.midi-row { display: grid; grid-template-columns: 11em auto auto auto 1fr; gap: 0.4em; align-items: center; padding: 0.12em 0; }
+.midi-label { font-size: 0.9em; }
+.midi-binding { font-size: 0.78em; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.midi-monitor { font-size: 0.8em; background: #080b0f; border: 1px solid var(--line); padding: 0.35em 0.6em; border-radius: 0.3em; }
+.midi-editor { margin: 0.2em 0 0.5em 11.4em; gap: 0.5em; font-size: 0.9em; }
+.learn { color: var(--accent); font-size: 0.9em; }
+.ok { color: var(--ok); font-size: 0.9em; }

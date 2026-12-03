@@ -47,7 +47,8 @@ C:\BoltStation\            (Linux: /opt/boltstation/)
 └── data\                   alle gegevens
     ├── local\  roaming\  common\   engine-instellingen, logboek, logs
     ├── webview\            opgeslagen interface-instellingen
-    ├── windows.json        positie en grootte van elke venster
+    ├── windows.json        positie en grootte van elk venster
+    ├── midi.json           MIDI-koppelingen
     └── logs\               console-uitvoer van de engine
 ```
 
@@ -101,6 +102,23 @@ Het script haalt de engine-broncode op (vastgepinde, geteste versie uit [`engine
 | Inzoomen binnen een venster | Ctrl + muiswiel, Ctrl +/−, Ctrl 0 = terug naar 100% |
 | Ander venster openen | Knoppen rechtsboven; positie en grootte worden onthouden |
 
+## MIDI
+
+Elke MIDI-controller kan BoltStation bedienen. Instellen gaat in **Instellingen → MIDI**:
+kies het apparaat, klik bij een actie op **Leer** en druk op (of draai aan) de knop van je controller.
+
+- **Knop, encoder of draaiknop/schuif.** Bij een draaiknop eerst een paar klikjes rechtsom, dan linksom; het type
+  (rond 64, 1/127, 1/65, richting) wordt vanzelf herkend. Met **Bewerk** kun je alles ook handmatig instellen.
+- **Acties:** VFO, stapgrootte, PTT (vasthouden of aan/uit), MOX, TUNE, drive, mic, volume, mute, leveler,
+  band (direct of omhoog/omlaag), mode, AGC-modus, AGC-T en zoom.
+- Een knop-actie op een encoder werkt in twee richtingen: rechtsom = de actie, linksom = de tegenhanger
+  (band omhoog/omlaag, volgende/vorige mode, …). Een draaiknop of schuif op volume, drive, mic of AGC-T zet de
+  waarde op de stand van de knop.
+- **Veilig zenden:** valt de controller weg of sluit BoltStation terwijl er via MIDI gezonden kan worden, dan gaan
+  MOX en TUNE direct uit.
+- Instellingen staan in `data/midi.json`. Op Linux moet je gebruiker in de groep `audio` zitten
+  (`sudo usermod -aG audio $USER`, daarna opnieuw inloggen).
+
 ## Hoe het in elkaar zit
 
 ```
@@ -134,6 +152,8 @@ BoltStation/
 - [x] WebSocket-client: spectrum, waterval, RX/TX-meters, MOX, VFO
 - [x] TRX-venster: verbinden/probe, VFO, band, mode, filter, MOX/TUNE, drive, panadapter + waterval
 - [x] Losse vensters, positie/grootte onthouden, schalen en zoomen per venster
+- [x] MIDI: leren door aanwijzen, encoders herkennen, PTT-veiligheid
+- [x] Audio: apparaten, RX-/TX-EQ, CFC
 - [ ] RX2 / split
 - [ ] Engine-audit: uitgaande verbindingen van de engine zelf uitschakelen
 - [ ] DSP, CW, geheugen, hardware

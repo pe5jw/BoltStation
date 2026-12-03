@@ -418,3 +418,21 @@ pub fn http_status(port: u16, path: &str) -> Option<u16> {
     let line = std::str::from_utf8(&head[..n]).ok()?;
     line.split_whitespace().nth(1)?.parse().ok()
 }
+
+/// Minimale HTTP POST (JSON) naar 127.0.0.1, zonder browser; geeft de statuscode.
+/// Gebruikt voor de PTT-veiligheid (MOX uit) als de interface er niet meer is.
+pub fn http_post_json(port: u16, path: &str, body: &str) -> Option<u16> {
+    use std::io::{Read, Write};
+    let addr: SocketAddr = ([127, 0, 0, 1], port).into();
+    let mut s = TcpStream::connect_timeout(&addr, Duration::from_millis(500)).ok()?;
+    s.set_read_timeout(Some(Duration::from_secs(2))).ok()?;
+    write!(
+        s,
+        "POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    )
+    .ok()?;
+    let mut head = [0u8; 32];
+    let n = s.read(&mut head).ok()?;
+    std::str::from_utf8(&head[..n]).ok()?.split_whitespace().nth(1)?.parse().ok()
+}

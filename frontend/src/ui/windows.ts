@@ -12,7 +12,7 @@ export const PANELS: { id: PanelId; title: string; w: number; h: number }[] = [
   { id: "memory", title: "Geheugen", w: 640, h: 560 },
   { id: "hardware", title: "Hardware", w: 600, h: 640 },
   { id: "log", title: "Log & spots", w: 800, h: 520 },
-  { id: "settings", title: "Instellingen", w: 560, h: 600 },
+  { id: "settings", title: "Instellingen", w: 820, h: 760 },
 ];
 
 const isTauri = () => "__TAURI_INTERNALS__" in window;

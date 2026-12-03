@@ -15,7 +15,13 @@
     "allow-engine-restart",
     "allow-engine-ready",
     "allow-open-panel",
-    "allow-selftest-done"
+    "allow-selftest-done",
+    "allow-midi-devices",
+    "allow-midi-config",
+    "allow-midi-set-config",
+    "allow-midi-status",
+    "allow-midi-learn",
+    "allow-midi-cancel-learn"
   ],
   "remote": {
     "urls": [
