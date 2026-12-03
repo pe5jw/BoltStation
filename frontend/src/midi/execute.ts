@@ -2,6 +2,7 @@
 // Draait alleen in het TRX-venster, zodat elke actie precies één keer gebeurt.
 
 import { AGC_MODES, MODES, type EngineClient, type NbMode, type NrMode, type RxMode } from "../engine/client";
+import { abortCw, cachedWpm, getCwSettings, sendMacro, setCwSettings } from "../engine/cw";
 import { rememberRecalled, saveCurrent, stepMemory, suggestName } from "../engine/memories";
 import { BANDS, currentStep, cycleStep, nextBand } from "../engine/tuning";
 import { MIDI_ACTIONS, type MidiActionEvent } from "./actions";
@@ -22,6 +23,7 @@ const LEVELS: Record<string, Level> = {
   af: { min: -20, max: 50, get: (e) => e.state.get()?.rxAfGainDb ?? 0, set: (e, v) => e.setAfGain(v) },
   drive: { min: 0, max: 100, get: (e) => e.state.get()?.drivePct ?? 0, set: (e, v) => e.setDrive(v) },
   mic: { min: -40, max: 40, get: (e) => e.state.get()?.micGainDb ?? 0, set: (e, v) => e.setMicGain(v) },
+  cwWpm: { min: 5, max: 50, get: () => cachedWpm, set: (e, v) => void setCwSettings(e, { wpm: v }).catch(() => {}) },
   nbThr: { min: 0, max: 100, get: (e) => e.state.get()?.nr?.nbThreshold ?? 20, set: (e, v) => e.setNr({ nbThreshold: v }) },
   lna: { min: -12, max: 19, get: (e) => 19 - (e.state.get()?.attenDb ?? 0), set: (e, v) => e.setAtten(19 - v) },
   agcTop: { min: 30, max: 120, get: (e) => e.state.get()?.agcTopDb ?? 90, set: (e, v) => e.setAgcTop(v) },
@@ -135,6 +137,10 @@ export class MidiExecutor {
         e.setNotches(list.map((n) => ({ ...n, active: on })));
         return;
       }
+      case "cw":
+        if (arg === "stop") void abortCw(e).catch(() => {});
+        else void sendMacro(e, Number(arg.slice(1))).catch(() => {});
+        return;
       case "mem":
         if (arg === "save") {
           void saveCurrent(e, suggestName(s.vfoHz, s.mode), null).then((m) => rememberRecalled(m.id)).catch(() => {});
@@ -170,5 +176,6 @@ export async function startMidi(engine: EngineClient): Promise<() => void> {
   const { listen } = await import("@tauri-apps/api/event");
   const exec = new MidiExecutor(engine);
   exec.syncMute();
+  void getCwSettings(engine).catch(() => {}); // CW-snelheid vooraf kennen voor de draaiknop
   return listen<MidiActionEvent>("midi-action", (ev) => exec.handle(ev.payload));
 }

@@ -6,6 +6,7 @@ import { Zoom } from "./ui/Zoom";
 import { MENU, PANELS, openPanel, type PanelId } from "./ui/windows";
 import { Trx } from "./panels/Trx";
 import { Placeholder } from "./panels/Placeholder";
+import { CwPanel } from "./panels/Cw";
 import { HardwarePanel } from "./panels/Hardware";
 import { MemoryPanel } from "./panels/Memory";
 import { DspPanel, SettingsPanel } from "./panels/Settings";
@@ -88,6 +89,8 @@ function App() {
             <SettingsPanel />
           ) : panel === "audio" ? (
             <AudioPanel />
+          ) : panel === "cw" ? (
+            <CwPanel />
           ) : panel === "memory" ? (
             <MemoryPanel />
           ) : panel === "hardware" ? (

@@ -66,6 +66,19 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     ],
   },
   {
+    group: "CW",
+    actions: [
+      { id: "cw.m0", label: "CW-macro F1" },
+      { id: "cw.m1", label: "CW-macro F2" },
+      { id: "cw.m2", label: "CW-macro F3" },
+      { id: "cw.m3", label: "CW-macro F4" },
+      { id: "cw.m4", label: "CW-macro F5" },
+      { id: "cw.m5", label: "CW-macro F6" },
+      { id: "cw.stop", label: "CW stoppen" },
+      { id: "cwWpm", label: "CW-snelheid", turn: true },
+    ],
+  },
+  {
     group: "Geheugen",
     actions: [
       { id: "mem.next", label: "Volgend kanaal" },
