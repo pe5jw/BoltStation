@@ -42,6 +42,7 @@ function App() {
       const selftest = new URLSearchParams(location.search).get("selftest");
       if (panel === "trx" && selftest === "1") void runSelftest();
       if (panel === "trx" && selftest === "midi") void runMidiSelftest(url);
+      if (panel === "trx" && selftest === "ptt") void runPttSelftest(url);
       // MIDI-acties alleen in het TRX-venster uitvoeren (anders dubbel)
       if (panel === "trx") void startMidi(client);
     })();
@@ -140,6 +141,21 @@ async function runMidiSelftest(engineUrl: string) {
   await mark("actions");
   await wait(6000);
   await invoke("selftest_done", { note: "midi" });
+}
+
+/** PTT-zelftest (BOLTSTATION_SELFTEST=ptt): modus wisselen terwijl de app draait. */
+async function runPttSelftest(engineUrl: string) {
+  const { invoke } = await import("@tauri-apps/api/core");
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const mark = (m: string) => fetch(`${engineUrl}/__mark?${m}`).catch(() => {});
+  await wait(2000);
+  await mark("toggle-phase");
+  await wait(4000);
+  const cfg = await invoke<Record<string, unknown>>("midi_config");
+  await invoke("midi_set_config", { config: { ...cfg, pttMode: "hold" } }); // zoals het keuzemenu in Instellingen
+  await mark("hold-phase");
+  await wait(4000);
+  await invoke("selftest_done", { note: "ptt" });
 }
 
 createRoot(document.getElementById("root")!).render(

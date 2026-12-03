@@ -3,7 +3,7 @@
 
 import { AGC_MODES, MODES, type EngineClient, type RxMode } from "../engine/client";
 import { BANDS, cycleStep, nextBand, tuneStep } from "../engine/tuning";
-import { MIDI_ACTIONS, type MidiActionEvent, type MidiConfig } from "./actions";
+import { MIDI_ACTIONS, type MidiActionEvent } from "./actions";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 /** Draaiknop/schuif 0–127 → waarde in [lo, hi]. */
@@ -26,7 +26,7 @@ const LEVELS: Record<string, Level> = {
 
 export class MidiExecutor {
   private muted = false;
-  constructor(private engine: EngineClient, private config: () => MidiConfig | null) {}
+  constructor(private engine: EngineClient) {}
 
   handle(ev: MidiActionEvent) {
     const e = this.engine;
@@ -52,15 +52,11 @@ export class MidiExecutor {
       return;
     }
 
-    // ── PTT ──────────────────────────────────────────────────────────────
+    // ── PTT (de shell past de modus vasthouden/aan-uit al toe) ─────────────
     if (ev.action === "ptt") {
-      const hold = (this.config()?.pttMode ?? "hold") === "hold";
-      if (hold) {
-        if (ev.event === "press") e.setMox(true);
-        else if (ev.event === "release") e.setMox(false);
-      } else if (ev.event === "press") {
-        e.setMox(!e.mox.get().mox);
-      }
+      if (ev.event === "on") e.setMox(true);
+      else if (ev.event === "off") e.setMox(false);
+      else if (ev.event === "toggle") e.setMox(!e.mox.get().mox);
       return;
     }
 
@@ -135,15 +131,7 @@ export class MidiExecutor {
 export async function startMidi(engine: EngineClient): Promise<() => void> {
   if (!("__TAURI_INTERNALS__" in window)) return () => {};
   const { listen } = await import("@tauri-apps/api/event");
-  const { invoke } = await import("@tauri-apps/api/core");
-  let config: MidiConfig | null = await invoke<MidiConfig>("midi_config").catch(() => null);
-  const exec = new MidiExecutor(engine, () => config);
+  const exec = new MidiExecutor(engine);
   exec.syncMute();
-  const offs = await Promise.all([
-    listen<MidiActionEvent>("midi-action", (ev) => exec.handle(ev.payload)),
-    listen("midi-config", async () => {
-      config = await invoke<MidiConfig>("midi_config").catch(() => config);
-    }),
-  ]);
-  return () => offs.forEach((off) => off());
+  return listen<MidiActionEvent>("midi-action", (ev) => exec.handle(ev.payload));
 }

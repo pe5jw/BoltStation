@@ -112,7 +112,8 @@ export interface MidiMessage {
 
 export interface MidiActionEvent {
   action: string;
-  event: "press" | "release" | "turn" | "value";
+  /** PTT: "on" | "off" | "toggle" (modus al toegepast door de shell) */
+  event: "press" | "release" | "turn" | "value" | "on" | "off" | "toggle";
   steps: number;
   value: number;
 }
@@ -136,6 +137,6 @@ export function describeControl(c: MidiControl, enc?: EncoderSettings): string {
 
 export function describeMessage(m: MidiMessage): string {
   if (m.kind === "controlChange") return `CC ${m.number} · kanaal ${m.channel} · waarde ${m.value}`;
-  if (m.kind === "noteOn") return `Noot ${m.number} · kanaal ${m.channel} · aan (${m.value})`;
-  return `Noot ${m.number} · kanaal ${m.channel} · uit`;
+  if (m.kind === "noteOn" && m.value > 0) return `Noot ${m.number} · kanaal ${m.channel} · ingedrukt (${m.value})`;
+  return `Noot ${m.number} · kanaal ${m.channel} · losgelaten`;
 }

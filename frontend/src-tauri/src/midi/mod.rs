@@ -141,7 +141,7 @@ fn save_config(c: &MidiConfig) {
 #[serde(rename_all = "camelCase")]
 pub struct ActionEvent {
     pub action: String,
-    /// "press" | "release" | "turn" | "value"
+    /// "press" | "release" | "turn" | "value"; voor PTT: "on" | "off" | "toggle"
     pub event: &'static str,
     /// bij "turn": aantal stappen (+ = rechtsom/omhoog)
     pub steps: i32,
@@ -244,8 +244,10 @@ impl Midi {
                 None
             }
         };
-        drop(old); // buiten de lock sluiten (zie close_outside_lock)
+        drop(old); // buiten de lock sluiten (zie reopen)
         reopen(&self.0);
+        // andere vensters (o.a. TRX) hun kopie laten verversen
+        let _ = self.0.lock().unwrap().app.emit("midi-config", ());
         self.status()
     }
 
@@ -438,6 +440,18 @@ fn on_message(inner: &Arc<Mutex<Inner>>, m: MidiMessage) {
             if event == "press" && matches!(b.action.as_str(), "ptt" | "mox" | "tune") {
                 g.tx_touched = true;
             }
+            // PTT: de modus hier toepassen, met de actuele instelling. De interface
+            // krijgt alleen nog "on", "off" of "toggle".
+            let event = if b.action == "ptt" {
+                match (g.config.ptt_mode, event) {
+                    (PttMode::Hold, "press") => "on",
+                    (PttMode::Hold, _) => "off",
+                    (PttMode::Toggle, "press") => "toggle",
+                    (PttMode::Toggle, _) => return, // loslaten doet niets
+                }
+            } else {
+                event
+            };
             ActionEvent { action: b.action.clone(), event, steps: 0, value: m.value }
         }
     };

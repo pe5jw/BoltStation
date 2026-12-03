@@ -299,8 +299,16 @@ export class EngineClient {
   setMode = (mode: RxMode, receiver = 0) => this.post("/api/mode", { mode, receiver });
   setFilter = (low: number, high: number) => this.post("/api/bandwidth", { low, high });
   setZoom = (level: number, centerHz?: number) => this.post("/api/rx/zoom", { level, centerHz });
-  setMox = (on: boolean) => this.post("/api/tx/mox", { on });
-  setTun = (on: boolean) => this.post("/api/tx/tun", { on });
+  // Optimistisch bijwerken: een volgende druk (MIDI aan/uit) ziet meteen de nieuwe stand;
+  // de MOX-melding van de engine bevestigt of corrigeert daarna.
+  setMox = (on: boolean) => {
+    this.mox.set({ ...this.mox.get(), mox: on });
+    return this.post("/api/tx/mox", { on });
+  };
+  setTun = (on: boolean) => {
+    this.mox.set({ ...this.mox.get(), tun: on });
+    return this.post("/api/tx/tun", { on });
+  };
   setDrive = (percent: number) => this.post("/api/tx/drive", { percent });
   /** Volume (AF) in dB, −50…+50 (met patch 04); de engine past het toe in de DSP vóór de geluidskaart. */
   setAfGain = (db: number) => {
