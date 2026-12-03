@@ -6,12 +6,10 @@ import { Zoom } from "./ui/Zoom";
 import { PANELS, openPanel, type PanelId } from "./ui/windows";
 import { Trx } from "./panels/Trx";
 import { Placeholder } from "./panels/Placeholder";
-import { AgcControls } from "./panels/Agc";
-import { DspControls, NotchList } from "./panels/Dsp";
 import { HardwarePanel } from "./panels/Hardware";
+import { DspPanel, SETTINGS_TABS, SettingsPanel, showSettingsTab } from "./panels/Settings";
 import { AudioPanel } from "./panels/Audio";
 import { startMidi } from "./midi/execute";
-import { MidiSettings } from "./panels/MidiSettings";
 import "./styles.css";
 
 const panel = (new URLSearchParams(location.search).get("panel") ?? "trx") as PanelId;
@@ -76,7 +74,14 @@ function App() {
           <span className="dim">{meta.title}</span>
           <span className="spacer" />
           {PANELS.filter((p) => p.id !== panel).map((p) => (
-            <button key={p.id} className="ghost" onClick={() => openPanel(p.id)}>
+            <button
+              key={p.id}
+              className="ghost"
+              title={panel === "settings" && SETTINGS_TABS.includes(p.id) ? "Toon dit tabblad (Shift+klik = eigen venster)" : undefined}
+              onClick={(e) =>
+                panel === "settings" && SETTINGS_TABS.includes(p.id) && !e.shiftKey ? showSettingsTab(p.id) : openPanel(p.id)
+              }
+            >
               {p.title}
             </button>
           ))}
@@ -86,23 +91,13 @@ function App() {
           {panel === "trx" ? (
             <Trx />
           ) : panel === "settings" ? (
-            <div className="panel-body">
-              <h3>MIDI</h3>
-              <MidiSettings />
-            </div>
+            <SettingsPanel />
           ) : panel === "audio" ? (
             <AudioPanel />
           ) : panel === "hardware" ? (
             <HardwarePanel />
           ) : panel === "dsp" ? (
-            <div className="panel-body">
-              <h3>Ruisonderdrukking</h3>
-              <DspControls />
-              <h3>Notches</h3>
-              <NotchList />
-              <h3>AGC</h3>
-              <AgcControls full />
-            </div>
+            <DspPanel />
           ) : (
             <Placeholder panel={panel} />
           )}

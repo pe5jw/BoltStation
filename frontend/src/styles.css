@@ -136,3 +136,10 @@ button.warn { border-color: #ff6b4a; }
 .oc-bits input { margin: 0 1px; }
 .oc-bits input.oc-auto { outline: 1px solid var(--accent); outline-offset: 1px; }
 .notch-row { gap: 0.6em; }
+
+/* Instellingen: tabbladen links, inhoud rechts */
+.settings { display: flex; align-items: stretch; min-height: 100%; }
+.settings { min-height: calc(100vh - 2.6em); }
+.settings-tabs { display: flex; flex-direction: column; gap: 0.25em; padding: 0.8em 0.5em; border-right: 1px solid #ffffff14; min-width: 8.5em; }
+.settings-tabs button { text-align: left; }
+.settings-content { flex: 1; min-width: 0; }
