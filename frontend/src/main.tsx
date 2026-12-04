@@ -76,6 +76,16 @@ function App() {
         void startMidi(client);
         startN1mmRadioInfo(client);
         startWsjtxImport();
+        // Naar CW geschakeld: CW-venster openen (alleen bij de overgang, niet steeds opnieuw)
+        let wasCw: boolean | null = null;
+        const c = client;
+        c.state.subscribe(() => {
+          const st = c.state.get();
+          if (!st || st.status !== "Connected") return;
+          const cw = st.mode === "CWU" || st.mode === "CWL";
+          if (cw && wasCw === false) void openPanel("cw");
+          wasCw = cw;
+        });
       }
     })();
     return () => {
