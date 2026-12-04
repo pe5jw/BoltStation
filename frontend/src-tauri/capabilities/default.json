@@ -21,7 +21,17 @@
     "allow-midi-set-config",
     "allow-midi-status",
     "allow-midi-learn",
-    "allow-midi-cancel-learn"
+    "allow-midi-cancel-learn",
+    "allow-log-list",
+    "allow-log-load",
+    "allow-log-save-meta",
+    "allow-log-put-qso",
+    "allow-log-delete-qso",
+    "allow-log-delete",
+    "allow-log-export",
+    "allow-log-settings",
+    "allow-log-set-settings",
+    "allow-n1mm-send"
   ],
   "remote": {
     "urls": [

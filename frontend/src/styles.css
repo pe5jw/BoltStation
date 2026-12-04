@@ -182,3 +182,35 @@ button.warn { border-color: #ff6b4a; }
 .cw-send { margin-top: 0.6em; gap: 0.4em; }
 .cw-text { flex: 1; text-transform: uppercase; font-family: monospace; }
 .cw-sent { margin-top: 0.4em; padding: 0.4em 0.6em; background: #080b0f; border: 1px solid var(--line); border-radius: 0.3em; color: var(--accent); font-size: 0.9em; max-height: 8em; overflow: auto; }
+
+/* Log */
+.log input:not([type]), .log select { background: #080b0f; color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.3em 0.5em; font: inherit; }
+.log-top { gap: 0.5em; margin-bottom: 0.5em; }
+.log-stats { color: var(--accent); }
+.log-create { border: 1px solid var(--line); border-radius: 0.4em; padding: 0.6em; margin-bottom: 0.6em; display: flex; flex-direction: column; gap: 0.4em; }
+.log-call-in { width: 8em; } .log-exch-in { width: 12em; }
+.log-entry { border: 1px solid var(--line); border-radius: 0.4em; padding: 0.6em; background: #ffffff05; }
+.log-radio { gap: 1em; margin-bottom: 0.4em; }
+.log-fields { gap: 0.5em; align-items: flex-end; }
+.log-fields label { display: flex; flex-direction: column; gap: 0.15em; font-size: 0.85em; }
+.log-fields label.grow { flex: 1; }
+.log-fields input { font-size: 1.15rem; font-family: monospace; }
+.log-callf { width: 9em; text-transform: uppercase; font-weight: 600; }
+.log-callf.dupe { border-color: #ff6b4a !important; color: #ff6b4a; }
+.log-rst { width: 3.6em; }
+.log-exch { width: 8em; }
+.log-info { min-height: 1.5em; gap: 1em; margin: 0.3em 0; font-size: 0.9em; }
+.log-fkeys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.3em; margin: 0.4em 0; }
+.log-fkeys button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.85em; }
+.log-fkey-edit { display: flex; flex-direction: column; font-size: 0.8em; }
+.log-fkey-edit input { width: 100%; box-sizing: border-box; font-size: 0.95em; }
+.log-bands { gap: 1.2em; margin: 0.5em 0; color: var(--dim); }
+.log-table { border-collapse: collapse; width: 100%; margin-top: 0.5em; font-size: 0.9em; }
+.log-table th { text-align: left; font-weight: normal; color: var(--dim); border-bottom: 1px solid var(--line); padding: 0.2em 0.6em 0.2em 0; }
+.log-table td { padding: 0.12em 0.6em 0.12em 0; }
+.log-table tr.dupe td { color: #ff6b4a; text-decoration: line-through; }
+.log-table .strong { font-weight: 600; }
+.log-table tbody tr:hover { background: #ffffff08; }
+.ok { color: #6bd66b; }
+.link-port { width: 5em; } .link-target { width: 13em; }
+.panel-body input.link-port, .panel-body input.link-target { background: #080b0f; color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.25em 0.5em; font: inherit; }

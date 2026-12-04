@@ -7,11 +7,13 @@ import { MENU, PANELS, openPanel, type PanelId } from "./ui/windows";
 import { Trx } from "./panels/Trx";
 import { Placeholder } from "./panels/Placeholder";
 import { CwPanel } from "./panels/Cw";
+import { LogPanel } from "./panels/Log";
 import { HardwarePanel } from "./panels/Hardware";
 import { MemoryPanel } from "./panels/Memory";
 import { DspPanel, SettingsPanel } from "./panels/Settings";
 import { AudioPanel } from "./panels/Audio";
 import { startMidi } from "./midi/execute";
+import { startN1mmRadioInfo } from "./engine/logbook";
 import "./styles.css";
 
 const panel = (new URLSearchParams(location.search).get("panel") ?? "trx") as PanelId;
@@ -50,7 +52,10 @@ function App() {
       if (panel === "trx" && selftest === "midi") void runMidiSelftest(url);
       if (panel === "trx" && selftest === "ptt") void runPttSelftest(url);
       // MIDI-acties alleen in het TRX-venster uitvoeren (anders dubbel)
-      if (panel === "trx") void startMidi(client);
+      if (panel === "trx") {
+        void startMidi(client);
+        startN1mmRadioInfo(client);
+      }
     })();
     return () => {
       cancelled = true;
@@ -89,6 +94,8 @@ function App() {
             <SettingsPanel />
           ) : panel === "audio" ? (
             <AudioPanel />
+          ) : panel === "log" ? (
+            <LogPanel />
           ) : panel === "cw" ? (
             <CwPanel />
           ) : panel === "memory" ? (

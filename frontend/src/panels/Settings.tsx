@@ -4,6 +4,7 @@ import { AudioPanel } from "./Audio";
 import { DspControls, NotchList } from "./Dsp";
 import { HardwarePanel } from "./Hardware";
 import { MidiSettings } from "./MidiSettings";
+import { LinksPanel } from "./Links";
 import { MemoryPanel } from "./Memory";
 
 /** DSP-inhoud, gedeeld door het DSP-venster en het tabblad in Instellingen. */
@@ -26,6 +27,7 @@ const TABS = [
   { id: "hardware", title: "Hardware" },
   { id: "memory", title: "Geheugen" },
   { id: "midi", title: "MIDI" },
+  { id: "links", title: "Koppelingen" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -64,6 +66,8 @@ export function SettingsPanel() {
           <DspPanel />
         ) : tab === "hardware" ? (
           <HardwarePanel />
+        ) : tab === "links" ? (
+          <LinksPanel />
         ) : tab === "memory" ? (
           <MemoryPanel />
         ) : (

@@ -1,0 +1,191 @@
+import { useEffect, useState } from "react";
+import { useEngine } from "../engine/hooks";
+import { getLogSettings, hasLogStorage, type LogSettings, setLogSettings } from "../engine/logbook";
+
+// Koppelingen met andere programma's op deze pc of in het eigen netwerk (LAN).
+// Niets hiervan gebruikt internet. Alles staat standaard uit.
+//  - CAT (Kenwood TS-2000 via TCP): N1MM+, Log4OM, WSJT-X, MMTTY… frequentie, mode, PTT
+//  - TCI (WebSocket): CW-macro's, audio van/naar het programma (spraakgeheugen, RTTY/digi), spots
+//  - N1MM-UDP: BoltStation stuurt gelogde QSO's en de radiostand als N1MM-berichten
+
+interface SrvStatus {
+  currentlyEnabled: boolean;
+  currentPort: number;
+  currentBindAddress: string;
+  pendingEnabled: boolean;
+  pendingPort: number;
+  pendingBindAddress: string;
+  clientCount: number;
+  portAvailable: boolean;
+  requiresRestart: boolean;
+  error: string | null;
+  currentAutoReport?: boolean;
+  pendingAutoReport?: boolean;
+}
+
+function Server({ kind }: { kind: "cat" | "tci" }) {
+  const engine = useEngine();
+  const [st, setSt] = useState<SrvStatus | null>(null);
+  const [port, setPort] = useState("");
+  const [lan, setLan] = useState(false);
+  const [auto, setAuto] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  const load = () =>
+    fetch(`${engine.baseUrl}/api/${kind}/status`)
+      .then((r) => r.json())
+      .then((s: SrvStatus) => {
+        setSt(s);
+        setPort(String(s.pendingPort));
+        setLan(s.pendingBindAddress !== "127.0.0.1");
+        setAuto(!!s.pendingAutoReport);
+      })
+      .catch((e) => setMsg(String(e)));
+  useEffect(() => {
+    void load();
+    const t = window.setInterval(load, 3000);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine, kind]);
+
+  const save = async (enabled: boolean, o: { lan?: boolean; auto?: boolean } = {}) => {
+    const p = Number(port);
+    if (!(p > 0 && p < 65536)) return setMsg("Ongeldige poort.");
+    const useLan = o.lan ?? lan;
+    const body: Record<string, unknown> = { enabled, bindAddress: useLan ? "0.0.0.0" : "127.0.0.1", port: p };
+    if (kind === "cat") body.autoReport = o.auto ?? auto;
+    const r = await fetch(`${engine.baseUrl}/api/${kind}/config`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const s = (await r.json().catch(() => null)) as SrvStatus | null;
+    if (!r.ok || !s) return setMsg("Niet opgeslagen.");
+    setSt(s);
+    setMsg(s.requiresRestart ? "Opgeslagen. Wordt actief na herstart van de engine." : "Opgeslagen en actief.");
+  };
+
+  const restart = async () => {
+    setMsg("Engine herstart…");
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("engine_restart");
+      setMsg("Engine herstart.");
+    } catch (e) {
+      setMsg(String(e));
+    }
+  };
+
+  if (!st) return <p className="dim small">{msg || "laden…"}</p>;
+  const running = st.currentlyEnabled;
+  return (
+    <div className="agc-custom">
+      <div className="row wrap">
+        <label className="row">
+          <input type="checkbox" checked={st.pendingEnabled} onChange={(e) => void save(e.target.checked)} />
+          aan
+        </label>
+        <span className="dim">poort</span>
+        <input className="link-port" value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ""))} onBlur={() => void save(st.pendingEnabled)} />
+        <label className="row" title="Uit = alleen programma's op deze pc. Aan = ook andere pc's in je eigen netwerk (bv. een N1MM-node op een tweede pc).">
+          <input
+            type="checkbox"
+            checked={lan}
+            onChange={(e) => {
+              setLan(e.target.checked);
+              void save(st.pendingEnabled, { lan: e.target.checked });
+            }}
+          />
+          ook bereikbaar vanaf het LAN
+        </label>
+        {kind === "cat" && (
+          <label className="row" title="Stuurt frequentiewijzigingen uit zichzelf (AI1), voor programma's die daarom vragen">
+            <input
+              type="checkbox"
+              checked={auto}
+              onChange={(e) => {
+                setAuto(e.target.checked);
+                void save(st.pendingEnabled, { auto: e.target.checked });
+              }}
+            />
+            auto-report
+          </label>
+        )}
+      </div>
+      <div className="row wrap small">
+        <span className={running ? "ok" : "dim"}>
+          {running ? `actief op ${st.currentBindAddress}:${st.currentPort} · ${st.clientCount} verbonden` : "niet actief"}
+        </span>
+        {!st.portAvailable && st.pendingEnabled && <span className="error">poort bezet</span>}
+        {st.error && <span className="error">{st.error}</span>}
+        {st.requiresRestart && (
+          <button onClick={() => void restart()} title="Engine herstarten om de nieuwe instelling te gebruiken (verbinding met de radio wordt even verbroken)">
+            engine herstarten
+          </button>
+        )}
+        {msg && <span className="dim">{msg}</span>}
+      </div>
+    </div>
+  );
+}
+
+function N1mmUdp() {
+  const [s, setS] = useState<LogSettings | null>(null);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    if (hasLogStorage()) getLogSettings().then(setS).catch((e) => setMsg(String(e)));
+  }, []);
+  if (!hasLogStorage()) return <p className="dim small">Alleen in de BoltStation-app.</p>;
+  if (!s) return <p className="dim small">{msg || "laden…"}</p>;
+  const n = s.n1mm ?? { enabled: false, target: "127.0.0.1:12060", station: "" };
+  const save = (patch: Partial<typeof n>) => {
+    const next = { ...s, n1mm: { ...n, ...patch } };
+    setS(next);
+    setLogSettings(next)
+      .then(() => setMsg("Opgeslagen."))
+      .catch((e) => setMsg(String(e)));
+  };
+  return (
+    <div className="agc-custom">
+      <div className="row wrap">
+        <label className="row">
+          <input type="checkbox" checked={n.enabled} onChange={(e) => save({ enabled: e.target.checked })} />
+          aan
+        </label>
+        <span className="dim">naar</span>
+        <input
+          className="link-target"
+          defaultValue={n.target}
+          title="ip:poort. 127.0.0.1:12060 = deze pc. Voor het hele LAN een broadcast-adres, bv. 192.168.2.255:12060"
+          onBlur={(e) => save({ target: e.target.value.trim() })}
+        />
+        <span className="dim">stationsnaam</span>
+        <input className="link-target" defaultValue={n.station ?? ""} placeholder="bv. RUN1" onBlur={(e) => save({ station: e.target.value.trim() })} />
+      </div>
+      <p className="dim small">
+        Stuurt bij elke gelogde QSO een N1MM-&lt;contactinfo&gt;-bericht en elke paar seconden de radiostand (&lt;RadioInfo&gt;). Voor scoreborden,
+        Log4OM, versterker- en antenneschakelaars die N1MM-berichten lezen. {msg}
+      </p>
+    </div>
+  );
+}
+
+export function LinksPanel() {
+  return (
+    <div className="panel-body">
+      <p className="dim small">
+        Koppelingen met programma's op deze pc of in je eigen netwerk. Geen internet. Alles staat standaard uit.
+      </p>
+      <h3>CAT (Kenwood TS-2000 via TCP)</h3>
+      <p className="dim small">
+        Voor N1MM+, Log4OM, WSJT-X, MMTTY en de meeste loggers: frequentie, mode en zenden/ontvangen. In N1MM+: radio <b>TS-2000</b>, poort{" "}
+        <b>TCP</b>, adres 127.0.0.1 en de poort hieronder.
+      </p>
+      <Server kind="cat" />
+      <h3>TCI</h3>
+      <p className="dim small">
+        Uitgebreidere koppeling (WebSocket): CW-macro's van het programma worden door de HL2 geseind, en audio gaat via TCI van en naar het programma —
+        zo kunnen een spraakgeheugen (DVK) en RTTY/digi-programma's zenden zonder extra geluidskabels. Voor programma's met TCI-ondersteuning.
+      </p>
+      <Server kind="tci" />
+      <h3>N1MM-berichten (UDP)</h3>
+      <N1mmUdp />
+    </div>
+  );
+}

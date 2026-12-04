@@ -8,6 +8,7 @@
 //! Er wordt nergens een internetverbinding gemaakt: alleen 127.0.0.1.
 
 mod engine;
+mod logbook;
 mod midi;
 mod windows;
 
@@ -176,7 +177,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             engine_info, engine_restart, engine_ready, open_panel, selftest_done,
-            midi_devices, midi_config, midi_set_config, midi_status, midi_learn, midi_cancel_learn
+            midi_devices, midi_config, midi_set_config, midi_status, midi_learn, midi_cancel_learn,
+            logbook::log_list, logbook::log_load, logbook::log_save_meta, logbook::log_put_qso,
+            logbook::log_delete_qso, logbook::log_delete, logbook::log_export,
+            logbook::log_settings, logbook::log_set_settings, logbook::n1mm_send
         ])
         .build(tauri::generate_context!())
         .expect("BoltStation kon niet starten");
