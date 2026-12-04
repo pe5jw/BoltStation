@@ -3,6 +3,7 @@
 
 import { AGC_MODES, MODES, type EngineClient, type NbMode, type NrMode, type RxMode } from "../engine/client";
 import { dvkPlay } from "../engine/dvk";
+import { fireFkey, stopAllTx } from "../engine/fkeys";
 import { stopTxAudio } from "../engine/txaudio";
 import { abortCw, cachedWpm, getCwSettings, sendMacro, setCwSettings } from "../engine/cw";
 import { rememberRecalled, saveCurrent, stepMemory, suggestName } from "../engine/memories";
@@ -142,6 +143,10 @@ export class MidiExecutor {
       case "cw":
         if (arg === "stop") void abortCw(e).catch(() => {});
         else void sendMacro(e, Number(arg.slice(1))).catch(() => {});
+        return;
+      case "fkey":
+        if (arg === "stop") stopAllTx(e);
+        else void fireFkey(e, Number(arg)).catch(() => {});
         return;
       case "dvk":
         if (arg === "stop") stopTxAudio();

@@ -2,7 +2,7 @@
 // in <install>/data/dvk, en uitzenden via playToAir.
 
 import type { EngineClient } from "./client";
-import { decodeToMono48k, encodeWav, normalize, playToAir, trimSilence } from "./txaudio";
+import { decodeToMono48k, encodeWav, normalize, playToAir, resampleTo48k, trimSilence } from "./txaudio";
 
 const tauri = () => import("@tauri-apps/api/core");
 
@@ -59,28 +59,32 @@ export async function dvkImport(slot: number, file: File) {
   return s;
 }
 
-/**
- * Opnemen via de microfoon die in BoltStation is ingesteld (de engine neemt op).
- * Duur 3, 5 of 10 s; stilte aan begin en eind wordt weggeknipt.
- */
-export async function dvkRecord(engine: EngineClient, durationMs: 3000 | 5000 | 10000, onProgress?: (f: number) => void): Promise<Float32Array> {
-  const base = engine.baseUrl;
-  const r = await fetch(`${base}/api/display/waveform/capture?mic=true&durationMs=${durationMs}`, { method: "POST" });
-  const meta = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(meta?.error ?? `opnemen mislukt (HTTP ${r.status})`);
-  const id = meta.id as string;
-  const t0 = Date.now();
-  for (;;) {
-    await new Promise((res) => setTimeout(res, 200));
-    onProgress?.(Math.min(1, (Date.now() - t0) / durationMs));
-    const st = await fetch(`${base}/api/display/waveform/capture/${id}`).then((x) => x.json());
-    if (st.status === "complete") break;
-    if (st.status !== "capturing") throw new Error(st.error ?? `opname: ${st.status}`);
-    if (Date.now() - t0 > durationMs + 5000) throw new Error("Geen microfoongeluid ontvangen. Staat de microfoon goed in Audio?");
+/** Opname starten (loopt tot dvkRecStop). Gebruikt dezelfde microfoon als Audio. */
+export async function dvkRecStart(engine: EngineClient): Promise<string> {
+  const { invoke } = await tauri();
+  let device: string | null = null;
+  try {
+    const d = await engine.audioDevices();
+    device = d.inputs.find((x) => x.id === (d.activeInputDeviceId ?? d.inputDeviceId))?.name ?? null;
+  } catch {
+    /* standaardapparaat */
   }
-  const bytes = await fetch(`${base}/api/display/waveform/capture/${id}/samples`).then((x) => x.arrayBuffer());
-  const raw = new Float32Array(bytes);
-  const s = normalize(trimSilence(raw));
+  const r = await invoke<{ device: string }>("dvk_rec_start", { device });
+  return r.device;
+}
+
+export async function dvkRecStatus() {
+  const { invoke } = await tauri();
+  return invoke<{ recording: boolean; seconds: number; peak: number }>("dvk_rec_status");
+}
+
+/** Opname stoppen → 48 kHz mono, stilte weg, niveau gelijkgetrokken. */
+export async function dvkRecStop(): Promise<Float32Array> {
+  const { invoke } = await tauri();
+  const buf = await invoke<ArrayBuffer>("dvk_rec_stop");
+  const rate = new DataView(buf).getUint32(0, true);
+  const raw = new Float32Array(buf.slice(4));
+  const s = normalize(trimSilence(await resampleTo48k(raw, rate)));
   if (s.length === 0) throw new Error("Alleen stilte opgenomen. Te zacht, of verkeerde microfoon?");
   return s;
 }

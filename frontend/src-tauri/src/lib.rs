@@ -182,7 +182,8 @@ pub fn run() {
             logbook::log_list, logbook::log_load, logbook::log_save_meta, logbook::log_put_qso,
             logbook::log_delete_qso, logbook::log_delete, logbook::log_export,
             logbook::log_settings, logbook::log_set_settings, logbook::n1mm_send,
-            dvk::dvk_list, dvk::dvk_save, dvk::dvk_load, dvk::dvk_delete, dvk::dvk_labels, dvk::dvk_set_labels
+            dvk::dvk_list, dvk::dvk_save, dvk::dvk_load, dvk::dvk_delete, dvk::dvk_labels, dvk::dvk_set_labels,
+            dvk::dvk_rec_start, dvk::dvk_rec_status, dvk::dvk_rec_stop
         ])
         .build(tauri::generate_context!())
         .expect("BoltStation kon niet starten");

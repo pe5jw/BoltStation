@@ -11,6 +11,13 @@ export interface MidiActionDef {
 
 export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
   {
+    group: "F-toetsen (alle modes)",
+    actions: [
+      ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: `fkey.${n}`, label: `F${n}` })),
+      { id: "fkey.stop", label: "Zenden stoppen (Esc)" },
+    ],
+  },
+  {
     group: "VFO",
     actions: [
       { id: "vfo", label: "VFO-knop", turn: true },
@@ -68,21 +75,8 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
   {
     group: "CW",
     actions: [
-      { id: "cw.m0", label: "CW-macro F1" },
-      { id: "cw.m1", label: "CW-macro F2" },
-      { id: "cw.m2", label: "CW-macro F3" },
-      { id: "cw.m3", label: "CW-macro F4" },
-      { id: "cw.m4", label: "CW-macro F5" },
-      { id: "cw.m5", label: "CW-macro F6" },
       { id: "cw.stop", label: "CW stoppen" },
       { id: "cwWpm", label: "CW-snelheid", turn: true },
-    ],
-  },
-  {
-    group: "Spraakgeheugen",
-    actions: [
-      ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: `dvk.${n}`, label: `Spraakgeheugen F${n}` })),
-      { id: "dvk.stop", label: "Spraakgeheugen stoppen" },
     ],
   },
   {

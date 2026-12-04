@@ -190,11 +190,11 @@ export function DigitalPanel() {
 
       <div className="row rtty-tune" title="Afstemmen: beide balken ongeveer even hoog en zo hoog mogelijk tijdens een signaal">
         <span className="dim">mark</span>
-        <div className="bar">
+        <div className="lvl">
           <div style={{ width: `${(level.mark / max) * 100}%` }} />
         </div>
         <span className="dim">space</span>
-        <div className="bar">
+        <div className="lvl">
           <div style={{ width: `${(level.space / max) * 100}%` }} />
         </div>
         <Slider label="squelch" min={0} max={80} value={Math.round(s.squelch * 100)} reset={25} format={(v) => `${v}`}

@@ -112,9 +112,9 @@ if [[ $ENGINE_ONLY -eq 0 ]]; then
   echo "── 4/5 BoltStation bouwen"
   need npm "Installeer Node.js 20 of nieuwer."
   need cargo "Installeer Rust: https://rustup.rs"
-  if ! pkg-config --exists webkit2gtk-4.1 2>/dev/null; then
-    echo "FOUT: webkit2gtk-4.1 ontbreekt. Debian/Ubuntu:"
-    echo "  sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev build-essential pkg-config"
+  if ! pkg-config --exists webkit2gtk-4.1 alsa 2>/dev/null; then
+    echo "FOUT: webkit2gtk-4.1 of alsa (libasound2-dev) ontbreekt. Debian/Ubuntu:"
+    echo "  sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libasound2-dev build-essential pkg-config"
     exit 1
   fi
   (cd "$REPO_DIR/frontend" && npm ci --no-audit --no-fund && npx tauri build --no-bundle)

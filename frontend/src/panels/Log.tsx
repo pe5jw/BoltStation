@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { abortCw, getOperator, sendCw, setDxCall } from "../engine/cw";
 import { dvkLabels, dvkPlay } from "../engine/dvk";
+import { FKEY_ACK, FKEY_EVENT } from "../engine/fkeys";
 import { sendRtty } from "../engine/rtty";
 import { useEngine, useSignal } from "../engine/hooks";
 import { stopTxAudio, txPlaying } from "../engine/txaudio";
@@ -168,9 +169,25 @@ export function LogPanel() {
   const voice = mode === "SSB" || mode === "AM" || mode === "FM";
   /** F-toets i (0…7): CW-macro of spraakgeheugen. `cwText` overschrijft de CW-tekst. */
   const sendSlot = async (i: number, cwText?: string) => {
-    if (!connected) return false;
-    if (voice) return dvkPlay(engine, i + 1);
-    return transmit(cwText ?? (run || !contest ? macros.run : macros.sp)[i] ?? "");
+    if (!connected) {
+      setMsg({ ok: false, text: `F${i + 1}: niet verbonden met de radio.` });
+      return false;
+    }
+    if (voice) {
+      const ok = await dvkPlay(engine, i + 1).catch(() => false);
+      if (ok === false && !txPlaying.get()) setMsg({ ok: false, text: `F${i + 1}: geen opname in het spraakgeheugen (of gestopt).` });
+      return ok;
+    }
+    if (mode !== "CW" && mode !== "RTTY") {
+      setMsg({ ok: false, text: `F${i + 1}: in ${mode} kan BoltStation niets zenden.` });
+      return false;
+    }
+    const text = cwText ?? (run || !contest ? macros.run : macros.sp)[i] ?? "";
+    if (!text.trim()) {
+      setMsg({ ok: false, text: `F${i + 1}: macro is leeg.` });
+      return false;
+    }
+    return transmit(text);
   };
   const transmit = async (text: string) => {
     if (!connected) return false;
@@ -260,19 +277,45 @@ export function LogPanel() {
     }
   };
 
+  // F-toetsen en Esc werken overal in dit venster (niet alleen in de invoervelden)
+  const fkeyRef = useRef(fkey);
+  fkeyRef.current = fkey;
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      const f = /^F([1-8])$/.exec(e.key);
+      if (f && !editMacros) {
+        e.preventDefault();
+        fkeyRef.current(Number(f[1]) - 1);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        void abortCw(engine).catch(() => {});
+        stopTxAudio();
+      }
+    };
+    window.addEventListener("keydown", h);
+    // F-toets van MIDI (via het TRX-venster): dit venster voert hem uit, met call/uitwisseling
+    const st = (e: StorageEvent) => {
+      if (e.key !== FKEY_EVENT || !e.newValue) return;
+      try {
+        const { n, id } = JSON.parse(e.newValue);
+        localStorage.setItem(FKEY_ACK, id);
+        fkeyRef.current(n - 1);
+      } catch {
+        /* niet erg */
+      }
+    };
+    window.addEventListener("storage", st);
+    return () => {
+      window.removeEventListener("keydown", h);
+      window.removeEventListener("storage", st);
+    };
+  }, [engine, editMacros]);
+
   const onKey = (e: React.KeyboardEvent) => {
-    const f = /^F([1-8])$/.exec(e.key);
-    if (f) {
-      e.preventDefault();
-      fkey(Number(f[1]) - 1);
-    } else if (e.key === "Enter") {
+    if (e.key === "Enter") {
       e.preventDefault();
       if (e.ctrlKey) void logIt();
       else void esm();
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      void abortCw(engine).catch(() => {});
-      stopTxAudio();
     } else if (e.altKey && (e.key === "w" || e.key === "W")) {
       e.preventDefault();
       setEntry(emptyEntry(mode));

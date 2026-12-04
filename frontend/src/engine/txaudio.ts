@@ -114,6 +114,19 @@ export async function decodeToMono48k(data: ArrayBuffer): Promise<Float32Array> 
   return out.getChannelData(0).slice();
 }
 
+export async function resampleTo48k(s: Float32Array, rate: number): Promise<Float32Array> {
+  if (rate === RATE || s.length === 0) return s;
+  const len = Math.ceil((s.length * RATE) / rate);
+  const off = new OfflineAudioContext(1, len, RATE);
+  const b = off.createBuffer(1, s.length, rate);
+  b.copyToChannel(new Float32Array(s), 0);
+  const src = off.createBufferSource();
+  src.buffer = b;
+  src.connect(off.destination);
+  src.start();
+  return (await off.startRendering()).getChannelData(0).slice();
+}
+
 /** Stilte aan begin en eind wegknippen (drempel −40 dBFS), met 80 ms marge. */
 export function trimSilence(s: Float32Array, threshold = 0.01): Float32Array {
   let a = 0;

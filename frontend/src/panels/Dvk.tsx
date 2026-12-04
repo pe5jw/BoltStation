@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DVK_SLOTS, dvkDelete, dvkImport, dvkLabels, dvkList, dvkLoad, dvkPlay, dvkRecord, dvkSave, dvkSetLabels } from "../engine/dvk";
+import { DVK_SLOTS, dvkDelete, dvkImport, dvkLabels, dvkList, dvkLoad, dvkPlay, dvkRecStart, dvkRecStatus, dvkRecStop, dvkSave, dvkSetLabels } from "../engine/dvk";
 import { useEngine, useSignal } from "../engine/hooks";
 import { previewLocal, stopTxAudio, txPlaying } from "../engine/txaudio";
 
@@ -15,8 +15,8 @@ export function DvkEditor() {
   const connected = state?.status === "Connected";
   const [have, setHave] = useState<Record<number, number>>({});
   const [labels, setLabels] = useState<Record<string, string>>({});
-  const [len, setLen] = useState<3000 | 5000 | 10000>(5000);
-  const [rec, setRec] = useState<{ slot: number; p: number } | null>(null);
+  const [rec, setRec] = useState<{ slot: number; sec: number; peak: number } | null>(null);
+  const recTimer = useRef(0);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const fileFor = useRef<number>(0);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -34,20 +34,37 @@ export function DvkEditor() {
     void dvkSetLabels(next);
   };
 
+  // Klik = opname starten, nog eens klikken = stoppen en bewaren
   const record = async (slot: number) => {
-    setMsg({ ok: true, text: `F${slot}: spreek nu… (${len / 1000} s)` });
-    setRec({ slot, p: 0 });
+    if (rec) {
+      if (rec.slot !== slot) return;
+      window.clearInterval(recTimer.current);
+      try {
+        const s = await dvkRecStop();
+        await dvkSave(slot, s);
+        setMsg({ ok: true, text: `F${slot} opgenomen (${(s.length / 48000).toFixed(1)} s).` });
+        reload();
+      } catch (e) {
+        setMsg({ ok: false, text: String((e as Error).message ?? e) });
+      } finally {
+        setRec(null);
+      }
+      return;
+    }
     try {
-      const s = await dvkRecord(engine, len, (p) => setRec({ slot, p }));
-      await dvkSave(slot, s);
-      setMsg({ ok: true, text: `F${slot} opgenomen (${(s.length / 48000).toFixed(1)} s).` });
-      reload();
+      const dev = await dvkRecStart(engine);
+      setRec({ slot, sec: 0, peak: 0 });
+      setMsg({ ok: true, text: `F${slot}: spreek nu… klik op ■ stop als je klaar bent. (${dev})` });
+      recTimer.current = window.setInterval(() => {
+        dvkRecStatus()
+          .then((st) => setRec((r) => (r ? { ...r, sec: st.seconds, peak: Math.max(st.peak, r.peak * 0.7) } : r)))
+          .catch(() => {});
+      }, 100);
     } catch (e) {
-      setMsg({ ok: false, text: (e as Error).message });
-    } finally {
-      setRec(null);
+      setMsg({ ok: false, text: String((e as Error).message ?? e) });
     }
   };
+  useEffect(() => () => window.clearInterval(recTimer.current), []);
 
   const preview = async (slot: number) => {
     const s = await dvkLoad(slot);
@@ -56,15 +73,19 @@ export function DvkEditor() {
 
   return (
     <div className="dvk">
-      <div className="row wrap">
-        <span className="dim">opnameduur</span>
-        {([3000, 5000, 10000] as const).map((d) => (
-          <button key={d} className={len === d ? "on" : "ghost"} onClick={() => setLen(d)}>
-            {d / 1000} s
-          </button>
-        ))}
-        <span className="dim small">Opnemen gaat via de microfoon uit Audio. Stilte aan begin en eind wordt weggeknipt en het niveau gelijkgetrokken.</span>
-      </div>
+      <p className="dim small">
+        Klik op ● opnemen, spreek je bericht in en klik op ■ stop. De microfoon uit Audio wordt gebruikt (max. 60 s). Stilte aan begin en eind
+        wordt weggeknipt en het niveau gelijkgetrokken.
+      </p>
+      {rec && (
+        <div className="row dvk-meter">
+          <span className="warn mono">● F{rec.slot} {rec.sec.toFixed(1)} s</span>
+          <div className="lvl">
+            <div style={{ width: `${Math.min(100, rec.peak * 100)}%`, background: rec.peak > 0.95 ? "#ff6b4a" : undefined }} />
+          </div>
+          <span className="dim small">{rec.peak > 0.95 ? "te hard" : rec.peak < 0.05 ? "te zacht?" : ""}</span>
+        </div>
+      )}
       <table className="dvk-table">
         <tbody>
           {DVK_SLOTS.map((slot) => (
@@ -77,11 +98,11 @@ export function DvkEditor() {
               <td className="dvk-actions">
                 <button
                   className={rec?.slot === slot ? "warn" : ""}
-                  disabled={!connected || !!rec || !!playing}
+                  disabled={(!!rec && rec.slot !== slot) || !!playing}
                   onClick={() => void record(slot)}
-                  title="Opnemen met de microfoon (zender blijft uit)"
+                  title="Klik = opname starten, nog eens = stoppen (zender blijft uit)"
                 >
-                  {rec?.slot === slot ? `● ${Math.round(rec.p * 100)}%` : "● opnemen"}
+                  {rec?.slot === slot ? "■ stop" : "● opnemen"}
                 </button>
                 <button
                   className="ghost"

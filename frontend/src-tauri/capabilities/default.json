@@ -37,7 +37,10 @@
     "allow-dvk-load",
     "allow-dvk-delete",
     "allow-dvk-labels",
-    "allow-dvk-set-labels"
+    "allow-dvk-set-labels",
+    "allow-dvk-rec-start",
+    "allow-dvk-rec-status",
+    "allow-dvk-rec-stop"
   ],
   "remote": {
     "urls": [

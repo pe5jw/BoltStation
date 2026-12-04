@@ -68,7 +68,7 @@ BoltStation maakt standaard **geen enkele internetverbinding**. Onderstaande fun
 ## Installatie
 
 Vereisten om te bouwen: **git**, de **.NET 10 SDK**, **Node.js 20+** en **Rust** ([rustup.rs](https://rustup.rs)).
-Op Linux daarnaast: `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev build-essential pkg-config`.
+Op Linux daarnaast: `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libasound2-dev build-essential pkg-config`.
 Op Windows daarnaast: de Visual Studio Build Tools (C++); WebView2 zit al in Windows 10/11.
 
 **Linux x64**
