@@ -246,3 +246,6 @@ button.warn { border-color: #ff6b4a; }
 .cwdec input.num { width: 4.5em; background: #080b0f; color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.15em 0.4em; font: inherit; }
 .cwdec-text { height: 7em; overflow-y: auto; white-space: pre-wrap; word-break: break-word; background: #080b0f; border: 1px solid var(--line); border-radius: 0.4em; padding: 0.4em 0.6em; margin-top: 0.3em; font-size: 1.02rem; color: var(--accent); }
 .cwdec.compact .cwdec-text { height: 3.6em; }
+/* CW-knop verschijnt bij CW-mode: kort oplichten */
+.menu-pop { animation: menupop 1.2s ease-out; color: var(--accent) !important; }
+@keyframes menupop { 0% { background: var(--accent); color: #000; } 100% { background: transparent; } }

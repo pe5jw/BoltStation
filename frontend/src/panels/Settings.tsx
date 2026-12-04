@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AgcControls } from "./Agc";
 import { AudioPanel } from "./Audio";
+import { CwSettingsPanel } from "./Cw";
 import { AudioBridge } from "./AudioBridge";
 import { DvkEditor } from "./Dvk";
 import { DspControls, NotchList } from "./Dsp";
@@ -31,6 +32,7 @@ const TABS = [
   { id: "midi", title: "MIDI" },
   { id: "links", title: "Koppelingen" },
   { id: "dvk", title: "DVK" },
+  { id: "cw", title: "CW" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -75,6 +77,8 @@ export function SettingsPanel() {
           <DspPanel />
         ) : tab === "hardware" ? (
           <HardwarePanel />
+        ) : tab === "cw" ? (
+          <CwSettingsPanel />
         ) : tab === "dvk" ? (
           <div className="panel-body">
             <h3>Spraakgeheugen (DVK)</h3>

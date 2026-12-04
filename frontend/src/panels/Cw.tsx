@@ -238,6 +238,39 @@ export function CwPanel() {
       <h3>Ontvangen (decoder)</h3>
       <CwDecoderView />
 
+      <div className="agc-custom">
+        <Slider label="snelheid" min={5} max={50} value={s.wpm} reset={20} format={(v) => `${v} wpm`} title="Seinsnelheid. Dubbelklik = 20 wpm" onChange={(v) => set({ wpm: v })} />
+      </div>
+      <p className="dim small">Keyer, break-in en meeluistertoon: Instellingen → CW.</p>
+    </div>
+  );
+}
+
+/** CW-instellingen (Instellingen → CW): keyer, break-in, meeluistertoon. */
+export function CwSettingsPanel() {
+  const engine = useEngine();
+  const [s, setS] = useState<CwSettings | null>(null);
+  const [msg, setMsg] = useState("");
+  const saveTimer = useRef<number>(0);
+  const pending = useRef<Partial<CwSettings>>({});
+  useEffect(() => {
+    getCwSettings(engine).then(setS).catch((e) => setMsg(e.message));
+  }, [engine]);
+  const set = (patch: Partial<CwSettings>) => {
+    setS((cur) => (cur ? { ...cur, ...patch } : cur));
+    pending.current = { ...pending.current, ...patch };
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      const p = pending.current;
+      pending.current = {};
+      setCwSettings(engine, p)
+        .then((r) => setS((cur) => (cur ? { ...cur, ...r, ...pending.current } : r)))
+        .catch((e) => setMsg(e.message));
+    }, 300);
+  };
+  if (!s) return <div className="panel-body">{msg ? <p className="error">{msg}</p> : <p className="dim">laden…</p>}</div>;
+  return (
+    <div className="panel-body cw">
       <h3>Keyer</h3>
       <div className="agc-custom">
         <Slider label="snelheid" min={5} max={50} value={s.wpm} reset={20} format={(v) => `${v} wpm`} title="Seinsnelheid. Dubbelklik = 20 wpm" onChange={(v) => set({ wpm: v })} />
@@ -288,6 +321,7 @@ export function CwPanel() {
         <Slider label="volume" min={-60} max={0} value={Math.round(s.sidetoneGainDb)} reset={-12} format={(v) => `${v} dB`}
           title="Volume van de meeluistertoon" onChange={(v) => set({ sidetoneGainDb: v })} />
       </div>
+      {msg && <p className="error small">{msg}</p>}
     </div>
   );
 }

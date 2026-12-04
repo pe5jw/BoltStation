@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { EngineClient, isBundledPage, resolveEngineUrl, shellEngineReady } from "./engine/client";
-import { EngineContext } from "./engine/hooks";
+import { EngineContext, useEngine, useSignal } from "./engine/hooks";
 import { Zoom } from "./ui/Zoom";
 import { MENU, PANELS, openPanel, type PanelId } from "./ui/windows";
 import { Trx } from "./panels/Trx";
@@ -20,6 +20,22 @@ import "./styles.css";
 
 const panel = (new URLSearchParams(location.search).get("panel") ?? "trx") as PanelId;
 const meta = PANELS.find((p) => p.id === panel) ?? PANELS[0];
+
+/** Menubalk. CW verschijnt alleen als de radio op CW staat. */
+function MenuButtons({ panel }: { panel: PanelId }) {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const isCw = state?.mode === "CWU" || state?.mode === "CWL";
+  return (
+    <>
+      {PANELS.filter((p) => p.id !== panel && MENU.includes(p.id) && (p.id !== "cw" || isCw)).map((p) => (
+        <button key={p.id} className={p.id === "cw" ? "ghost menu-pop" : "ghost"} onClick={() => openPanel(p.id)}>
+          {p.title}
+        </button>
+      ))}
+    </>
+  );
+}
 
 function App() {
   const [engine, setEngine] = useState<EngineClient | null>(null);
@@ -85,11 +101,7 @@ function App() {
           <span className="brand">⚡ BoltStation</span>
           <span className="dim">{meta.title}</span>
           <span className="spacer" />
-          {PANELS.filter((p) => p.id !== panel && MENU.includes(p.id)).map((p) => (
-            <button key={p.id} className="ghost" onClick={() => openPanel(p.id)}>
-              {p.title}
-            </button>
-          ))}
+          <MenuButtons panel={panel} />
         </header>
         {shellError && <div className="banner">{shellError}</div>}
         <main>
