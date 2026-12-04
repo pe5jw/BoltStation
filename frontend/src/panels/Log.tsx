@@ -5,6 +5,7 @@ import { FKEY_ACK, FKEY_EVENT } from "../engine/fkeys";
 import { sendRtty } from "../engine/rtty";
 import { useEngine, useSignal } from "../engine/hooks";
 import { stopTxAudio, txPlaying } from "../engine/txaudio";
+import { CwDecoderView } from "./CwDecoder";
 import { DVK_DEFAULT_LABELS, DvkEditor } from "./Dvk";
 import {
   bandOf,
@@ -665,6 +666,8 @@ export function LogPanel() {
           </span>
         </div>
       </div>
+
+      {mode === "CW" && <CwDecoderView compact />}
 
       {contest && Object.keys(perBand).length > 0 && (
         <div className="row wrap log-bands mono">

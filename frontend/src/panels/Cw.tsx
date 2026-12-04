@@ -14,6 +14,7 @@ import {
 } from "../engine/cw";
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
+import { CwDecoderView } from "./CwDecoder";
 
 // CW-venster: tekst en macro's zenden (F1…F6, Esc = stop), keyer en sidetone.
 // Instellingen worden in de engine bewaard (<install>/data).
@@ -50,6 +51,30 @@ export function CwPanel() {
       })
       .catch(() => {});
   }, [engine, off]);
+
+  // Call uit de decoder (dubbelklik) of het Log-venster overnemen als tegenstation
+  useEffect(() => {
+    const own = (c: string) => {
+      setCall(c);
+      setDxCall(c);
+    };
+    const h = (e: StorageEvent) => {
+      if (e.key === "boltstation.pickCall" && e.newValue) {
+        try {
+          own(JSON.parse(e.newValue).call);
+        } catch {
+          /* niet erg */
+        }
+      }
+    };
+    const local = (e: Event) => own((e as CustomEvent<string>).detail);
+    window.addEventListener("storage", h);
+    window.addEventListener("boltstation-pick-call", local);
+    return () => {
+      window.removeEventListener("storage", h);
+      window.removeEventListener("boltstation-pick-call", local);
+    };
+  }, []);
 
   // Snelheid kan ook via MIDI (ander venster) veranderen: af en toe ophalen
   useEffect(() => {
@@ -209,6 +234,9 @@ export function CwPanel() {
       </div>
       {msg && <p className="error small">{msg}</p>}
       {sent.length > 0 && <div className="cw-sent mono">{sent.slice(-6).map((t, i) => <div key={i}>{t}</div>)}</div>}
+
+      <h3>Ontvangen (decoder)</h3>
+      <CwDecoderView />
 
       <h3>Keyer</h3>
       <div className="agc-custom">

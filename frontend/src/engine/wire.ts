@@ -57,6 +57,16 @@ export interface TxMeters {
   cfcGr: number;
 }
 
+export interface CwDecoded {
+  text: string;
+  wpm: number;
+  snrDb: number;
+  confidence: number;
+  pitchHz: number;
+  locked: boolean;
+  receiver: number;
+}
+
 export interface MoxState {
   mox: boolean;
   tun: boolean;
@@ -75,6 +85,7 @@ export type Frame =
   | { kind: "mox"; f: MoxState }
   | { kind: "vfo"; f: VfoState }
   | { kind: "audio"; f: { rxId: number; rate: number; samples: Float32Array } }
+  | { kind: "cwText"; f: CwDecoded }
   | { kind: "other"; type: number; bytes: number };
 
 /** WDSP-sentinel (≈ −400) betekent "trap niet actief". */
@@ -164,6 +175,27 @@ export function parseFrame(buf: ArrayBuffer): Frame {
       const samples = new Float32Array(n);
       for (let i = 0; i < n; i++) samples[i] = dv.getFloat32(b + 8 + i * ch * 4, true);
       return { kind: "audio", f: { rxId: dv.getUint8(b), rate, samples } };
+    }
+    case 0x31: {
+      // CwDecodedText: wpm u16, snr f32, conf f32, textLen u16, text, pitch u16, locked u8, receiver u8
+      if (buf.byteLength < 13) break;
+      const n = dv.getUint16(11, true);
+      if (buf.byteLength < 13 + n) break;
+      const text = new TextDecoder().decode(new Uint8Array(buf, 13, n));
+      const t = 13 + n;
+      const has = buf.byteLength >= t + 3;
+      return {
+        kind: "cwText",
+        f: {
+          text,
+          wpm: dv.getUint16(1, true),
+          snrDb: dv.getFloat32(3, true),
+          confidence: dv.getFloat32(7, true),
+          pitchHz: has ? dv.getUint16(t, true) : 0,
+          locked: has ? dv.getUint8(t + 2) !== 0 : false,
+          receiver: buf.byteLength >= t + 4 ? dv.getUint8(t + 3) : 0,
+        },
+      };
     }
     case MsgType.MoxState: {
       if (buf.byteLength < 4) break;

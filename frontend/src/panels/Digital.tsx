@@ -13,6 +13,8 @@ const loadMacros = loadRttyMacros;
 
 /** Call doorgeven aan het Log-venster (via gedeelde opslag; het Log-venster luistert mee). */
 export function pickCall(call: string) {
+  // ook in dit venster zelf (storage-events komen alleen in andere vensters aan)
+  window.dispatchEvent(new CustomEvent("boltstation-pick-call", { detail: call }));
   try {
     localStorage.setItem("boltstation.pickCall", JSON.stringify({ call, t: Date.now() }));
   } catch {

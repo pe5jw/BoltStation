@@ -1,7 +1,7 @@
 // Verbinding met de lokale station-engine: REST (JSON) + WebSocket (binair).
 // Uitsluitend 127.0.0.1 — er gaat niets naar buiten.
 
-import { parseFrame, audioStreamRequest, displayStreamRequest, type DisplayFrame, type RxMeters, type TxMeters } from "./wire";
+import { parseFrame, audioStreamRequest, displayStreamRequest, type CwDecoded, type DisplayFrame, type RxMeters, type TxMeters } from "./wire";
 
 export type RxMode =
   | "LSB" | "USB" | "CWL" | "CWU" | "AM" | "FM" | "SAM" | "DSB" | "DIGL" | "DIGU" | "FreeDv";
@@ -238,6 +238,29 @@ export class EngineClient {
   readonly rxMeters = new Signal<RxMeters | null>(null);
   readonly txMeters = new Signal<TxMeters | null>(null);
   readonly mox = new Signal({ mox: false, tun: false });
+  private cwListeners = new Set<(f: CwDecoded) => void>();
+  private cwTarget: { locked: boolean; hz: number } = { locked: false, hz: 0 };
+  private cwRequestFrame() {
+    const on = this.cwListeners.size > 0;
+    if (!on) return new Uint8Array([0x25, 0]);
+    const b = new Uint8Array([0x25, 1, this.cwTarget.locked ? 1 : 0, 0, 0]);
+    new DataView(b.buffer).setUint16(3, this.cwTarget.hz, true);
+    return b;
+  }
+  /** CW-decoder van de engine (alleen bij CWU/CWL). Aan zolang er luisteraars zijn. */
+  onCwDecode(l: (f: CwDecoded) => void): () => void {
+    this.cwListeners.add(l);
+    if (this.cwListeners.size === 1 && this.ws?.readyState === WebSocket.OPEN) this.ws.send(this.cwRequestFrame());
+    return () => {
+      this.cwListeners.delete(l);
+      if (this.cwListeners.size === 0 && this.ws?.readyState === WebSocket.OPEN) this.ws.send(this.cwRequestFrame());
+    };
+  }
+  /** Toon vastzetten (hz 200…3000) of de CW-pitch volgen (locked=false, hz=0). */
+  setCwDecoderTone(locked: boolean, hz = 0) {
+    this.cwTarget = { locked, hz: locked ? Math.max(200, Math.min(3000, Math.round(hz))) : 0 };
+    if (this.cwListeners.size > 0 && this.ws?.readyState === WebSocket.OPEN) this.ws.send(this.cwRequestFrame());
+  }
   private audioListeners = new Set<(samples: Float32Array, rate: number) => void>();
   /** Ontvangen audio (na demodulatie) voor decoders. Vraagt de engine om de audiostroom zolang er luisteraars zijn. */
   onRxAudio(l: (samples: Float32Array, rate: number) => void): () => void {
@@ -291,6 +314,7 @@ export class EngineClient {
     ws.onopen = () => {
       this.link.set("online");
       ws.send(audioStreamRequest(this.audioListeners.size > 0));
+      if (this.cwListeners.size > 0) ws.send(this.cwRequestFrame());
       ws.send(displayStreamRequest(true));
       this.restoreRxEq();
     };
@@ -309,6 +333,9 @@ export class EngineClient {
           break;
         case "mox":
           this.mox.set(fr.f);
+          break;
+        case "cwText":
+          if (fr.f.receiver === 0) this.cwListeners.forEach((l) => l(fr.f));
           break;
         case "audio":
           if (fr.f.rxId === 0) this.audioListeners.forEach((l) => l(fr.f.samples, fr.f.rate));

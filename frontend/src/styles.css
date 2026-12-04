@@ -239,3 +239,10 @@ button.warn { border-color: #ff6b4a; }
 .bridge select { background: #080b0f; color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.2em 0.4em; font: inherit; max-width: 22em; }
 .bridge .lvl { width: 9em; height: 0.6em; background: #080b0f; border: 1px solid var(--line); border-radius: 0.3em; overflow: hidden; }
 .bridge .lvl div { height: 100%; background: #6bd66b; transition: width 0.1s; }
+
+/* CW-decoder */
+.cwdec { margin: 0.4em 0; }
+.cwdec-head { gap: 0.8em; }
+.cwdec input.num { width: 4.5em; background: #080b0f; color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.15em 0.4em; font: inherit; }
+.cwdec-text { height: 7em; overflow-y: auto; white-space: pre-wrap; word-break: break-word; background: #080b0f; border: 1px solid var(--line); border-radius: 0.4em; padding: 0.4em 0.6em; margin-top: 0.3em; font-size: 1.02rem; color: var(--accent); }
+.cwdec.compact .cwdec-text { height: 3.6em; }
