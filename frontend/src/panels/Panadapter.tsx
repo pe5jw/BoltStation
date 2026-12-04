@@ -1,3 +1,4 @@
+import { passbandHz } from "../engine/client";
 import { useEffect, useRef, useState } from "react";
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
@@ -160,8 +161,9 @@ export function Panadapter({ step }: { step: number }) {
         const s = stateRef.current;
         if (s) {
           const hzToX = (hz: number) => ((hz - f.centerHz) / (f.hzPerPixel * f.width) + 0.5) * W;
-          const x1 = hzToX(s.vfoHz + s.filterLowHz);
-          const x2 = hzToX(s.vfoHz + s.filterHighHz);
+          const pb = passbandHz(s);
+          const x1 = hzToX(pb.low);
+          const x2 = hzToX(pb.high);
           sx.fillStyle = "rgba(255,196,0,0.12)";
           sx.fillRect(Math.min(x1, x2), 0, Math.abs(x2 - x1), H);
           const xv = hzToX(s.vfoHz);

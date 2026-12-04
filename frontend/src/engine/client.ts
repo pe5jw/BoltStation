@@ -16,6 +16,8 @@ export interface EngineState {
   mode: RxMode;
   filterLowHz: number;
   filterHighHz: number;
+  /** CW-toonhoogte; in CW staat de VFO op de draaggolf en ligt de LO ernaast */
+  cwPitchHz?: number;
   sampleRate: number;
   zoomLevel: number;
   attenDb: number;
@@ -95,6 +97,17 @@ export interface PaSettings {
 }
 export interface SupplyVolts { supported: boolean; available: boolean; volts: number | null }
 export interface PaThermal { supportsTemperatureTelemetry: boolean; temperatureAvailable: boolean; tempC: number | null; warningTempC: number; criticalTempC: number; status: string }
+
+/**
+ * Doorlaatband in absolute RF-frequenties. In CW leest de VFO de draaggolf van het
+ * signaal en ligt de LO een toonhoogte ernaast (CWU: eronder, CWL: erboven); de
+ * filtergrenzen zijn audio-offsets ten opzichte van die LO.
+ */
+export function passbandHz(s: Pick<EngineState, "vfoHz" | "mode" | "filterLowHz" | "filterHighHz" | "cwPitchHz">) {
+  const pitch = s.cwPitchHz ?? 600;
+  const lo = s.mode === "CWU" ? s.vfoHz - pitch : s.mode === "CWL" ? s.vfoHz + pitch : s.vfoHz;
+  return { low: lo + s.filterLowHz, high: lo + s.filterHighHz };
+}
 
 export const NOTCH_DEFAULT_WIDTH = 100;
 

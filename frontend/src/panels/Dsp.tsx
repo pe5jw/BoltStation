@@ -1,4 +1,4 @@
-import { DEFAULT_NR, type NbMode, type NrConfig, type NrMode } from "../engine/client";
+import { DEFAULT_NR, passbandHz, type NbMode, type NrConfig, type NrMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
 
@@ -140,7 +140,8 @@ export function NotchList() {
   // Notch midden in de doorlaatband (handig zonder spectrum)
   const addInPassband = () => {
     if (!state) return;
-    engine.addNotch(Math.round(state.vfoHz + (state.filterLowHz + state.filterHighHz) / 2));
+    const pb = passbandHz(state);
+    engine.addNotch(Math.round((pb.low + pb.high) / 2));
   };
 
   return (
