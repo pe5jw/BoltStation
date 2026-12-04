@@ -12,6 +12,7 @@ mod engine;
 mod logbook;
 mod midi;
 mod windows;
+mod wsjtx;
 
 use std::sync::Mutex;
 use tauri::{Manager, RunEvent};
@@ -167,6 +168,7 @@ pub fn run() {
             }
             app.manage(EngineState(Mutex::new(eng)));
             app.manage(midi::Midi::start(app.handle().clone()));
+            wsjtx::apply(app.handle());
             // Hoofdvenster zelf maken (niet via tauri.conf.json), zodat ook dat zijn
             // webview-opslag in de data-map heeft.
             let start = match std::env::var("BOLTSTATION_SELFTEST") {
@@ -183,7 +185,8 @@ pub fn run() {
             logbook::log_delete_qso, logbook::log_delete, logbook::log_export,
             logbook::log_settings, logbook::log_set_settings, logbook::n1mm_send,
             dvk::dvk_list, dvk::dvk_save, dvk::dvk_load, dvk::dvk_delete, dvk::dvk_labels, dvk::dvk_set_labels,
-            dvk::dvk_rec_start, dvk::dvk_rec_status, dvk::dvk_rec_stop
+            dvk::dvk_rec_start, dvk::dvk_rec_status, dvk::dvk_rec_stop,
+            wsjtx::wsjtx_status, wsjtx::wsjtx_apply
         ])
         .build(tauri::generate_context!())
         .expect("BoltStation kon niet starten");

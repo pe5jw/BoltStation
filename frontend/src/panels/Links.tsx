@@ -166,6 +166,90 @@ function N1mmUdp() {
   );
 }
 
+interface WsjtxStatus {
+  listening: boolean;
+  address: string;
+  error: string | null;
+  lastMessageMs: number;
+  clientId: string;
+  mode: string;
+  dialHz: number;
+  qsos: number;
+}
+
+function Wsjtx() {
+  const [s, setS] = useState<LogSettings | null>(null);
+  const [st, setSt] = useState<WsjtxStatus | null>(null);
+  const [port, setPort] = useState("2237");
+  useEffect(() => {
+    if (!hasLogStorage()) return;
+    getLogSettings().then((x) => {
+      setS(x);
+      setPort(String(x.wsjtx?.port ?? 2237));
+    });
+    const tick = async () => {
+      const { invoke } = await import("@tauri-apps/api/core");
+      setSt(await invoke<WsjtxStatus>("wsjtx_status"));
+    };
+    void tick();
+    const t = window.setInterval(() => void tick(), 1500);
+    return () => window.clearInterval(t);
+  }, []);
+  if (!hasLogStorage()) return <p className="dim small">Alleen in de BoltStation-app.</p>;
+  if (!s) return <p className="dim small">laden…</p>;
+  const w = s.wsjtx ?? { enabled: false, port: 2237 };
+  const save = async (patch: Partial<typeof w>) => {
+    const next = { ...s, wsjtx: { ...w, ...patch } };
+    setS(next);
+    await setLogSettings(next);
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("wsjtx_apply");
+  };
+  const alive = st && st.lastMessageMs > 0 && Date.now() - st.lastMessageMs < 20000;
+  return (
+    <div className="agc-custom">
+      <div className="row wrap">
+        <label className="row">
+          <input type="checkbox" checked={w.enabled} onChange={(e) => void save({ enabled: e.target.checked })} />
+          aan
+        </label>
+        <span className="dim">UDP-poort</span>
+        <input
+          className="link-port"
+          value={port}
+          onChange={(e) => setPort(e.target.value.replace(/\D/g, ""))}
+          onBlur={() => Number(port) > 0 && Number(port) < 65536 && void save({ port: Number(port) })}
+        />
+      </div>
+      <div className="row wrap small">
+        {st?.error ? (
+          <span className="error">{st.error}</span>
+        ) : st?.listening ? (
+          <span className="ok">luistert op {st.address}</span>
+        ) : (
+          <span className="dim">niet actief</span>
+        )}
+        {alive ? (
+          <span className="ok">
+            WSJT-X verbonden ({st!.clientId}
+            {st!.mode ? ` · ${st!.mode}` : ""}
+            {st!.dialHz ? ` · ${(st!.dialHz / 1e6).toFixed(3)} MHz` : ""})
+          </span>
+        ) : (
+          w.enabled && <span className="dim">nog niets van WSJT-X ontvangen</span>
+        )}
+        {!!st?.qsos && <span className="dim">{st.qsos} QSO's overgenomen</span>}
+      </div>
+      <p className="dim small">
+        Elke QSO die je in WSJT-X logt (FT8, FT4, JTTY, …) komt vanzelf in het actieve BoltStation-log, ook in contest mode (met dupe-controle).
+        In WSJT-X: <b>Settings → Reporting → UDP Server</b> 127.0.0.1, poort {w.port}. Radiobesturing: <b>Settings → Radio</b> → Kenwood TS-2000,
+        netwerkserver 127.0.0.1 met de CAT-poort hierboven (CAT aanzetten). Luistert er al een ander programma op deze poort (JTAlert,
+        GridTracker), kies dan in WSJT-X een tweede poort of laat dat programma doorsturen.
+      </p>
+    </div>
+  );
+}
+
 export function LinksPanel() {
   return (
     <div className="panel-body">
@@ -184,6 +268,8 @@ export function LinksPanel() {
         zo kunnen een spraakgeheugen (DVK) en RTTY/digi-programma's zenden zonder extra geluidskabels. Voor programma's met TCI-ondersteuning.
       </p>
       <Server kind="tci" />
+      <h3>WSJT-X (FT8, FT4, JTTY…)</h3>
+      <Wsjtx />
       <h3>N1MM-berichten (UDP)</h3>
       <N1mmUdp />
     </div>

@@ -19,6 +19,7 @@ import {
   hasLogStorage,
   isDupe,
   isDutchCall,
+  LOG_CHANGED,
   listLogs,
   loadLog,
   type LogMeta,
@@ -118,6 +119,26 @@ export function LogPanel() {
       await open(m.id);
     })().catch((e) => setMsg({ ok: false, text: String(e) }));
   }, [engine, open, reloadList]);
+
+  // QSO's die buiten dit venster zijn gelogd (WSJT-X): log opnieuw laden
+  const metaIdRef = useRef<string | null>(null);
+  metaIdRef.current = meta?.id ?? null;
+  useEffect(() => {
+    const h = (e: StorageEvent) => {
+      if (e.key !== LOG_CHANGED || !e.newValue) return;
+      try {
+        const { id, call: c } = JSON.parse(e.newValue);
+        if (id !== metaIdRef.current) return void reloadList();
+        void loadLog(id).then((r) => setQsos(r.qsos));
+        void reloadList();
+        setMsg({ ok: true, text: `Gelogd via WSJT-X: ${c}` });
+      } catch {
+        /* niet erg */
+      }
+    };
+    window.addEventListener("storage", h);
+    return () => window.removeEventListener("storage", h);
+  }, [reloadList]);
 
   // Call overnemen uit het Digitaal-venster (dubbelklik in de RTTY-tekst)
   useEffect(() => {

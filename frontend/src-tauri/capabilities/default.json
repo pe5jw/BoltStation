@@ -40,7 +40,9 @@
     "allow-dvk-set-labels",
     "allow-dvk-rec-start",
     "allow-dvk-rec-status",
-    "allow-dvk-rec-stop"
+    "allow-dvk-rec-stop",
+    "allow-wsjtx-status",
+    "allow-wsjtx-apply"
   ],
   "remote": {
     "urls": [

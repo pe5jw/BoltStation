@@ -178,6 +178,7 @@ export const exportFile = (fileName: string, content: string) => call<string>("l
 
 export interface LogSettings {
   n1mm?: { enabled: boolean; target: string; station?: string };
+  wsjtx?: { enabled: boolean; port: number };
   activeLog?: string;
 }
 export const getLogSettings = () => call<LogSettings>("log_settings");
@@ -373,4 +374,73 @@ export function startN1mmRadioInfo(engine: import("./client").EngineClient) {
     window.clearInterval(r);
     window.clearInterval(t);
   };
+}
+
+// ── ADIF lezen / WSJT-X ─────────────────────────────────────────────────
+
+/** Eén ADIF-record (of tekst met header) → velden in hoofdletters. */
+export function parseAdifRecord(text: string): Record<string, string> {
+  const body = text.includes("<EOH>") || text.includes("<eoh>") ? text.split(/<eoh>/i)[1] : text;
+  const out: Record<string, string> = {};
+  const re = /<([A-Za-z0-9_]+):(\d+)(?::[A-Za-z])?>/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(body))) {
+    const len = Number(m[2]);
+    out[m[1].toUpperCase()] = body.substr(re.lastIndex, len);
+    re.lastIndex += len;
+  }
+  return out;
+}
+
+export const LOG_CHANGED = "boltstation.logChanged";
+
+/** In het TRX-venster: QSO's die WSJT-X logt in het actieve BoltStation-log zetten. */
+export function startWsjtxImport() {
+  if (!hasLogStorage()) return () => {};
+  let unlisten: (() => void) | null = null;
+  const recent = new Map<string, number>();
+  void import("@tauri-apps/api/event").then(({ listen }) =>
+    listen<{ id: string; adif: string }>("wsjtx-qso", async (ev) => {
+      const f = parseAdifRecord(ev.payload.adif);
+      const call = (f.CALL ?? "").toUpperCase().trim();
+      if (!call) return;
+      const d = f.QSO_DATE ?? new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      const t = (f.TIME_ON ?? "000000").padEnd(6, "0");
+      const time = new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T${t.slice(0, 2)}:${t.slice(2, 4)}:${t.slice(4, 6)}Z`).toISOString();
+      const key = `${call}|${time}`;
+      if (recent.has(key)) return; // zelfde QSO twee keer ontvangen
+      recent.set(key, Date.now());
+      const s = await getLogSettings();
+      const id = s.activeLog ?? "logboek";
+      const { meta, qsos } = await loadLog(id);
+      if (!meta) return;
+      const def = contestDef(meta.contest);
+      const freqHz = Math.round(parseFloat(f.FREQ ?? "0") * 1e6);
+      const mode = (f.SUBMODE || f.MODE || "DIG").toUpperCase();
+      const band = freqHz ? bandOf(freqHz) : (f.BAND ?? "").toLowerCase();
+      const q: Qso = {
+        id: newId(),
+        time,
+        call,
+        freqHz,
+        band,
+        mode,
+        rstS: f.RST_SENT ?? "",
+        rstR: f.RST_RCVD ?? "",
+        exchS: f.STX_STRING ?? (f.STX ? String(f.STX) : ""),
+        exchR: (f.SRX_STRING ?? (f.SRX ? String(f.SRX) : "")) || (def.id === "log" ? f.NAME ?? "" : f.GRIDSQUARE ?? ""),
+        name: f.NAME || undefined,
+        comment: [f.GRIDSQUARE ? `grid ${f.GRIDSQUARE}` : "", f.COMMENT ?? "", "via WSJT-X"].filter(Boolean).join(" · "),
+        dupe: def.id !== "log" ? isDupe(qsos, call, band, mode, def) : undefined,
+      };
+      await putQso(id, q);
+      void n1mmSend(n1mmContact({ ...meta, id }, q, s.n1mm?.station || meta.name));
+      try {
+        localStorage.setItem(LOG_CHANGED, JSON.stringify({ id, call, t: Date.now() }));
+      } catch {
+        /* niet erg */
+      }
+    }),
+  ).then((u) => (unlisten = u));
+  return () => unlisten?.();
 }

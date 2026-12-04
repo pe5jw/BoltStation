@@ -14,7 +14,7 @@ import { MemoryPanel } from "./panels/Memory";
 import { DspPanel, SettingsPanel } from "./panels/Settings";
 import { AudioPanel } from "./panels/Audio";
 import { startMidi } from "./midi/execute";
-import { startN1mmRadioInfo } from "./engine/logbook";
+import { startN1mmRadioInfo, startWsjtxImport } from "./engine/logbook";
 import { installGlobalFkeys } from "./engine/fkeys";
 import "./styles.css";
 
@@ -59,6 +59,7 @@ function App() {
       if (panel === "trx") {
         void startMidi(client);
         startN1mmRadioInfo(client);
+        startWsjtxImport();
       }
     })();
     return () => {
