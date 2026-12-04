@@ -31,7 +31,13 @@
     "allow-log-export",
     "allow-log-settings",
     "allow-log-set-settings",
-    "allow-n1mm-send"
+    "allow-n1mm-send",
+    "allow-dvk-list",
+    "allow-dvk-save",
+    "allow-dvk-load",
+    "allow-dvk-delete",
+    "allow-dvk-labels",
+    "allow-dvk-set-labels"
   ],
   "remote": {
     "urls": [

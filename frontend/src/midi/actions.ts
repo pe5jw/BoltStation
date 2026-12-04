@@ -79,6 +79,13 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     ],
   },
   {
+    group: "Spraakgeheugen",
+    actions: [
+      ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: `dvk.${n}`, label: `Spraakgeheugen F${n}` })),
+      { id: "dvk.stop", label: "Spraakgeheugen stoppen" },
+    ],
+  },
+  {
     group: "Geheugen",
     actions: [
       { id: "mem.next", label: "Volgend kanaal" },

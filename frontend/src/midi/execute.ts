@@ -2,6 +2,8 @@
 // Draait alleen in het TRX-venster, zodat elke actie precies één keer gebeurt.
 
 import { AGC_MODES, MODES, type EngineClient, type NbMode, type NrMode, type RxMode } from "../engine/client";
+import { dvkPlay } from "../engine/dvk";
+import { stopTxAudio } from "../engine/txaudio";
 import { abortCw, cachedWpm, getCwSettings, sendMacro, setCwSettings } from "../engine/cw";
 import { rememberRecalled, saveCurrent, stepMemory, suggestName } from "../engine/memories";
 import { BANDS, currentStep, cycleStep, nextBand } from "../engine/tuning";
@@ -140,6 +142,10 @@ export class MidiExecutor {
       case "cw":
         if (arg === "stop") void abortCw(e).catch(() => {});
         else void sendMacro(e, Number(arg.slice(1))).catch(() => {});
+        return;
+      case "dvk":
+        if (arg === "stop") stopTxAudio();
+        else void dvkPlay(e, Number(arg)).catch(() => {});
         return;
       case "mem":
         if (arg === "save") {

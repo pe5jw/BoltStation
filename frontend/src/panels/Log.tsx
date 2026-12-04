@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { abortCw, getOperator, sendCw, setDxCall } from "../engine/cw";
+import { dvkLabels, dvkPlay } from "../engine/dvk";
 import { useEngine, useSignal } from "../engine/hooks";
+import { stopTxAudio, txPlaying } from "../engine/txaudio";
+import { DVK_DEFAULT_LABELS, DvkEditor } from "./Dvk";
 import {
   bandOf,
   CONTESTS,
@@ -72,6 +75,11 @@ export function LogPanel() {
   const [armDel, setArmDel] = useState<string | null>(null);
   const [, tick] = useState(0);
   const callRef = useRef<HTMLInputElement>(null);
+  const playing = useSignal(txPlaying);
+  const [dvkNames, setDvkNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (hasLogStorage()) dvkLabels().then(setDvkNames).catch(() => {});
+  }, [editMacros]);
   const exchRef = useRef<HTMLInputElement>(null);
 
   const def = contestDef(meta?.contest ?? "log");
@@ -139,8 +147,15 @@ export function LogPanel() {
       .replace(/\{EXCH\}/gi, sentExch)
       .replace(/\{NR\}/gi, String(nr).padStart(3, "0"));
 
+  const voice = mode === "SSB" || mode === "AM" || mode === "FM";
+  /** F-toets i (0…7): CW-macro of spraakgeheugen. `cwText` overschrijft de CW-tekst. */
+  const sendSlot = async (i: number, cwText?: string) => {
+    if (!connected) return false;
+    if (voice) return dvkPlay(engine, i + 1);
+    return transmit(cwText ?? (run || !contest ? macros.run : macros.sp)[i] ?? "");
+  };
   const transmit = async (text: string) => {
-    if (mode !== "CW") return false; // SSB (voice keyer) en RTTY volgen later
+    if (mode !== "CW") return false; // RTTY volgt
     if (!connected) return false;
     try {
       await sendCw(engine, expand(text));
@@ -151,7 +166,7 @@ export function LogPanel() {
     }
   };
   const macros = meta?.macros ?? DEFAULT_MACROS;
-  const fkey = (i: number) => void transmit((run ? macros.run : macros.sp)[i] ?? "");
+  const fkey = (i: number) => void sendSlot(i);
 
   // ── loggen ──
   const logIt = async () => {
@@ -210,20 +225,19 @@ export function LogPanel() {
     if (run) {
       if (!call) return fkey(0); // CQ
       if (!hasExch) {
-        await transmit(`${macros.run[4]} ${macros.run[1]}`); // call + uitwisseling
         exchRef.current?.focus();
+        await sendSlot(1, `${macros.run[4]} ${macros.run[1]}`); // (call +) uitwisseling
         return;
       }
-      if (await logIt()) await transmit(macros.run[2]); // TU
+      if (await logIt()) await sendSlot(2); // TU
     } else {
       if (!call) return;
       if (!hasExch) {
-        await transmit(macros.sp[3]); // mijn call
         exchRef.current?.focus();
+        await sendSlot(3); // mijn call
         return;
       }
-      await transmit(macros.sp[1]); // uitwisseling
-      await logIt();
+      if (await logIt()) await sendSlot(1); // uitwisseling
     }
   };
 
@@ -239,6 +253,7 @@ export function LogPanel() {
     } else if (e.key === "Escape") {
       e.preventDefault();
       void abortCw(engine).catch(() => {});
+      stopTxAudio();
     } else if (e.altKey && (e.key === "w" || e.key === "W")) {
       e.preventDefault();
       setEntry(emptyEntry(mode));
@@ -531,6 +546,17 @@ export function LogPanel() {
         </div>
 
         {/* F-toetsen */}
+        {voice && editMacros ? (
+          <DvkEditor />
+        ) : voice ? (
+          <div className="log-fkeys">
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+              <button key={i} onClick={() => fkey(i)} disabled={!connected} className={playing?.label === `F${i + 1}` ? "warn" : ""} title="Spraakgeheugen">
+                <span className="dim">F{i + 1}</span> {dvkNames[i + 1] ?? DVK_DEFAULT_LABELS[i + 1] ?? ""}
+              </button>
+            ))}
+          </div>
+        ) : (
         <div className="log-fkeys">
           {(run || !contest ? macros.run : macros.sp).map((m, i) =>
             editMacros ? (
@@ -545,14 +571,15 @@ export function LogPanel() {
             ),
           )}
         </div>
+        )}
         <div className="row wrap">
           <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
-            {editMacros ? "klaar" : `macro's bewerken (${run || !contest ? "run" : "S&P"})`}
+            {editMacros ? "klaar" : voice ? "spraakgeheugen bewerken" : `macro's bewerken (${run || !contest ? "run" : "S&P"})`}
           </button>
           <span className="dim small">
-            {mode === "CW"
+            {mode === "CW" || voice
               ? "Enter = volgende stap · Ctrl+Enter = alleen loggen · spatie = volgend veld · Esc = stop · Alt+W = wissen"
-              : "Bij SSB en RTTY seint BoltStation nog niets (spraakgeheugen en RTTY volgen); Enter logt."}
+              : "Bij RTTY zendt BoltStation nog niets (volgt); Enter logt."}
           </span>
         </div>
       </div>

@@ -6,6 +6,7 @@ fn main() {
             tauri_build::AppManifest::new().commands(&["engine_info", "engine_restart", "engine_ready", "open_panel", "selftest_done",
                 "midi_devices", "midi_config", "midi_set_config", "midi_status", "midi_learn", "midi_cancel_learn",
                 "log_list", "log_load", "log_save_meta", "log_put_qso", "log_delete_qso", "log_delete", "log_export", "log_settings", "log_set_settings", "n1mm_send",
+                "dvk_list", "dvk_save", "dvk_load", "dvk_delete", "dvk_labels", "dvk_set_labels",
             ]),
         ),
     )

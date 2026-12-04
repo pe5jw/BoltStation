@@ -466,6 +466,18 @@ export class EngineClient {
   /** Index van de notch onder `hz` (binnen de breedte of `marginHz`), anders −1. */
   notchAt = (hz: number, marginHz = 0) =>
     this.notches.get().findIndex((n) => Math.abs(n.centerHz - hz) <= n.widthHz / 2 + marginHz);
+  /** Zendaudio naar de engine: precies 960 samples (20 ms, 48 kHz, mono). Zelfde pad als een browser-microfoon. */
+  sendMicPcm(block: Float32Array): boolean {
+    const ws = this.ws;
+    if (!ws || ws.readyState !== WebSocket.OPEN || block.length !== 960) return false;
+    const buf = new Uint8Array(1 + 960 * 4);
+    buf[0] = 0x20;
+    const dv = new DataView(buf.buffer);
+    for (let i = 0; i < 960; i++) dv.setFloat32(1 + i * 4, block[i], true);
+    ws.send(buf);
+    return true;
+  }
+
   // ── Hardware ──────────────────────────────────────────────────────────
   /** Ontvangstverzwakking 0…31 dB. HL2: versterking = 19 − dB (dus +19…−12 dB). */
   setAtten = (db: number) => {

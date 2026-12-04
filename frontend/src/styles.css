@@ -214,3 +214,11 @@ button.warn { border-color: #ff6b4a; }
 .ok { color: #6bd66b; }
 .link-port { width: 5em; } .link-target { width: 13em; }
 .panel-body input.link-port, .panel-body input.link-target { background: #080b0f; color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.25em 0.5em; font: inherit; }
+
+/* Spraakgeheugen */
+.dvk-table { border-collapse: collapse; margin: 0.4em 0; }
+.dvk-table td { padding: 0.15em 0.6em 0.15em 0; }
+.dvk-label { width: 10em; background: #080b0f; color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.2em 0.4em; font: inherit; }
+.dvk-actions { white-space: nowrap; }
+.dvk-actions button { margin-right: 0.2em; }
+.log-fields label.grow { align-items: stretch; } .log-fields label.grow input { width: 100%; box-sizing: border-box; }

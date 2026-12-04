@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AgcControls } from "./Agc";
 import { AudioPanel } from "./Audio";
+import { DvkEditor } from "./Dvk";
 import { DspControls, NotchList } from "./Dsp";
 import { HardwarePanel } from "./Hardware";
 import { MidiSettings } from "./MidiSettings";
@@ -61,7 +62,13 @@ export function SettingsPanel() {
       </nav>
       <div className="settings-content">
         {tab === "audio" ? (
-          <AudioPanel />
+          <div>
+            <AudioPanel />
+            <div className="panel-body">
+              <h3>Spraakgeheugen (DVK)</h3>
+              <DvkEditor />
+            </div>
+          </div>
         ) : tab === "dsp" ? (
           <DspPanel />
         ) : tab === "hardware" ? (
