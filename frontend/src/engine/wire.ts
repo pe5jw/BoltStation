@@ -74,6 +74,7 @@ export type Frame =
   | { kind: "txMeters"; f: TxMeters }
   | { kind: "mox"; f: MoxState }
   | { kind: "vfo"; f: VfoState }
+  | { kind: "audio"; f: { rxId: number; rate: number; samples: Float32Array } }
   | { kind: "other"; type: number; bytes: number };
 
 /** WDSP-sentinel (≈ −400) betekent "trap niet actief". */
@@ -151,6 +152,18 @@ export function parseFrame(buf: ArrayBuffer): Frame {
           outPk: f(18),
         },
       };
+    }
+    case 0x02: {
+      // AudioPcm: 16-byte header + rxId u8, channels u8, rate u32, count u16, f32le
+      const b = HEADER;
+      if (buf.byteLength < b + 8) break;
+      const ch = dv.getUint8(b + 1);
+      const rate = dv.getUint32(b + 2, true);
+      const n = dv.getUint16(b + 6, true);
+      if (buf.byteLength < b + 8 + n * ch * 4 || ch < 1) break;
+      const samples = new Float32Array(n);
+      for (let i = 0; i < n; i++) samples[i] = dv.getFloat32(b + 8 + i * ch * 4, true);
+      return { kind: "audio", f: { rxId: dv.getUint8(b), rate, samples } };
     }
     case MsgType.MoxState: {
       if (buf.byteLength < 4) break;

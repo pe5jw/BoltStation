@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { abortCw, getOperator, sendCw, setDxCall } from "../engine/cw";
 import { dvkLabels, dvkPlay } from "../engine/dvk";
+import { sendRtty } from "../engine/rtty";
 import { useEngine, useSignal } from "../engine/hooks";
 import { stopTxAudio, txPlaying } from "../engine/txaudio";
 import { DVK_DEFAULT_LABELS, DvkEditor } from "./Dvk";
@@ -117,6 +118,23 @@ export function LogPanel() {
     })().catch((e) => setMsg({ ok: false, text: String(e) }));
   }, [engine, open, reloadList]);
 
+  // Call overnemen uit het Digitaal-venster (dubbelklik in de RTTY-tekst)
+  useEffect(() => {
+    const h = (e: StorageEvent) => {
+      if (e.key !== "boltstation.pickCall" || !e.newValue) return;
+      try {
+        const { call: c } = JSON.parse(e.newValue);
+        setEntry((x) => ({ ...x, call: c, exchR: x.call === c ? x.exchR : "" }));
+        setDxCall(c);
+        callRef.current?.focus();
+      } catch {
+        /* niet erg */
+      }
+    };
+    window.addEventListener("storage", h);
+    return () => window.removeEventListener("storage", h);
+  }, []);
+
   // klok/rate verversen
   useEffect(() => {
     const t = window.setInterval(() => tick((x) => x + 1), 15000);
@@ -155,8 +173,9 @@ export function LogPanel() {
     return transmit(cwText ?? (run || !contest ? macros.run : macros.sp)[i] ?? "");
   };
   const transmit = async (text: string) => {
-    if (mode !== "CW") return false; // RTTY volgt
     if (!connected) return false;
+    if (mode === "RTTY") return sendRtty(engine, `\n${expand(text).toUpperCase()} \n`);
+    if (mode !== "CW") return false;
     try {
       await sendCw(engine, expand(text));
       return true;
@@ -565,7 +584,7 @@ export function LogPanel() {
                 <input value={m} onChange={(e) => setMacro(i, e.target.value)} />
               </label>
             ) : (
-              <button key={i} onClick={() => fkey(i)} disabled={mode !== "CW" || !connected} title={expand(m)}>
+              <button key={i} onClick={() => fkey(i)} disabled={(mode !== "CW" && mode !== "RTTY") || !connected} title={expand(m)}>
                 <span className="dim">F{i + 1}</span> {MACRO_LABELS[i]}
               </button>
             ),
@@ -577,9 +596,8 @@ export function LogPanel() {
             {editMacros ? "klaar" : voice ? "spraakgeheugen bewerken" : `macro's bewerken (${run || !contest ? "run" : "S&P"})`}
           </button>
           <span className="dim small">
-            {mode === "CW" || voice
-              ? "Enter = volgende stap · Ctrl+Enter = alleen loggen · spatie = volgend veld · Esc = stop · Alt+W = wissen"
-              : "Bij RTTY zendt BoltStation nog niets (volgt); Enter logt."}
+            Enter = volgende stap · Ctrl+Enter = alleen loggen · spatie = volgend veld · Esc = stop · Alt+W = wissen
+            {mode === "RTTY" ? " · ontvangen tekst: venster Digitaal (dubbelklik op een call zet hem hier)" : ""}
           </span>
         </div>
       </div>

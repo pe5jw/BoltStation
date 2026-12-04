@@ -222,3 +222,14 @@ button.warn { border-color: #ff6b4a; }
 .dvk-actions { white-space: nowrap; }
 .dvk-actions button { margin-right: 0.2em; }
 .log-fields label.grow { align-items: stretch; } .log-fields label.grow input { width: 100%; box-sizing: border-box; }
+
+/* Digitaal */
+.digital select, .digital input.num { background: #080b0f; color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.2em 0.4em; font: inherit; }
+.digital input.num { width: 4.5em; }
+.on-label { color: var(--accent); font-weight: 600; }
+.warn-row { gap: 0.6em; margin: 0.3em 0; }
+.rtty-settings { gap: 0.9em; margin: 0.4em 0; }
+.rtty-tune { gap: 0.5em; margin: 0.3em 0; }
+.rtty-tune .bar { width: 8em; height: 0.6em; background: #080b0f; border: 1px solid var(--line); border-radius: 0.3em; overflow: hidden; }
+.rtty-tune .bar div { height: 100%; background: var(--accent); transition: width 0.1s; }
+.rtty-rx { height: 16em; overflow-y: auto; white-space: pre-wrap; word-break: break-word; background: #080b0f; border: 1px solid var(--line); border-radius: 0.4em; padding: 0.5em 0.7em; margin: 0.4em 0; font-size: 1.02rem; line-height: 1.35; }

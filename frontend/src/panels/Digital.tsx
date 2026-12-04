@@ -1,0 +1,267 @@
+import { useEffect, useRef, useState } from "react";
+import { getDxCall, getOperator } from "../engine/cw";
+import { useEngine, useSignal } from "../engine/hooks";
+import { loadRtty, RttyDecoder, type RttySettings, saveRtty, sendRtty, tones } from "../engine/rtty";
+import { stopTxAudio, txPlaying } from "../engine/txaudio";
+import { Slider } from "../ui/Slider";
+
+// Digitaal: RTTY ontvangen en zenden. Andere modes volgen.
+// Dubbelklik op een woord in de ontvangen tekst zet het als call in het Log-venster.
+
+const MACRO_KEY = "boltstation.rttyMacros";
+const DEFAULT_MACROS = [
+  "CQ CQ DE {MYCALL} {MYCALL} {MYCALL} PSE K",
+  "{CALL} DE {MYCALL} UR RST 599 599 NAME ... QTH ... HW? {CALL} DE {MYCALL} K",
+  "{CALL} TNX QSO 73 GL DE {MYCALL} SK",
+  "{MYCALL}",
+  "{CALL}",
+  "AGN AGN",
+  "RYRYRYRYRYRYRYRY",
+  "",
+];
+const loadMacros = (): string[] => {
+  try {
+    const m = JSON.parse(localStorage.getItem(MACRO_KEY) ?? "null");
+    return Array.isArray(m) && m.length === 8 ? m : DEFAULT_MACROS;
+  } catch {
+    return DEFAULT_MACROS;
+  }
+};
+
+/** Call doorgeven aan het Log-venster (via gedeelde opslag; het Log-venster luistert mee). */
+export function pickCall(call: string) {
+  try {
+    localStorage.setItem("boltstation.pickCall", JSON.stringify({ call, t: Date.now() }));
+  } catch {
+    /* niet erg */
+  }
+}
+
+export function DigitalPanel() {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const playing = useSignal(txPlaying);
+  const connected = state?.status === "Connected";
+  const [s, setS] = useState<RttySettings>(loadRtty());
+  const sRef = useRef(s);
+  sRef.current = s;
+  const modeRef = useRef(state?.mode);
+  modeRef.current = state?.mode;
+  const [rx, setRx] = useState("");
+  const [level, setLevel] = useState({ mark: 0, space: 0, quality: 0 });
+  const [text, setText] = useState("");
+  const [macros, setMacros] = useState(loadMacros());
+  const [editMacros, setEditMacros] = useState(false);
+  const [mycall, setMycall] = useState("");
+  const [rxOn, setRxOn] = useState(true);
+  const rxRef = useRef<HTMLDivElement>(null);
+  const buf = useRef("");
+
+  useEffect(() => {
+    getOperator(engine)
+      .then((o) => setMycall(o.callsign))
+      .catch(() => {});
+  }, [engine]);
+
+  // Ontvangen: audiostroom van de engine naar de decoder
+  useEffect(() => {
+    if (!rxOn) return;
+    const dec = new RttyDecoder(
+      () => sRef.current,
+      () => modeRef.current,
+      (c) => (buf.current += c),
+    );
+    const off = engine.onRxAudio((samples, rate) => {
+      if (txPlaying.get()) return; // eigen uitzending niet decoderen
+      dec.push(samples, rate);
+    });
+    const t = window.setInterval(() => {
+      setLevel({ ...dec.level });
+      if (buf.current) {
+        const add = buf.current;
+        buf.current = "";
+        setRx((r) => (r + add).slice(-20000));
+      }
+    }, 100);
+    return () => {
+      off();
+      window.clearInterval(t);
+    };
+  }, [engine, rxOn]);
+
+  useEffect(() => {
+    const el = rxRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [rx]);
+
+  const set = (p: Partial<RttySettings>) => {
+    const n = { ...s, ...p };
+    setS(n);
+    saveRtty(n);
+  };
+
+  const expand = (t: string) =>
+    t
+      .replace(/\{MYCALL\}/gi, mycall)
+      .replace(/\{CALL\}/gi, getDxCall());
+
+  const send = async (t: string) => {
+    if (!t.trim() || !connected) return;
+    const full = `\n${expand(t).toUpperCase()} \n`;
+    setRx((r) => r + `\n[TX] ${expand(t).toUpperCase()}\n`);
+    await sendRtty(engine, full, s);
+  };
+
+  // Sneltoetsen: F1…F8, Esc = stop
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      const n = /^F([1-8])$/.exec(e.key);
+      if (n && !editMacros) {
+        e.preventDefault();
+        void send(macros[Number(n[1]) - 1]);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        stopTxAudio();
+      }
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  });
+
+  const t = tones(s, state?.mode);
+  const isDigi = state?.mode === "DIGL" || state?.mode === "DIGU" || state?.mode === "LSB" || state?.mode === "USB";
+  const max = Math.max(level.mark, level.space, 1e-6);
+
+  const onDouble = () => {
+    const w = window.getSelection()?.toString().trim().toUpperCase() ?? "";
+    if (/^[A-Z0-9/]{3,}$/.test(w) && /\d/.test(w)) pickCall(w);
+  };
+
+  return (
+    <div className="panel-body digital">
+      <div className="row wrap">
+        <span className="on-label">RTTY</span>
+        <span className="dim small">andere modes volgen · FT8/FT4: WSJT-X via Koppelingen (CAT of TCI)</span>
+      </div>
+
+      {!isDigi && (
+        <div className="row warn-row">
+          <span className="warn">De radio staat op {state?.mode ?? "?"}. RTTY gaat via DIGL (of LSB).</span>
+          <button disabled={!connected} onClick={() => engine.setMode("DIGL")}>
+            DIGL
+          </button>
+        </div>
+      )}
+
+      <div className="row wrap rtty-settings">
+        <label className="row">
+          <span className="dim">toon</span>
+          <input className="num" value={s.lowHz} onChange={(e) => set({ lowHz: Number(e.target.value.replace(/\D/g, "")) || 2125 })} />
+          <span className="dim">Hz</span>
+        </label>
+        <label className="row">
+          <span className="dim">shift</span>
+          <select value={s.shiftHz} onChange={(e) => set({ shiftHz: Number(e.target.value) })}>
+            {[170, 200, 425, 850].map((v) => (
+              <option key={v} value={v}>
+                {v} Hz
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="row">
+          <span className="dim">baud</span>
+          <select value={s.baud} onChange={(e) => set({ baud: Number(e.target.value) })}>
+            {[45.45, 50, 75, 100].map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="row" title="Mark en space omdraaien (als de tekst onleesbaar is maar wel 'klinkt' als RTTY)">
+          <input type="checkbox" checked={s.reverse} onChange={(e) => set({ reverse: e.target.checked })} />
+          omdraaien
+        </label>
+        <span className="dim small mono">
+          mark {t.mark} · space {t.space}
+        </span>
+      </div>
+
+      <div className="row rtty-tune" title="Afstemmen: beide balken ongeveer even hoog en zo hoog mogelijk tijdens een signaal">
+        <span className="dim">mark</span>
+        <div className="bar">
+          <div style={{ width: `${(level.mark / max) * 100}%` }} />
+        </div>
+        <span className="dim">space</span>
+        <div className="bar">
+          <div style={{ width: `${(level.space / max) * 100}%` }} />
+        </div>
+        <Slider label="squelch" min={0} max={80} value={Math.round(s.squelch * 100)} reset={25} format={(v) => `${v}`}
+          title="Hoger = minder rommel bij ruis, maar zwakke signalen vallen weg" onChange={(v) => set({ squelch: v / 100 })} />
+        <label className="row">
+          <input type="checkbox" checked={rxOn} onChange={(e) => setRxOn(e.target.checked)} />
+          ontvangen
+        </label>
+        <button className="ghost" onClick={() => setRx("")}>
+          wis
+        </button>
+      </div>
+
+      <div className="rtty-rx mono" ref={rxRef} onDoubleClick={onDouble} title="Dubbelklik op een call = in het Log-venster zetten">
+        {rx || <span className="dim">Ontvangen tekst verschijnt hier.</span>}
+      </div>
+
+      <div className="log-fkeys">
+        {macros.map((m, i) =>
+          editMacros ? (
+            <label key={i} className="log-fkey-edit">
+              <span className="dim">F{i + 1}</span>
+              <input
+                value={m}
+                onChange={(e) => {
+                  const n = [...macros];
+                  n[i] = e.target.value;
+                  setMacros(n);
+                  localStorage.setItem(MACRO_KEY, JSON.stringify(n));
+                }}
+              />
+            </label>
+          ) : (
+            <button key={i} disabled={!connected || !m.trim() || !!playing} onClick={() => void send(m)} title={expand(m)}>
+              <span className="dim">F{i + 1}</span> {m.slice(0, 14) || "(leeg)"}
+            </button>
+          ),
+        )}
+      </div>
+      <div className="row cw-send">
+        <input
+          className="cw-text"
+          placeholder="tekst om te zenden, Enter = zenden"
+          value={text}
+          disabled={!connected}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              void send(text);
+              setText("");
+            }
+          }}
+        />
+        <button className="primary" disabled={!connected || !text.trim() || !!playing} onClick={() => (void send(text), setText(""))}>
+          zend
+        </button>
+        <button className="warn" disabled={!playing} onClick={() => stopTxAudio()} title="Stoppen (Esc)">
+          stop
+        </button>
+        <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
+          {editMacros ? "klaar" : "macro's"}
+        </button>
+      </div>
+      <p className="dim small">
+        {"{MYCALL}"} en {"{CALL}"} worden ingevuld (call van het tegenstation uit Log/CW). Zet de TX-EQ en CFC uit tijdens RTTY voor een schoon
+        signaal, en houd de ALC laag.
+      </p>
+    </div>
+  );
+}

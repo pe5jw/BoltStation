@@ -7,6 +7,7 @@ import { MENU, PANELS, openPanel, type PanelId } from "./ui/windows";
 import { Trx } from "./panels/Trx";
 import { Placeholder } from "./panels/Placeholder";
 import { CwPanel } from "./panels/Cw";
+import { DigitalPanel } from "./panels/Digital";
 import { LogPanel } from "./panels/Log";
 import { HardwarePanel } from "./panels/Hardware";
 import { MemoryPanel } from "./panels/Memory";
@@ -94,6 +95,8 @@ function App() {
             <SettingsPanel />
           ) : panel === "audio" ? (
             <AudioPanel />
+          ) : panel === "digital" ? (
+            <DigitalPanel />
           ) : panel === "log" ? (
             <LogPanel />
           ) : panel === "cw" ? (

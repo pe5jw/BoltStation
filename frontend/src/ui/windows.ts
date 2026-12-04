@@ -11,7 +11,7 @@ export const PANELS: { id: PanelId; title: string; w: number; h: number }[] = [
   { id: "audio", title: "Audio", w: 980, h: 760 },
   { id: "dsp", title: "DSP", w: 520, h: 640 },
   { id: "cw", title: "CW", w: 660, h: 820 },
-  { id: "digital", title: "Digitaal", w: 900, h: 600 },
+  { id: "digital", title: "Digitaal", w: 820, h: 760 },
   { id: "memory", title: "Geheugen", w: 640, h: 560 },
   { id: "hardware", title: "Hardware", w: 820, h: 820 },
   { id: "log", title: "Log", w: 1000, h: 820 },

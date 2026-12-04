@@ -238,6 +238,16 @@ export class EngineClient {
   readonly rxMeters = new Signal<RxMeters | null>(null);
   readonly txMeters = new Signal<TxMeters | null>(null);
   readonly mox = new Signal({ mox: false, tun: false });
+  private audioListeners = new Set<(samples: Float32Array, rate: number) => void>();
+  /** Ontvangen audio (na demodulatie) voor decoders. Vraagt de engine om de audiostroom zolang er luisteraars zijn. */
+  onRxAudio(l: (samples: Float32Array, rate: number) => void): () => void {
+    this.audioListeners.add(l);
+    if (this.audioListeners.size === 1 && this.ws?.readyState === WebSocket.OPEN) this.ws.send(audioStreamRequest(true));
+    return () => {
+      this.audioListeners.delete(l);
+      if (this.audioListeners.size === 0 && this.ws?.readyState === WebSocket.OPEN) this.ws.send(audioStreamRequest(false));
+    };
+  }
   readonly lastError = new Signal<string | null>(null);
   /** waarom /api/state niet lukt (netwerk/CORS/HTTP), null als het werkt */
   readonly reachError = new Signal<string | null>(null);
@@ -280,7 +290,7 @@ export class EngineClient {
     ws.binaryType = "arraybuffer";
     ws.onopen = () => {
       this.link.set("online");
-      ws.send(audioStreamRequest(false));
+      ws.send(audioStreamRequest(this.audioListeners.size > 0));
       ws.send(displayStreamRequest(true));
       this.restoreRxEq();
     };
@@ -299,6 +309,9 @@ export class EngineClient {
           break;
         case "mox":
           this.mox.set(fr.f);
+          break;
+        case "audio":
+          if (fr.f.rxId === 0) this.audioListeners.forEach((l) => l(fr.f.samples, fr.f.rate));
           break;
         case "vfo": {
           const s = this.state.get();
