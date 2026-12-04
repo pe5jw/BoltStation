@@ -236,3 +236,6 @@ button.warn { border-color: #ff6b4a; }
 .dvk-meter { gap: 0.6em; margin: 0.3em 0; }
 .dvk-meter .lvl { width: 14em; height: 0.7em; background: #080b0f; border: 1px solid var(--line); border-radius: 0.3em; overflow: hidden; }
 .dvk-meter .lvl div { height: 100%; background: #6bd66b; transition: width 0.08s; }
+.bridge select { background: #080b0f; color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.2em 0.4em; font: inherit; max-width: 22em; }
+.bridge .lvl { width: 9em; height: 0.6em; background: #080b0f; border: 1px solid var(--line); border-radius: 0.3em; overflow: hidden; }
+.bridge .lvl div { height: 100%; background: #6bd66b; transition: width 0.1s; }

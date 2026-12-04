@@ -42,7 +42,11 @@
     "allow-dvk-rec-status",
     "allow-dvk-rec-stop",
     "allow-wsjtx-status",
-    "allow-wsjtx-apply"
+    "allow-wsjtx-apply",
+    "allow-bridge-devices",
+    "allow-bridge-get",
+    "allow-bridge-set",
+    "allow-bridge-status"
   ],
   "remote": {
     "urls": [

@@ -244,7 +244,8 @@ function Wsjtx() {
         Elke QSO die je in WSJT-X logt (FT8, FT4, JTTY, …) komt vanzelf in het actieve BoltStation-log, ook in contest mode (met dupe-controle).
         In WSJT-X: <b>Settings → Reporting → UDP Server</b> 127.0.0.1, poort {w.port}. Radiobesturing: <b>Settings → Radio</b> → Kenwood TS-2000,
         netwerkserver 127.0.0.1 met de CAT-poort hierboven (CAT aanzetten). Luistert er al een ander programma op deze poort (JTAlert,
-        GridTracker), kies dan in WSJT-X een tweede poort of laat dat programma doorsturen.
+        GridTracker), kies dan in WSJT-X een tweede poort of laat dat programma doorsturen. Audio: Instellingen → Audio → <b>Extra audio in/uit</b>
+        met VB-Cable, en in WSJT-X dezelfde kabels.
       </p>
     </div>
   );

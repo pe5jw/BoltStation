@@ -7,6 +7,7 @@
 //!
 //! Er wordt nergens een internetverbinding gemaakt: alleen 127.0.0.1.
 
+mod audio_bridge;
 mod dvk;
 mod engine;
 mod logbook;
@@ -169,6 +170,7 @@ pub fn run() {
             app.manage(EngineState(Mutex::new(eng)));
             app.manage(midi::Midi::start(app.handle().clone()));
             wsjtx::apply(app.handle());
+            audio_bridge::apply(app.handle());
             // Hoofdvenster zelf maken (niet via tauri.conf.json), zodat ook dat zijn
             // webview-opslag in de data-map heeft.
             let start = match std::env::var("BOLTSTATION_SELFTEST") {
@@ -186,7 +188,8 @@ pub fn run() {
             logbook::log_settings, logbook::log_set_settings, logbook::n1mm_send,
             dvk::dvk_list, dvk::dvk_save, dvk::dvk_load, dvk::dvk_delete, dvk::dvk_labels, dvk::dvk_set_labels,
             dvk::dvk_rec_start, dvk::dvk_rec_status, dvk::dvk_rec_stop,
-            wsjtx::wsjtx_status, wsjtx::wsjtx_apply
+            wsjtx::wsjtx_status, wsjtx::wsjtx_apply,
+            audio_bridge::bridge_devices, audio_bridge::bridge_get, audio_bridge::bridge_set, audio_bridge::bridge_status
         ])
         .build(tauri::generate_context!())
         .expect("BoltStation kon niet starten");
@@ -198,6 +201,7 @@ pub fn run() {
             if let Some(m) = handle.try_state::<midi::Midi>() {
                 m.shutdown();
             }
+            audio_bridge::shutdown();
             if let Some(state) = handle.try_state::<EngineState>() {
                 state.0.lock().unwrap().stop();
             }
