@@ -19,6 +19,26 @@ export interface RttySettings {
 export const DEFAULT_RTTY: RttySettings = { lowHz: 2125, shiftHz: 170, baud: 45.45, reverse: false, squelch: 0.25 };
 const KEY = "boltstation.rtty";
 
+export const RTTY_MACRO_KEY = "boltstation.rttyMacros";
+const DEFAULT_RTTY_MACROS = [
+  "CQ CQ DE {MYCALL} {MYCALL} {MYCALL} PSE K",
+  "{CALL} DE {MYCALL} UR RST 599 599 NAME ... QTH ... HW? {CALL} DE {MYCALL} K",
+  "{CALL} TNX QSO 73 GL DE {MYCALL} SK",
+  "{MYCALL}",
+  "{CALL}",
+  "AGN AGN",
+  "RYRYRYRYRYRYRYRY",
+  "",
+];
+export function loadRttyMacros(): string[] {
+  try {
+    const m = JSON.parse(localStorage.getItem(RTTY_MACRO_KEY) ?? "null");
+    return Array.isArray(m) && m.length === 8 ? m : DEFAULT_RTTY_MACROS;
+  } catch {
+    return DEFAULT_RTTY_MACROS;
+  }
+}
+
 export function loadRtty(): RttySettings {
   try {
     return { ...DEFAULT_RTTY, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };

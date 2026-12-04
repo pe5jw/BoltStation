@@ -1,32 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { getDxCall, getOperator } from "../engine/cw";
 import { useEngine, useSignal } from "../engine/hooks";
-import { loadRtty, RttyDecoder, type RttySettings, saveRtty, sendRtty, tones } from "../engine/rtty";
+import { loadRtty, loadRttyMacros, RTTY_MACRO_KEY, RttyDecoder, type RttySettings, saveRtty, sendRtty, tones } from "../engine/rtty";
 import { stopTxAudio, txPlaying } from "../engine/txaudio";
 import { Slider } from "../ui/Slider";
 
 // Digitaal: RTTY ontvangen en zenden. Andere modes volgen.
 // Dubbelklik op een woord in de ontvangen tekst zet het als call in het Log-venster.
 
-const MACRO_KEY = "boltstation.rttyMacros";
-const DEFAULT_MACROS = [
-  "CQ CQ DE {MYCALL} {MYCALL} {MYCALL} PSE K",
-  "{CALL} DE {MYCALL} UR RST 599 599 NAME ... QTH ... HW? {CALL} DE {MYCALL} K",
-  "{CALL} TNX QSO 73 GL DE {MYCALL} SK",
-  "{MYCALL}",
-  "{CALL}",
-  "AGN AGN",
-  "RYRYRYRYRYRYRYRY",
-  "",
-];
-const loadMacros = (): string[] => {
-  try {
-    const m = JSON.parse(localStorage.getItem(MACRO_KEY) ?? "null");
-    return Array.isArray(m) && m.length === 8 ? m : DEFAULT_MACROS;
-  } catch {
-    return DEFAULT_MACROS;
-  }
-};
+const MACRO_KEY = RTTY_MACRO_KEY;
+const loadMacros = loadRttyMacros;
 
 /** Call doorgeven aan het Log-venster (via gedeelde opslag; het Log-venster luistert mee). */
 export function pickCall(call: string) {

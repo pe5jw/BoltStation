@@ -6,7 +6,7 @@
 import { abortCw, getDxCall, getOperator, sendMacro } from "./cw";
 import type { EngineClient } from "./client";
 import { dvkPlay } from "./dvk";
-import { sendRtty } from "./rtty";
+import { loadRttyMacros, sendRtty } from "./rtty";
 import { stopTxAudio } from "./txaudio";
 
 export const FKEY_EVENT = "boltstation.fkey";
@@ -27,13 +27,7 @@ export async function fireFkey(engine: EngineClient, n: number) {
   } else if (mode === "USB" || mode === "LSB" || mode === "AM" || mode === "SAM" || mode === "FM") {
     await dvkPlay(engine, n);
   } else if (mode === "DIGL" || mode === "DIGU") {
-    let macros: string[] = [];
-    try {
-      macros = JSON.parse(localStorage.getItem("boltstation.rttyMacros") ?? "[]");
-    } catch {
-      /* standaard */
-    }
-    const m = macros[n - 1];
+    const m = loadRttyMacros()[n - 1];
     if (!m?.trim()) return;
     const op = await getOperator(engine).catch(() => ({ callsign: "", grid: "" }));
     const text = m.replace(/\{MYCALL\}/gi, op.callsign).replace(/\{CALL\}/gi, getDxCall());
@@ -46,3 +40,21 @@ export function stopAllTx(engine: EngineClient) {
   void abortCw(engine).catch(() => {});
 }
 
+
+/**
+ * F1…F8 en Esc in elk BoltStation-venster (behalve Log, CW en Digitaal, die ze zelf afhandelen):
+ * de toets doet wat bij de gekozen mode hoort, ook als het CW- of Digitaal-venster dicht is.
+ */
+export function installGlobalFkeys(engine: EngineClient) {
+  const h = (e: KeyboardEvent) => {
+    const f = /^F([1-8])$/.exec(e.key);
+    if (f && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      void fireFkey(engine, Number(f[1])).catch(() => {});
+    } else if (e.key === "Escape") {
+      stopAllTx(engine);
+    }
+  };
+  window.addEventListener("keydown", h);
+  return () => window.removeEventListener("keydown", h);
+}
