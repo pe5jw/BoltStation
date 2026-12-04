@@ -30,6 +30,7 @@ const TABS = [
   { id: "memory", title: "Geheugen" },
   { id: "midi", title: "MIDI" },
   { id: "links", title: "Koppelingen" },
+  { id: "dvk", title: "DVK" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -68,14 +69,17 @@ export function SettingsPanel() {
             <div className="panel-body">
               <h3>Extra audio in/uit (andere programma's)</h3>
               <AudioBridge />
-              <h3>Spraakgeheugen (DVK)</h3>
-              <DvkEditor />
             </div>
           </div>
         ) : tab === "dsp" ? (
           <DspPanel />
         ) : tab === "hardware" ? (
           <HardwarePanel />
+        ) : tab === "dvk" ? (
+          <div className="panel-body">
+            <h3>Spraakgeheugen (DVK)</h3>
+            <DvkEditor />
+          </div>
         ) : tab === "links" ? (
           <LinksPanel />
         ) : tab === "memory" ? (
