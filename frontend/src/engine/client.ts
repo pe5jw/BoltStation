@@ -19,6 +19,8 @@ export interface EngineState {
   /** CW-toonhoogte; in CW staat de VFO op de draaggolf en ligt de LO ernaast */
   cwPitchHz?: number;
   dexp?: DexpConfig | null;
+  rxFilterPhase?: FilterPhase;
+  txFilterPhase?: FilterPhase;
   /** split: zenden op SplitTxHz i.p.v. de VFO */
   splitEnabled?: boolean;
   splitTxHz?: number;
@@ -262,6 +264,8 @@ export const RX_EQ_KEY = "boltstation.rxEq";
 type Listener = () => void;
 
 /** Klein reactief store-object; React leest het via useSyncExternalStore. */
+export type FilterPhase = "Linear" | "Minimum";
+
 export class Signal<T> {
   private listeners = new Set<Listener>();
   constructor(private value: T) {}
@@ -586,6 +590,13 @@ export class EngineClient {
   }
 
   // ── DEXP ────────────────────────────────────────────────────────────
+  /** FIR-fase van het RX- of TX-filter (lineair of minimaal). */
+  setFilterPhase = (dir: "rx" | "tx", phase: FilterPhase) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, [dir === "rx" ? "rxFilterPhase" : "txFilterPhase"]: phase });
+    return this.post(`/api/${dir}/filter-phase`, { phase });
+  };
+
   setDexp = (patch: Partial<DexpConfig>) => {
     const s = this.state.get();
     const config: DexpConfig = { ...DEFAULT_DEXP, ...(s?.dexp ?? {}), ...patch };

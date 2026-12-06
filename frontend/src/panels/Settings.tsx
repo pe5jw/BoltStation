@@ -5,7 +5,7 @@ import { CwSettingsPanel } from "./Cw";
 import { AudioBridge } from "./AudioBridge";
 import { DexpControls } from "./Dexp";
 import { DvkEditor } from "./Dvk";
-import { DspControls, NotchList } from "./Dsp";
+import { DspControls, FilterPhaseControls, NotchList } from "./Dsp";
 import { HardwarePanel } from "./Hardware";
 import { MidiSettings } from "./MidiSettings";
 import { LinksPanel } from "./Links";
@@ -21,6 +21,8 @@ export function DspPanel() {
       <NotchList />
       <h3>AGC</h3>
       <AgcControls full />
+      <h3>Filterfase</h3>
+      <FilterPhaseControls />
     </div>
   );
 }

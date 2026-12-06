@@ -1,4 +1,4 @@
-import { DEFAULT_NR, passbandHz, type NbMode, type NrConfig, type NrMode } from "../engine/client";
+import { DEFAULT_NR, type FilterPhase, passbandHz, type NbMode, type NrConfig, type NrMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
 
@@ -183,6 +183,39 @@ export function NotchList() {
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+const PHASES: { id: FilterPhase; label: string }[] = [
+  { id: "Linear", label: "lineair" },
+  { id: "Minimum", label: "minimaal" },
+];
+
+/** Filterfase voor ontvangen en zenden (FIR-filters van de engine). */
+export function FilterPhaseControls() {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const off = state?.status !== "Connected";
+  const row = (dir: "rx" | "tx", label: string, cur: FilterPhase) => (
+    <div className="row wrap">
+      <span className="dim" style={{ minWidth: "5.5em" }}>{label}</span>
+      {PHASES.map((p) => (
+        <button key={p.id} disabled={off} className={cur === p.id ? "on" : ""} onClick={() => engine.setFilterPhase(dir, p.id)}>
+          {p.label}
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <div className="agc-full">
+      {row("rx", "ontvangen", state?.rxFilterPhase ?? "Linear")}
+      {row("tx", "zenden", state?.txFilterPhase ?? "Linear")}
+      <p className="dim small">
+        <b>Lineair</b>: alle frequenties krijgen precies dezelfde vertraging; de golfvorm blijft intact. Het beste voor digimodes, RTTY en
+        CW (geen naslingeren vóór de puls). <b>Minimaal</b>: zelfde filtervorm, maar met veel minder vertraging; prettiger bij luisteren
+        tijdens het afstemmen en bij spreken met meeluisteren. Bij twijfel: lineair.
+      </p>
     </div>
   );
 }
