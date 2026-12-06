@@ -114,7 +114,7 @@ export function wsprAudio(symbols: number[], audioHz: number, rate = 48000): Flo
 }
 
 /** Milliseconden tot het volgende WSPR-moment (even minuut + 1 s). */
-export function msToNextSlot(now = Date.now()) {
+export function msToNextSlot(now: number) {
   const period = 120_000;
   const next = Math.ceil((now - 1000) / period) * period + 1000;
   return next - now;
@@ -174,8 +174,8 @@ async function call<T>(e: EngineClient, method: string, path: string, body?: unk
 
 export const wsprStatus = (e: EngineClient) => call<WsprStatus>(e, "GET", "/api/wspr/decoder");
 /** Aanzetten/verlengen (de engine laat het na 90 s zonder verlenging vallen). */
-export const wsprEnable = (e: EngineClient, enabled: boolean, deep: boolean) =>
-  call<WsprStatus>(e, "PUT", "/api/wspr/decoder", { enabled, receivers: [0], depth: deep ? "deep" : "normal" });
+export const wsprEnable = (e: EngineClient, enabled: boolean, deep: boolean, clockOffsetMs = 0) =>
+  call<WsprStatus>(e, "PUT", "/api/wspr/decoder", { enabled, receivers: [0], depth: deep ? "deep" : "normal", clockOffsetMs });
 export const wsprSlots = (e: EngineClient, after: number) => call<WsprSlot[]>(e, "GET", `/api/wspr/decoder/slots?after=${after}`);
 
 /** WSPR-dialfrequenties (USB), Hz. */

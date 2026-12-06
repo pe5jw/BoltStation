@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { clockOffsetMs, clockState, fmtOffset, nowMs, ntpSettings, syncNow } from "../engine/clock";
 import { getOperator } from "../engine/cw";
 import { useEngine, useSignal } from "../engine/hooks";
 import { playToAir, stopTxAudio, txPlaying } from "../engine/txaudio";
@@ -47,6 +48,9 @@ export function WsprPanel() {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const playing = useSignal(txPlaying);
+  const ntp = useSignal(ntpSettings);
+  const clock = useSignal(clockState);
+  const [syncing, setSyncing] = useState(false);
   const connected = state?.status === "Connected";
   const usbish = state?.mode === "USB" || state?.mode === "DIGU";
 
@@ -64,7 +68,7 @@ export function WsprPanel() {
   const [txOn, setTxOn] = useState(false);
   const [nextTx, setNextTx] = useState<{ at: number; tx: boolean } | null>(null);
   const [txCount, setTxCount] = useState(0);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(nowMs());
 
   const updTx = (p: Partial<WsprTxSettings>) => {
     const n = { ...txRef.current, ...p };
@@ -82,7 +86,7 @@ export function WsprPanel() {
   }, [connected]);
 
   useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    const t = window.setInterval(() => setNow(nowMs()), 1000);
     return () => window.clearInterval(t);
   }, []);
 
@@ -92,7 +96,7 @@ export function WsprPanel() {
     if (!connected) return;
     let alive = true;
     const lease = () =>
-      wsprEnable(engine, rxOn, deep)
+      wsprEnable(engine, rxOn, deep, clockOffsetMs())
         .then((s) => {
           if (!alive) return;
           setStatus(s);
@@ -105,7 +109,7 @@ export function WsprPanel() {
       alive = false;
       window.clearInterval(t);
     };
-  }, [engine, connected, rxOn, deep]);
+  }, [engine, connected, rxOn, deep, ntp.enabled, clock?.offsetMs]);
 
   // Resultaten ophalen
   useEffect(() => {
@@ -163,9 +167,9 @@ export function WsprPanel() {
     let alive = true;
     let timer = 0;
     const plan = () => {
-      const wait = msToNextSlot();
+      const wait = msToNextSlot(nowMs());
       const doTx = Math.random() * 100 < txRef.current.percent;
-      setNextTx({ at: Date.now() + wait, tx: doTx });
+      setNextTx({ at: nowMs() + wait, tx: doTx });
       timer = window.setTimeout(async () => {
         if (!alive) return;
         const s = engine.state.get();
@@ -195,13 +199,38 @@ export function WsprPanel() {
   const filtOk = state ? state.filterLowHz <= 1400 && state.filterHighHz >= 1600 : true;
   const rx0 = status?.receivers?.find((r) => r.receiver === 0);
   const txNow = playing?.label.startsWith("WSPR");
-  const txLeft = txNow && playing ? Math.max(0, Math.round((playing.startedMs + playing.durationMs - now) / 1000)) : 0;
+  const txLeft = txNow && playing ? Math.max(0, Math.round((playing.startedMs + playing.durationMs - Date.now()) / 1000)) : 0;
 
   return (
     <div className="panel-body wspr">
       <div className="row wrap">
         <span className="on-label">WSPR</span>
-        <span className="dim small">ontvangen en zenden; alles lokaal, er gaat niets naar WSPRnet · klok van de pc moet goed staan (NTP)</span>
+        <span className="dim small">ontvangen en zenden; alles lokaal, er gaat niets naar WSPRnet</span>
+      </div>
+      <div className="row wrap small">
+        <span className="dim">klok</span>
+        {!ntp.enabled ? (
+          <span className="dim">pc-klok zonder controle (moet op ±1 s goed staan) · NTP aanzetten: Instellingen → Koppelingen</span>
+        ) : clock && !clock.error ? (
+          <span className={Math.abs(clock.offsetMs) > 1000 ? "warn" : "ok"}>
+            {fmtOffset(clock.offsetMs)} t.o.v. {ntp.server}, gecorrigeerd · gemeten {utc(clock.atMs)} UTC
+          </span>
+        ) : (
+          <span className="warn">NTP: {clock?.error ?? "nog niet gemeten"}</span>
+        )}
+        {ntp.enabled && (
+          <button
+            className="ghost"
+            disabled={syncing}
+            onClick={async () => {
+              setSyncing(true);
+              await syncNow();
+              setSyncing(false);
+            }}
+          >
+            {syncing ? "meten…" : "nu meten"}
+          </button>
+        )}
       </div>
 
       {status && !status.available && <div className="warn">De WSPR-decoder ontbreekt in deze engine-installatie.</div>}

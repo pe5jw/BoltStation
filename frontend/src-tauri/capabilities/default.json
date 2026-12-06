@@ -43,6 +43,7 @@
     "allow-dvk-rec-stop",
     "allow-wsjtx-status",
     "allow-wsjtx-apply",
+    "allow-ntp-query",
     "allow-bridge-devices",
     "allow-bridge-get",
     "allow-bridge-set",

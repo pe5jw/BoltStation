@@ -13,6 +13,7 @@ mod engine;
 mod logbook;
 mod midi;
 mod windows;
+mod ntp;
 mod wsjtx;
 
 use std::sync::Mutex;
@@ -188,7 +189,7 @@ pub fn run() {
             logbook::log_settings, logbook::log_set_settings, logbook::n1mm_send,
             dvk::dvk_list, dvk::dvk_save, dvk::dvk_load, dvk::dvk_delete, dvk::dvk_labels, dvk::dvk_set_labels,
             dvk::dvk_rec_start, dvk::dvk_rec_status, dvk::dvk_rec_stop,
-            wsjtx::wsjtx_status, wsjtx::wsjtx_apply,
+            wsjtx::wsjtx_status, wsjtx::wsjtx_apply, ntp::ntp_query,
             audio_bridge::bridge_devices, audio_bridge::bridge_get, audio_bridge::bridge_set, audio_bridge::bridge_status
         ])
         .build(tauri::generate_context!())

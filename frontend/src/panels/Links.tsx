@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useEngine } from "../engine/hooks";
+import { clockState, fmtOffset, ntpSettings, setNtpSettings, syncNow } from "../engine/clock";
+import { useEngine, useSignal } from "../engine/hooks";
 import { getLogSettings, hasLogStorage, type LogSettings, setLogSettings } from "../engine/logbook";
 
 // Koppelingen met andere programma's op deze pc of in het eigen netwerk (LAN).
@@ -251,11 +252,63 @@ function Wsjtx() {
   );
 }
 
+function Ntp() {
+  const s = useSignal(ntpSettings);
+  const c = useSignal(clockState);
+  const [server, setServer] = useState(s.server);
+  const [busy, setBusy] = useState(false);
+  const measure = async () => {
+    setBusy(true);
+    await syncNow();
+    setBusy(false);
+  };
+  return (
+    <div className="agc-custom">
+      <div className="row wrap">
+        <label className="row">
+          <input type="checkbox" checked={s.enabled} onChange={(e) => setNtpSettings({ enabled: e.target.checked })} />
+          aan
+        </label>
+        <span className="dim">tijdserver</span>
+        <input
+          style={{ width: "14em" }}
+          value={server}
+          onChange={(e) => setServer(e.target.value.trim())}
+          onBlur={() => server && server !== s.server && setNtpSettings({ server })}
+          onKeyDown={(e) => e.key === "Enter" && server && setNtpSettings({ server })}
+        />
+        <button className="ghost" disabled={busy || !s.enabled} onClick={measure}>
+          {busy ? "meten…" : "nu meten"}
+        </button>
+      </div>
+      <div className="row wrap small">
+        {!s.enabled ? (
+          <span className="dim">uit</span>
+        ) : !c ? (
+          <span className="dim">nog niet gemeten</span>
+        ) : c.error ? (
+          <span className="error">{c.error}</span>
+        ) : (
+          <span className={Math.abs(c.offsetMs) > 1000 ? "error" : "ok"}>
+            pc-klok {fmtOffset(c.offsetMs)} (looptijd {Math.round(c.rttMs)} ms, {c.server}) · gemeten {new Date(c.atMs).toLocaleTimeString()}
+          </span>
+        )}
+      </div>
+      <p className="dim small">
+        <b>Let op: dit is netwerkverkeer.</b> Aan = bij het starten en elke 15 minuten een klein tijdverzoek (NTP, UDP-poort 123) naar
+        deze server; er gaat verder niets mee. Met <b>pool.ntp.org</b> gaat dat over internet; vul je het adres van je eigen router of NAS
+        in (als die NTP aanbiedt), dan blijft het in huis. De klok van de pc wordt niet verzet (daar zijn beheerrechten voor nodig):
+        BoltStation rekent de afwijking zelf door voor WSPR-zenden en de WSPR-decoder.
+      </p>
+    </div>
+  );
+}
+
 export function LinksPanel() {
   return (
     <div className="panel-body">
       <p className="dim small">
-        Koppelingen met programma's op deze pc of in je eigen netwerk. Geen internet. Alles staat standaard uit.
+        Koppelingen met programma's op deze pc of in je eigen netwerk. Alles staat standaard uit; alleen de tijdcontrole (NTP) kan, als je dat kiest, naar internet.
       </p>
       <h3>CAT (Kenwood TS-2000 via TCP)</h3>
       <p className="dim small">
@@ -273,6 +326,8 @@ export function LinksPanel() {
       <Wsjtx />
       <h3>N1MM-berichten (UDP)</h3>
       <N1mmUdp />
+      <h3>Tijd (NTP) · netwerk</h3>
+      <Ntp />
     </div>
   );
 }
