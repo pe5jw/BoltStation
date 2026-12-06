@@ -278,7 +278,11 @@ export class EngineClient {
   /** Ontvangen audio (na demodulatie) voor decoders. Vraagt de engine om de audiostroom zolang er luisteraars zijn. */
   onRxAudio(l: (samples: Float32Array, rate: number) => void): () => void {
     this.audioListeners.add(l);
-    if (this.audioListeners.size === 1 && this.ws?.readyState === WebSocket.OPEN) this.ws.send(audioStreamRequest(true));
+    if (!this.wsAudio) {
+      // verbinding is geopend met audio=0: opnieuw verbinden zodat de engine audio mag sturen
+      this.wsAudio = true;
+      this.reconnectNow();
+    } else if (this.audioListeners.size === 1 && this.ws?.readyState === WebSocket.OPEN) this.ws.send(audioStreamRequest(true));
     return () => {
       this.audioListeners.delete(l);
       if (this.audioListeners.size === 0 && this.ws?.readyState === WebSocket.OPEN) this.ws.send(audioStreamRequest(false));
@@ -296,9 +300,13 @@ export class EngineClient {
 
   constructor(readonly baseUrl: string) {}
 
+  /** Deze verbinding mag RX-audio ontvangen (nodig voor decoders zoals RTTY). */
+  private wsAudio = false;
+
   get wsUrl() {
     // audio=0: geluid gaat via de native audio-uitgang van de engine, niet via de WebSocket.
-    return this.baseUrl.replace(/^http/, "ws") + "/ws?audio=0";
+    // Zonder audio=0 stuurt de engine wel audio, maar alleen als erom gevraagd wordt (0x21).
+    return this.baseUrl.replace(/^http/, "ws") + (this.wsAudio ? "/ws" : "/ws?audio=0");
   }
 
   start() {
@@ -318,6 +326,16 @@ export class EngineClient {
   onDisplay(cb: (f: DisplayFrame) => void) {
     this.displayListeners.add(cb);
     return () => this.displayListeners.delete(cb);
+  }
+
+  private reconnectNow() {
+    const old = this.ws;
+    if (!old || this.stopped) return;
+    old.onclose = null;
+    old.close();
+    this.ws = null;
+    window.clearTimeout(this.reconnectTimer);
+    this.openSocket();
   }
 
   private openSocket() {
