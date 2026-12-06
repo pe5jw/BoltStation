@@ -257,3 +257,8 @@ button.warn { border-color: #ff6b4a; }
 .split-btn.on { background: #ff4646 !important; color: #fff !important; border-color: #ff4646 !important; }
 .split-tx { color: #ff6b6b; cursor: ns-resize; font-size: 1.15em; }
 .split-input { width: 8em; background: #080b0f; color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.1em 0.4em; }
+
+/* DEXP */
+.dexp-meter { position: relative; width: 14em; height: 0.7em; background: #080b0f; border: 1px solid var(--line); border-radius: 0.3em; overflow: hidden; }
+.dexp-meter .bar { height: 100%; transition: width 0.08s; }
+.dexp-meter .thr { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); }

@@ -18,6 +18,7 @@ export interface EngineState {
   filterHighHz: number;
   /** CW-toonhoogte; in CW staat de VFO op de draaggolf en ligt de LO ernaast */
   cwPitchHz?: number;
+  dexp?: DexpConfig | null;
   /** split: zenden op SplitTxHz i.p.v. de VFO */
   splitEnabled?: boolean;
   splitTxHz?: number;
@@ -111,6 +112,38 @@ export function passbandHz(s: Pick<EngineState, "vfoHz" | "mode" | "filterLowHz"
   const lo = s.mode === "CWU" ? s.vfoHz - pitch : s.mode === "CWL" ? s.vfoHz + pitch : s.vfoHz;
   return { low: lo + s.filterLowHz, high: lo + s.filterHighHz };
 }
+
+/** DEXP (downward expander / ruispoort op de microfoon), zoals de engine hem kent. */
+export interface DexpConfig {
+  enabled: boolean;
+  thresholdDbv: number;
+  attackMs: number;
+  holdMs: number;
+  releaseMs: number;
+  expansionDb: number;
+  hysteresisDb: number;
+  detectorTauMs: number;
+  sideChannelFilterEnabled: boolean;
+  sideChannelLowHz: number;
+  sideChannelHighHz: number;
+  lookAheadEnabled: boolean;
+  lookAheadMs: number;
+}
+export const DEFAULT_DEXP: DexpConfig = {
+  enabled: false,
+  thresholdDbv: -20,
+  attackMs: 2,
+  holdMs: 500,
+  releaseMs: 100,
+  expansionDb: 10,
+  hysteresisDb: 2,
+  detectorTauMs: 20,
+  sideChannelFilterEnabled: true,
+  sideChannelLowHz: 500,
+  sideChannelHighHz: 1500,
+  lookAheadEnabled: true,
+  lookAheadMs: 60,
+};
 
 export const NOTCH_DEFAULT_WIDTH = 100;
 
@@ -551,6 +584,15 @@ export class EngineClient {
     ws.send(buf);
     return true;
   }
+
+  // ── DEXP ────────────────────────────────────────────────────────────
+  setDexp = (patch: Partial<DexpConfig>) => {
+    const s = this.state.get();
+    const config: DexpConfig = { ...DEFAULT_DEXP, ...(s?.dexp ?? {}), ...patch };
+    if (s) this.state.set({ ...s, dexp: config });
+    return this.post("/api/tx/dexp", { config });
+  };
+  getDexpMeter = () => this.get<{ peakDbv: number | null; gateOpen: boolean; active: boolean }>("/api/tx/dexp/meter");
 
   // ── Split ───────────────────────────────────────────────────────────
   /** Split aan/uit (niet tijdens zenden; de engine weigert dat). */

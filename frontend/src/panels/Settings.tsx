@@ -3,6 +3,7 @@ import { AgcControls } from "./Agc";
 import { AudioPanel } from "./Audio";
 import { CwSettingsPanel } from "./Cw";
 import { AudioBridge } from "./AudioBridge";
+import { DexpControls } from "./Dexp";
 import { DvkEditor } from "./Dvk";
 import { DspControls, NotchList } from "./Dsp";
 import { HardwarePanel } from "./Hardware";
@@ -69,6 +70,8 @@ export function SettingsPanel() {
           <div>
             <AudioPanel />
             <div className="panel-body">
+              <h3>Ruispoort microfoon (DEXP)</h3>
+              <DexpControls />
               <h3>Extra audio in/uit (andere programma's)</h3>
               <AudioBridge />
             </div>
