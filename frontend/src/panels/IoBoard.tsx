@@ -1,0 +1,176 @@
+import { useEffect, useState } from "react";
+import { getIoBoard, ioCommand, type IoBoardBand, type IoBoardView, setIoAntenna } from "../engine/extras";
+import { useEngine, useSignal } from "../engine/hooks";
+
+// HL2 IO-board (Instellingen → Hardware): status, antenne per band, tuner en uitgangen.
+// De engine stuurt frequentie, mode en antennekeuze zelf naar het board bij elke
+// wissel; hier stel je alleen in wat er per band moet gebeuren.
+
+const TUNING: Record<string, string> = {
+  idle: "rust",
+  waiting: "wacht op zenden…",
+  tuning: "stemt af…",
+  finishing: "rondt af…",
+  failed: "mislukt",
+};
+
+const ANT = Array.from({ length: 16 }, (_, i) => i);
+
+export function IoBoardPanel() {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const off = state?.status !== "Connected";
+  const [v, setV] = useState<IoBoardView | null>(null);
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    const tick = () =>
+      getIoBoard(engine)
+        .then((x) => {
+          if (!alive) return;
+          setV(x);
+          setErr("");
+        })
+        .catch((e) => alive && setErr(String(e.message ?? e)));
+    void tick();
+    const t = window.setInterval(tick, 1000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [engine]);
+
+  const cmd = async (action: "tune" | "cancel" | "bypass" | "outputs", outputs = 0) => {
+    try {
+      setV(await ioCommand(engine, action, outputs));
+      setMsg("");
+    } catch (e) {
+      setMsg(String((e as Error).message ?? e));
+    }
+  };
+  const ant = async (b: IoBoardBand) => {
+    try {
+      const bands = await setIoAntenna(engine, b);
+      setV((x) => (x ? { ...x, bands } : x));
+      setMsg("");
+    } catch (e) {
+      setMsg(String((e as Error).message ?? e));
+    }
+  };
+
+  if (err) return <p className="warn small">{err}</p>;
+  if (!v) return <p className="dim small">laden…</p>;
+  const s = v.status;
+  if (!s.supported) return <p className="dim small">Alleen met een Hermes-Lite 2 die verbonden is.</p>;
+  if (!s.present)
+    return (
+      <p className="dim small">
+        Geen IO-board gevonden{s.error ? ` (${s.error})` : ""}. Zit het board erop en is de HL2-firmware recent genoeg, dan verschijnt het
+        hier vanzelf na het verbinden.
+      </p>
+    );
+
+  const busyTuner = v.tuning !== "idle" && v.tuning !== "failed";
+  return (
+    <div className="agc-full">
+      <div className="row wrap small">
+        <span className="ok">IO-board gevonden</span>
+        <span className="dim">
+          hardware v{s.hardwareVersion} · firmware {s.firmwareMajor}.{s.firmwareMinor}
+          {s.frequencyHz ? ` · board op ${(s.frequencyHz / 1e6).toFixed(3)} MHz` : ""}
+        </span>
+        {s.fault !== 0 && <span className="warn">storing (code {s.fault})</span>}
+        {s.error && <span className="warn">{s.error}</span>}
+      </div>
+
+      <div className="row wrap">
+        <span className="dim">ingangen</span>
+        <span className="row io-bits">
+          {[0, 1, 2, 3, 4, 5].map((b) => (
+            <span key={b} className={`bit ${s.inputs & (1 << b) ? "on" : ""}`} title={`ingang ${b + 1}`}>
+              {b + 1}
+            </span>
+          ))}
+        </span>
+        <span className="sep" />
+        <span className="dim">uitgangen</span>
+        <span className="row io-bits">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((b) => {
+            const reserved = (s.reservedOutputs & (1 << b)) !== 0;
+            const on = (s.outputs & (1 << b)) !== 0;
+            return (
+              <button
+                key={b}
+                className={`bit ${on ? "on" : ""}`}
+                disabled={off || reserved || s.fault !== 0 || busyTuner}
+                title={reserved ? "Deze pin gebruikt de firmware zelf" : `Uitgang ${b + 1} ${on ? "uit" : "aan"}zetten`}
+                onClick={() => cmd("outputs", s.outputs ^ (1 << b))}
+              >
+                {b + 1}
+              </button>
+            );
+          })}
+        </span>
+      </div>
+
+      <div className="row wrap">
+        <span className="dim">tuner</span>
+        <span className={v.tuning === "failed" ? "warn" : busyTuner ? "on-label" : ""}>
+          {TUNING[v.tuning] ?? v.tuning}
+          {v.tunerError ? `: ${v.tunerError}` : ""}
+        </span>
+        <button disabled={off || busyTuner || s.fault !== 0} onClick={() => cmd("tune")} title="Afstemcyclus: de engine zendt kort een draaggolf">
+          afstemmen
+        </button>
+        <button disabled={off || !busyTuner} onClick={() => cmd("cancel")}>
+          afbreken
+        </button>
+        <button disabled={off || busyTuner || s.fault !== 0} className="ghost" onClick={() => cmd("bypass")} title="Tuner overbruggen">
+          bypass
+        </button>
+      </div>
+      {msg && <div className="warn small">{msg}</div>}
+
+      <table className="hw-bands" style={{ marginTop: "0.4em" }}>
+        <thead>
+          <tr>
+            <th>band</th>
+            <th>antenne ontvangen</th>
+            <th>antenne zenden</th>
+          </tr>
+        </thead>
+        <tbody>
+          {v.bands.map((b) => (
+            <tr key={b.band}>
+              <td>{b.band}</td>
+              <td>
+                <select value={b.rxAntenna} disabled={off} onChange={(e) => ant({ ...b, rxAntenna: Number(e.target.value) })}>
+                  {ANT.map((a) => (
+                    <option key={a} value={a}>
+                      {a === 0 ? "standaard" : a}
+                    </option>
+                  ))}
+                </select>
+              </td>
+              <td>
+                <select value={b.txAntenna} disabled={off} onChange={(e) => ant({ ...b, txAntenna: Number(e.target.value) })}>
+                  {ANT.map((a) => (
+                    <option key={a} value={a}>
+                      {a === 0 ? "standaard" : a}
+                    </option>
+                  ))}
+                </select>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="dim small">
+        De engine stuurt frequentie, mode en de antenne van de huidige band zelf naar het board, ook tijdens split. Wat een antennenummer
+        betekent hangt af van je board en de firmware (0 = standaard). Uitgangen en tuner kunnen alleen bij ontvangen en zonder storing.
+      </p>
+    </div>
+  );
+}

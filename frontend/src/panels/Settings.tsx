@@ -1,3 +1,4 @@
+import { RadeMicSettings } from "./Rade";
 import { useState } from "react";
 import { AgcControls } from "./Agc";
 import { AudioPanel } from "./Audio";
@@ -76,6 +77,8 @@ export function SettingsPanel() {
               <DexpControls />
               <h3>Extra audio in/uit (andere programma's)</h3>
               <AudioBridge />
+              <h3>RADE-microfoon</h3>
+              <RadeMicSettings />
             </div>
           </div>
         ) : tab === "dsp" ? (

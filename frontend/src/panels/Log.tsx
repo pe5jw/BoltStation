@@ -197,7 +197,7 @@ export function LogPanel() {
       .replace(/\{EXCH\}/gi, sentExch)
       .replace(/\{NR\}/gi, String(nr).padStart(3, "0"));
 
-  const voice = mode === "SSB" || mode === "AM" || mode === "FM";
+  const voice = mode === "SSB" || mode === "AM" || mode === "FM" || mode === "FREEDV";
   /** F-toets i (0…7): CW-macro of spraakgeheugen. `cwText` overschrijft de CW-tekst. */
   const sendSlot = async (i: number, cwText?: string) => {
     if (!connected) {

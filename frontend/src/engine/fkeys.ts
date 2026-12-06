@@ -24,7 +24,7 @@ export async function fireFkey(engine: EngineClient, n: number) {
   const mode = engine.state.get()?.mode;
   if (mode === "CWU" || mode === "CWL") {
     if (n <= 6) await sendMacro(engine, n - 1);
-  } else if (mode === "USB" || mode === "LSB" || mode === "AM" || mode === "SAM" || mode === "FM") {
+  } else if (mode === "USB" || mode === "LSB" || mode === "AM" || mode === "SAM" || mode === "FM" || mode === "FreeDv") {
     await dvkPlay(engine, n);
   } else if (mode === "DIGL" || mode === "DIGU") {
     const m = loadRttyMacros()[n - 1];

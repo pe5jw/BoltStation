@@ -1,3 +1,5 @@
+import { FreqCalPanel } from "./FreqCal";
+import { IoBoardPanel } from "./IoBoard";
 import { useEffect, useRef, useState } from "react";
 import type { PaBand, PaSettings, PaThermal, SupplyVolts } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
@@ -264,6 +266,11 @@ export function HardwarePanel() {
       ) : (
         <p className="dim small">PA-instellingen laden…</p>
       )}
+
+      <h3>Frequentiekalibratie</h3>
+      <FreqCalPanel />
+      <h3>HL2 IO-board</h3>
+      <IoBoardPanel />
     </div>
   );
 }

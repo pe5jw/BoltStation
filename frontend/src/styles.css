@@ -267,3 +267,11 @@ button.warn { border-color: #ff6b4a; }
 .wspr fieldset.box legend { color: var(--dim); padding: 0 0.3em; }
 .wspr-list { max-height: 300px; overflow-y: auto; }
 .wspr-list .log-table td, .wspr-list .log-table th { font-variant-numeric: tabular-nums; }
+.rade-strip { gap: 0.6em; margin: 0.2em 0; }
+.rade-strip .lvl { width: 7em; height: 0.6em; background: #080b0f; border: 1px solid var(--line); border-radius: 0.3em; overflow: hidden; }
+.rade-strip .lvl div { height: 100%; background: #6bd66b; transition: width 0.1s; }
+.rade-sync.ok { color: #6bd66b; }
+.cal-table td { padding: 0.15em 0.7em 0.15em 0; }
+.io-bits { gap: 0.25em; }
+.io-bits .bit { display: inline-block; width: 1.4em; text-align: center; border: 1px solid var(--line); border-radius: 0.25em; font-size: 0.85em; }
+.io-bits .bit.on { background: var(--accent); color: #000; border-color: var(--accent); }

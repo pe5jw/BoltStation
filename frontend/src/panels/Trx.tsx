@@ -1,5 +1,6 @@
 import { loadRtty } from "../engine/rtty";
 import { SplitControl } from "./Split";
+import { RadeStrip, selectRade } from "./Rade";
 import { useEffect, useState } from "react";
 import { MODES, type DiscoveredRadio, type RxMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
@@ -66,6 +67,7 @@ export function Trx() {
         <div className="trx-vfo">
           <Vfo hz={state?.vfoHz ?? 0} step={step} disabled={!connected} />
           <SplitControl />
+          <RadeStrip />
         </div>
         <div className="trx-col">
           <Meters />
@@ -91,6 +93,14 @@ export function Trx() {
             {m}
           </button>
         ))}
+        <button
+          disabled={!connected}
+          className={state?.mode === "FreeDv" ? "on" : ""}
+          title="RADE: digitale spraak van FreeDV"
+          onClick={() => void selectRade(engine).catch(() => {})}
+        >
+          RADE
+        </button>
         <span className="sep" />
         {state &&
           FILTERS[filterFamily(state.mode)].map((bw) => {

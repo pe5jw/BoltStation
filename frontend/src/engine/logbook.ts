@@ -138,6 +138,7 @@ export function logMode(m: string | undefined) {
     case "AM": case "SAM": return "AM";
     case "FM": return "FM";
     case "DIGU": case "DIGL": return "RTTY";
+    case "FreeDv": return "FREEDV";
     default: return m ?? "SSB";
   }
 }
@@ -193,7 +194,7 @@ const adifField = (k: string, v: string | number | undefined) => {
   const s = String(v);
   return `<${k}:${new TextEncoder().encode(s).length}>${s} `;
 };
-const adifMode = (m: string) => (m === "SSB" ? "SSB" : m);
+const adifMode = (m: string) => (m === "FREEDV" ? "DIGITALVOICE" : m);
 
 export function toAdif(meta: LogMeta, qsos: Qso[]) {
   const head = `BoltStation ADIF export\n${adifField("ADIF_VER", "3.1.4")}${adifField("PROGRAMID", "BoltStation")}<EOH>\n`;
@@ -210,6 +211,7 @@ export function toAdif(meta: LogMeta, qsos: Qso[]) {
         adifField("BAND", q.band) +
         adifField("FREQ", (q.freqHz / 1e6).toFixed(6)) +
         adifField("MODE", adifMode(q.mode)) +
+        (q.mode === "FREEDV" ? adifField("SUBMODE", "FREEDV") : "") +
         adifField("RST_SENT", q.rstS) +
         adifField("RST_RCVD", q.rstR) +
         adifField("STATION_CALLSIGN", meta.mycall) +
@@ -224,7 +226,7 @@ export function toAdif(meta: LogMeta, qsos: Qso[]) {
   return head + body + "\n";
 }
 
-const cabMode = (m: string) => (m === "CW" ? "CW" : m === "RTTY" ? "RY" : m === "SSB" || m === "AM" || m === "FM" ? "PH" : "DG");
+const cabMode = (m: string) => (m === "CW" ? "CW" : m === "RTTY" ? "RY" : m === "SSB" || m === "AM" || m === "FM" || m === "FREEDV" ? "PH" : "DG");
 const pad = (s: string, n: number) => (s.length >= n ? s : s + " ".repeat(n - s.length));
 
 export function toCabrillo(meta: LogMeta, qsos: Qso[]) {
