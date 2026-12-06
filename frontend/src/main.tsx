@@ -77,14 +77,19 @@ function App() {
         startN1mmRadioInfo(client);
         startWsjtxImport();
         // Naar CW geschakeld: CW-venster openen (alleen bij de overgang, niet steeds opnieuw)
+        // Naar CW of DIGL/DIGU geschakeld: CW- of Digitaal-venster openen (alleen bij de overgang)
         let wasCw: boolean | null = null;
+        let wasDig: boolean | null = null;
         const c = client;
         c.state.subscribe(() => {
           const st = c.state.get();
           if (!st || st.status !== "Connected") return;
           const cw = st.mode === "CWU" || st.mode === "CWL";
+          const dig = st.mode === "DIGU" || st.mode === "DIGL";
           if (cw && wasCw === false) void openPanel("cw");
+          if (dig && wasDig === false) void openPanel("digital");
           wasCw = cw;
+          wasDig = dig;
         });
       }
     })();

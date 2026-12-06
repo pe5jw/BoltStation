@@ -293,3 +293,89 @@ export function DigitalPanel() {
     </div>
   );
 }
+
+/** Kleine RTTY-ontvanger voor het Log-venster: tekst, mark/space, AFC; dubbelklik = call overnemen. */
+export function RttyMini() {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const afc = useSignal(afcOn);
+  const modeRef = useRef(state?.mode);
+  modeRef.current = state?.mode;
+  const [rx, setRx] = useState("");
+  const [level, setLevel] = useState({ mark: 0, space: 0, quality: 0 });
+  const [afcOff, setAfcOff] = useState<number | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let settings = loadRtty();
+    const refresh = window.setInterval(() => (settings = loadRtty()), 1000);
+    let buf = "";
+    const dec = new RttyDecoder(
+      () => settings,
+      () => modeRef.current,
+      (c) => (buf += c),
+    );
+    const est = new RttyAfc();
+    const off = engine.onRxAudio((samples, rate) => {
+      if (txPlaying.get()) return;
+      dec.push(samples, rate);
+      est.push(samples, rate);
+    });
+    let tick = 0;
+    const t = window.setInterval(() => {
+      setLevel({ ...dec.level });
+      if (++tick % 5 === 0 && !txPlaying.get()) {
+        rttyAfcStep(engine, est, settings);
+        setAfcOff(est.lastOffset);
+      }
+      if (buf) {
+        const add = buf;
+        buf = "";
+        setRx((r) => (r + add).slice(-6000));
+      }
+    }, 100);
+    return () => {
+      off();
+      window.clearInterval(t);
+      window.clearInterval(refresh);
+    };
+  }, [engine]);
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [rx]);
+
+  const max = Math.max(level.mark, level.space, 1e-6);
+  const onDouble = () => {
+    const w = window.getSelection()?.toString().trim().toUpperCase() ?? "";
+    if (/^[A-Z0-9/]{3,}$/.test(w) && /\d/.test(w)) pickCall(w);
+  };
+
+  return (
+    <div className="cwdec compact rtty-mini">
+      <div className="row wrap cwdec-head rtty-tune">
+        <span className="dim small">RTTY</span>
+        <span className="dim small">mark</span>
+        <div className="lvl">
+          <div style={{ width: `${(level.mark / max) * 100}%` }} />
+        </div>
+        <span className="dim small">space</span>
+        <div className="lvl">
+          <div style={{ width: `${(level.space / max) * 100}%` }} />
+        </div>
+        <label className="row" title="AFC: de VFO volgt het RTTY-signaal binnen het filter">
+          <input type="checkbox" checked={afc} onChange={(e) => setAfc(e.target.checked)} />
+          AFC
+        </label>
+        <span className="dim small mono">{afcOff != null ? `${afcOff > 0 ? "+" : ""}${afcOff} Hz` : ""}</span>
+        <button className="ghost" onClick={() => setRx("")}>
+          wis
+        </button>
+      </div>
+      <div className="cwdec-text mono" ref={boxRef} onDoubleClick={onDouble} title="Dubbelklik op een call = in het call-veld">
+        {rx || <span className="dim">Ontvangen RTTY verschijnt hier.</span>}
+      </div>
+    </div>
+  );
+}

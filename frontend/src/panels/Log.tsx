@@ -6,6 +6,7 @@ import { sendRtty } from "../engine/rtty";
 import { useEngine, useSignal } from "../engine/hooks";
 import { stopTxAudio, txPlaying } from "../engine/txaudio";
 import { CwDecoderView } from "./CwDecoder";
+import { RttyMini } from "./Digital";
 import { DVK_DEFAULT_LABELS, DvkEditor } from "./Dvk";
 import {
   bandOf,
@@ -143,19 +144,27 @@ export function LogPanel() {
 
   // Call overnemen uit het Digitaal-venster (dubbelklik in de RTTY-tekst)
   useEffect(() => {
+    const take = (c: string) => {
+      setEntry((x) => ({ ...x, call: c, exchR: x.call === c ? x.exchR : "" }));
+      setDxCall(c);
+      callRef.current?.focus();
+    };
     const h = (e: StorageEvent) => {
       if (e.key !== "boltstation.pickCall" || !e.newValue) return;
       try {
-        const { call: c } = JSON.parse(e.newValue);
-        setEntry((x) => ({ ...x, call: c, exchR: x.call === c ? x.exchR : "" }));
-        setDxCall(c);
-        callRef.current?.focus();
+        take(JSON.parse(e.newValue).call);
       } catch {
         /* niet erg */
       }
     };
+    // dubbelklik in de decoder in dit venster zelf
+    const local = (e: Event) => take((e as CustomEvent<string>).detail);
     window.addEventListener("storage", h);
-    return () => window.removeEventListener("storage", h);
+    window.addEventListener("boltstation-pick-call", local);
+    return () => {
+      window.removeEventListener("storage", h);
+      window.removeEventListener("boltstation-pick-call", local);
+    };
   }, []);
 
   // klok/rate verversen
@@ -668,6 +677,7 @@ export function LogPanel() {
       </div>
 
       {mode === "CW" && <CwDecoderView compact />}
+      {(state?.mode === "DIGL" || state?.mode === "DIGU") && <RttyMini />}
 
       {contest && Object.keys(perBand).length > 0 && (
         <div className="row wrap log-bands mono">
