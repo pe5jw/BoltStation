@@ -4,37 +4,47 @@ import { tuneStep } from "../engine/tuning";
 
 // Split: ontvangen op de VFO, zenden op een andere frequentie.
 
-const OFFSET_KEY = "boltstation.splitOffset";
-export const SPLIT_OFFSETS = [-1000, 1000, 2000, 3000, 5000, 10000];
-export const splitOffset = () => {
-  const v = Number(localStorage.getItem(OFFSET_KEY));
-  return SPLIT_OFFSETS.includes(v) ? v : 1000;
+// Offsets per mode: CW (en RTTY/digi) 1…10 kHz, SSB/spraak 8…20 kHz. Keuze per mode onthouden.
+const OFFSETS: Record<"cw" | "voice", number[]> = {
+  cw: [1000, 2000, 3000, 4000, 5000, 10000],
+  voice: [8000, 10000, 12000, 14000, 16000, 18000, 20000],
+};
+const family = (mode: string | undefined) =>
+  mode === "USB" || mode === "LSB" || mode === "AM" || mode === "SAM" || mode === "FM" || mode === "DSB" ? "voice" : "cw";
+export const splitOffsets = (mode: string | undefined) => OFFSETS[family(mode)];
+const key = (mode: string | undefined) => `boltstation.splitOffset.${family(mode)}`;
+export const splitOffset = (mode: string | undefined) => {
+  const list = splitOffsets(mode);
+  const v = Number(localStorage.getItem(key(mode)));
+  return list.includes(v) ? v : list[0];
 };
 
 const fmt = (hz: number) => {
   const t = (hz / 1e6).toFixed(6);
   return t.slice(0, -3) + "." + t.slice(-3);
 };
-const fmtOff = (d: number) => `${d >= 0 ? "up" : "dn"} ${Math.abs(d) / 1000}`;
+const fmtOff = (d: number) => `up ${d / 1000}`;
 
 export function SplitControl() {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const mox = useSignal(engine.mox);
   const step = useSignal(tuneStep);
-  const [off, setOff] = useState(splitOffset());
+  const [, rerender] = useState(0);
   const [editing, setEditing] = useState(false);
   if (!state) return null;
   const connected = state.status === "Connected";
   const tx = mox.mox || mox.tun;
   const on = !!state.splitEnabled;
   const txHz = state.splitTxHz || state.vfoHz;
+  const off = splitOffset(state.mode);
+  const offsets = splitOffsets(state.mode);
   const delta = txHz - state.vfoHz;
 
   const toggle = () => void engine.setSplit(!on, !on ? state.vfoHz + off : undefined);
   const chooseOff = (v: number) => {
-    setOff(v);
-    localStorage.setItem(OFFSET_KEY, String(v));
+    localStorage.setItem(key(state.mode), String(v));
+    rerender((x) => x + 1);
     if (on) void engine.setSplitTx(state.vfoHz + v);
   };
 
@@ -49,7 +59,7 @@ export function SplitControl() {
         SPLIT
       </button>
       <select value={off} onChange={(e) => chooseOff(Number(e.target.value))} title="Afstand van de TX-frequentie bij het aanzetten van split">
-        {SPLIT_OFFSETS.map((v) => (
+        {offsets.map((v) => (
           <option key={v} value={v}>
             {fmtOff(v)}
           </option>

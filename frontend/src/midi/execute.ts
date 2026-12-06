@@ -167,7 +167,7 @@ export class MidiExecutor {
         } else void stepMemory(e, arg === "prev" ? -1 : 1).catch(() => {});
         return;
       case "split":
-        void e.setSplit(!s.splitEnabled, !s.splitEnabled ? s.vfoHz + splitOffset() : undefined);
+        void e.setSplit(!s.splitEnabled, !s.splitEnabled ? s.vfoHz + splitOffset(s.mode) : undefined);
         return;
       case "autoAtt":
         e.setAutoAtt(!s.autoAttEnabled);
