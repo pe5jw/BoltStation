@@ -31,7 +31,7 @@ export function CwDecoderView({ compact = false }: { compact?: boolean }) {
     engine.setCwDecoderTone(lock.locked, lock.hz);
     const off = engine.onCwDecode((f) => {
       setInfo(f);
-      cwAfcStep(engine, f);
+      if (!lock.locked) cwAfcStep(engine, f);
       if (f.text) setText((t) => (t + f.text).slice(-6000));
     });
     return off;

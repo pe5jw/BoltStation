@@ -49,8 +49,9 @@ export function cwAfcStep(engine: EngineClient, d: CwDecoded, force = false): nu
   const s = canTune(engine);
   if (!s || (s.mode !== "CWU" && s.mode !== "CWL")) return null;
   if (!force && !afcOn.get()) return null;
-  if (!d.pitchHz || d.locked) return null;
-  if (!force && (d.confidence < 0.55 || d.snrDb < 6 || d.wpm <= 0)) return null;
+  if (!d.pitchHz) return null;
+  // `locked` = de zoeker van de decoder heeft een signaal vast (geen handmatige toon)
+  if (!force && (!(d.locked || d.confidence >= 0.55) || d.snrDb < 6)) return null;
   const pitch = s.cwPitchHz ?? 600;
   const err = d.pitchHz - pitch; // positief = toon te hoog
   const halfBw = Math.abs(s.filterHighHz - s.filterLowHz) / 2;
@@ -70,6 +71,12 @@ export class RttyAfc {
   private rate = 48000;
   /** laatst gevonden afwijking van het midden in Hz (+ = hogere audio), of null */
   lastOffset: number | null = null;
+
+  /** na bijsturen: oude audio (van vóór de verschuiving) weggooien */
+  reset() {
+    this.buf = new Float32Array(0);
+    this.lastOffset = null;
+  }
 
   push(samples: Float32Array, rate: number) {
     this.rate = rate;
@@ -149,6 +156,7 @@ export function rttyAfcStep(engine: EngineClient, afc: RttyAfc, s: RttySettings,
   const lsb = st.mode === "DIGL" || st.mode === "LSB";
   const delta = lsb ? -step : step;
   void engine.setVfo(st.vfoHz + delta);
+  afc.reset();
   return delta;
 }
 
