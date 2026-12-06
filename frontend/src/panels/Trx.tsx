@@ -1,3 +1,4 @@
+import { loadRtty } from "../engine/rtty";
 import { useEffect, useState } from "react";
 import { MODES, type DiscoveredRadio, type RxMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
@@ -16,7 +17,7 @@ const FILTERS: Record<string, number[]> = {
   ssb: [1800, 2100, 2400, 2700, 3000, 3600],
   cw: [50, 100, 250, 500, 1000],
   am: [6000, 8000, 10000],
-  dig: [500, 1000, 3000],
+  dig: [250, 500, 1000, 3000],
 };
 
 function filterFamily(mode: RxMode) {
@@ -26,14 +27,27 @@ function filterFamily(mode: RxMode) {
   return "ssb";
 }
 
-/** Filtergrenzen t.o.v. VFO, zoals de engine ze verwacht (LSB negatief). */
-function filterEdges(mode: RxMode, bw: number): [number, number] {
+/**
+ * Filtergrenzen zoals de engine ze verwacht: audio-offsets t.o.v. de LO (LSB-kant negatief).
+ *  - CW: rond de CW-toonhoogte (CWU +600, CWL −600), net als de presets van de engine.
+ *  - DIG smal (≤ 1 kHz): rond het midden van de RTTY-tonen (2125/2295 → 2210 Hz).
+ *  - DIG 3k en SSB: vanaf 150 Hz.
+ */
+export function filterEdges(mode: RxMode, bw: number, cwPitch = 600): [number, number] {
   switch (filterFamily(mode)) {
     case "cw":
+      return mode === "CWL" ? [-(cwPitch + bw / 2), -(cwPitch - bw / 2)] : [cwPitch - bw / 2, cwPitch + bw / 2];
     case "am":
       return [-bw / 2, bw / 2];
+    case "dig":
+      if (bw <= 1000) {
+        const s = loadRtty();
+        const c = Math.round(s.lowHz + s.shiftHz / 2);
+        return mode === "DIGL" ? [-(c + bw / 2), -(c - bw / 2)] : [c - bw / 2, c + bw / 2];
+      }
+      return mode === "DIGL" ? [-(bw + 150), -150] : [150, bw + 150];
     default:
-      return mode === "LSB" || mode === "DIGL" ? [-(bw + 150), -150] : [150, bw + 150];
+      return mode === "LSB" ? [-(bw + 150), -150] : [150, bw + 150];
   }
 }
 
@@ -76,10 +90,16 @@ export function Trx() {
         <span className="sep" />
         {state &&
           FILTERS[filterFamily(state.mode)].map((bw) => {
-            const [lo, hi] = filterEdges(state.mode, bw);
+            const [lo, hi] = filterEdges(state.mode, bw, state.cwPitchHz ?? 600);
             const on = state.filterLowHz === lo && state.filterHighHz === hi;
             return (
-              <button key={bw} disabled={!connected} className={on ? "on" : ""} onClick={() => engine.setFilter(lo, hi)}>
+              <button
+                key={bw}
+                disabled={!connected}
+                className={on ? "on" : ""}
+                onClick={() => engine.setFilter(lo, hi)}
+                title={filterFamily(state.mode) === "dig" && bw <= 1000 ? "Smal digi-filter rond de RTTY-tonen" : undefined}
+              >
                 {bw >= 1000 ? `${bw / 1000}k` : bw}
               </button>
             );

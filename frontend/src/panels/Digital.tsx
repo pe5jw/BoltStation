@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getDxCall, getOperator } from "../engine/cw";
 import { afcOn, RttyAfc, rttyAfcStep, setAfc } from "../engine/afc";
 import { useEngine, useSignal } from "../engine/hooks";
+import { filterEdges } from "./Trx";
 import { loadRtty, loadRttyMacros, RTTY_MACRO_KEY, RttyDecoder, type RttySettings, saveRtty, sendRtty, tones } from "../engine/rtty";
 import { stopTxAudio, txPlaying } from "../engine/txaudio";
 import { Slider } from "../ui/Slider";
@@ -125,6 +126,14 @@ export function DigitalPanel() {
   });
 
   const t = tones(s, state?.mode);
+  // Audio-offsets van de tonen vergeleken met het filter (DIGL: negatieve kant)
+  const tonesInFilter = (() => {
+    if (!state) return true;
+    const sign = state.mode === "DIGL" || state.mode === "LSB" ? -1 : 1;
+    const lo = Math.min(state.filterLowHz, state.filterHighHz);
+    const hi = Math.max(state.filterLowHz, state.filterHighHz);
+    return [t.mark, t.space].every((f) => sign * f >= lo && sign * f <= hi);
+  })();
   const isDigi = state?.mode === "DIGL" || state?.mode === "DIGU" || state?.mode === "LSB" || state?.mode === "USB";
   const max = Math.max(level.mark, level.space, 1e-6);
 
@@ -146,6 +155,13 @@ export function DigitalPanel() {
           <button disabled={!connected} onClick={() => engine.setMode("DIGL")}>
             DIGL
           </button>
+        </div>
+      )}
+
+      {connected && isDigi && state && !tonesInFilter && (
+        <div className="row warn-row">
+          <span className="warn">De RTTY-tonen ({t.mark}/{t.space} Hz) vallen buiten het filter.</span>
+          <button onClick={() => engine.setFilter(...filterEdges(state.mode, 500))}>filter 500 Hz op RTTY</button>
         </div>
       )}
 
