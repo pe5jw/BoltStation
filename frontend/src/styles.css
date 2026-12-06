@@ -262,3 +262,8 @@ button.warn { border-color: #ff6b4a; }
 .dexp-meter { position: relative; width: 14em; height: 0.7em; background: #080b0f; border: 1px solid var(--line); border-radius: 0.3em; overflow: hidden; }
 .dexp-meter .bar { height: 100%; transition: width 0.08s; }
 .dexp-meter .thr { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+.dig-tabs { gap: 0.4em; padding: 0.5em 0.8em 0; }
+.wspr fieldset.box { border: 1px solid var(--line); border-radius: 6px; margin: 0.6em 0; padding: 0.4em 0.7em 0.6em; }
+.wspr fieldset.box legend { color: var(--dim); padding: 0 0.3em; }
+.wspr-list { max-height: 300px; overflow-y: auto; }
+.wspr-list .log-table td, .wspr-list .log-table th { font-variant-numeric: tabular-nums; }

@@ -91,6 +91,11 @@ pub fn on_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
         WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed => {
             remember(window);
             window.state::<WindowStore>().save();
+            // Hoofdvenster (TRX) dicht = hele BoltStation dicht: alle vensters,
+            // MIDI en engine netjes afsluiten (zie RunEvent::Exit in lib.rs).
+            if window.label() == "trx" && matches!(event, WindowEvent::CloseRequested { .. }) {
+                window.app_handle().exit(0);
+            }
         }
         _ => {}
     }

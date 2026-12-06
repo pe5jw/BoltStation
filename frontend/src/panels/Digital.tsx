@@ -6,6 +6,7 @@ import { filterEdges } from "./Trx";
 import { loadRtty, loadRttyMacros, RTTY_MACRO_KEY, RttyDecoder, type RttySettings, saveRtty, sendRtty, tones } from "../engine/rtty";
 import { stopTxAudio, txPlaying } from "../engine/txaudio";
 import { Slider } from "../ui/Slider";
+import { WsprPanel } from "./Wspr";
 
 // Digitaal: RTTY ontvangen en zenden. Andere modes volgen.
 // Dubbelklik op een woord in de ontvangen tekst zet het als call in het Log-venster.
@@ -24,7 +25,7 @@ export function pickCall(call: string) {
   }
 }
 
-export function DigitalPanel() {
+function RttyPanel() {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const playing = useSignal(txPlaying);
@@ -146,7 +147,7 @@ export function DigitalPanel() {
     <div className="panel-body digital">
       <div className="row wrap">
         <span className="on-label">RTTY</span>
-        <span className="dim small">andere modes volgen · FT8/FT4: WSJT-X via Koppelingen (CAT of TCI)</span>
+        <span className="dim small">FT8/FT4: WSJT-X via Koppelingen (CAT of TCI)</span>
       </div>
 
       {!isDigi && (
@@ -377,5 +378,33 @@ export function RttyMini() {
         {rx || <span className="dim">Ontvangen RTTY verschijnt hier.</span>}
       </div>
     </div>
+  );
+}
+
+const DIG_TAB = "boltstation.digitalTab";
+
+/** Digitaal-venster: RTTY en WSPR als tabbladen. */
+export function DigitalPanel() {
+  const [tab, setTab] = useState<"rtty" | "wspr">(() => (localStorage.getItem(DIG_TAB) === "wspr" ? "wspr" : "rtty"));
+  const choose = (t: "rtty" | "wspr") => {
+    setTab(t);
+    try {
+      localStorage.setItem(DIG_TAB, t);
+    } catch {
+      /* niet erg */
+    }
+  };
+  return (
+    <>
+      <div className="row dig-tabs">
+        <button className={tab === "rtty" ? "on" : "ghost"} onClick={() => choose("rtty")}>
+          RTTY
+        </button>
+        <button className={tab === "wspr" ? "on" : "ghost"} onClick={() => choose("wspr")}>
+          WSPR
+        </button>
+      </div>
+      {tab === "rtty" ? <RttyPanel /> : <WsprPanel />}
+    </>
   );
 }
