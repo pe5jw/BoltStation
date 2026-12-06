@@ -18,6 +18,9 @@ export interface EngineState {
   filterHighHz: number;
   /** CW-toonhoogte; in CW staat de VFO op de draaggolf en ligt de LO ernaast */
   cwPitchHz?: number;
+  /** split: zenden op SplitTxHz i.p.v. de VFO */
+  splitEnabled?: boolean;
+  splitTxHz?: number;
   sampleRate: number;
   zoomLevel: number;
   attenDb: number;
@@ -548,6 +551,21 @@ export class EngineClient {
     ws.send(buf);
     return true;
   }
+
+  // ── Split ───────────────────────────────────────────────────────────
+  /** Split aan/uit (niet tijdens zenden; de engine weigert dat). */
+  setSplit = async (enabled: boolean, txHz?: number) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, splitEnabled: enabled, ...(txHz ? { splitTxHz: txHz } : {}) });
+    if (enabled && txHz) await this.post("/api/tx/split/frequency", { receiver: 0, hz: Math.round(txHz) });
+    await this.post("/api/tx/split", { receiver: 0, enabled });
+    if (enabled && txHz) await this.post("/api/tx/split/frequency", { receiver: 0, hz: Math.round(txHz) });
+  };
+  setSplitTx = (hz: number) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, splitTxHz: Math.round(hz) });
+    return this.post("/api/tx/split/frequency", { receiver: 0, hz: Math.round(hz) });
+  };
 
   // ── Hardware ──────────────────────────────────────────────────────────
   /** Ontvangstverzwakking 0…31 dB. HL2: versterking = 19 − dB (dus +19…−12 dB). */

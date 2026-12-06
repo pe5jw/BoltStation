@@ -21,6 +21,8 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     group: "VFO",
     actions: [
       { id: "vfo", label: "VFO-knop", turn: true },
+      { id: "split", label: "Split aan/uit" },
+      { id: "splitTx", label: "TX-frequentie (split)", turn: true },
       { id: "step.next", label: "Stapgrootte groter", opposite: "step.prev" },
       { id: "step.prev", label: "Stapgrootte kleiner", opposite: "step.next" },
     ],

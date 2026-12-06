@@ -168,6 +168,20 @@ export function Panadapter({ step }: { step: number }) {
           sx.fillStyle = "rgba(255,196,0,0.12)";
           sx.fillRect(Math.min(x1, x2), 0, Math.abs(x2 - x1), H);
           const xv = hzToX(s.vfoHz);
+          if (s.splitEnabled && s.splitTxHz) {
+            // split: rode streep waar je zendt
+            const xt = hzToX(s.splitTxHz + (rttyRfOffsets(s.mode)?.center ?? 0));
+            sx.strokeStyle = "#ff4646";
+            sx.lineWidth = 2;
+            sx.beginPath();
+            sx.moveTo(xt, 0);
+            sx.lineTo(xt, H);
+            sx.stroke();
+            sx.lineWidth = 1;
+            sx.fillStyle = "#ff4646";
+            sx.font = "11px sans-serif";
+            sx.fillText("TX", xt + 3, 12);
+          }
           const rt = rttyRfOffsets(s.mode);
           if (rt) {
             // RTTY: afstemstreep midden tussen mark en space, dunne lijnen op de tonen
@@ -277,6 +291,11 @@ export function Panadapter({ step }: { step: number }) {
     const hz = xToHz(e.clientX, e.currentTarget);
     if (hz == null) return;
     const rt = rttyRfOffsets(state?.mode);
+    // Shift+klik bij split: hier zenden
+    if (e.shiftKey && state?.splitEnabled) {
+      void engine.setSplitTx(rt ? Math.round(hz - rt.center) : Math.round(hz / step) * step);
+      return;
+    }
     // RTTY: het aangeklikte signaal komt midden tussen mark en space
     if (rt) engine.setVfo(Math.round(hz - rt.center));
     else engine.setVfo(Math.round(hz / step) * step);

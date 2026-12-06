@@ -249,3 +249,11 @@ button.warn { border-color: #ff6b4a; }
 /* CW-knop verschijnt bij CW-mode: kort oplichten */
 .menu-pop { animation: menupop 1.2s ease-out; color: var(--accent) !important; }
 @keyframes menupop { 0% { background: var(--accent); color: #000; } 100% { background: transparent; } }
+
+/* Split */
+.trx-vfo { display: flex; flex-direction: column; gap: 0.2em; }
+.split { gap: 0.4em; font-size: 0.9em; }
+.split select { background: #080b0f; color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.1em 0.3em; font: inherit; }
+.split-btn.on { background: #ff4646 !important; color: #fff !important; border-color: #ff4646 !important; }
+.split-tx { color: #ff6b6b; cursor: ns-resize; font-size: 1.15em; }
+.split-input { width: 8em; background: #080b0f; color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.1em 0.4em; }

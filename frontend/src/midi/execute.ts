@@ -3,6 +3,7 @@
 
 import { AGC_MODES, MODES, type EngineClient, type NbMode, type NrMode, type RxMode } from "../engine/client";
 import { dvkPlay } from "../engine/dvk";
+import { splitOffset } from "../panels/Split";
 import { fireFkey, stopAllTx } from "../engine/fkeys";
 import { stopTxAudio } from "../engine/txaudio";
 import { abortCw, cachedWpm, getCwSettings, sendMacro, setCwSettings } from "../engine/cw";
@@ -52,6 +53,14 @@ export class MidiExecutor {
       if (ev.event === "turn" || ev.event === "value") {
         const step = currentStep();
         e.setVfo(Math.max(0, Math.round(s.vfoHz / step) * step + ev.steps * step));
+      }
+      return;
+    }
+    if (ev.action === "splitTx") {
+      if ((ev.event === "turn" || ev.event === "value") && s.splitEnabled) {
+        const step = currentStep();
+        const tx = s.splitTxHz || s.vfoHz;
+        void e.setSplitTx(Math.max(0, Math.round(tx / step) * step + ev.steps * step));
       }
       return;
     }
@@ -156,6 +165,9 @@ export class MidiExecutor {
         if (arg === "save") {
           void saveCurrent(e, suggestName(s.vfoHz, s.mode), null).then((m) => rememberRecalled(m.id)).catch(() => {});
         } else void stepMemory(e, arg === "prev" ? -1 : 1).catch(() => {});
+        return;
+      case "split":
+        void e.setSplit(!s.splitEnabled, !s.splitEnabled ? s.vfoHz + splitOffset() : undefined);
         return;
       case "autoAtt":
         e.setAutoAtt(!s.autoAttEnabled);

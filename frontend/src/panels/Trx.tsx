@@ -1,4 +1,5 @@
 import { loadRtty } from "../engine/rtty";
+import { SplitControl } from "./Split";
 import { useEffect, useState } from "react";
 import { MODES, type DiscoveredRadio, type RxMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
@@ -62,7 +63,10 @@ export function Trx() {
     <div className="trx">
       <ConnectBar />
       <div className="trx-top">
-        <Vfo hz={state?.vfoHz ?? 0} step={step} disabled={!connected} />
+        <div className="trx-vfo">
+          <Vfo hz={state?.vfoHz ?? 0} step={step} disabled={!connected} />
+          <SplitControl />
+        </div>
         <div className="trx-col">
           <Meters />
         </div>
