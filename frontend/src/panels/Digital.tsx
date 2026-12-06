@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getDxCall, getOperator } from "../engine/cw";
+import { afcOn, RttyAfc, rttyAfcStep, setAfc } from "../engine/afc";
 import { useEngine, useSignal } from "../engine/hooks";
 import { loadRtty, loadRttyMacros, RTTY_MACRO_KEY, RttyDecoder, type RttySettings, saveRtty, sendRtty, tones } from "../engine/rtty";
 import { stopTxAudio, txPlaying } from "../engine/txaudio";
@@ -40,6 +41,9 @@ export function DigitalPanel() {
   const [mycall, setMycall] = useState("");
   const [rxOn, setRxOn] = useState(true);
   const rxRef = useRef<HTMLDivElement>(null);
+  const afcRef = useRef(new RttyAfc());
+  const afc = useSignal(afcOn);
+  const [afcOff, setAfcOff] = useState<number | null>(null);
   const buf = useRef("");
 
   useEffect(() => {
@@ -56,12 +60,19 @@ export function DigitalPanel() {
       () => modeRef.current,
       (c) => (buf.current += c),
     );
+    const afcEst = afcRef.current;
     const off = engine.onRxAudio((samples, rate) => {
       if (txPlaying.get()) return; // eigen uitzending niet decoderen
       dec.push(samples, rate);
+      afcEst.push(samples, rate);
     });
+    let tick = 0;
     const t = window.setInterval(() => {
       setLevel({ ...dec.level });
+      if (++tick % 5 === 0 && !txPlaying.get()) {
+        rttyAfcStep(engine, afcEst, sRef.current);
+        setAfcOff(afcEst.lastOffset);
+      }
       if (buf.current) {
         const add = buf.current;
         buf.current = "";
@@ -188,6 +199,22 @@ export function DigitalPanel() {
           <input type="checkbox" checked={rxOn} onChange={(e) => setRxOn(e.target.checked)} />
           ontvangen
         </label>
+        <label className="row" title="AFC: de VFO volgt het RTTY-signaal binnen de filterbandbreedte, zodat je ook precies op zijn frequentie zendt">
+          <input type="checkbox" checked={afc} onChange={(e) => setAfc(e.target.checked)} />
+          AFC
+        </label>
+        <button
+          className="ghost"
+          disabled={!connected}
+          onClick={() => {
+            const d = rttyAfcStep(engine, afcRef.current, s, true);
+            if (d == null) setAfcOff(null);
+          }}
+          title="Eenmalig nuldraaien op het RTTY-signaal in het filter"
+        >
+          nuldraaien
+        </button>
+        <span className="dim small mono">{afcOff != null ? `${afcOff > 0 ? "+" : ""}${afcOff} Hz` : ""}</span>
         <button className="ghost" onClick={() => setRx("")}>
           wis
         </button>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { afcOn, cwAfcStep, setAfc } from "../engine/afc";
 import { useEngine, useSignal } from "../engine/hooks";
 import type { CwDecoded } from "../engine/wire";
 import { pickCall } from "./Digital";
@@ -23,12 +24,14 @@ export function CwDecoderView({ compact = false }: { compact?: boolean }) {
     }
   });
   const boxRef = useRef<HTMLDivElement>(null);
+  const afc = useSignal(afcOn);
 
   useEffect(() => {
     if (!on) return;
     engine.setCwDecoderTone(lock.locked, lock.hz);
     const off = engine.onCwDecode((f) => {
       setInfo(f);
+      cwAfcStep(engine, f);
       if (f.text) setText((t) => (t + f.text).slice(-6000));
     });
     return off;
@@ -80,6 +83,18 @@ export function CwDecoderView({ compact = false }: { compact?: boolean }) {
             )}
           </>
         )}
+        <label className="row" title="AFC: de VFO volgt het signaal binnen de filterbandbreedte, zodat je ook precies op zijn frequentie zendt. Werkt niet met 'toon vast'.">
+          <input type="checkbox" checked={afc} disabled={lock.locked} onChange={(e) => setAfc(e.target.checked)} />
+          AFC
+        </label>
+        <button
+          className="ghost"
+          disabled={!info || !isCw}
+          onClick={() => info && cwAfcStep(engine, info, true)}
+          title="Eenmalig nuldraaien op het signaal dat de decoder nu volgt"
+        >
+          nuldraaien
+        </button>
         <button className="ghost" onClick={() => setText("")}>
           wis
         </button>
