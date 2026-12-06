@@ -1,4 +1,5 @@
 import { passbandHz } from "../engine/client";
+import { rttyRfOffsets } from "../engine/rtty";
 import { useEffect, useRef, useState } from "react";
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
@@ -167,11 +168,40 @@ export function Panadapter({ step }: { step: number }) {
           sx.fillStyle = "rgba(255,196,0,0.12)";
           sx.fillRect(Math.min(x1, x2), 0, Math.abs(x2 - x1), H);
           const xv = hzToX(s.vfoHz);
-          sx.strokeStyle = "#ffc400";
-          sx.beginPath();
-          sx.moveTo(xv, 0);
-          sx.lineTo(xv, H);
-          sx.stroke();
+          const rt = rttyRfOffsets(s.mode);
+          if (rt) {
+            // RTTY: afstemstreep midden tussen mark en space, dunne lijnen op de tonen
+            sx.strokeStyle = "rgba(255,196,0,0.35)";
+            sx.setLineDash([2, 4]);
+            sx.beginPath();
+            sx.moveTo(xv, 0);
+            sx.lineTo(xv, H);
+            sx.stroke();
+            sx.setLineDash([3, 3]);
+            for (const [off, col] of [[rt.mark, "#4fd1ff"], [rt.space, "#ff7ad9"]] as const) {
+              const x = hzToX(s.vfoHz + off);
+              sx.strokeStyle = col;
+              sx.beginPath();
+              sx.moveTo(x, 0);
+              sx.lineTo(x, H);
+              sx.stroke();
+            }
+            sx.setLineDash([]);
+            const xc = hzToX(s.vfoHz + rt.center);
+            sx.strokeStyle = "#ffc400";
+            sx.lineWidth = 2;
+            sx.beginPath();
+            sx.moveTo(xc, 0);
+            sx.lineTo(xc, H);
+            sx.stroke();
+            sx.lineWidth = 1;
+          } else {
+            sx.strokeStyle = "#ffc400";
+            sx.beginPath();
+            sx.moveTo(xv, 0);
+            sx.lineTo(xv, H);
+            sx.stroke();
+          }
         }
         // handmatige notches: rood vlak, gestreept als uitgeschakeld
         {
@@ -245,7 +275,11 @@ export function Panadapter({ step }: { step: number }) {
 
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const hz = xToHz(e.clientX, e.currentTarget);
-    if (hz != null) engine.setVfo(Math.round(hz / step) * step);
+    if (hz == null) return;
+    const rt = rttyRfOffsets(state?.mode);
+    // RTTY: het aangeklikte signaal komt midden tussen mark en space
+    if (rt) engine.setVfo(Math.round(hz - rt.center));
+    else engine.setVfo(Math.round(hz / step) * step);
   };
 
   /** marge in Hz die overeenkomt met een paar schermpixels, voor het raken van smalle notches */

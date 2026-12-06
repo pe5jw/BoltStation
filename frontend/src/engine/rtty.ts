@@ -292,3 +292,14 @@ export function loopbackTest(text: string, s = DEFAULT_RTTY): string {
   for (let i = 0; i < noisy.length; i += 960) dec.push(noisy.subarray(i, i + 960), 48000);
   return out;
 }
+
+/**
+ * Plaats van de RTTY-tonen in RF, als afstand tot de VFO (alleen DIGL/DIGU).
+ * DIGU: RF = VFO + audio; DIGL: RF = VFO − audio.
+ */
+export function rttyRfOffsets(engineMode: string | undefined, s: RttySettings = loadRtty()) {
+  if (engineMode !== "DIGU" && engineMode !== "DIGL") return null;
+  const t = tones(s, engineMode);
+  const sign = engineMode === "DIGU" ? 1 : -1;
+  return { mark: sign * t.mark, space: sign * t.space, center: sign * (s.lowHz + s.shiftHz / 2) };
+}
