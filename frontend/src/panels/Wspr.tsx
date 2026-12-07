@@ -121,14 +121,17 @@ export function WsprPanel() {
         if (!alive) return;
         setStatus(st);
         if (seq.current === 0 && st.lastSeq > 0) seq.current = Math.max(0, st.lastSeq - 30);
-        const slots = await wsprSlots(engine, seq.current);
-        if (!alive || slots.length === 0) return;
-        seq.current = Math.max(seq.current, ...slots.map((s) => s.seq));
+        // engine herstart: de volgnummers beginnen opnieuw
+        if (st.lastSeq < seq.current) seq.current = Math.max(0, st.lastSeq - 30);
+        const { lastSeq, slots } = await wsprSlots(engine, seq.current);
+        if (!alive) return;
+        seq.current = Math.max(seq.current, lastSeq, ...slots.map((s) => s.seq));
+        if (slots.length === 0) return;
         setLastSlot(slots[slots.length - 1]);
         const my = txRef.current.grid;
         const add: Row[] = [];
         for (const sl of slots)
-          for (const sp of sl.spots) {
+          for (const sp of sl.spots ?? []) {
             const m = parseWsprMessage(sp.message);
             const db = m.grid && my ? distBearing(my, m.grid) : null;
             add.push({

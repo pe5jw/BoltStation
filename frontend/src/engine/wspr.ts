@@ -176,7 +176,12 @@ export const wsprStatus = (e: EngineClient) => call<WsprStatus>(e, "GET", "/api/
 /** Aanzetten/verlengen (de engine laat het na 90 s zonder verlenging vallen). */
 export const wsprEnable = (e: EngineClient, enabled: boolean, deep: boolean, clockOffsetMs = 0) =>
   call<WsprStatus>(e, "PUT", "/api/wspr/decoder", { enabled, receivers: [0], depth: deep ? "deep" : "normal", clockOffsetMs });
-export const wsprSlots = (e: EngineClient, after: number) => call<WsprSlot[]>(e, "GET", `/api/wspr/decoder/slots?after=${after}`);
+/** Afgeronde periodes na `after`. De engine antwoordt met `{ lastSeq, slots }`. */
+export async function wsprSlots(e: EngineClient, after: number): Promise<{ lastSeq: number; slots: WsprSlot[] }> {
+  const r = await call<{ lastSeq?: number; slots?: WsprSlot[] } | WsprSlot[]>(e, "GET", `/api/wspr/decoder/slots?after=${after}`);
+  if (Array.isArray(r)) return { lastSeq: Math.max(after, ...r.map((s) => s.seq)), slots: r };
+  return { lastSeq: r?.lastSeq ?? after, slots: Array.isArray(r?.slots) ? r.slots : [] };
+}
 
 /** WSPR-dialfrequenties (USB), Hz. */
 export const WSPR_DIALS: { band: string; hz: number }[] = [
