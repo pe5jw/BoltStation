@@ -86,7 +86,9 @@ export function RadeStrip() {
       ) : !st ? (
         <span className="dim">…</span>
       ) : !st.available ? (
-        <span className="warn">RADE ontbreekt in deze engine-installatie</span>
+        <span className="warn" title={`De engine (${st.rid}) kon de RADE-bibliotheek niet laden. De reden staat in data\\logs\\engine-console.log bij "RADE native".`}>
+          RADE niet geladen door de engine ({st.rid}) — reden in data/logs/engine-console.log, zoek op "RADE native"
+        </span>
       ) : !st.active ? (
         <>
           <span className="warn">modem uit</span>
