@@ -17,10 +17,12 @@ export async function selectRade(engine: ReturnType<typeof useEngine>) {
   } catch {
     /* zonder call */
   }
-  await engine.setMode("FreeDv");
-  const st = await radeSelect(engine, true, s.protocol, call);
+  // Volgorde telt: de engine staat de mode FreeDv alleen toe als er een modem
+  // gekozen is. Eerst RADE kiezen, dan pas de mode.
+  await radeSelect(engine, true, s.protocol, call);
   await radeMic(engine, s.mic).catch(() => {});
-  return st;
+  await engine.setMode("FreeDv");
+  return radeStatus(engine);
 }
 
 /** Statusregel onder de VFO zolang de radio op RADE staat. */
