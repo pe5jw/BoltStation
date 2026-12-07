@@ -414,6 +414,19 @@ fn on_message(inner: &Arc<Mutex<Inner>>, m: MidiMessage) {
     }
 
     let Some(b) = g.config.bindings.iter().find(|b| b.control.matches(&m)).cloned() else { return };
+
+    // Seinsleutel: direct naar de keyer, niet via de interface (snelheid)
+    if matches!(b.action.as_str(), "cw.key" | "cw.dot" | "cw.dash") {
+        let down = if m.kind == MidiKind::ControlChange { m.value >= 64 } else { m.is_press() };
+        if let Some(k) = g.app.try_state::<crate::cwkey::CwKey>() {
+            k.input(match b.action.as_str() {
+                "cw.key" => crate::cwkey::Input::Straight(down),
+                "cw.dot" => crate::cwkey::Input::Dot(down),
+                _ => crate::cwkey::Input::Dash(down),
+            });
+        }
+        return;
+    }
     let ev = match b.control.control_type {
         ControlType::Encoder if m.kind == MidiKind::ControlChange => {
             let steps = b.encoder.unwrap_or_default().decode(m.value).clamp(-10, 10);

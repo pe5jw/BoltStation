@@ -44,6 +44,8 @@
     "allow-wsjtx-status",
     "allow-wsjtx-apply",
     "allow-ntp-query",
+    "allow-cwkey-config",
+    "allow-cwkey-status",
     "allow-bridge-devices",
     "allow-bridge-get",
     "allow-bridge-set",

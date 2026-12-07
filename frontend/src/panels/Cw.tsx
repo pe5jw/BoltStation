@@ -12,6 +12,7 @@ import {
   setDxCall,
   setOperator,
 } from "../engine/cw";
+import { cwKeyStatus, type CwKeyLocal, type CwKeyStatus, loadCwKey, saveCwKey } from "../engine/cwkey";
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
 import { CwDecoderView } from "./CwDecoder";
@@ -296,6 +297,11 @@ export function CwSettingsPanel() {
           </label>
         </div>
         <Slider label="gewicht" min={33} max={66} value={s.weight} reset={50} title="Verhouding punt/ruimte. 50 = normaal" onChange={(v) => set({ weight: v })} />
+        <p className="dim small">
+          Sleutel op de HL2: KEY-aansluiting achterop (3,5 mm; punt = seinlijn, huls = massa). Handsleutel, bug of externe keyer →{" "}
+          <i>seinsleutel</i> (de HL2 zendt direct, snelheid doet dan niets). Iambic A/B is voor een paddle op de HL2, als je HL2-firmware dat
+          ondersteunt.
+        </p>
       </div>
 
       <h3>Break-in</h3>
@@ -321,7 +327,102 @@ export function CwSettingsPanel() {
         <Slider label="volume" min={-60} max={0} value={Math.round(s.sidetoneGainDb)} reset={-12} format={(v) => `${v} dB`}
           title="Volume van de meeluistertoon" onChange={(v) => set({ sidetoneGainDb: v })} />
       </div>
+      <h3>MIDI-seinsleutel</h3>
+      <MidiKeySettings engineSidetone={s.sidetoneEnabled} />
       {msg && <p className="error small">{msg}</p>}
+    </div>
+  );
+}
+
+/** Instellingen voor seinen met een MIDI-sleutel of -paddle (keyer in de app). */
+function MidiKeySettings({ engineSidetone }: { engineSidetone: boolean }) {
+  const engine = useEngine();
+  const [l, setL] = useState<CwKeyLocal>(loadCwKey());
+  const [tci, setTci] = useState<{ currentlyEnabled: boolean; currentPort: number; pendingPort: number } | null>(null);
+  const [st, setSt] = useState<CwKeyStatus | null>(null);
+  const [msg, setMsg] = useState("");
+  const upd = (p: Partial<CwKeyLocal>) => {
+    const n = { ...l, ...p };
+    setL(n);
+    saveCwKey(n);
+  };
+  useEffect(() => {
+    let alive = true;
+    const tick = () => {
+      fetch(`${engine.baseUrl}/api/tci/status`)
+        .then((r) => r.json())
+        .then((t) => alive && setTci(t))
+        .catch(() => {});
+      cwKeyStatus()
+        .then((x) => alive && setSt(x))
+        .catch(() => {});
+    };
+    tick();
+    const t = window.setInterval(tick, 2000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [engine]);
+  const enableTci = async () => {
+    const port = tci?.pendingPort || 40001;
+    const r = await fetch(`${engine.baseUrl}/api/tci/config`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled: true, bindAddress: "127.0.0.1", port }),
+    }).catch(() => null);
+    setMsg(r?.ok ? "TCI aangezet (alleen op deze pc)." : "TCI aanzetten lukte niet; doe het via Instellingen → Koppelingen.");
+  };
+
+  return (
+    <div className="agc-custom">
+      <div className="row wrap">
+        <span className="dim">paddle</span>
+        {(["A", "B"] as const).map((m) => (
+          <button
+            key={m}
+            className={l.iambic === m ? "on" : ""}
+            title={m === "A" ? "Iambic A: na loslaten stopt de keyer direct" : "Iambic B: na loslaten van een kneep volgt nog één element"}
+            onClick={() => upd({ iambic: m })}
+          >
+            iambic {m}
+          </button>
+        ))}
+        <span className="dim small">snelheid, gewicht en omwisselen: zie Keyer hierboven</span>
+      </div>
+      <label className="row">
+        <input type="checkbox" checked={l.sidetone} onChange={(e) => upd({ sidetone: e.target.checked })} />
+        meeluistertoon op de pc (zonder vertraging)
+      </label>
+      {l.sidetone && (
+        <Slider label="volume" min={0} max={100} value={l.sidetoneVolume} reset={40} format={(v) => `${v}%`}
+          title="Volume van de eigen meeluistertoon. Dubbelklik = 40%" onChange={(v) => upd({ sidetoneVolume: v })} />
+      )}
+      {l.sidetone && engineSidetone && (
+        <p className="dim small">Hoor je de toon dubbel (met een echo)? Zet dan de meeluistertoon van de engine hierboven uit.</p>
+      )}
+      <div className="row wrap small">
+        {!tci ? (
+          <span className="dim">…</span>
+        ) : !tci.currentlyEnabled ? (
+          <>
+            <span className="warn">TCI staat uit; de MIDI-sleutel seint via TCI.</span>
+            <button onClick={enableTci}>TCI aanzetten (alleen lokaal)</button>
+          </>
+        ) : st?.error ? (
+          <span className="warn">{st.error}</span>
+        ) : st?.connected ? (
+          <span className="ok">verbonden met TCI-poort {tci.currentPort} · {st.elements} keer geseind</span>
+        ) : (
+          <span className="dim">klaar (TCI-poort {tci.currentPort}); verbindt bij de eerste keer seinen</span>
+        )}
+        {msg && <span className="dim">{msg}</span>}
+      </div>
+      <p className="dim small">
+        Sleutel of paddle koppelen: Instellingen → MIDI → groep <b>Seinsleutel (MIDI)</b> → <i>Handsleutel</i>, <i>Paddle punt</i> en{" "}
+        <i>Paddle streep</i> leren. Elk MIDI-apparaat dat noten of knoppen stuurt werkt. De keyer draait in BoltStation; de engine zet de
+        zender aan en uit (break-in). Een sleutel rechtstreeks op de KEY-aansluiting van de HL2 is altijd sneller dan via de pc.
+      </p>
     </div>
   );
 }

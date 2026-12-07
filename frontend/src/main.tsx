@@ -16,6 +16,7 @@ import { AudioPanel } from "./panels/Audio";
 import { startMidi } from "./midi/execute";
 import { startN1mmRadioInfo, startWsjtxImport } from "./engine/logbook";
 import { startClockSync } from "./engine/clock";
+import { startCwKeySync } from "./engine/cwkey";
 import { installGlobalFkeys } from "./engine/fkeys";
 import "./styles.css";
 
@@ -78,6 +79,7 @@ function App() {
         startN1mmRadioInfo(client);
         startWsjtxImport();
         startClockSync();
+        startCwKeySync(client);
         // Naar CW geschakeld: CW-venster openen (alleen bij de overgang, niet steeds opnieuw)
         // Naar CW of DIGL/DIGU geschakeld: CW- of Digitaal-venster openen (alleen bij de overgang)
         let wasCw: boolean | null = null;

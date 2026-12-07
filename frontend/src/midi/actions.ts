@@ -82,6 +82,14 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     ],
   },
   {
+    group: "Seinsleutel (MIDI)",
+    actions: [
+      { id: "cw.key", label: "Handsleutel" },
+      { id: "cw.dot", label: "Paddle punt" },
+      { id: "cw.dash", label: "Paddle streep" },
+    ],
+  },
+  {
     group: "Geheugen",
     actions: [
       { id: "mem.next", label: "Volgend kanaal" },
