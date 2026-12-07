@@ -68,6 +68,7 @@ export function WsprPanel() {
   const [txOn, setTxOn] = useState(false);
   const [nextTx, setNextTx] = useState<{ at: number; tx: boolean } | null>(null);
   const [txCount, setTxCount] = useState(0);
+  const [txNote, setTxNote] = useState("");
   const [now, setNow] = useState(nowMs());
 
   const updTx = (p: Partial<WsprTxSettings>) => {
@@ -161,34 +162,62 @@ export function WsprPanel() {
     };
   }, [engine, connected, rxOn]);
 
-  // Zendplanning: elke even minuut (+1 s) met kans `percent` zenden
+  // Zendplanning: elke even minuut (+1 s) met kans `percent` zenden.
+  // Elke 200 ms kijken of het moment er is (een lange setTimeout kan door de
+  // browser uitgesteld worden); lukt zenden niet, dan staat de reden in beeld.
   useEffect(() => {
     if (!txOn) {
       setNextTx(null);
       return;
     }
     let alive = true;
-    let timer = 0;
-    const plan = () => {
-      const wait = msToNextSlot(nowMs());
-      const doTx = Math.random() * 100 < txRef.current.percent;
-      setNextTx({ at: nowMs() + wait, tx: doTx });
-      timer = window.setTimeout(async () => {
-        if (!alive) return;
-        const s = engine.state.get();
-        const t = txRef.current;
-        if (doTx && s?.status === "Connected" && (s.mode === "USB" || s.mode === "DIGU") && !wsprValidate(t.call, t.grid, t.dbm)) {
-          const audio = wsprAudio(wsprSymbols(t.call, t.grid, t.dbm), t.audioHz);
-          setTxCount((c) => c + 1);
-          await playToAir(engine, audio, { label: `WSPR ${t.call} ${t.grid} ${t.dbm}`, preMs: 0, tailMs: 60 });
-        }
-        if (alive) plan();
-      }, wait);
+    let busy = false;
+    let slot = { at: nowMs() + msToNextSlot(nowMs()), tx: Math.random() * 100 < txRef.current.percent };
+    setNextTx(slot);
+    const next = () => {
+      slot = { at: nowMs() + msToNextSlot(nowMs()), tx: Math.random() * 100 < txRef.current.percent };
+      setNextTx(slot);
     };
-    plan();
+    const tick = async () => {
+      if (!alive || busy) return;
+      const late = nowMs() - slot.at;
+      if (late < 0) return;
+      const when = utc(slot.at - 1000);
+      if (!slot.tx) return next();
+      if (late > 2000) {
+        setTxNote(`${when}: niet gezonden, ${Math.round(late / 1000)} s te laat (venster werd door Windows afgeremd?)`);
+        return next();
+      }
+      const s = engine.state.get();
+      const t = txRef.current;
+      const why =
+        s?.status !== "Connected"
+          ? "radio niet verbonden"
+          : s.mode !== "USB" && s.mode !== "DIGU"
+            ? `mode is ${s.mode} (moet USB of DIGU zijn)`
+            : wsprValidate(t.call, t.grid, t.dbm);
+      if (why) {
+        setTxNote(`${when}: niet gezonden, ${why}`);
+        return next();
+      }
+      busy = true;
+      try {
+        const audio = wsprAudio(wsprSymbols(t.call, t.grid, t.dbm), t.audioHz);
+        setTxCount((c) => c + 1);
+        setTxNote("");
+        const ok = await playToAir(engine, audio, { label: `WSPR ${t.call} ${t.grid} ${t.dbm}`, preMs: 0, tailMs: 60 });
+        if (!ok && alive) setTxNote(`${when}: zenden afgebroken (verbinding met de engine of handmatig gestopt)`);
+      } catch (e) {
+        setTxNote(`${when}: fout bij zenden: ${String((e as Error).message ?? e)}`);
+      } finally {
+        busy = false;
+        if (alive) next();
+      }
+    };
+    const timer = window.setInterval(tick, 200);
     return () => {
       alive = false;
-      window.clearTimeout(timer);
+      window.clearInterval(timer);
     };
   }, [engine, txOn]);
 
@@ -407,6 +436,9 @@ export function WsprPanel() {
             </span>
           ) : null}
           {txCount > 0 && <span className="dim small">{txCount}× gezonden</span>}
+        </div>
+        {txNote && <div className="warn small">{txNote}</div>}
+        <div>
         </div>
       </fieldset>
     </div>

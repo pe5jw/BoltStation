@@ -141,8 +141,18 @@ pub fn open<R: Runtime>(
         .min_inner_size(320.0, 200.0)
         .resizable(true)
         .data_directory(webview_data_dir())
-        .visible(false)
-        .build()?;
+        .visible(false);
+    // Windows (WebView2): vensters op de achtergrond niet afremmen. Anders lopen
+    // timers in een verborgen of bedekt venster minutenlang achter, en mist
+    // bv. WSPR zijn zendmoment of hapert RTTY/DVK-audio. Alle vensters krijgen
+    // dezelfde argumenten (verplicht bij één gedeelde data-map). De eerste drie
+    // zijn wat wry standaard meegeeft.
+    #[cfg(windows)]
+    let window = window.additional_browser_args(
+        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion,IntensiveWakeUpThrottling \
+         --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows",
+    );
+    let window = window.build()?;
     if let Some(g) = saved {
         if g.width >= 100 && g.height >= 80 {
             let _ = window.set_size(PhysicalSize::new(g.width, g.height));
