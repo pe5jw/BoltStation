@@ -4,7 +4,7 @@ import { afcOn, RttyAfc, rttyAfcStep, setAfc } from "../engine/afc";
 import { useEngine, useSignal } from "../engine/hooks";
 import { filterEdges } from "./Trx";
 import { loadRtty, loadRttyMacros, RTTY_MACRO_KEY, RttyDecoder, type RttySettings, saveRtty, sendRtty, tones } from "../engine/rtty";
-import { stopTxAudio, txPlaying } from "../engine/txaudio";
+import { stopTxAudio, txFailure, txPlaying } from "../engine/txaudio";
 import { Slider } from "../ui/Slider";
 import { WsprPanel } from "./Wspr";
 
@@ -107,7 +107,9 @@ function RttyPanel() {
     if (!t.trim() || !connected) return;
     const full = `\n${expand(t).toUpperCase()} \n`;
     setRx((r) => r + `\n[TX] ${expand(t).toUpperCase()}\n`);
-    await sendRtty(engine, full, s);
+    const ok = await sendRtty(engine, full, s);
+    const why = txFailure.get();
+    if (!ok && why) setRx((r) => r + `[TX mislukt: ${why}]\n`);
   };
 
   // Sneltoetsen: F1…F8, Esc = stop

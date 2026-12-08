@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { clockOffsetMs, clockState, fmtOffset, nowMs, ntpSettings, syncNow } from "../engine/clock";
 import { getOperator } from "../engine/cw";
 import { useEngine, useSignal } from "../engine/hooks";
-import { playToAir, stopTxAudio, txPlaying } from "../engine/txaudio";
+import { playToAir, stopTxAudio, txFailure, txPlaying } from "../engine/txaudio";
 import {
   distBearing,
   loadWsprTx,
@@ -206,7 +206,7 @@ export function WsprPanel() {
         setTxCount((c) => c + 1);
         setTxNote("");
         const ok = await playToAir(engine, audio, { label: `WSPR ${t.call} ${t.grid} ${t.dbm}`, preMs: 0, tailMs: 60 });
-        if (!ok && alive) setTxNote(`${when}: zenden afgebroken (verbinding met de engine of handmatig gestopt)`);
+        if (!ok && alive) setTxNote(`${when}: niet (helemaal) gezonden, ${txFailure.get() ?? "handmatig gestopt"}`);
       } catch (e) {
         setTxNote(`${when}: fout bij zenden: ${String((e as Error).message ?? e)}`);
       } finally {

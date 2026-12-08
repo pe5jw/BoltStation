@@ -11,6 +11,9 @@ const LEAD_BLOCKS = 3; // ~60 ms voorsprong tegen haperingen
 /** Wat er nu wordt uitgezonden (voor knoppen/indicatie), of null. */
 export const txPlaying = new Signal<{ label: string; startedMs: number; durationMs: number } | null>(null);
 
+/** Waarom de laatste uitzending niet (helemaal) doorging, of null. */
+export const txFailure = new Signal<string | null>(null);
+
 let current: { stop: () => void } | null = null;
 
 export function stopTxAudio() {
@@ -38,26 +41,38 @@ export function playToAir(
     let timer = 0;
     let sent = 0;
     let t0 = 0;
-    const finish = (ok: boolean) => {
+    let watchMox = false;
+    let moxOffSince = 0;
+    const finish = (ok: boolean, why?: string) => {
       if (stopped) return;
       stopped = true;
       window.clearInterval(timer);
       current = null;
       txPlaying.set(null);
+      if (why) txFailure.set(why);
       if (keyMox) void engine.setMox(false);
       resolve(ok);
     };
     current = { stop: () => finish(false) };
+    txFailure.set(null);
     txPlaying.set({ label: opts.label, startedMs: Date.now(), durationMs: (samples.length / RATE) * 1000 });
 
     const block = new Float32Array(BLOCK);
     const pump = () => {
       if (stopped) return;
+      // de engine kan de zender onderweg uitzetten (beveiliging, ander programma)
+      if (keyMox && watchMox) {
+        if (!engine.mox.get().mox) {
+          if (!moxOffSince) moxOffSince = performance.now();
+          else if (performance.now() - moxOffSince > 600)
+            return finish(false, `de engine zette de zender uit na ${Math.round((performance.now() - t0) / 1000)} s${engine.lastError.get() ? `: ${engine.lastError.get()}` : ""}`);
+        } else moxOffSince = 0;
+      }
       const due = Math.floor((performance.now() - t0) / 20) + LEAD_BLOCKS;
       while (sent < due && sent < blocks + silenceBlocks) {
         block.fill(0);
         if (sent < blocks) block.set(samples.subarray(sent * BLOCK, Math.min(samples.length, (sent + 1) * BLOCK)));
-        if (!engine.sendMicPcm(block)) return finish(false);
+        if (!engine.sendMicPcm(block)) return finish(false, "geen verbinding met de engine (audio)");
         sent++;
       }
       if (sent >= blocks + silenceBlocks && performance.now() - t0 >= (sent - LEAD_BLOCKS) * 20) finish(true);
@@ -70,8 +85,14 @@ export function playToAir(
       timer = window.setInterval(pump, 10);
     };
     if (keyMox) {
-      void engine.setMox(true);
-      window.setTimeout(start, preMs);
+      // eerst zeker weten dat de engine de zender aanzet; weigert hij, dan de reden tonen
+      void engine.setMox(true).then((r) => {
+        if (stopped) return;
+        if (r === null) return finish(false, `de engine weigerde de zender: ${engine.lastError.get() ?? "onbekende reden"}`);
+        // vanaf nu bewaken we de MOX-meldingen van de engine
+        window.setTimeout(() => (watchMox = true), 400);
+        window.setTimeout(start, preMs);
+      });
     } else start();
   });
 }
