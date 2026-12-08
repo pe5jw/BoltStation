@@ -339,7 +339,7 @@ export function CwSettingsPanel() {
 function MidiKeySettings({ engineSidetone }: { engineSidetone: boolean }) {
   const engine = useEngine();
   const [l, setL] = useState<CwKeyLocal>(loadCwKey());
-  const [tci, setTci] = useState<{ currentlyEnabled: boolean; currentPort: number; pendingPort: number } | null>(null);
+  const [tci, setTci] = useState<{ currentlyEnabled: boolean; currentPort: number; currentBindAddress: string; pendingPort: number; pendingBindAddress: string } | null>(null);
   const [st, setSt] = useState<CwKeyStatus | null>(null);
   const [msg, setMsg] = useState("");
   const upd = (p: Partial<CwKeyLocal>) => {
@@ -366,14 +366,25 @@ function MidiKeySettings({ engineSidetone }: { engineSidetone: boolean }) {
     };
   }, [engine]);
   const enableTci = async () => {
+    // je eigen keuze (alleen deze pc of ook LAN, Instellingen → Koppelingen) blijft staan
     const port = tci?.pendingPort || 40001;
+    const bindAddress = tci?.pendingBindAddress || "127.0.0.1";
     const r = await fetch(`${engine.baseUrl}/api/tci/config`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ enabled: true, bindAddress: "127.0.0.1", port }),
+      body: JSON.stringify({ enabled: true, bindAddress, port }),
     }).catch(() => null);
-    setMsg(r?.ok ? "TCI aangezet (alleen op deze pc)." : "TCI aanzetten lukte niet; doe het via Instellingen → Koppelingen.");
+    if (!r?.ok) return setMsg("TCI aanzetten lukte niet; doe het via Instellingen → Koppelingen.");
+    setMsg("TCI aangezet; engine herstart…");
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("engine_restart");
+      setMsg("TCI staat aan.");
+    } catch (e) {
+      setMsg(`TCI staat klaar, maar de engine moet nog herstarten (Instellingen → Koppelingen): ${String(e)}`);
+    }
   };
+
 
   return (
     <div className="agc-custom">
@@ -408,14 +419,14 @@ function MidiKeySettings({ engineSidetone }: { engineSidetone: boolean }) {
         ) : !tci.currentlyEnabled ? (
           <>
             <span className="warn">TCI staat uit; de MIDI-sleutel seint via TCI.</span>
-            <button onClick={enableTci}>TCI aanzetten (alleen lokaal)</button>
+            <button onClick={enableTci} title="Herstart de engine even; LAN of alleen deze pc stel je in bij Koppelingen → TCI">TCI aanzetten</button>
           </>
         ) : st?.error ? (
           <span className="warn">{st.error}</span>
         ) : st?.connected ? (
-          <span className="ok">verbonden met TCI-poort {tci.currentPort} · {st.elements} keer geseind</span>
+          <span className="ok">verbonden met TCI-poort {tci.currentPort} ({tci.currentBindAddress === "127.0.0.1" ? "alleen deze pc" : "ook via het LAN"}) · {st.elements} keer geseind</span>
         ) : (
-          <span className="dim">klaar (TCI-poort {tci.currentPort}); verbindt bij de eerste keer seinen</span>
+          <span className="dim">klaar (TCI-poort {tci.currentPort}, {tci.currentBindAddress === "127.0.0.1" ? "alleen deze pc" : "ook via het LAN"}); verbindt bij de eerste keer seinen</span>
         )}
         {msg && <span className="dim">{msg}</span>}
       </div>
