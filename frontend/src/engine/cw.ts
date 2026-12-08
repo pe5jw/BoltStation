@@ -2,6 +2,7 @@
 // stoppen (/api/cw/abort) en de eigen roepnaam (/api/operator, alleen lokaal opgeslagen).
 
 import type { EngineClient } from "./client";
+import { loadStation, station } from "./station";
 
 export type KeyerMode = "Straight" | "IambicA" | "IambicB";
 
@@ -98,7 +99,6 @@ export const setDxCall = (c: string) => {
 
 /** Macro n (0…5) zenden zoals de knop in het CW-venster; voor MIDI. */
 export async function sendMacro(e: EngineClient, n: number) {
-  const { loadStation, station } = await import("./station");
   const [s, op] = await Promise.all([getCwSettings(e), station.get().callsign ? station.get() : loadStation(e)]);
   const m = s.macros[n] ?? "";
   if (!m.trim()) return;
