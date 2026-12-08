@@ -65,78 +65,161 @@ export function cwAfcStep(engine: EngineClient, d: CwDecoded, force = false): nu
 
 // ── RTTY ────────────────────────────────────────────────────────────────
 
-/** Verzamelt audio en zoekt het toonpaar (mark + space) rond de ingestelde tonen. */
+/**
+ * Verzamelt audio en zoekt het toonpaar (mark + space) rond de ingestelde tonen.
+ *
+ * Werkwijze: spectrum (FFT) van de laatste ~1 s, afgevlakt over ongeveer de
+ * bandbreedte van één toon (±0,45 × baudrate). Voor elke kandidaat-verschuiving
+ * telt de ZWAKSTE van de twee tonen (min). Daardoor kan de AFC niet meer één
+ * shift naast het signaal vastlopen: daar staat maar één echte toon in het paar,
+ * en de andere is ruis. (Het oude meetkundige gemiddelde over twee smalle
+ * Goertzel-punten koos dat bij een zwak signaal met veel mark/idle wel.)
+ */
 export class RttyAfc {
   private buf: Float32Array = new Float32Array(0);
   private rate = 48000;
+  /** audio tot dit tijdstip negeren (oude audio van vóór een VFO-verschuiving) */
+  private holdUntil = 0;
+  /** vorige schatting, voor de consistentie-eis */
+  private prev: number | null = null;
   /** laatst gevonden afwijking van het midden in Hz (+ = hogere audio), of null */
   lastOffset: number | null = null;
 
-  /** na bijsturen: oude audio (van vóór de verschuiving) weggooien */
-  reset() {
+  /** na bijsturen: oude audio weggooien en even wachten tot de nieuwe frequentie doorkomt */
+  reset(holdMs = 0) {
     this.buf = new Float32Array(0);
     this.lastOffset = null;
+    this.prev = null;
+    this.holdUntil = Date.now() + holdMs;
   }
 
   push(samples: Float32Array, rate: number) {
+    if (Date.now() < this.holdUntil) return;
     this.rate = rate;
-    const keep = Math.round(rate * 0.6);
-    const n = new Float32Array(Math.min(keep, this.buf.length + samples.length));
-    const both = new Float32Array(this.buf.length + samples.length);
-    both.set(this.buf);
-    both.set(samples, this.buf.length);
-    n.set(both.subarray(both.length - n.length));
+    const keep = Math.round(rate * 1.0);
+    const total = this.buf.length + samples.length;
+    const n = new Float32Array(Math.min(keep, total));
+    if (samples.length >= n.length) n.set(samples.subarray(samples.length - n.length));
+    else {
+      const fromOld = n.length - samples.length;
+      n.set(this.buf.subarray(this.buf.length - fromOld));
+      n.set(samples, fromOld);
+    }
     this.buf = n;
   }
 
-  private power(hz: number) {
-    // Goertzel over de buffer (decimatie 4 voor snelheid)
-    const x = this.buf;
-    const dec = 4;
-    const w = (2 * Math.PI * hz * dec) / this.rate;
-    const c = 2 * Math.cos(w);
-    let s1 = 0;
-    let s2 = 0;
-    for (let i = 0; i < x.length; i += dec) {
-      const s0 = x[i] + c * s1 - s2;
-      s2 = s1;
-      s1 = s0;
+  /** Afgevlakt vermogensspectrum (decimatie naar ~12 kHz). */
+  private spectrum(smoothHz: number, fLo: number, fHi: number) {
+    const dec = Math.max(1, Math.round(this.rate / 12000));
+    const fs = this.rate / dec;
+    const m = Math.floor(this.buf.length / dec);
+    let N = 1;
+    while (N < m) N <<= 1;
+    N = Math.max(N, 8192);
+    const re = new Float32Array(N);
+    const im = new Float32Array(N);
+    for (let i = 0; i < m; i++) {
+      let acc = 0;
+      for (let k = 0; k < dec; k++) acc += this.buf[i * dec + k];
+      const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (m - 1)); // Hann
+      re[i] = (acc / dec) * w;
     }
-    return s1 * s1 + s2 * s2 - c * s1 * s2;
+    fftInPlace(re, im);
+    const half = N >> 1;
+    const binHz = fs / N;
+    const p = new Float32Array(half);
+    for (let i = 0; i < half; i++) p[i] = re[i] * re[i] + im[i] * im[i];
+    // afvlakken met een Hann-kern van ±smoothHz (één toon met keying-zijbanden)
+    const kw = Math.max(1, Math.round(smoothHz / binHz));
+    const kern: number[] = [];
+    for (let k = -kw; k <= kw; k++) kern.push(0.5 + 0.5 * Math.cos((Math.PI * k) / (kw + 1)));
+    const sm = new Float32Array(half);
+    const i0 = Math.max(kw, Math.floor(fLo / binHz));
+    const i1 = Math.min(half - kw, Math.ceil(fHi / binHz));
+    for (let i = i0; i < i1; i++) {
+      let a = 0;
+      for (let k = -kw; k <= kw; k++) a += p[i + k] * kern[k + kw];
+      sm[i] = a;
+    }
+    return { sm, binHz };
   }
 
   /** Afwijking van het toonpaar t.o.v. de instellingen, of null als er geen duidelijk signaal is. */
-  estimate(s: RttySettings, searchHz: number): number | null {
-    if (this.buf.length < this.rate * 0.4) return null;
-    const center = s.lowHz + s.shiftHz / 2;
+  estimate(s: RttySettings, searchHz: number, needConsistent = false): number | null {
+    if (this.buf.length < this.rate * 0.7) return (this.lastOffset = null);
+    const { sm, binHz } = this.spectrum(Math.max(10, s.baud * 0.45), s.lowHz - searchHz - 100, s.lowHz + s.shiftHz + searchHz + 100);
+    const at = (hz: number) => {
+      const x = hz / binHz;
+      const i = Math.floor(x);
+      if (i < 0 || i + 1 >= sm.length) return 0;
+      return sm[i] + (sm[i + 1] - sm[i]) * (x - i);
+    };
+    const lo = s.lowHz;
+    const hi = s.lowHz + s.shiftHz;
+    const score = (off: number) => Math.min(at(lo + off), at(hi + off));
     let best = -1;
     let bestOff = 0;
-    let sum = 0;
-    let n = 0;
-    for (let off = -searchHz; off <= searchHz; off += 4) {
-      // beide tonen moeten er zijn: meetkundig gemiddelde (één sterke toon telt niet)
-      const p = Math.sqrt(this.power(center + off - s.shiftHz / 2) * this.power(center + off + s.shiftHz / 2));
-      sum += p;
-      n++;
-      if (p > best) {
-        best = p;
+    for (let off = -searchHz; off <= searchHz; off += 1) {
+      const v = score(off);
+      if (v > best) {
+        best = v;
         bestOff = off;
       }
     }
-    const avg = sum / n;
-    // duidelijk boven de rest, anders niet bijsturen
-    if (best < avg * 4) return (this.lastOffset = null);
-    // fijner rond het beste punt
-    let fine = bestOff;
-    let fbest = best;
-    for (let off = bestOff - 3; off <= bestOff + 3; off += 1) {
-      const p = Math.sqrt(this.power(center + off - s.shiftHz / 2) * this.power(center + off + s.shiftHz / 2));
-      if (p > fbest) {
-        fbest = p;
-        fine = off;
+    // ruisvloer: mediaan van het afgevlakte spectrum over het zoekgebied
+    const vals: number[] = [];
+    for (let hz = lo - searchHz - 60; hz <= hi + searchHz + 60; hz += 2) vals.push(at(hz));
+    vals.sort((a, b) => a - b);
+    const noise = vals[Math.floor(vals.length / 2)] || 1e-12;
+    if (best < noise * 4) {
+      this.prev = null;
+      return (this.lastOffset = null);
+    }
+    // parabolisch verfijnen
+    const a = score(bestOff - 1);
+    const c = score(bestOff + 1);
+    const d = a - 2 * best + c;
+    const fine = d < 0 ? bestOff + Math.max(-0.5, Math.min(0.5, (0.5 * (a - c)) / d)) : bestOff;
+    const off = Math.round(fine);
+    // pas bijsturen als twee metingen na elkaar het eens zijn
+    const ok = !needConsistent || (this.prev != null && Math.abs(this.prev - off) <= 8);
+    this.prev = off;
+    this.lastOffset = off;
+    return ok ? off : null;
+  }
+}
+
+/** Radix-2 FFT, ter plekke. */
+function fftInPlace(re: Float32Array, im: Float32Array) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (-2 * Math.PI) / len;
+    const wr = Math.cos(ang);
+    const wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let cr = 1;
+      let ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const ar = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci;
+        const ai = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
+        re[i + k + len / 2] = re[i + k] - ar;
+        im[i + k + len / 2] = im[i + k] - ai;
+        re[i + k] += ar;
+        im[i + k] += ai;
+        const t = cr * wr - ci * wi;
+        ci = cr * wi + ci * wr;
+        cr = t;
       }
     }
-    return (this.lastOffset = fine);
   }
 }
 
@@ -149,14 +232,17 @@ export function rttyAfcStep(engine: EngineClient, afc: RttyAfc, s: RttySettings,
   if (!st || (!force && !afcOn.get())) return null;
   const pb = passbandHz(st);
   const search = Math.max(40, Math.min(250, (pb.high - pb.low) / 2 - s.shiftHz / 2));
-  const off = afc.estimate(s, search);
-  if (off == null || Math.abs(off) < 5) return null;
+  // automatisch: alleen als twee metingen na elkaar het eens zijn
+  const off = afc.estimate(s, search, !force);
+  if (off == null || Math.abs(off) < 4) return null;
   if (!force && !mayAdjust()) return null;
-  const step = Math.round(off * (force ? 1 : 0.7));
+  // automatisch rustig volgen (max. 60 Hz per stap); de knop zet hem in één keer goed
+  const step = force ? Math.round(off) : Math.max(-60, Math.min(60, Math.round(off * 0.7)));
   const lsb = st.mode === "DIGL" || st.mode === "LSB";
   const delta = lsb ? -step : step;
   void engine.setVfo(st.vfoHz + delta);
-  afc.reset();
+  // audio die nog onderweg is komt van vóór de verschuiving: even overslaan
+  afc.reset(600);
   return delta;
 }
 
