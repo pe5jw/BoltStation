@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { clockOffsetMs, clockState, fmtOffset, nowMs, ntpSettings, syncNow } from "../engine/clock";
-import { getOperator } from "../engine/cw";
-import { useEngine, useSignal } from "../engine/hooks";
+import { useEngine, useSignal, useStation } from "../engine/hooks";
+import { StationHint } from "./Station";
 import { playToAir, stopTxAudio, txFailure, txPlaying } from "../engine/txaudio";
 import {
   distBearing,
@@ -63,8 +63,11 @@ export function WsprPanel() {
   const seq = useRef(0);
 
   const [tx, setTx] = useState<WsprTxSettings>(loadWsprTx());
-  const txRef = useRef(tx);
-  txRef.current = tx;
+  // call en locator komen uit Instellingen → Station (WSPR zendt 4 tekens locator)
+  const st = useStation();
+  const txEff: WsprTxSettings = { ...tx, call: st.callsign, grid: st.grid.slice(0, 4).toUpperCase() };
+  const txRef = useRef(txEff);
+  txRef.current = txEff;
   const [txOn, setTxOn] = useState(false);
   const [nextTx, setNextTx] = useState<{ at: number; tx: boolean } | null>(null);
   const [txCount, setTxCount] = useState(0);
@@ -76,15 +79,6 @@ export function WsprPanel() {
     setTx(n);
     saveWsprTx(n);
   };
-
-  // Call/locator voorinvullen uit de operatorgegevens
-  useEffect(() => {
-    if (!connected || (tx.call && tx.grid)) return;
-    getOperator(engine)
-      .then((o) => updTx({ call: tx.call || o.callsign || "", grid: tx.grid || (o.grid ?? "").slice(0, 4) }))
-      .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connected]);
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(nowMs()), 1000);
@@ -237,7 +231,7 @@ export function WsprPanel() {
     if (playing?.label.startsWith("WSPR")) stopTxAudio();
   };
 
-  const txErr = wsprValidate(tx.call, tx.grid, tx.dbm);
+  const txErr = st.callsign && st.grid ? wsprValidate(txEff.call, txEff.grid, tx.dbm) : "Vul je roepnaam en locator in bij Instellingen → Station.";
   const dial = state ? WSPR_DIALS.find((d) => Math.abs(d.hz - state.vfoHz) < 3000) : undefined;
   const filtOk = state ? state.filterLowHz <= 1400 && state.filterHighHz >= 1600 : true;
   const rx0 = status?.receivers?.find((r) => r.receiver === 0);
@@ -391,14 +385,7 @@ export function WsprPanel() {
       <fieldset className="box">
         <legend>Zenden</legend>
         <div className="row wrap">
-          <label className="row">
-            <span className="dim">call</span>
-            <input className="num" style={{ width: "7em" }} value={tx.call} onChange={(e) => updTx({ call: e.target.value.toUpperCase() })} />
-          </label>
-          <label className="row">
-            <span className="dim">locator</span>
-            <input className="num" style={{ width: "4.5em" }} maxLength={4} value={tx.grid} onChange={(e) => updTx({ grid: e.target.value.toUpperCase() })} />
-          </label>
+          <StationHint need="call+grid" />
           <label className="row">
             <span className="dim">vermogen</span>
             <select value={tx.dbm} onChange={(e) => updTx({ dbm: Number(e.target.value) })}>

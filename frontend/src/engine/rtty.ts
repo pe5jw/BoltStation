@@ -19,10 +19,11 @@ export interface RttySettings {
 export const DEFAULT_RTTY: RttySettings = { lowHz: 2125, shiftHz: 170, baud: 45.45, reverse: false, squelch: 0.25 };
 const KEY = "boltstation.rtty";
 
+const OLD_RTTY_F2 = "{CALL} DE {MYCALL} UR RST 599 599 NAME ... QTH ... HW? {CALL} DE {MYCALL} K";
 export const RTTY_MACRO_KEY = "boltstation.rttyMacros";
 const DEFAULT_RTTY_MACROS = [
   "CQ CQ DE {MYCALL} {MYCALL} {MYCALL} PSE K",
-  "{CALL} DE {MYCALL} UR RST 599 599 NAME ... QTH ... HW? {CALL} DE {MYCALL} K",
+  "{CALL} DE {MYCALL} UR RST 599 599 NAME {NAME} QTH {QTH} HW? {CALL} DE {MYCALL} K",
   "{CALL} TNX QSO 73 GL DE {MYCALL} SK",
   "{MYCALL}",
   "{CALL}",
@@ -33,7 +34,9 @@ const DEFAULT_RTTY_MACROS = [
 export function loadRttyMacros(): string[] {
   try {
     const m = JSON.parse(localStorage.getItem(RTTY_MACRO_KEY) ?? "null");
-    return Array.isArray(m) && m.length === 8 ? m : DEFAULT_RTTY_MACROS;
+    if (!(Array.isArray(m) && m.length === 8)) return DEFAULT_RTTY_MACROS;
+    // oude standaardmacro met "NAME ... QTH ..." → stationsgegevens invullen
+    return m.map((x: string, i: number) => (x === OLD_RTTY_F2 ? DEFAULT_RTTY_MACROS[i] : x));
   } catch {
     return DEFAULT_RTTY_MACROS;
   }

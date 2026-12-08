@@ -5,15 +5,14 @@ import {
   expandMacro,
   getCwSettings,
   getDxCall,
-  getOperator,
   type KeyerMode,
   sendCw,
   setCwSettings,
   setDxCall,
-  setOperator,
 } from "../engine/cw";
 import { cwKeyStatus, type CwKeyLocal, type CwKeyStatus, loadCwKey, saveCwKey } from "../engine/cwkey";
-import { useEngine, useSignal } from "../engine/hooks";
+import { useEngine, useSignal, useStation } from "../engine/hooks";
+import { StationHint } from "./Station";
 import { Slider } from "../ui/Slider";
 import { CwDecoderView } from "./CwDecoder";
 
@@ -33,8 +32,8 @@ export function CwPanel() {
   const isCw = state?.mode === "CWU" || state?.mode === "CWL";
 
   const [s, setS] = useState<CwSettings | null>(null);
-  const [mycall, setMycall] = useState("");
-  const [grid, setGrid] = useState("");
+  const st = useStation();
+  const mycall = st.callsign;
   const [call, setCall] = useState(getDxCall());
   const [text, setText] = useState("");
   const [sent, setSent] = useState<string[]>([]);
@@ -45,12 +44,6 @@ export function CwPanel() {
 
   useEffect(() => {
     getCwSettings(engine).then(setS).catch((e) => setMsg(e.message));
-    getOperator(engine)
-      .then((o) => {
-        setMycall(o.callsign ?? "");
-        setGrid(o.grid ?? "");
-      })
-      .catch(() => {});
   }, [engine, off]);
 
   // Call uit de decoder (dubbelklik) of het Log-venster overnemen als tegenstation
@@ -102,12 +95,12 @@ export function CwPanel() {
     }, 300);
   };
 
-  const vars = { mycall, call, rst: s?.rstToSend || "599" };
+  const vars = { mycall, call, rst: s?.rstToSend || "599", name: st.name, qth: st.qth, loc: st.grid };
 
   const send = async (t: string) => {
     const full = expandMacro(t, vars).trim();
     if (!full) return;
-    if (!mycall && /\{MYCALL\}/i.test(t)) setMsg("Vul eerst je eigen roepnaam in.");
+    if (!mycall && /\{MYCALL\}/i.test(t)) setMsg("Vul eerst je roepnaam in bij Instellingen → Station.");
     try {
       await sendCw(engine, full, s?.wpm);
       setSent((x) => [...x.slice(-30), full.toUpperCase().replace(/[^A-Z0-9 <>!%(*+,\-./:;=?@\\]/g, "").trim()]);
@@ -156,16 +149,7 @@ export function CwPanel() {
       )}
 
       <div className="row wrap">
-        <label className="row">
-          <span className="dim">mijn call</span>
-          <input
-            className="cw-call"
-            value={mycall}
-            onChange={(e) => setMycall(e.target.value.toUpperCase())}
-            onBlur={() => setOperator(engine, mycall, grid).catch((e) => setMsg(e.message))}
-            title="Je eigen roepnaam, voor {MYCALL} in de macro's. Wordt alleen lokaal bewaard."
-          />
-        </label>
+        <StationHint />
         <label className="row">
           <span className="dim">tegenstation</span>
           <input
@@ -209,7 +193,7 @@ export function CwPanel() {
         <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
           {editMacros ? "klaar" : "macro's bewerken"}
         </button>
-        {editMacros && <span className="dim small">{"{MYCALL} {CALL} {RST}"} worden ingevuld. Prosigns: &lt;AR&gt; &lt;SK&gt; &lt;KN&gt; &lt;BT&gt; &lt;BK&gt;</span>}
+        {editMacros && <span className="dim small">{"{MYCALL} {NAME} {QTH} {LOC} {CALL} {RST}"} worden ingevuld. Prosigns: &lt;AR&gt; &lt;SK&gt; &lt;KN&gt; &lt;BT&gt; &lt;BK&gt;</span>}
       </div>
 
       <div className="row cw-send">

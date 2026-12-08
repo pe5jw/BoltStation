@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { getDxCall, getOperator } from "../engine/cw";
+import { getDxCall } from "../engine/cw";
+import { expandStation } from "../engine/station";
+import { StationHint } from "./Station";
 import { afcOn, RttyAfc, rttyAfcStep, setAfc } from "../engine/afc";
-import { useEngine, useSignal } from "../engine/hooks";
+import { useEngine, useSignal, useStation } from "../engine/hooks";
 import { filterEdges } from "./Trx";
 import { loadRtty, loadRttyMacros, RTTY_MACRO_KEY, RttyDecoder, type RttySettings, saveRtty, sendRtty, tones } from "../engine/rtty";
 import { stopTxAudio, txFailure, txPlaying } from "../engine/txaudio";
@@ -42,19 +44,13 @@ function RttyPanel() {
   const [text, setText] = useState("");
   const [macros, setMacros] = useState(loadMacros());
   const [editMacros, setEditMacros] = useState(false);
-  const [mycall, setMycall] = useState("");
+  const st = useStation();
   const [rxOn, setRxOn] = useState(true);
   const rxRef = useRef<HTMLDivElement>(null);
   const afcRef = useRef(new RttyAfc());
   const afc = useSignal(afcOn);
   const [afcOff, setAfcOff] = useState<number | null>(null);
   const buf = useRef("");
-
-  useEffect(() => {
-    getOperator(engine)
-      .then((o) => setMycall(o.callsign))
-      .catch(() => {});
-  }, [engine]);
 
   // Ontvangen: audiostroom van de engine naar de decoder
   useEffect(() => {
@@ -100,10 +96,7 @@ function RttyPanel() {
     saveRtty(n);
   };
 
-  const expand = (t: string) =>
-    t
-      .replace(/\{MYCALL\}/gi, mycall)
-      .replace(/\{CALL\}/gi, getDxCall());
+  const expand = (t: string) => expandStation(t, st, getDxCall());
 
   const send = async (t: string) => {
     if (!t.trim() || !connected) return;
@@ -152,6 +145,8 @@ function RttyPanel() {
       <div className="row wrap">
         <span className="on-label">RTTY</span>
         <span className="dim small">FT8/FT4: WSJT-X via Koppelingen (CAT of TCI)</span>
+        <span className="spacer" />
+        <StationHint />
       </div>
 
       {!isDigi && (
@@ -292,7 +287,7 @@ function RttyPanel() {
         </button>
       </div>
       <p className="dim small">
-        {"{MYCALL}"} en {"{CALL}"} worden ingevuld (call van het tegenstation uit Log/CW). Zet de TX-EQ en CFC uit tijdens RTTY voor een schoon
+        {"{MYCALL} {NAME} {QTH} {LOC}"} komen uit Instellingen → Station, {"{CALL}"} is het tegenstation (uit Log/CW). Zet de TX-EQ en CFC uit tijdens RTTY voor een schoon
         signaal, en houd de ALC laag.
       </p>
     </div>

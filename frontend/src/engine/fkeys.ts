@@ -3,7 +3,10 @@
 // Anders doet het TRX-venster het zelf: CW-macro's uit het CW-venster,
 // spraakgeheugen bij SSB/AM/FM, RTTY-macro's uit het Digitaal-venster.
 
-import { abortCw, getDxCall, getOperator, sendMacro } from "./cw";
+import { abortCw, getDxCall, sendMacro } from "./cw";
+import { digSub, pskTone } from "./digmode";
+import { loadPskMacros, sendPsk } from "./psk";
+import { expandStation, loadStation, station } from "./station";
 import type { EngineClient } from "./client";
 import { dvkPlay } from "./dvk";
 import { loadRttyMacros, sendRtty } from "./rtty";
@@ -27,11 +30,14 @@ export async function fireFkey(engine: EngineClient, n: number) {
   } else if (mode === "USB" || mode === "LSB" || mode === "AM" || mode === "SAM" || mode === "FM" || mode === "FreeDv") {
     await dvkPlay(engine, n);
   } else if (mode === "DIGL" || mode === "DIGU") {
-    const m = loadRttyMacros()[n - 1];
+    const sub = digSub.get();
+    if (sub !== "rtty" && sub !== "psk") return; // WSPR/FT: geen macro's
+    const m = (sub === "psk" ? loadPskMacros() : loadRttyMacros())[n - 1];
     if (!m?.trim()) return;
-    const op = await getOperator(engine).catch(() => ({ callsign: "", grid: "" }));
-    const text = m.replace(/\{MYCALL\}/gi, op.callsign).replace(/\{CALL\}/gi, getDxCall());
-    await sendRtty(engine, `\n${text.toUpperCase()} \n`);
+    const st = station.get().callsign ? station.get() : await loadStation(engine);
+    const text = expandStation(m, st, getDxCall());
+    if (sub === "psk") await sendPsk(engine, `\n${text} \n`, pskTone.get());
+    else await sendRtty(engine, `\n${text.toUpperCase()} \n`);
   }
 }
 

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { abortCw, getOperator, sendCw, setDxCall } from "../engine/cw";
+import { abortCw, sendCw, setDxCall } from "../engine/cw";
+import { sendPsk } from "../engine/psk";
+import { digSub, pskTone } from "../engine/digmode";
+import { loadStation } from "../engine/station";
 import { dvkLabels, dvkPlay } from "../engine/dvk";
 import { FKEY_ACK, FKEY_EVENT } from "../engine/fkeys";
 import { sendRtty } from "../engine/rtty";
-import { useEngine, useSignal } from "../engine/hooks";
+import { useEngine, useSignal, useStation } from "../engine/hooks";
 import { stopTxAudio, txPlaying } from "../engine/txaudio";
 import { CwDecoderView } from "./CwDecoder";
 import { RttyMini } from "./Digital";
@@ -65,6 +68,8 @@ export function LogPanel() {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const connected = state?.status === "Connected";
+  const st = useStation();
+  useSignal(digSub); // logmode volgt de digimode-keuze onder DIGL/DIGU
   const mode = logMode(state?.mode);
   const freqHz = state?.vfoHz ?? 0;
   const band = bandOf(freqHz);
@@ -114,7 +119,7 @@ export function LogPanel() {
       const s = await getLogSettings();
       const id = l.find((x) => x.id === s.activeLog)?.id ?? l.find((x) => x.contest === "log")?.id;
       if (id) return open(id);
-      const op = await getOperator(engine).catch(() => ({ callsign: "", grid: "" }));
+      const op = await loadStation(engine);
       const m: LogMeta = { id: "logboek", name: "Logboek", contest: "log", mycall: op.callsign, myExch: "", category: "MIXED", created: new Date().toISOString() };
       await saveMeta(m);
       await reloadList();
@@ -191,7 +196,10 @@ export function LogPanel() {
   // ── seinen ──
   const expand = (t: string) =>
     t
-      .replace(/\{MYCALL\}/gi, meta?.mycall ?? "")
+      .replace(/\{MYCALL\}/gi, meta?.mycall || st.callsign)
+      .replace(/\{NAME\}/gi, st.name)
+      .replace(/\{QTH\}/gi, st.qth)
+      .replace(/\{LOC\}/gi, st.grid)
       .replace(/\{CALL\}/gi, call)
       .replace(/\{RST\}/gi, entry.rstS)
       .replace(/\{EXCH\}/gi, sentExch)
@@ -209,7 +217,7 @@ export function LogPanel() {
       if (ok === false && !txPlaying.get()) setMsg({ ok: false, text: `F${i + 1}: geen opname in het spraakgeheugen (of gestopt).` });
       return ok;
     }
-    if (mode !== "CW" && mode !== "RTTY") {
+    if (mode !== "CW" && mode !== "RTTY" && mode !== "PSK31") {
       setMsg({ ok: false, text: `F${i + 1}: in ${mode} kan BoltStation niets zenden.` });
       return false;
     }
@@ -223,6 +231,7 @@ export function LogPanel() {
   const transmit = async (text: string) => {
     if (!connected) return false;
     if (mode === "RTTY") return sendRtty(engine, `\n${expand(text).toUpperCase()} \n`);
+    if (mode === "PSK31") return sendPsk(engine, `\n${expand(text)} \n`, pskTone.get());
     if (mode !== "CW") return false;
     try {
       await sendCw(engine, expand(text));
@@ -357,7 +366,7 @@ export function LogPanel() {
   // ── nieuwe log ──
   const [form, setForm] = useState({ contest: "pacc", name: "", mycall: "", myExch: "", category: "MIXED", operators: "" });
   const startCreate = async () => {
-    const op = await getOperator(engine).catch(() => ({ callsign: "", grid: "" }));
+    const op = await loadStation(engine);
     setForm((f) => ({ ...f, mycall: meta?.mycall || op.callsign, name: "" }));
     setCreating(true);
   };
@@ -393,7 +402,7 @@ export function LogPanel() {
     const base = `${meta.id}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`;
     try {
       const p =
-        kind === "adif" ? await exportFile(`${base}.adi`, toAdif(meta, qsos)) : await exportFile(`${base}.cbr`, toCabrillo(meta, qsos));
+        kind === "adif" ? await exportFile(`${base}.adi`, toAdif(meta, qsos, st)) : await exportFile(`${base}.cbr`, toCabrillo(meta, qsos));
       setMsg({ ok: true, text: `Opgeslagen: ${p}` });
     } catch (e) {
       setMsg({ ok: false, text: String(e) });

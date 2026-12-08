@@ -51,3 +51,17 @@ function alertLater(msg: string) {
   document.body.appendChild(el);
   window.setTimeout(() => el.remove(), 8000);
 }
+
+/** Instellingen openen op een bepaald tabblad (ook als het venster al open is). */
+export async function openSettingsTab(tab: string) {
+  try {
+    localStorage.setItem("boltstation.settingsTab", tab);
+  } catch {
+    /* niet erg */
+  }
+  await openPanel("settings");
+  if (isTauri()) {
+    const { emit } = await import("@tauri-apps/api/event");
+    await emit("boltstation-settings-tab", tab).catch(() => {});
+  }
+}

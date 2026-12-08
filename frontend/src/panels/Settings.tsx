@@ -1,5 +1,5 @@
 import { RadeMicSettings } from "./Rade";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AgcControls } from "./Agc";
 import { AudioPanel } from "./Audio";
 import { CwSettingsPanel } from "./Cw";
@@ -11,6 +11,7 @@ import { HardwarePanel } from "./Hardware";
 import { MidiSettings } from "./MidiSettings";
 import { LinksPanel } from "./Links";
 import { MemoryPanel } from "./Memory";
+import { StationPanel } from "./Station";
 
 /** DSP-inhoud, gedeeld door het DSP-venster en het tabblad in Instellingen. */
 export function DspPanel() {
@@ -29,6 +30,7 @@ export function DspPanel() {
 }
 
 const TABS = [
+  { id: "station", title: "Station" },
   { id: "audio", title: "Audio" },
   { id: "dsp", title: "DSP" },
   { id: "hardware", title: "Hardware" },
@@ -45,12 +47,28 @@ const TAB_KEY = "boltstation.settingsTab";
 function initialTab(): TabId {
   const q = new URLSearchParams(location.search).get("tab");
   const saved = q ?? localStorage.getItem(TAB_KEY);
-  return (TABS.find((t) => t.id === saved)?.id ?? "audio") as TabId;
+  return (TABS.find((t) => t.id === saved)?.id ?? "station") as TabId;
 }
 
 /** Instellingen: alles in één venster, met tabbladen links. */
 export function SettingsPanel() {
   const [tab, setTab] = useState<TabId>(initialTab);
+  // een ander venster vraagt om een bepaald tabblad (bv. WSPR → Station)
+  useEffect(() => {
+    if (!("__TAURI_INTERNALS__" in window)) return;
+    let off: (() => void) | null = null;
+    let dead = false;
+    void import("@tauri-apps/api/event").then(({ listen }) =>
+      listen<string>("boltstation-settings-tab", (e) => {
+        const t = TABS.find((x) => x.id === e.payload);
+        if (t) setTab(t.id);
+      }).then((u) => (dead ? u() : (off = u))),
+    );
+    return () => {
+      dead = true;
+      off?.();
+    };
+  }, []);
   const choose = (t: TabId) => {
     setTab(t);
     try {
@@ -69,7 +87,9 @@ export function SettingsPanel() {
         ))}
       </nav>
       <div className="settings-content">
-        {tab === "audio" ? (
+        {tab === "station" ? (
+          <StationPanel />
+        ) : tab === "audio" ? (
           <div>
             <AudioPanel />
             <div className="panel-body">

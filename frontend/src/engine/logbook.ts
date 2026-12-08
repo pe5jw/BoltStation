@@ -130,6 +130,17 @@ export function bandOf(hz: number) {
   return BAND_EDGES.find(([a, b]) => mhz >= a && mhz <= b)?.[2] ?? `${mhz.toFixed(3)}MHz`;
 }
 
+/** Gekozen digimode onder DIGL/DIGU (zelfde sleutel als engine/digmode.ts). */
+function digLogMode() {
+  let sub = "rtty";
+  try {
+    sub = localStorage.getItem("boltstation.digSub") ?? "rtty";
+  } catch {
+    /* standaard RTTY */
+  }
+  return ({ rtty: "RTTY", psk: "PSK31", wspr: "WSPR", ft8: "FT8", ft4: "FT4" } as Record<string, string>)[sub] ?? "RTTY";
+}
+
 /** Engine-mode → logmode */
 export function logMode(m: string | undefined) {
   switch (m) {
@@ -137,12 +148,13 @@ export function logMode(m: string | undefined) {
     case "USB": case "LSB": return "SSB";
     case "AM": case "SAM": return "AM";
     case "FM": return "FM";
-    case "DIGU": case "DIGL": return "RTTY";
+    case "DIGU": case "DIGL": return digLogMode();
     case "FreeDv": return "FREEDV";
     default: return m ?? "SSB";
   }
 }
-export const defaultRst = (mode: string) => (mode === "CW" || mode === "RTTY" ? "599" : "59");
+export const defaultRst = (mode: string) =>
+  mode === "CW" || mode === "RTTY" || mode === "PSK31" ? "599" : mode === "FT8" || mode === "FT4" || mode === "WSPR" ? "-10" : "59";
 
 // ── Dupes / tellingen ───────────────────────────────────────────────────
 
@@ -194,9 +206,26 @@ const adifField = (k: string, v: string | number | undefined) => {
   const s = String(v);
   return `<${k}:${new TextEncoder().encode(s).length}>${s} `;
 };
-const adifMode = (m: string) => (m === "FREEDV" ? "DIGITALVOICE" : m);
+/** Logmode → ADIF MODE + SUBMODE (ADIF 3.1: PSK31 is een submode van PSK, FT4 van MFSK). */
+export function adifModeOf(m: string): { mode: string; sub?: string } {
+  switch (m) {
+    case "FREEDV": return { mode: "DIGITALVOICE", sub: "FREEDV" };
+    case "PSK31": return { mode: "PSK", sub: "PSK31" };
+    case "FT4": return { mode: "MFSK", sub: "FT4" };
+    default: return { mode: m };
+  }
+}
 
-export function toAdif(meta: LogMeta, qsos: Qso[]) {
+/** Eigen stationsgegevens voor in de ADIF-export (Instellingen → Station). */
+export interface AdifStation {
+  callsign?: string;
+  grid?: string;
+  name?: string;
+  qth?: string;
+}
+
+export function toAdif(meta: LogMeta, qsos: Qso[], st: AdifStation = {}) {
+  const myCall = meta.mycall || st.callsign || "";
   const head = `BoltStation ADIF export\n${adifField("ADIF_VER", "3.1.4")}${adifField("PROGRAMID", "BoltStation")}<EOH>\n`;
   const def = contestDef(meta.contest);
   const body = qsos
@@ -210,11 +239,14 @@ export function toAdif(meta: LogMeta, qsos: Qso[]) {
         adifField("TIME_ON", time) +
         adifField("BAND", q.band) +
         adifField("FREQ", (q.freqHz / 1e6).toFixed(6)) +
-        adifField("MODE", adifMode(q.mode)) +
-        (q.mode === "FREEDV" ? adifField("SUBMODE", "FREEDV") : "") +
+        adifField("MODE", adifModeOf(q.mode).mode) +
+        adifField("SUBMODE", adifModeOf(q.mode).sub) +
         adifField("RST_SENT", q.rstS) +
         adifField("RST_RCVD", q.rstR) +
-        adifField("STATION_CALLSIGN", meta.mycall) +
+        adifField("STATION_CALLSIGN", myCall) +
+        adifField("MY_GRIDSQUARE", st.grid) +
+        adifField("MY_NAME", st.name) +
+        adifField("MY_CITY", st.qth) +
         (def.id === "log" ? adifField("NAME", q.exchR || q.name) : adifField("STX_STRING", q.exchS) + adifField("SRX_STRING", q.exchR)) +
         (q.nrS ? adifField("STX", q.nrS) : "") +
         (def.cabrillo ? adifField("CONTEST_ID", def.cabrillo) : "") +

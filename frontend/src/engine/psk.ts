@@ -268,3 +268,25 @@ export function pskLoopback(text: string, toneHz = 1000, offsetHz = 0, noise = 0
   for (let i = 0; i < audio.length; i += 960) d.process(audio.subarray(i, i + 960));
   return out;
 }
+
+// ── Macro's (gedeeld door het PSK31-venster en de F-toetsen) ──
+export const DEFAULT_PSK_MACROS = [
+  "CQ CQ CQ de {MYCALL} {MYCALL} {MYCALL} pse k",
+  "{CALL} de {MYCALL} ",
+  "{CALL} de {MYCALL} tnx for the call, ur rst 599 599 name {NAME} qth {QTH} loc {LOC} ",
+  "{CALL} de {MYCALL} tnx for the qso 73 {CALL} de {MYCALL} sk",
+  "",
+  "",
+  "",
+  "",
+];
+const OLD_F3 = "{CALL} de {MYCALL} tnx for the call, ur rst 599 599 name  qth ";
+export function loadPskMacros(): string[] {
+  try {
+    const m = JSON.parse(localStorage.getItem(PSK_MACRO_KEY) ?? "null");
+    if (!(Array.isArray(m) && m.length === 8)) return DEFAULT_PSK_MACROS;
+    return m.map((x: string, i: number) => (x === OLD_F3 ? DEFAULT_PSK_MACROS[i] : x));
+  } catch {
+    return DEFAULT_PSK_MACROS;
+  }
+}

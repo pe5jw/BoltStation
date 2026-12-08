@@ -1,5 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { EngineClient, Signal } from "./client";
+import { startStationSync, station } from "./station";
 
 export const EngineContext = createContext<EngineClient | null>(null);
 
@@ -11,4 +12,11 @@ export function useEngine(): EngineClient {
 
 export function useSignal<T>(s: Signal<T>): T {
   return useSyncExternalStore(s.subscribe, s.get);
+}
+
+/** Stationsgegevens (roepnaam, locator, naam, QTH) uit Instellingen → Station. */
+export function useStation() {
+  const engine = useEngine();
+  startStationSync(engine);
+  return useSignal(station);
 }

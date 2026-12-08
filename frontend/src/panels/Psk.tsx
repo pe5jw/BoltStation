@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { getDxCall, getOperator } from "../engine/cw";
+import { getDxCall } from "../engine/cw";
+import { expandStation } from "../engine/station";
+import { StationHint } from "./Station";
 import { pskTone, setPskTone } from "../engine/digmode";
-import { useEngine, useSignal } from "../engine/hooks";
-import { loadPsk, PSK_MACRO_KEY, PskDecoder, type PskSettings, savePsk, sendPsk } from "../engine/psk";
+import { useEngine, useSignal, useStation } from "../engine/hooks";
+import { loadPsk, loadPskMacros as loadMacros, PSK_MACRO_KEY, PskDecoder, type PskSettings, savePsk, sendPsk } from "../engine/psk";
 import { stopTxAudio, txFailure, txPlaying } from "../engine/txaudio";
 import { Slider } from "../ui/Slider";
 import { pickCall } from "./Digital";
@@ -11,24 +13,6 @@ import { filterEdges } from "./Trx";
 // PSK31 (BPSK 31,25 Bd): audiowaterval om een station te kiezen, ontvanger met
 // AFC en squelch, zenden met macro's en F-toetsen. Zelfde opzet als RTTY.
 
-const DEFAULT_MACROS = [
-  "CQ CQ CQ de {MYCALL} {MYCALL} {MYCALL} pse k",
-  "{CALL} de {MYCALL} ",
-  "{CALL} de {MYCALL} tnx for the call, ur rst 599 599 name  qth ",
-  "{CALL} de {MYCALL} tnx for the qso 73 {CALL} de {MYCALL} sk",
-  "",
-  "",
-  "",
-  "",
-];
-function loadMacros(): string[] {
-  try {
-    const m = JSON.parse(localStorage.getItem(PSK_MACRO_KEY) ?? "null");
-    return Array.isArray(m) && m.length === 8 ? m : DEFAULT_MACROS;
-  } catch {
-    return DEFAULT_MACROS;
-  }
-}
 
 const WF_LO = 200;
 const WF_HI = 3000;
@@ -77,19 +61,13 @@ export function PskPanel() {
   const [text, setText] = useState("");
   const [macros, setMacros] = useState(loadMacros());
   const [editMacros, setEditMacros] = useState(false);
-  const [mycall, setMycall] = useState("");
+  const st = useStation();
   const [rxOn, setRxOn] = useState(true);
   const [stat, setStat] = useState({ quality: 0, hz: tone, err: 0 });
   const rxRef = useRef<HTMLDivElement>(null);
   const wfRef = useRef<HTMLCanvasElement>(null);
   const decRef = useRef<PskDecoder | null>(null);
   const buf = useRef("");
-
-  useEffect(() => {
-    getOperator(engine)
-      .then((o) => setMycall(o.callsign))
-      .catch(() => {});
-  }, [engine]);
 
   // nieuwe toon gekozen (klik hier of in de panadapter): decoder erop zetten
   useEffect(() => {
@@ -183,7 +161,7 @@ export function PskPanel() {
     setS(n);
     savePsk(n);
   };
-  const expand = (t: string) => t.replace(/\{MYCALL\}/gi, mycall).replace(/\{CALL\}/gi, getDxCall());
+  const expand = (t: string) => expandStation(t, st, getDxCall());
 
   const send = async (t: string) => {
     if (!t.trim() || !connected) return;
@@ -231,6 +209,8 @@ export function PskPanel() {
       <div className="row wrap">
         <span className="on-label">PSK31</span>
         <span className="dim small">klik in de waterval op een station (of in de panadapter van het TRX-venster)</span>
+        <span className="spacer" />
+        <StationHint />
       </div>
 
       {!isDigi && (
@@ -350,7 +330,7 @@ export function PskPanel() {
         </button>
       </div>
       <p className="dim small">
-        PSK31 kent hoofd- en kleine letters: tekst gaat zoals je hem typt. {"{MYCALL}"} en {"{CALL}"} worden ingevuld. Houd de ALC laag en de
+        PSK31 kent hoofd- en kleine letters: tekst gaat zoals je hem typt. {"{MYCALL} {NAME} {QTH} {LOC}"} komen uit Instellingen → Station, {"{CALL}"} is het tegenstation. Houd de ALC laag en de
         TX-EQ/CFC uit voor een schoon signaal; PSK31 is maar 60 Hz breed.
       </p>
     </div>

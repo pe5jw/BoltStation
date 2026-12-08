@@ -66,10 +66,13 @@ export function cleanCw(text: string) {
     .trim();
 }
 
-/** {MYCALL}, {CALL}, {RST} invullen. */
-export function expandMacro(text: string, vars: { mycall: string; call: string; rst: string }) {
+/** {MYCALL}, {CALL}, {RST}, {NAME}, {QTH}, {LOC} invullen. */
+export function expandMacro(text: string, vars: { mycall: string; call: string; rst: string; name?: string; qth?: string; loc?: string }) {
   return text
     .replace(/\{MYCALL\}/gi, vars.mycall.toUpperCase())
+    .replace(/\{NAME\}/gi, (vars.name ?? "").toUpperCase())
+    .replace(/\{QTH\}/gi, (vars.qth ?? "").toUpperCase())
+    .replace(/\{LOC\}/gi, (vars.loc ?? "").toUpperCase())
     .replace(/\{CALL\}/gi, vars.call.toUpperCase())
     .replace(/\{RST\}/gi, vars.rst.toUpperCase());
 }
@@ -95,8 +98,9 @@ export const setDxCall = (c: string) => {
 
 /** Macro n (0…5) zenden zoals de knop in het CW-venster; voor MIDI. */
 export async function sendMacro(e: EngineClient, n: number) {
-  const [s, op] = await Promise.all([getCwSettings(e), getOperator(e).catch(() => ({ callsign: "", grid: "" }))]);
+  const { loadStation, station } = await import("./station");
+  const [s, op] = await Promise.all([getCwSettings(e), station.get().callsign ? station.get() : loadStation(e)]);
   const m = s.macros[n] ?? "";
   if (!m.trim()) return;
-  await sendCw(e, expandMacro(m, { mycall: op.callsign, call: getDxCall(), rst: s.rstToSend || "599" }));
+  await sendCw(e, expandMacro(m, { mycall: op.callsign, call: getDxCall(), rst: s.rstToSend || "599", name: op.name, qth: op.qth, loc: op.grid }));
 }
