@@ -7,8 +7,10 @@ import { loadRtty, loadRttyMacros, RTTY_MACRO_KEY, RttyDecoder, type RttySetting
 import { stopTxAudio, txFailure, txPlaying } from "../engine/txaudio";
 import { Slider } from "../ui/Slider";
 import { WsprPanel } from "./Wspr";
+import { PskPanel } from "./Psk";
+import { digSub, type DigSub, setDigSub } from "../engine/digmode";
 
-// Digitaal: RTTY ontvangen en zenden. Andere modes volgen.
+// Digitaal: RTTY ontvangen en zenden (PSK31 en WSPR in eigen bestanden).
 // Dubbelklik op een woord in de ontvangen tekst zet het als call in het Log-venster.
 
 const MACRO_KEY = RTTY_MACRO_KEY;
@@ -164,7 +166,7 @@ function RttyPanel() {
       {connected && isDigi && state && !tonesInFilter && (
         <div className="row warn-row">
           <span className="warn">De RTTY-tonen ({t.mark}/{t.space} Hz) vallen buiten het filter.</span>
-          <button onClick={() => engine.setFilter(...filterEdges(state.mode, 500))}>filter 500 Hz op RTTY</button>
+          <button onClick={() => engine.setFilter(...filterEdges(state.mode, 500, 600, "rtty"))}>filter 500 Hz op RTTY</button>
         </div>
       )}
 
@@ -383,30 +385,38 @@ export function RttyMini() {
   );
 }
 
-const DIG_TAB = "boltstation.digitalTab";
-
-/** Digitaal-venster: RTTY en WSPR als tabbladen. */
+/** Digitaal-venster: RTTY, PSK31 en WSPR als tabbladen; volgt de keuze onder DIGL/DIGU. */
 export function DigitalPanel() {
-  const [tab, setTab] = useState<"rtty" | "wspr">(() => (localStorage.getItem(DIG_TAB) === "wspr" ? "wspr" : "rtty"));
-  const choose = (t: "rtty" | "wspr") => {
-    setTab(t);
-    try {
-      localStorage.setItem(DIG_TAB, t);
-    } catch {
-      /* niet erg */
-    }
-  };
+  const sub = useSignal(digSub);
+  const tab = sub === "psk" || sub === "wspr" ? sub : sub === "rtty" ? "rtty" : "ft";
+  const tabs: { id: DigSub; label: string }[] = [
+    { id: "rtty", label: "RTTY" },
+    { id: "psk", label: "PSK31" },
+    { id: "wspr", label: "WSPR" },
+  ];
   return (
     <>
       <div className="row dig-tabs">
-        <button className={tab === "rtty" ? "on" : "ghost"} onClick={() => choose("rtty")}>
-          RTTY
-        </button>
-        <button className={tab === "wspr" ? "on" : "ghost"} onClick={() => choose("wspr")}>
-          WSPR
-        </button>
+        {tabs.map((t) => (
+          <button key={t.id} className={tab === t.id ? "on" : "ghost"} onClick={() => setDigSub(t.id)}>
+            {t.label}
+          </button>
+        ))}
       </div>
-      {tab === "rtty" ? <RttyPanel /> : <WsprPanel />}
+      {tab === "rtty" ? (
+        <RttyPanel />
+      ) : tab === "psk" ? (
+        <PskPanel />
+      ) : tab === "wspr" ? (
+        <WsprPanel />
+      ) : (
+        <div className="panel-body digital">
+          <p>
+            <b>{sub.toUpperCase()}</b> loopt via WSJT-X. BoltStation heeft de radio op DIGU, de {sub.toUpperCase()}-frequentie en filter 3 kHz
+            gezet. Koppel WSJT-X via Instellingen → Koppelingen (CAT of TCI); gelogde QSO's komen vanzelf in het log.
+          </p>
+        </div>
+      )}
     </>
   );
 }

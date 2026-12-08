@@ -297,7 +297,7 @@ export function WsprPanel() {
       {connected && state && usbish && !filtOk && (
         <div className="row warn-row">
           <span className="warn">Het filter dekt 1400–1600 Hz niet af.</span>
-          <button onClick={() => engine.setFilter(...filterEdges(state.mode, 3000))}>filter 3 kHz</button>
+          <button onClick={() => engine.setFilter(...filterEdges(state.mode, 3000, 600, "wspr"))}>filter 3 kHz</button>
         </div>
       )}
 

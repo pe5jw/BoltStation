@@ -18,6 +18,7 @@ import { startN1mmRadioInfo, startWsjtxImport } from "./engine/logbook";
 import { startClockSync } from "./engine/clock";
 import { startCwKeySync } from "./engine/cwkey";
 import { startWinkeyRtty } from "./engine/winkey";
+import { digSub } from "./engine/digmode";
 import { bandplanFirstRun } from "./engine/bandplan";
 import { installGlobalFkeys } from "./engine/fkeys";
 import "./styles.css";
@@ -103,7 +104,7 @@ function App() {
           const cw = st.mode === "CWU" || st.mode === "CWL";
           const dig = st.mode === "DIGU" || st.mode === "DIGL";
           if (cw && wasCw === false) void openPanel("cw");
-          if (dig && wasDig === false) void openPanel("digital");
+          if (dig && wasDig === false && digSub.get() !== "ft8" && digSub.get() !== "ft4") void openPanel("digital");
           wasCw = cw;
           wasDig = dig;
         });

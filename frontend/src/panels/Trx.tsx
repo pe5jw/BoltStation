@@ -1,7 +1,7 @@
-import { loadRtty } from "../engine/rtty";
 import { SplitControl } from "./Split";
+import { DIG_FILTERS, DIG_SUBS, digCenter, digSub, type DigSub, pskTone, selectDigSub } from "../engine/digmode";
 import { RadeStrip, selectRade } from "./Rade";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MODES, type DiscoveredRadio, type RxMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 import { isBypassed } from "../engine/wire";
@@ -35,30 +35,85 @@ function filterFamily(mode: RxMode) {
  *  - DIG smal (≤ 1 kHz): rond het midden van de RTTY-tonen (2125/2295 → 2210 Hz).
  *  - DIG 3k en SSB: vanaf 150 Hz.
  */
-export function filterEdges(mode: RxMode, bw: number, cwPitch = 600): [number, number] {
+export function filterEdges(mode: RxMode, bw: number, cwPitch = 600, sub: DigSub = digSub.get()): [number, number] {
   switch (filterFamily(mode)) {
     case "cw":
       return mode === "CWL" ? [-(cwPitch + bw / 2), -(cwPitch - bw / 2)] : [cwPitch - bw / 2, cwPitch + bw / 2];
     case "am":
       return [-bw / 2, bw / 2];
-    case "dig":
+    case "dig": {
+      // smal: rond het signaal van de gekozen digimode (RTTY-tonen, PSK-toon, WSPR-venster)
       if (bw <= 1000) {
-        const s = loadRtty();
-        const c = Math.round(s.lowHz + s.shiftHz / 2);
+        const c = digCenter(sub);
         return mode === "DIGL" ? [-(c + bw / 2), -(c - bw / 2)] : [c - bw / 2, c + bw / 2];
       }
-      return mode === "DIGL" ? [-(bw + 150), -150] : [150, bw + 150];
+      const low = sub === "ft8" || sub === "ft4" ? 100 : 150;
+      return mode === "DIGL" ? [-(bw + low), -low] : [low, bw + low];
+    }
     default:
       return mode === "LSB" ? [-(bw + 150), -150] : [150, bw + 150];
   }
 }
 
 
+/** DIGL/DIGU met een keuzemenu voor de digimode (RTTY, PSK31, WSPR, FT8, FT4). */
+function DigButton({ side }: { side: "DIGL" | "DIGU" }) {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const sub = useSignal(digSub);
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const ref = useRef<HTMLSpanElement>(null);
+  const connected = state?.status === "Connected";
+  const on = state?.mode === side;
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    window.addEventListener("mousedown", close);
+    return () => window.removeEventListener("mousedown", close);
+  }, [open]);
+  const label = DIG_SUBS.find((d) => d.id === sub)?.label ?? "";
+  return (
+    <span className="dig-btn" ref={ref}>
+      <button disabled={!connected} className={on ? "on" : ""} onClick={() => setOpen((o) => !o)} title="Klik: digimode kiezen">
+        {side}
+        {on && <span className="dig-sub"> · {label}</span>} ▾
+      </button>
+      {open && (
+        <div className="dig-menu">
+          {DIG_SUBS.map((d) => {
+            const fixedU = d.id === "wspr" || d.id === "ft8" || d.id === "ft4";
+            return (
+              <button
+                key={d.id}
+                className={on && sub === d.id ? "on" : ""}
+                title={d.uitleg}
+                onClick={async () => {
+                  setOpen(false);
+                  const n = await selectDigSub(engine, side, d.id);
+                  setNote(n ?? "");
+                  if (n) window.setTimeout(() => setNote(""), 5000);
+                }}
+              >
+                {d.label}
+                {fixedU && side === "DIGL" && <span className="dim small"> (DIGU)</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {note && <span className="warn small dig-note">{note}</span>}
+    </span>
+  );
+}
+
 export function Trx() {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const step = useSignal(tuneStep);
   const connected = state?.status === "Connected";
+  const sub = useSignal(digSub);
+  useSignal(pskTone); // filterknoppen volgen de PSK-toon
 
   return (
     <div className="trx">
@@ -88,11 +143,15 @@ export function Trx() {
         ))}
       </div>
       <div className="row wrap">
-        {MODES.map((m) => (
-          <button key={m} disabled={!connected} className={state?.mode === m ? "on" : ""} onClick={() => engine.setMode(m)}>
-            {m}
-          </button>
-        ))}
+        {MODES.map((m) =>
+          m === "DIGL" || m === "DIGU" ? (
+            <DigButton key={m} side={m} />
+          ) : (
+            <button key={m} disabled={!connected} className={state?.mode === m ? "on" : ""} onClick={() => engine.setMode(m)}>
+              {m}
+            </button>
+          ),
+        )}
         <button
           disabled={!connected}
           className={state?.mode === "FreeDv" ? "on" : ""}
@@ -103,7 +162,7 @@ export function Trx() {
         </button>
         <span className="sep" />
         {state &&
-          FILTERS[filterFamily(state.mode)].map((bw) => {
+          (filterFamily(state.mode) === "dig" ? DIG_FILTERS[sub] : FILTERS[filterFamily(state.mode)]).map((bw) => {
             const [lo, hi] = filterEdges(state.mode, bw, state.cwPitchHz ?? 600);
             const on = state.filterLowHz === lo && state.filterHighHz === hi;
             return (
@@ -112,7 +171,11 @@ export function Trx() {
                 disabled={!connected}
                 className={on ? "on" : ""}
                 onClick={() => engine.setFilter(lo, hi)}
-                title={filterFamily(state.mode) === "dig" && bw <= 1000 ? "Smal digi-filter rond de RTTY-tonen" : undefined}
+                title={
+                  filterFamily(state.mode) === "dig" && bw <= 1000
+                    ? `Smal filter rond ${sub === "psk" ? `de PSK-toon (${digCenter(sub)} Hz)` : sub === "wspr" ? "het WSPR-venster" : "de RTTY-tonen"}`
+                    : undefined
+                }
               >
                 {bw >= 1000 ? `${bw / 1000}k` : bw}
               </button>

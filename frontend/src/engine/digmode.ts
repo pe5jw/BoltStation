@@ -1,0 +1,120 @@
+// Digimode-keuze onder DIGL/DIGU: RTTY, PSK31, WSPR, FT8, FT4.
+// De keuze is gedeeld tussen alle vensters (localStorage + event), zodat het
+// Digitaal-venster het juiste tabblad toont en de panadapter de juiste lijnen.
+
+import { Signal, type EngineClient, type RxMode } from "./client";
+import { BANDS } from "./tuning";
+import { filterEdges } from "../panels/Trx";
+import { loadRtty } from "./rtty";
+
+export type DigSub = "rtty" | "psk" | "wspr" | "ft8" | "ft4";
+export const DIG_SUBS: { id: DigSub; label: string; uitleg: string }[] = [
+  { id: "rtty", label: "RTTY", uitleg: "RTTY 45 Bd in BoltStation (Digitaal-venster)" },
+  { id: "psk", label: "PSK31", uitleg: "BPSK31 in BoltStation (Digitaal-venster)" },
+  { id: "wspr", label: "WSPR", uitleg: "WSPR ontvangen/zenden (Digitaal-venster), altijd DIGU" },
+  { id: "ft8", label: "FT8", uitleg: "FT8 via WSJT-X; BoltStation zet frequentie, DIGU en filter" },
+  { id: "ft4", label: "FT4", uitleg: "FT4 via WSJT-X; BoltStation zet frequentie, DIGU en filter" },
+];
+
+const KEY = "boltstation.digSub";
+const read = (): DigSub => {
+  try {
+    const v = localStorage.getItem(KEY) as DigSub | null;
+    return v && DIG_SUBS.some((d) => d.id === v) ? v : "rtty";
+  } catch {
+    return "rtty";
+  }
+};
+export const digSub = new Signal<DigSub>(read());
+window.addEventListener("storage", (e) => e.key === KEY && digSub.set(read()));
+
+export function setDigSub(s: DigSub) {
+  digSub.set(s);
+  try {
+    localStorage.setItem(KEY, s);
+  } catch {
+    /* niet erg */
+  }
+}
+
+// Dialfrequenties (USB/DIGU), per band. Bron: de gangbare WSJT-X-standaardlijst.
+const FT8: Record<string, number> = {
+  "160": 1_840_000, "80": 3_573_000, "60": 5_357_000, "40": 7_074_000, "30": 10_136_000, "20": 14_074_000,
+  "17": 18_100_000, "15": 21_074_000, "12": 24_915_000, "10": 28_074_000, "6": 50_313_000,
+};
+const FT4: Record<string, number> = {
+  "80": 3_575_000, "40": 7_047_500, "30": 10_140_000, "20": 14_080_000, "17": 18_104_000, "15": 21_140_000,
+  "12": 24_919_000, "10": 28_180_000, "6": 50_318_000,
+};
+const WSPR: Record<string, number> = {
+  "160": 1_836_600, "80": 3_568_600, "60": 5_287_200, "40": 7_038_600, "30": 10_138_700, "20": 14_095_600,
+  "17": 18_104_600, "15": 21_094_600, "12": 24_924_600, "10": 28_124_600, "6": 50_293_000,
+};
+
+/** band (naam) van een frequentie, of de dichtstbijzijnde */
+function bandOf(hz: number) {
+  const b = BANDS.find((x) => hz >= x.low && hz <= x.high);
+  if (b) return b.name;
+  return BANDS.reduce((a, x) => (Math.abs(x.hz - hz) < Math.abs(a.hz - hz) ? x : a)).name;
+}
+
+export function dialFor(sub: DigSub, hz: number): number | null {
+  const t = sub === "ft8" ? FT8 : sub === "ft4" ? FT4 : sub === "wspr" ? WSPR : null;
+  return t ? (t[bandOf(hz)] ?? null) : null;
+}
+
+// PSK31: de audiotoon van het gekozen station (Hz), gedeeld tussen vensters
+const PSK_KEY = "boltstation.pskTone";
+const readPsk = () => {
+  const v = Number(localStorage.getItem(PSK_KEY));
+  return v >= 200 && v <= 3500 ? v : 1000;
+};
+export const pskTone = new Signal<number>(readPsk());
+window.addEventListener("storage", (e) => e.key === PSK_KEY && pskTone.set(readPsk()));
+export function setPskTone(hz: number) {
+  const v = Math.round(Math.min(3500, Math.max(200, hz)));
+  pskTone.set(v);
+  try {
+    localStorage.setItem(PSK_KEY, String(v));
+  } catch {
+    /* niet erg */
+  }
+}
+
+/** Filterknoppen per digimode (Hz; ≤ 1000 = smal rond het signaal). */
+export const DIG_FILTERS: Record<DigSub, number[]> = {
+  rtty: [250, 500, 1000, 3000],
+  psk: [100, 250, 500, 3000],
+  wspr: [200, 3000],
+  ft8: [3000, 3600],
+  ft4: [3000, 3600],
+};
+
+/** Midden van het smalle filter (audio-Hz) per digimode. */
+export function digCenter(sub: DigSub): number {
+  if (sub === "psk") return pskTone.get();
+  if (sub === "wspr") return 1500;
+  const s = loadRtty();
+  return Math.round(s.lowHz + s.shiftHz / 2);
+}
+
+/** Een digimode kiezen vanaf de DIGL- of DIGU-knop. Geeft een melding terug (of null). */
+export async function selectDigSub(engine: EngineClient, side: "DIGL" | "DIGU", sub: DigSub): Promise<string | null> {
+  const st = engine.state.get();
+  if (!st) return null;
+  setDigSub(sub);
+  // WSPR en FT8/FT4 zijn altijd bovenzijband
+  const mode: RxMode = sub === "wspr" || sub === "ft8" || sub === "ft4" ? "DIGU" : side;
+  let note: string | null = null;
+  const dial = dialFor(sub, st.vfoHz);
+  if (sub === "wspr" || sub === "ft8" || sub === "ft4") {
+    if (dial) await engine.setVfo(dial);
+    else note = `geen ${sub.toUpperCase()}-frequentie voor deze band`;
+  }
+  if (st.mode !== mode) await engine.setMode(mode);
+  // filter: RTTY smal rond mark/space, de rest 3 kHz
+  const bw = sub === "rtty" ? 500 : 3000;
+  const [lo, hi] = filterEdges(mode, bw, 600, sub);
+  await engine.setFilter(lo, hi);
+  return note;
+}

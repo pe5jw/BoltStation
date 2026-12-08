@@ -275,3 +275,14 @@ button.warn { border-color: #ff6b4a; }
 .io-bits { gap: 0.25em; }
 .io-bits .bit { display: inline-block; width: 1.4em; text-align: center; border: 1px solid var(--line); border-radius: 0.25em; font-size: 0.85em; }
 .io-bits .bit.on { background: var(--accent); color: #000; border-color: var(--accent); }
+.dig-btn { position: relative; display: inline-block; }
+.dig-btn .dig-sub { color: inherit; font-weight: 600; }
+.dig-menu { position: absolute; top: 100%; left: 0; z-index: 50; margin-top: 3px; display: flex; flex-direction: column; gap: 3px; padding: 5px;
+  background: var(--panel, #11161d); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.5); min-width: 8em; }
+.dig-menu button { text-align: left; }
+.dig-note { position: absolute; top: 100%; left: 0; white-space: nowrap; margin-top: 3px; }
+.psk-wf { position: relative; margin: 0.4em 0; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; cursor: crosshair; background: #050810; }
+.psk-wf canvas { display: block; width: 100%; height: 90px; }
+.psk-wf-mark { position: absolute; top: 0; bottom: 16px; width: 2px; margin-left: -1px; background: #ffcc33; box-shadow: 0 0 0 6px rgba(255, 204, 51, 0.15); pointer-events: none; }
+.psk-wf-scale { position: relative; height: 16px; font-size: 10px; color: var(--dim); background: #0b0f15; }
+.psk-wf-scale span { position: absolute; transform: translateX(-50%); }

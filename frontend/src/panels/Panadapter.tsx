@@ -1,5 +1,6 @@
 import { passbandHz } from "../engine/client";
 import { rttyRfOffsets } from "../engine/rtty";
+import { digSub, pskTone, setPskTone } from "../engine/digmode";
 import { useEffect, useRef, useState } from "react";
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
@@ -182,7 +183,22 @@ export function Panadapter({ step }: { step: number }) {
             sx.font = "11px sans-serif";
             sx.fillText("TX", xt + 3, 12);
           }
-          const rt = rttyRfOffsets(s.mode);
+          const dsub = digSub.get();
+          const isDig = s.mode === "DIGL" || s.mode === "DIGU";
+          if (isDig && dsub === "psk") {
+            // PSK31: lijn op de gekozen toon
+            const x = hzToX(s.vfoHz + (s.mode === "DIGL" ? -1 : 1) * pskTone.get());
+            sx.strokeStyle = "#ffcc33";
+            sx.setLineDash([]);
+            sx.beginPath();
+            sx.moveTo(x, 0);
+            sx.lineTo(x, H);
+            sx.stroke();
+            sx.fillStyle = "#ffcc33";
+            sx.font = "11px sans-serif";
+            sx.fillText("PSK", x + 3, 24);
+          }
+          const rt = isDig && dsub !== "rtty" ? null : rttyRfOffsets(s.mode);
           if (rt) {
             // RTTY: afstemstreep midden tussen mark en space, dunne lijnen op de tonen
             sx.strokeStyle = "rgba(255,196,0,0.35)";
@@ -290,7 +306,18 @@ export function Panadapter({ step }: { step: number }) {
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const hz = xToHz(e.clientX, e.currentTarget);
     if (hz == null) return;
-    const rt = rttyRfOffsets(state?.mode);
+    const dsub = digSub.get();
+    const isDig = state?.mode === "DIGL" || state?.mode === "DIGU";
+    const rt = isDig && dsub !== "rtty" ? null : rttyRfOffsets(state?.mode);
+    if (isDig && state && dsub === "psk" && !e.shiftKey) {
+      // PSK31: binnen het audiobereik de toon kiezen, anders zo afstemmen dat het signaal op de toon valt
+      const sign = state.mode === "DIGL" ? -1 : 1;
+      const audio = sign * (hz - state.vfoHz);
+      if (audio >= 200 && audio <= 3500) setPskTone(audio);
+      else engine.setVfo(Math.round(hz - sign * pskTone.get()));
+      return;
+    }
+    if (isDig && (dsub === "wspr" || dsub === "ft8" || dsub === "ft4") && !e.shiftKey) return; // vaste frequentie
     // Shift+klik bij split: hier zenden
     if (e.shiftKey && state?.splitEnabled) {
       void engine.setSplitTx(rt ? Math.round(hz - rt.center) : Math.round(hz / step) * step);
