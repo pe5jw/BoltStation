@@ -41,6 +41,20 @@ function canTune(engine: EngineClient) {
   return s && s.status === "Connected" && !m.mox && !m.tun ? s : null;
 }
 
+// CW-AFC rustig houden: niet op één meting sturen, maar op de mediaan van de
+// laatste ~2 s; alleen als die metingen stabiel zijn; daarna even wachten tot
+// de decoder de nieuwe toon volgt (anders stuurt hij op oude metingen door en
+// zigzagt het spoor in de waterval). Kleine stappen, kleine afwijkingen met rust.
+const CW_WINDOW_MS = 2000;
+const CW_HOLD_MS = 2500;
+const cwTrack = { samples: [] as { t: number; hz: number }[], holdUntil: 0, lastVfo: 0 };
+
+const median = (xs: number[]) => {
+  const a = [...xs].sort((x, y) => x - y);
+  const m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+};
+
 /**
  * CW: decoder volgt toon `pitchHz`; die moet op de CW-toonhoogte liggen.
  * `force` = eenmalig nuldraaien (knop), ook als AFC uit staat.
@@ -50,17 +64,51 @@ export function cwAfcStep(engine: EngineClient, d: CwDecoded, force = false): nu
   if (!s || (s.mode !== "CWU" && s.mode !== "CWL")) return null;
   if (!force && !afcOn.get()) return null;
   if (!d.pitchHz) return null;
-  // `locked` = de zoeker van de decoder heeft een signaal vast (geen handmatige toon)
-  if (!force && (!(d.locked || d.confidence >= 0.55) || d.snrDb < 6)) return null;
+  const now = Date.now();
+  // VFO door iets anders verzet (knop, MIDI, ander venster): opnieuw beginnen
+  if (cwTrack.lastVfo && Math.abs(s.vfoHz - cwTrack.lastVfo) > 1) {
+    cwTrack.samples = [];
+    cwTrack.holdUntil = Math.max(cwTrack.holdUntil, now + 1500);
+  }
+  cwTrack.lastVfo = s.vfoHz;
   const pitch = s.cwPitchHz ?? 600;
-  const err = d.pitchHz - pitch; // positief = toon te hoog
   const halfBw = Math.abs(s.filterHighHz - s.filterLowHz) / 2;
-  if (Math.abs(err) < 8 || Math.abs(err) > halfBw + 50) return null;
-  if (!force && !mayAdjust()) return null;
-  const step = Math.round(err * (force ? 1 : 0.7));
-  const delta = s.mode === "CWU" ? step : -step;
-  void engine.setVfo(s.vfoHz + delta);
-  return delta;
+  const apply = (err: number) => {
+    const step = Math.round(err);
+    const delta = s.mode === "CWU" ? step : -step;
+    cwTrack.samples = [];
+    cwTrack.holdUntil = now + CW_HOLD_MS;
+    cwTrack.lastVfo = s.vfoHz + delta;
+    void engine.setVfo(s.vfoHz + delta);
+    return delta;
+  };
+
+  // `locked` = de zoeker van de decoder heeft een signaal vast (geen handmatige toon)
+  const good = (d.locked || d.confidence >= 0.55) && d.snrDb >= 6;
+  if (now >= cwTrack.holdUntil && good) {
+    cwTrack.samples.push({ t: now, hz: d.pitchHz });
+  }
+  cwTrack.samples = cwTrack.samples.filter((x) => now - x.t <= CW_WINDOW_MS);
+
+  if (force) {
+    // knop: mediaan van wat we hebben, anders de huidige meting; in één keer
+    const hz = cwTrack.samples.length >= 3 ? median(cwTrack.samples.map((x) => x.hz)) : d.pitchHz;
+    const err = hz - pitch;
+    if (Math.abs(err) < 3 || Math.abs(err) > halfBw + 50) return null;
+    return apply(err);
+  }
+
+  if (now < cwTrack.holdUntil) return null;
+  const xs = cwTrack.samples;
+  if (xs.length < 6 || xs[xs.length - 1].t - xs[0].t < CW_WINDOW_MS * 0.7) return null;
+  const hzs = xs.map((x) => x.hz);
+  const med = median(hzs);
+  const spread = median(hzs.map((h) => Math.abs(h - med))); // MAD
+  if (spread > 12) return null; // metingen springen: niet sturen
+  const err = med - pitch; // positief = toon te hoog
+  if (Math.abs(err) < 10 || Math.abs(err) > halfBw + 50) return null;
+  if (!mayAdjust()) return null;
+  return apply(Math.max(-25, Math.min(25, err * 0.5)));
 }
 
 // ── RTTY ────────────────────────────────────────────────────────────────
