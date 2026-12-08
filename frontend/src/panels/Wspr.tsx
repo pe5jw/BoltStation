@@ -205,7 +205,18 @@ export function WsprPanel() {
         const audio = wsprAudio(wsprSymbols(t.call, t.grid, t.dbm), t.audioHz);
         setTxCount((c) => c + 1);
         setTxNote("");
-        const ok = await playToAir(engine, audio, { label: `WSPR ${t.call} ${t.grid} ${t.dbm}`, preMs: 0, tailMs: 60 });
+        // Zendfilter tijdelijk op het WSPR-venster (1400–1600 Hz): de engine toetst
+        // de hele zendbandbreedte aan het bandplan. Daarna het eigen filter terug
+        // (DIGU/DIGL delen één zendfilter, RTTY heeft 2125/2295 Hz nodig).
+        const prevLo = s?.txFilterLowHz;
+        const prevHi = s?.txFilterHighHz;
+        await engine.setTxFilter(1400, 1600);
+        let ok = false;
+        try {
+          ok = await playToAir(engine, audio, { label: `WSPR ${t.call} ${t.grid} ${t.dbm}`, preMs: 0, tailMs: 60 });
+        } finally {
+          if (prevLo !== undefined && prevHi !== undefined && (prevLo !== 1400 || prevHi !== 1600)) await engine.setTxFilter(prevLo, prevHi);
+        }
         if (!ok && alive) setTxNote(`${when}: niet (helemaal) gezonden, ${txFailure.get() ?? "handmatig gestopt"}`);
       } catch (e) {
         setTxNote(`${when}: fout bij zenden: ${String((e as Error).message ?? e)}`);
@@ -270,9 +281,18 @@ export function WsprPanel() {
 
       {connected && state && !usbish && (
         <div className="row warn-row">
-          <span className="warn">WSPR werkt in USB of DIGU (de radio staat op {state.mode}).</span>
-          <button onClick={() => engine.setMode("USB")}>USB</button>
+          <span className="warn">WSPR werkt in DIGU (de radio staat op {state.mode}).</span>
+          <button onClick={() => engine.setMode("DIGU")}>naar DIGU</button>
         </div>
+      )}
+      {connected && state && state.mode === "USB" && (
+        <div className="row warn-row">
+          <span className="warn">Ontvangen gaat in USB, maar zenden mag volgens het bandplan alleen in DIGU.</span>
+          <button onClick={() => engine.setMode("DIGU")}>naar DIGU</button>
+        </div>
+      )}
+      {connected && state && dial?.band === "60" && (
+        <div className="warn small">60 m: WSPR-zenden valt niet binnen het bandplan van de engine (IARU Regio 1); ontvangen kan wel.</div>
       )}
       {connected && state && usbish && !filtOk && (
         <div className="row warn-row">
@@ -290,7 +310,7 @@ export function WsprPanel() {
             disabled={!connected || !!txNow}
             onClick={() => {
               engine.setVfo(d.hz);
-              if (!usbish) engine.setMode("USB");
+              if (state?.mode !== "DIGU") engine.setMode("DIGU");
             }}
           >
             {d.band}
@@ -395,7 +415,7 @@ export function WsprPanel() {
               className="num"
               style={{ width: "4.5em" }}
               value={tx.audioHz}
-              onChange={(e) => updTx({ audioHz: Math.min(1600, Math.max(1400, Number(e.target.value.replace(/\D/g, "")) || 1500)) })}
+              onChange={(e) => updTx({ audioHz: Math.min(1590, Math.max(1410, Number(e.target.value.replace(/\D/g, "")) || 1500)) })}
             />
             <span className="dim">Hz</span>
           </label>
@@ -419,7 +439,13 @@ export function WsprPanel() {
         )}
         <div className="row wrap" style={{ marginTop: "0.4em" }}>
           {!txOn ? (
-            <button disabled={!connected || !!txErr || !usbish} onClick={() => setTxOn(true)}>
+            <button
+              disabled={!connected || !!txErr || !usbish}
+              onClick={() => {
+                if (state?.mode !== "DIGU") void engine.setMode("DIGU");
+                setTxOn(true);
+              }}
+            >
               zenden aan
             </button>
           ) : (

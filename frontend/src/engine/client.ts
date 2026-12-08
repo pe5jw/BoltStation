@@ -16,6 +16,9 @@ export interface EngineState {
   mode: RxMode;
   filterLowHz: number;
   filterHighHz: number;
+  /** zendfilter (Hz, met teken zoals het filter) */
+  txFilterLowHz?: number;
+  txFilterHighHz?: number;
   /** CW-toonhoogte; in CW staat de VFO op de draaggolf en ligt de LO ernaast */
   cwPitchHz?: number;
   dexp?: DexpConfig | null;
@@ -503,6 +506,7 @@ export class EngineClient {
   };
   setMode = (mode: RxMode, receiver = 0) => this.post("/api/mode", { mode, receiver });
   setFilter = (low: number, high: number) => this.post("/api/bandwidth", { low, high });
+  setTxFilter = (lowHz: number, highHz: number) => this.post("/api/tx-filter", { lowHz, highHz });
   setZoom = (level: number, centerHz?: number) => this.post("/api/rx/zoom", { level, centerHz });
   // Optimistisch bijwerken: een volgende druk (MIDI aan/uit) ziet meteen de nieuwe stand;
   // de MOX-melding van de engine bevestigt of corrigeert daarna.
