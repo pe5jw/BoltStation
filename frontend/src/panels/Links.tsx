@@ -361,7 +361,7 @@ function Winkey() {
         Gedraagt zich als een K1EL Winkeyer 3.1. De logger (N1MM, DXLog, Win-Test …) stel je in op een COM-poort met protocol
         <b> Winkeyer</b>; die COM-poort koppel je zelf aan deze TCP-poort, bv. met com0com + com2tcp of HW VSP3 (adres 127.0.0.1 of het
         adres van deze pc). Radio op <b>CW</b>: de tekst gaat als CW via de engine (break-in, sidetone van de engine). Radio op
-        <b>DIGL/DIGU</b>: de tekst gaat als RTTY via de RTTY-zender van BoltStation (instellingen uit het Digitaal-venster). Snelheid,
+        <b>DIGL/DIGU</b>: de tekst gaat als RTTY via de RTTY-zender van BoltStation (instellingen uit het Decoder-venster). Snelheid,
         &gt;&gt;&gt;/&lt;&lt;&lt; in macro's en Esc (stoppen) werken; PTT regelt de engine zelf, zet PTT via de Winkeyer in de logger uit.
       </p>
     </div>

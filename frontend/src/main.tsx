@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { EngineClient, isBundledPage, resolveEngineUrl, shellEngineReady } from "./engine/client";
-import { EngineContext, useEngine, useSignal } from "./engine/hooks";
+import { EngineContext } from "./engine/hooks";
 import { Zoom } from "./ui/Zoom";
 import { MENU, PANELS, openPanel, type PanelId } from "./ui/windows";
 import { Trx } from "./panels/Trx";
@@ -26,15 +26,12 @@ import "./styles.css";
 const panel = (new URLSearchParams(location.search).get("panel") ?? "trx") as PanelId;
 const meta = PANELS.find((p) => p.id === panel) ?? PANELS[0];
 
-/** Menubalk. CW verschijnt alleen als de radio op CW staat. */
+/** Menubalk. */
 function MenuButtons({ panel }: { panel: PanelId }) {
-  const engine = useEngine();
-  const state = useSignal(engine.state);
-  const isCw = state?.mode === "CWU" || state?.mode === "CWL";
   return (
     <>
-      {PANELS.filter((p) => p.id !== panel && MENU.includes(p.id) && (p.id !== "cw" || isCw)).map((p) => (
-        <button key={p.id} className={p.id === "cw" ? "ghost menu-pop" : "ghost"} onClick={() => openPanel(p.id)}>
+      {PANELS.filter((p) => p.id !== panel && MENU.includes(p.id)).map((p) => (
+        <button key={p.id} className="ghost" onClick={() => openPanel(p.id)}>
           {p.title}
         </button>
       ))}
@@ -74,7 +71,7 @@ function App() {
       if (panel === "trx" && selftest === "1") void runSelftest();
       if (panel === "trx" && selftest === "midi") void runMidiSelftest(url);
       if (panel === "trx" && selftest === "ptt") void runPttSelftest(url);
-      // F-toetsen in elk venster; Log, CW en Digitaal hebben hun eigen afhandeling
+      // F-toetsen in elk venster; Log en Decoder (CW/RTTY/PSK31) hebben hun eigen afhandeling
       if (panel !== "log" && panel !== "cw" && panel !== "digital") installGlobalFkeys(client);
       // MIDI-acties alleen in het TRX-venster uitvoeren (anders dubbel)
       if (panel === "trx") {
@@ -94,7 +91,7 @@ function App() {
           }
         });
         // Naar CW geschakeld: CW-venster openen (alleen bij de overgang, niet steeds opnieuw)
-        // Naar CW of DIGL/DIGU geschakeld: CW- of Digitaal-venster openen (alleen bij de overgang)
+        // Naar CW of DIGL/DIGU geschakeld: Decoder-venster openen (alleen bij de overgang)
         let wasCw: boolean | null = null;
         let wasDig: boolean | null = null;
         const c = client;
@@ -103,7 +100,7 @@ function App() {
           if (!st || st.status !== "Connected") return;
           const cw = st.mode === "CWU" || st.mode === "CWL";
           const dig = st.mode === "DIGU" || st.mode === "DIGL";
-          if (cw && wasCw === false) void openPanel("cw");
+          if (cw && wasCw === false) void openPanel("digital");
           if (dig && wasDig === false && digSub.get() !== "ft8" && digSub.get() !== "ft4") void openPanel("digital");
           wasCw = cw;
           wasDig = dig;

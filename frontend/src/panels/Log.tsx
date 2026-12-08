@@ -147,7 +147,7 @@ export function LogPanel() {
     return () => window.removeEventListener("storage", h);
   }, [reloadList]);
 
-  // Call overnemen uit het Digitaal-venster (dubbelklik in de RTTY-tekst)
+  // Call overnemen uit het Decoder-venster (dubbelklik in de RTTY-tekst)
   useEffect(() => {
     const take = (c: string) => {
       setEntry((x) => ({ ...x, call: c, exchR: x.call === c ? x.exchR : "" }));
@@ -680,7 +680,7 @@ export function LogPanel() {
           </button>
           <span className="dim small">
             Enter = volgende stap · Ctrl+Enter = alleen loggen · spatie = volgend veld · Esc = stop · Alt+W = wissen
-            {mode === "RTTY" ? " · ontvangen tekst: venster Digitaal (dubbelklik op een call zet hem hier)" : ""}
+            {mode === "RTTY" ? " · ontvangen tekst: venster Decoder (dubbelklik op een call zet hem hier)" : ""}
           </span>
         </div>
       </div>

@@ -10,9 +10,12 @@ import { stopTxAudio, txFailure, txPlaying } from "../engine/txaudio";
 import { Slider } from "../ui/Slider";
 import { WsprPanel } from "./Wspr";
 import { PskPanel } from "./Psk";
-import { digSub, type DigSub, setDigSub } from "../engine/digmode";
+import { digSub, type DigSub, selectDigSub, setDigSub } from "../engine/digmode";
+import { CwPanel } from "./Cw";
 
-// Digitaal: RTTY ontvangen en zenden (PSK31 en WSPR in eigen bestanden).
+const LAST_TAB_KEY = "boltstation.decoderTab";
+
+// Decoder-venster (CW, RTTY, PSK31, WSPR). Hier: RTTY ontvangen en zenden (PSK31 en WSPR in eigen bestanden).
 // Dubbelklik op een woord in de ontvangen tekst zet het als call in het Log-venster.
 
 const MACRO_KEY = RTTY_MACRO_KEY;
@@ -380,11 +383,42 @@ export function RttyMini() {
   );
 }
 
-/** Digitaal-venster: RTTY, PSK31 en WSPR als tabbladen; volgt de keuze onder DIGL/DIGU. */
+/**
+ * Decoder-venster: CW, RTTY, PSK31 en WSPR als tabbladen. Het tabblad volgt de
+ * radio (CWU/CWL → CW, DIGL/DIGU → de gekozen digimode); een tabblad kiezen zet
+ * de radio in die mode.
+ */
 export function DigitalPanel() {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
   const sub = useSignal(digSub);
-  const tab = sub === "psk" || sub === "wspr" ? sub : sub === "rtty" ? "rtty" : "ft";
-  const tabs: { id: DigSub; label: string }[] = [
+  const isCw = state?.mode === "CWU" || state?.mode === "CWL";
+  const isDig = state?.mode === "DIGU" || state?.mode === "DIGL";
+  const connected = state?.status === "Connected";
+  const digTab = sub === "psk" || sub === "wspr" ? sub : sub === "rtty" ? "rtty" : "ft";
+  // zonder radio of in een andere mode (SSB, AM…): het laatst gekozen tabblad
+  const [lastCw, setLastCw] = useState(() => localStorage.getItem(LAST_TAB_KEY) === "cw");
+  const tab = isCw ? "cw" : isDig ? digTab : lastCw ? "cw" : digTab;
+  useEffect(() => {
+    if (!state || !connected) return;
+    if (isCw !== lastCw && (isCw || isDig)) {
+      setLastCw(isCw);
+      localStorage.setItem(LAST_TAB_KEY, isCw ? "cw" : "dig");
+    }
+  }, [isCw, isDig, connected, lastCw, state]);
+
+  const choose = async (t: "cw" | DigSub) => {
+    setLastCw(t === "cw");
+    localStorage.setItem(LAST_TAB_KEY, t === "cw" ? "cw" : "dig");
+    if (t === "cw") {
+      if (connected && !isCw) await engine.setMode("CWU");
+      return;
+    }
+    if (connected && !isDig) await selectDigSub(engine, t === "rtty" ? "DIGL" : "DIGU", t);
+    else setDigSub(t);
+  };
+  const tabs: { id: "cw" | DigSub; label: string }[] = [
+    { id: "cw", label: "CW" },
     { id: "rtty", label: "RTTY" },
     { id: "psk", label: "PSK31" },
     { id: "wspr", label: "WSPR" },
@@ -393,12 +427,14 @@ export function DigitalPanel() {
     <>
       <div className="row dig-tabs">
         {tabs.map((t) => (
-          <button key={t.id} className={tab === t.id ? "on" : "ghost"} onClick={() => setDigSub(t.id)}>
+          <button key={t.id} className={tab === t.id ? "on" : "ghost"} onClick={() => void choose(t.id)}>
             {t.label}
           </button>
         ))}
       </div>
-      {tab === "rtty" ? (
+      {tab === "cw" ? (
+        <CwPanel />
+      ) : tab === "rtty" ? (
         <RttyPanel />
       ) : tab === "psk" ? (
         <PskPanel />

@@ -1,7 +1,7 @@
 // F-toetsen vanaf MIDI: één actie per F-toets voor alle modes.
 // Is het Log-venster open, dan voert dat hem uit (met call, uitwisseling, run/S&P).
 // Anders doet het TRX-venster het zelf: CW-macro's uit het CW-venster,
-// spraakgeheugen bij SSB/AM/FM, RTTY-macro's uit het Digitaal-venster.
+// spraakgeheugen bij SSB/AM/FM, RTTY-/PSK-macro's uit het Decoder-venster.
 
 import { abortCw, getDxCall, sendMacro } from "./cw";
 import { digSub, pskTone } from "./digmode";
@@ -48,8 +48,8 @@ export function stopAllTx(engine: EngineClient) {
 
 
 /**
- * F1…F8 en Esc in elk BoltStation-venster (behalve Log, CW en Digitaal, die ze zelf afhandelen):
- * de toets doet wat bij de gekozen mode hoort, ook als het CW- of Digitaal-venster dicht is.
+ * F1…F8 en Esc in elk BoltStation-venster (behalve Log en Decoder, die ze zelf afhandelen):
+ * de toets doet wat bij de gekozen mode hoort, ook als het Decoder-venster dicht is.
  */
 export function installGlobalFkeys(engine: EngineClient) {
   const h = (e: KeyboardEvent) => {

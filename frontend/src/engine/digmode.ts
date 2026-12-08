@@ -1,6 +1,6 @@
 // Digimode-keuze onder DIGL/DIGU: RTTY, PSK31, WSPR, FT8, FT4.
 // De keuze is gedeeld tussen alle vensters (localStorage + event), zodat het
-// Digitaal-venster het juiste tabblad toont en de panadapter de juiste lijnen.
+// Decoder-venster het juiste tabblad toont en de panadapter de juiste lijnen.
 
 import { Signal, type EngineClient, type RxMode } from "./client";
 import { BANDS } from "./tuning";
@@ -9,9 +9,9 @@ import { loadRtty } from "./rtty";
 
 export type DigSub = "rtty" | "psk" | "wspr" | "ft8" | "ft4";
 export const DIG_SUBS: { id: DigSub; label: string; uitleg: string }[] = [
-  { id: "rtty", label: "RTTY", uitleg: "RTTY 45 Bd in BoltStation (Digitaal-venster)" },
-  { id: "psk", label: "PSK31", uitleg: "BPSK31 in BoltStation (Digitaal-venster)" },
-  { id: "wspr", label: "WSPR", uitleg: "WSPR ontvangen/zenden (Digitaal-venster), altijd DIGU" },
+  { id: "rtty", label: "RTTY", uitleg: "RTTY 45 Bd in BoltStation (Decoder-venster)" },
+  { id: "psk", label: "PSK31", uitleg: "BPSK31 in BoltStation (Decoder-venster)" },
+  { id: "wspr", label: "WSPR", uitleg: "WSPR ontvangen/zenden (Decoder-venster), altijd DIGU" },
   { id: "ft8", label: "FT8", uitleg: "FT8 via WSJT-X; BoltStation zet frequentie, DIGU en filter" },
   { id: "ft4", label: "FT4", uitleg: "FT4 via WSJT-X; BoltStation zet frequentie, DIGU en filter" },
 ];
