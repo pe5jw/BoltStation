@@ -17,6 +17,7 @@ import { startMidi } from "./midi/execute";
 import { startN1mmRadioInfo, startWsjtxImport } from "./engine/logbook";
 import { startClockSync } from "./engine/clock";
 import { startCwKeySync } from "./engine/cwkey";
+import { startWinkeyRtty } from "./engine/winkey";
 import { bandplanFirstRun } from "./engine/bandplan";
 import { installGlobalFkeys } from "./engine/fkeys";
 import "./styles.css";
@@ -81,6 +82,7 @@ function App() {
         startWsjtxImport();
         startClockSync();
         startCwKeySync(client);
+        void startWinkeyRtty(client);
         // eenmalig: modebeperking van het bandplan eruit (bandgrenzen blijven)
         let bpDone = false;
         const bpClient = client;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { winkeyGet, winkeySet, winkeyStatus, type WinkeyConfig, type WinkeyStatus } from "../engine/winkey";
 import { clockState, fmtOffset, ntpSettings, setNtpSettings, syncNow } from "../engine/clock";
 import { useEngine, useSignal } from "../engine/hooks";
 import { getLogSettings, hasLogStorage, type LogSettings, setLogSettings } from "../engine/logbook";
@@ -304,6 +305,69 @@ function Ntp() {
   );
 }
 
+function Winkey() {
+  const [c, setC] = useState<WinkeyConfig | null>(null);
+  const [port, setPort] = useState("");
+  const [st, setSt] = useState<WinkeyStatus | null>(null);
+  useEffect(() => {
+    winkeyGet().then((x) => {
+      setC(x);
+      setPort(String(x.port));
+    });
+    const t = window.setInterval(() => void winkeyStatus().then(setSt), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  if (!c) return null;
+  const save = (p: Partial<WinkeyConfig>) => {
+    const n = { ...c, ...p };
+    setC(n);
+    void winkeySet(n);
+  };
+  return (
+    <div className="agc-custom">
+      <div className="row wrap">
+        <label className="row">
+          <input type="checkbox" checked={c.enabled} onChange={(e) => save({ enabled: e.target.checked })} /> aan
+        </label>
+        <span className="dim">TCP-poort</span>
+        <input
+          style={{ width: "5em" }}
+          value={port}
+          onChange={(e) => setPort(e.target.value.replace(/\D/g, ""))}
+          onBlur={() => {
+            const p = Number(port);
+            if (p > 0 && p < 65536 && p !== c.port) save({ port: p });
+          }}
+        />
+        <label className="row">
+          <input type="checkbox" checked={c.lan} onChange={(e) => save({ lan: e.target.checked })} /> ook bereikbaar vanaf het LAN
+        </label>
+      </div>
+      <div className="row wrap small">
+        {!c.enabled ? (
+          <span className="dim">uit</span>
+        ) : st?.error ? (
+          <span className="error">{st.error}</span>
+        ) : st?.listening ? (
+          <span className="ok">
+            luistert op {st.address}
+            {st.client ? ` · verbonden: ${st.client}${st.hostOpen ? " (host-mode)" : ""} · ${st.wpm} wpm · ${st.sent}× ${st.mode || "gezonden"}` : " · nog geen logger verbonden"}
+          </span>
+        ) : (
+          <span className="dim">starten…</span>
+        )}
+      </div>
+      <p className="dim small">
+        Gedraagt zich als een K1EL Winkeyer 3.1. De logger (N1MM, DXLog, Win-Test …) stel je in op een COM-poort met protocol
+        <b> Winkeyer</b>; die COM-poort koppel je zelf aan deze TCP-poort, bv. met com0com + com2tcp of HW VSP3 (adres 127.0.0.1 of het
+        adres van deze pc). Radio op <b>CW</b>: de tekst gaat als CW via de engine (break-in, sidetone van de engine). Radio op
+        <b>DIGL/DIGU</b>: de tekst gaat als RTTY via de RTTY-zender van BoltStation (instellingen uit het Digitaal-venster). Snelheid,
+        &gt;&gt;&gt;/&lt;&lt;&lt; in macro's en Esc (stoppen) werken; PTT regelt de engine zelf, zet PTT via de Winkeyer in de logger uit.
+      </p>
+    </div>
+  );
+}
+
 export function LinksPanel() {
   return (
     <div className="panel-body">
@@ -322,6 +386,8 @@ export function LinksPanel() {
         zo kunnen een spraakgeheugen (DVK) en RTTY/digi-programma's zenden zonder extra geluidskabels. Voor programma's met TCI-ondersteuning.
       </p>
       <Server kind="tci" />
+      <h3>Winkeyer (TCP) · CW en RTTY voor loggers</h3>
+      <Winkey />
       <h3>WSJT-X (FT8, FT4, JTTY…)</h3>
       <Wsjtx />
       <h3>N1MM-berichten (UDP)</h3>
