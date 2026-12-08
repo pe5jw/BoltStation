@@ -17,6 +17,12 @@ pub struct NtpResult {
     stratum: u8,
 }
 
+impl NtpResult {
+    pub fn offset_ms(&self) -> f64 {
+        self.offset_ms
+    }
+}
+
 fn now_secs() -> f64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
 }

@@ -1,6 +1,7 @@
 import { BandPlanPanel } from "./BandPlan";
 import { FreqCalPanel } from "./FreqCal";
 import { IoBoardPanel } from "./IoBoard";
+import { PcClockPanel } from "./PcClock";
 import { useEffect, useRef, useState } from "react";
 import type { PaBand, PaSettings, PaThermal, SupplyVolts } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
@@ -274,6 +275,8 @@ export function HardwarePanel() {
       <FreqCalPanel />
       <h3>HL2 IO-board</h3>
       <IoBoardPanel />
+      <h3>Pc-klok</h3>
+      <PcClockPanel />
     </div>
   );
 }
