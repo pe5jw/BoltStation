@@ -17,6 +17,7 @@ import { startMidi } from "./midi/execute";
 import { startN1mmRadioInfo, startWsjtxImport } from "./engine/logbook";
 import { startClockSync } from "./engine/clock";
 import { startCwKeySync } from "./engine/cwkey";
+import { bandplanFirstRun } from "./engine/bandplan";
 import { installGlobalFkeys } from "./engine/fkeys";
 import "./styles.css";
 
@@ -80,6 +81,15 @@ function App() {
         startWsjtxImport();
         startClockSync();
         startCwKeySync(client);
+        // eenmalig: modebeperking van het bandplan eruit (bandgrenzen blijven)
+        let bpDone = false;
+        const bpClient = client;
+        bpClient.state.subscribe(() => {
+          if (!bpDone && bpClient.state.get()?.status === "Connected") {
+            bpDone = true;
+            void bandplanFirstRun(bpClient);
+          }
+        });
         // Naar CW geschakeld: CW-venster openen (alleen bij de overgang, niet steeds opnieuw)
         // Naar CW of DIGL/DIGU geschakeld: CW- of Digitaal-venster openen (alleen bij de overgang)
         let wasCw: boolean | null = null;

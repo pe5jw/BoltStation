@@ -1,3 +1,4 @@
+import { BandPlanPanel } from "./BandPlan";
 import { FreqCalPanel } from "./FreqCal";
 import { IoBoardPanel } from "./IoBoard";
 import { useEffect, useRef, useState } from "react";
@@ -267,6 +268,8 @@ export function HardwarePanel() {
         <p className="dim small">PA-instellingen laden…</p>
       )}
 
+      <h3>Bandplan (zendcontrole)</h3>
+      <BandPlanPanel />
       <h3>Frequentiekalibratie</h3>
       <FreqCalPanel />
       <h3>HL2 IO-board</h3>
