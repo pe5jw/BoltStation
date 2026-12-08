@@ -298,9 +298,10 @@ export function CwSettingsPanel() {
         </div>
         <Slider label="gewicht" min={33} max={66} value={s.weight} reset={50} title="Verhouding punt/ruimte. 50 = normaal" onChange={(v) => set({ weight: v })} />
         <p className="dim small">
-          Sleutel op de HL2: KEY-aansluiting achterop (3,5 mm; punt = seinlijn, huls = massa). Handsleutel, bug of externe keyer →{" "}
-          <i>seinsleutel</i> (de HL2 zendt direct, snelheid doet dan niets). Iambic A/B is voor een paddle op de HL2, als je HL2-firmware dat
-          ondersteunt.
+          Sleutel op de HL2: KEY/PTT-jack (3,5 mm; punt = seinlijn, ring = PTT, huls = massa). Handsleutel, bug of de uitgang van een
+          externe keyer (K3NG, Winkeyer) → <i>seinsleutel</i>: de HL2 zendt direct, snelheid doet dan niets. De standaard HL2-firmware heeft
+          géén eigen keyer: een paddle direct op de HL2 werkt niet en iambic A/B hierboven doet dan niets. Paddle: via een externe keyer, of
+          via MIDI met de keyer van BoltStation (hieronder).
         </p>
       </div>
 
