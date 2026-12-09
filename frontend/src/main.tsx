@@ -18,7 +18,7 @@ import { startN1mmRadioInfo, startWsjtxImport } from "./engine/logbook";
 import { startClockSync } from "./engine/clock";
 import { startCwKeySync } from "./engine/cwkey";
 import { startWinkeyRtty } from "./engine/winkey";
-import { digSub } from "./engine/digmode";
+import { wsjtxAutoStart } from "./engine/wsjtx";
 import { bandplanFirstRun } from "./engine/bandplan";
 import { installGlobalFkeys } from "./engine/fkeys";
 import "./styles.css";
@@ -88,9 +88,10 @@ function App() {
           if (!bpDone && bpClient.state.get()?.status === "Connected") {
             bpDone = true;
             void bandplanFirstRun(bpClient);
+            // WSJT-X op de achtergrond, als dat is ingesteld (Decoder → FT8/FT4)
+            void wsjtxAutoStart(bpClient);
           }
         });
-        // Naar CW geschakeld: CW-venster openen (alleen bij de overgang, niet steeds opnieuw)
         // Naar CW of DIGL/DIGU geschakeld: Decoder-venster openen (alleen bij de overgang)
         let wasCw: boolean | null = null;
         let wasDig: boolean | null = null;
@@ -101,7 +102,7 @@ function App() {
           const cw = st.mode === "CWU" || st.mode === "CWL";
           const dig = st.mode === "DIGU" || st.mode === "DIGL";
           if (cw && wasCw === false) void openPanel("digital");
-          if (dig && wasDig === false && digSub.get() !== "ft8" && digSub.get() !== "ft4") void openPanel("digital");
+          if (dig && wasDig === false) void openPanel("digital");
           wasCw = cw;
           wasDig = dig;
         });

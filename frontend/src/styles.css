@@ -297,3 +297,15 @@ button.warn { border-color: #ff6b4a; }
 
 /* Hardware → Pc-klok */
 .clock-out { font-size: 11px; max-height: 14em; overflow: auto; background: var(--bg2, #0b0e14); padding: 6px 8px; border-radius: 4px; white-space: pre-wrap; }
+
+/* Decoder → FT8/FT4 (WSJT-X) */
+.ft-page { display: flex; flex-direction: column; gap: 6px; height: 100%; }
+.ft-list { flex: 1; min-height: 14em; overflow-y: auto; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; background: var(--bg2, #0b0e14); border-radius: 4px; padding: 4px 0; }
+.ft-row { display: grid; grid-template-columns: 4.5em 3em 3em 3.5em 1fr; gap: 6px; padding: 1px 8px; cursor: pointer; }
+.ft-row:hover { background: rgba(255, 255, 255, 0.06); }
+.ft-row .ft-n { text-align: right; opacity: 0.85; }
+.ft-row .ft-t { opacity: 0.7; }
+.ft-cq .ft-m { color: #7ddc7d; }
+.ft-me { background: rgba(230, 80, 60, 0.18); }
+.ft-me .ft-m { color: #ff9a8a; font-weight: 600; }
+.ft-path { width: 28em; }

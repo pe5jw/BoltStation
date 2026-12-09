@@ -1,0 +1,247 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useEngine, useStation } from "../engine/hooks";
+import {
+  enableTci,
+  fmtTime,
+  isTauri,
+  modeName,
+  tciStatus,
+  wsjtxDecodes,
+  wsjtxHalt,
+  wsjtxReply,
+  wsjtxRunConfig,
+  wsjtxRunStatus,
+  wsjtxStart,
+  wsjtxStatus,
+  wsjtxStop,
+  type WsjtxDecode,
+  type WsjtxRunStatus,
+  type WsjtxStatus,
+} from "../engine/wsjtx";
+import { StationHint } from "./Station";
+
+// Decoder → FT8/FT4: WSJT-X draait op de achtergrond (eigen instellingen,
+// TCI naar de engine), BoltStation toont de decodes en stuurt antwoorden terug.
+
+const MAX_ROWS = 400;
+
+export function FtPanel() {
+  const engine = useEngine();
+  const me = useStation();
+  const [run, setRun] = useState<WsjtxRunStatus | null>(null);
+  const [st, setSt] = useState<WsjtxStatus | null>(null);
+  const [tciOn, setTciOn] = useState<boolean | null>(null);
+  const [rows, setRows] = useState<WsjtxDecode[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [onlyCq, setOnlyCq] = useState(false);
+  const [pathEdit, setPathEdit] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const stick = useRef(true);
+
+  // status (programma, UDP, TCI) elke 1,5 s
+  useEffect(() => {
+    if (!isTauri()) return;
+    let alive = true;
+    const tick = async () => {
+      const [r, s, t] = await Promise.all([wsjtxRunStatus().catch(() => null), wsjtxStatus().catch(() => null), tciStatus(engine)]);
+      if (!alive) return;
+      setRun(r);
+      setSt(s);
+      setTciOn(t ? t.currentlyEnabled : null);
+    };
+    void tick();
+    const t = window.setInterval(() => void tick(), 1500);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [engine]);
+
+  // decodes: eerst wat er al is, daarna live
+  useEffect(() => {
+    if (!isTauri()) return;
+    let off: (() => void)[] = [];
+    let dead = false;
+    void wsjtxDecodes().then((d) => !dead && setRows(d.slice(-MAX_ROWS)));
+    void import("@tauri-apps/api/event").then(async ({ listen }) => {
+      const a = await listen<WsjtxDecode>("wsjtx-decode", (e) => setRows((r) => [...r, e.payload].slice(-MAX_ROWS)));
+      const b = await listen("wsjtx-clear", () => setRows([]));
+      const c = await listen<WsjtxStatus>("wsjtx-status", (e) => setSt(e.payload));
+      if (dead) [a, b, c].forEach((u) => u());
+      else off = [a, b, c];
+    });
+    return () => {
+      dead = true;
+      off.forEach((u) => u());
+    };
+  }, []);
+
+  // automatisch naar beneden scrollen, tenzij je zelf omhoog scrolde
+  useEffect(() => {
+    const el = listRef.current;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
+  }, [rows]);
+
+  const call = me.callsign.toUpperCase();
+  const shown = useMemo(() => (onlyCq ? rows.filter((r) => /^CQ\b/.test(r.message) || (call && r.message.includes(call))) : rows), [rows, onlyCq, call]);
+
+  if (!isTauri()) return <div className="panel-body digital"><p className="dim small">Alleen in de BoltStation-app.</p></div>;
+
+  const alive = !!st && st.lastMessageMs > 0 && Date.now() - st.lastMessageMs < 20000;
+  const running = !!run?.running;
+
+  const act = async (fn: () => Promise<unknown>, ok?: string) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await fn();
+      if (ok) setMsg({ ok: true, text: ok });
+      setRun(await wsjtxRunStatus());
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveCfg = (p: Partial<WsjtxRunStatus["config"]>) => run && act(() => wsjtxRunConfig({ ...run.config, ...p }));
+
+  const reply = (d: WsjtxDecode) => {
+    if (!alive) return setMsg({ ok: false, text: "WSJT-X is niet verbonden." });
+    wsjtxReply(d).catch((e) => setMsg({ ok: false, text: String(e) }));
+  };
+
+  const rowClass = (d: WsjtxDecode) => {
+    if (call && d.message.split(" ").includes(call)) return "ft-row ft-me";
+    if (/^CQ\b/.test(d.message)) return "ft-row ft-cq";
+    return "ft-row";
+  };
+
+  return (
+    <div className="panel-body digital ft-page">
+      <div className="row wrap">
+        {running ? (
+          <button disabled={busy} onClick={() => void act(wsjtxStop, "WSJT-X gestopt.")}>
+            WSJT-X stoppen
+          </button>
+        ) : (
+          <button className="primary" disabled={busy || !run?.path} onClick={() => void act(() => wsjtxStart(engine), "WSJT-X gestart.")}>
+            {busy ? "bezig…" : "WSJT-X starten"}
+          </button>
+        )}
+        <button className="danger" disabled={!alive} onClick={() => wsjtxHalt(false).catch((e) => setMsg({ ok: false, text: String(e) }))} title="Halt Tx in WSJT-X">
+          Stop TX
+        </button>
+        <span className={`small ${alive ? "ok" : "dim"}`}>
+          {alive
+            ? `${st!.mode || "?"} · ${(st!.dialHz / 1e6).toFixed(3)} MHz${st!.transmitting ? " · ZENDT" : st!.txEnabled ? " · Tx aan" : ""}${st!.dxCall ? ` · met ${st!.dxCall}` : ""}`
+            : running
+              ? "WSJT-X start op…"
+              : "WSJT-X draait niet"}
+        </span>
+        <span className="spacer" />
+        <StationHint need="call+grid" />
+      </div>
+      {alive && st!.txMessage && (
+        <div className="row small">
+          <span className="dim">Tx:</span> <code>{st!.txMessage}</code>
+        </div>
+      )}
+      {tciOn === false && (
+        <div className="row small">
+          <span className="warn">TCI staat uit; WSJT-X praat via TCI met de radio.</span>
+          <button className="ghost small" disabled={busy} onClick={() => void act(() => enableTci(engine, null), "TCI aangezet; de engine is herstart.")}>
+            TCI aanzetten
+          </button>
+        </div>
+      )}
+      {msg && <p className={msg.ok ? "ok small" : "warn small"}>{msg.text}</p>}
+      {run?.lastExit && !running && <p className="dim small">{run.lastExit}</p>}
+
+      <div className="row small">
+        <label className="row">
+          <input type="checkbox" checked={onlyCq} onChange={(e) => setOnlyCq(e.target.checked)} />
+          alleen CQ en aan mij
+        </label>
+        <button className="ghost small" onClick={() => setRows([])}>
+          wissen
+        </button>
+        <span className="dim">klik = antwoorden (zoals dubbelklik in WSJT-X)</span>
+      </div>
+      <div
+        className="ft-list"
+        ref={listRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
+        }}
+      >
+        {shown.length === 0 ? (
+          <p className="dim small">{alive ? "nog geen decodes…" : "Start WSJT-X; de decodes komen hier."}</p>
+        ) : (
+          shown.map((d, i) => (
+            <div key={i} className={rowClass(d)} onClick={() => reply(d)} title={`${modeName(d.mode)} · klik om te antwoorden`}>
+              <span className="ft-t">{fmtTime(d.timeMs)}</span>
+              <span className="ft-n">{d.snr > 0 ? `+${d.snr}` : d.snr}</span>
+              <span className="ft-n">{d.dt.toFixed(1)}</span>
+              <span className="ft-n">{d.df}</span>
+              <span className="ft-m">{d.message}</span>
+            </div>
+          ))
+        )}
+      </div>
+
+      <details className="small">
+        <summary>WSJT-X-programma en opstarten</summary>
+        <div className="row wrap">
+          <span className="dim">programma</span>
+          {pathEdit === null ? (
+            <>
+              <code>{run?.path || "niet gevonden"}</code>
+              <button className="ghost small" onClick={() => setPathEdit(run?.config.path || run?.path || "")}>
+                ander pad
+              </button>
+            </>
+          ) : (
+            <>
+              <input className="ft-path" value={pathEdit} onChange={(e) => setPathEdit(e.target.value)} placeholder="C:\WSJT\wsjtx\bin\wsjtx.exe" />
+              <button className="ghost small" onClick={() => void saveCfg({ path: pathEdit ?? "" })?.then(() => setPathEdit(null))}>
+                opslaan
+              </button>
+              <button className="ghost small" onClick={() => setPathEdit(null)}>
+                annuleren
+              </button>
+            </>
+          )}
+        </div>
+        {!!run?.installs.length && (
+          <div className="row wrap">
+            <span className="dim">gevonden</span>
+            {run.installs.map((i) => (
+              <button
+                key={i.path}
+                className={run.path === i.path ? "on small" : "ghost small"}
+                title={i.path}
+                onClick={() => void saveCfg({ path: i.path })}
+              >
+                {i.label || i.kind}
+              </button>
+            ))}
+          </div>
+        )}
+        <label className="row">
+          <input type="checkbox" checked={!!run?.config.autoStart} onChange={(e) => void saveCfg({ autoStart: e.target.checked })} />
+          WSJT-X automatisch starten met BoltStation
+        </label>
+        <p className="dim">
+          BoltStation start WSJT-X als een aparte instantie ("BoltStation") met een eigen instellingenbestand
+          {run?.iniPath ? ` (${run.iniPath})` : ""}. De eerste keer is dat een kopie van je gewone WSJT-X-instellingen. Bij elke start zet
+          BoltStation daarin: roepnaam en locator (Instellingen → Station), TCI naar deze engine met TCI-audio, PTT via CAT, Data/Pkt en UDP naar
+          BoltStation. Al het andere (decoderinstellingen, kleuren, macro's) kun je gewoon in WSJT-X aanpassen. Je gewone WSJT-X blijft
+          onaangeraakt. Bij het sluiten van BoltStation stopt WSJT-X mee. JTTY en de andere modes doe je in het WSJT-X-venster.
+        </p>
+      </details>
+    </div>
+  );
+}

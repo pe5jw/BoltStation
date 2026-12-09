@@ -12,6 +12,7 @@ import { WsprPanel } from "./Wspr";
 import { PskPanel } from "./Psk";
 import { digSub, type DigSub, selectDigSub, setDigSub } from "../engine/digmode";
 import { CwPanel } from "./Cw";
+import { FtPanel } from "./Ft";
 
 const LAST_TAB_KEY = "boltstation.decoderTab";
 
@@ -422,12 +423,13 @@ export function DigitalPanel() {
     { id: "rtty", label: "RTTY" },
     { id: "psk", label: "PSK31" },
     { id: "wspr", label: "WSPR" },
+    { id: "ft8", label: "FT8/FT4" },
   ];
   return (
     <>
       <div className="row dig-tabs">
         {tabs.map((t) => (
-          <button key={t.id} className={tab === t.id ? "on" : "ghost"} onClick={() => void choose(t.id)}>
+          <button key={t.id} className={tab === t.id || (t.id === "ft8" && tab === "ft") ? "on" : "ghost"} onClick={() => void choose(t.id)}>
             {t.label}
           </button>
         ))}
@@ -441,12 +443,7 @@ export function DigitalPanel() {
       ) : tab === "wspr" ? (
         <WsprPanel />
       ) : (
-        <div className="panel-body digital">
-          <p>
-            <b>{sub.toUpperCase()}</b> loopt via WSJT-X. BoltStation heeft de radio op DIGU, de {sub.toUpperCase()}-frequentie en filter 3 kHz
-            gezet. Koppel WSJT-X via Instellingen → Koppelingen (CAT of TCI); gelogde QSO's komen vanzelf in het log.
-          </p>
-        </div>
+        <FtPanel />
       )}
     </>
   );
