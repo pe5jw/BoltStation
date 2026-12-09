@@ -30,6 +30,8 @@ jobs:
           $web = Join-Path $PWD "webroot"
           New-Item -ItemType Directory -Force $web | Out-Null
           Set-Content (Join-Path $web "index.html") "<!doctype html><title>ok</title>"
+          # TCI aan (zoals BoltStation met TCI ingeschakeld): moet naast --webroot werken
+          $env:Tci__Enabled = "true"; $env:Tci__Port = "40001"; $env:Tci__BindAddress = "127.0.0.1"
           $p = Start-Process -FilePath "engine-publish\StationEngine.exe" `
                -ArgumentList "--port","4040","--bind","loopback","--native-audio-output","true","--webroot",$web `
                -RedirectStandardOutput out.log -RedirectStandardError err.log -PassThru -NoNewWindow
@@ -42,8 +44,23 @@ jobs:
           Write-Host "== stderr =="; Get-Content err.log -ErrorAction SilentlyContinue
           Write-Host "== stdout (laatste 40) =="; Get-Content out.log -Tail 40 -ErrorAction SilentlyContinue
           if ($ok) { Write-Host "index.html: $($r.StatusCode)"; (Invoke-WebRequest http://127.0.0.1:4040/api/state -UseBasicParsing).StatusCode }
+          # TCI-poort: "/" moet de WebSocket openen (101), niet index.html (200) teruggeven
+          $tciOk = $false
+          if ($ok) {
+            $ws = [System.Net.WebSockets.ClientWebSocket]::new()
+            try {
+              $ws.ConnectAsync([uri]'ws://127.0.0.1:40001/', [Threading.CancellationToken]::None).Wait(5000) | Out-Null
+              $buf = [byte[]]::new(8192)
+              $t = $ws.ReceiveAsync([ArraySegment[byte]]$buf, [Threading.CancellationToken]::None)
+              $t.Wait(5000) | Out-Null
+              $first = [Text.Encoding]::ASCII.GetString($buf, 0, $t.Result.Count)
+              Write-Host "TCI: $($ws.State) eerste bericht: $first"
+              $tciOk = ($ws.State -eq 'Open') -and ($first -match 'protocol:')
+            } catch { Write-Host "TCI FOUT: $($_.Exception.InnerException.Message)" }
+          }
           if (-not $p.HasExited) { Stop-Process $p -Force }
           if (-not $ok) { exit 1 }
+          if (-not $tciOk) { Write-Host "FOUT: TCI-poort opent geen WebSocket"; exit 1 }
           # Patch 06: alle engine-data in <installatiemap>\data, niets in het gebruikersprofiel
           Write-Host "== datamappen =="
           $leaks = @("$env:LOCALAPPDATA\Zeus", "$env:APPDATA\Zeus", "$env:PROGRAMDATA\ZeusSDR") | Where-Object { Test-Path $_ }

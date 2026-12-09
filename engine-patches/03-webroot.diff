@@ -1,5 +1,5 @@
 diff --git a/StationEngine/Program.cs b/StationEngine/Program.cs
-index 5cd6249..d7469db 100644
+index 5cd6249..0fe9aa0 100644
 --- a/StationEngine/Program.cs
 +++ b/StationEngine/Program.cs
 @@ -54,7 +54,7 @@ public partial class Program
@@ -19,20 +19,27 @@ index 5cd6249..d7469db 100644
          });
  
          // Self-diagnostic log capture, mirroring the product host (ZeusHost): a
-@@ -288,6 +289,12 @@ public partial class Program
+@@ -288,6 +289,19 @@ public partial class Program
                  "(default loopback)");
          }
          app.UseCors(CorsPolicyName);
 +        if (options.WebRoot is not null)
 +        {
-+            // BoltStation: serve the browser build of the frontend from --webroot.
-+            app.UseDefaultFiles();
-+            app.UseStaticFiles();
++            // BoltStation: serve the browser build of the frontend from --webroot,
++            // but never on the TCI port: there "/" must reach the TCI WebSocket
++            // handler (UseTciServer below), not index.html.
++            app.UseWhen(
++                context => !(tciListener.IsActive && context.Connection.LocalPort == tciPort),
++                branch =>
++                {
++                    branch.UseDefaultFiles();
++                    branch.UseStaticFiles();
++                });
 +        }
          app.UseStationAccessTokenAuthorization(
              Environment.GetEnvironmentVariable(StationAccessTokenEnvironmentVariable),
              allRequests: options.ReceiveOnly);
-@@ -349,6 +356,7 @@ public partial class Program
+@@ -349,6 +363,7 @@ public partial class Program
          bool? nativeAudioOutputEnabled = null;
          bool? receiveOnly = null;
          int? supervisePid = null;
@@ -40,7 +47,7 @@ index 5cd6249..d7469db 100644
          for (var index = 0; index < args.Count; index++)
          {
              switch (args[index])
-@@ -384,6 +392,13 @@ public partial class Program
+@@ -384,6 +399,13 @@ public partial class Program
                              "--product-lan-https-port requires an integer from 1 through 65535");
                      productLanHttpsPort = parsedProductHttpsPort;
                      break;
@@ -54,7 +61,7 @@ index 5cd6249..d7469db 100644
                  case "--bind":
                      if (bindMode is not null)
                          throw new ArgumentException("--bind may be specified only once");
-@@ -454,7 +469,8 @@ public partial class Program
+@@ -454,7 +476,8 @@ public partial class Program
              ProductLanHttpsPort: productLanHttpsPort,
              NativeAudioOutputEnabled: nativeAudioOutputEnabled ?? false,
              ReceiveOnly: receiveOnly ?? false,
@@ -64,7 +71,7 @@ index 5cd6249..d7469db 100644
      }
  
      internal static bool ListenOnAllInterfaces(
-@@ -476,7 +492,8 @@ public partial class Program
+@@ -476,7 +499,8 @@ public partial class Program
          int? ProductLanHttpsPort,
          bool NativeAudioOutputEnabled,
          bool ReceiveOnly = false,
