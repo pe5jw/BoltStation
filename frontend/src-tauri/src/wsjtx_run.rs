@@ -104,6 +104,35 @@ fn same(a: &Path, b: &Path) -> bool {
     ca.to_string_lossy().to_lowercase() == cb.to_string_lossy().to_lowercase()
 }
 
+/// Waarde uit een `reg query`-regel: "    Naam    REG_SZ    waarde".
+#[cfg_attr(not(windows), allow(dead_code))]
+fn reg_value(line: &str, key: &str) -> Option<String> {
+    let t = line.trim();
+    let rest = t.strip_prefix(key)?;
+    if !rest.starts_with(char::is_whitespace) {
+        return None;
+    }
+    let rest = rest.trim_start();
+    let rest = rest.strip_prefix("REG_EXPAND_SZ").or_else(|| rest.strip_prefix("REG_SZ"))?;
+    Some(rest.trim().to_string())
+}
+
+/// Map uit DisplayIcon/UninstallString: aanhalingstekens en ",0" weg, de map van het bestand.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn dir_of_reg_path(v: &str) -> Option<PathBuf> {
+    let v = v.trim();
+    let v = if let Some(r) = v.strip_prefix('"') { r.split('"').next().unwrap_or(r) } else { v.split(',').next().unwrap_or(v) };
+    let v = v.trim();
+    // met tekst werken: ook '\\' als scheidingsteken, waar de code ook draait
+    let last = v.rsplit(['\\', '/']).next().unwrap_or(v);
+    if last.contains('.') {
+        let cut = v.len() - last.len();
+        Some(PathBuf::from(v[..cut].trim_end_matches(['\\', '/'])))
+    } else {
+        Some(PathBuf::from(v))
+    }
+}
+
 #[cfg(windows)]
 fn registry_installs() -> Vec<(PathBuf, String)> {
     use std::os::windows::process::CommandExt;
@@ -117,38 +146,58 @@ fn registry_installs() -> Vec<(PathBuf, String)> {
     for root in roots {
         let Ok(o) = Command::new("reg").args(["query", root, "/s"]).creation_flags(CREATE_NO_WINDOW).output() else { continue };
         let text = String::from_utf8_lossy(&o.stdout);
-        // blokken per sleutel: DisplayName, DisplayVersion, InstallLocation
+        // blokken per sleutel: naam, versie en alle plekken die naar de map kunnen wijzen
         let mut name = String::new();
         let mut ver = String::new();
-        let mut loc = String::new();
-        let mut flush = |name: &mut String, ver: &mut String, loc: &mut String| {
+        let mut dirs: Vec<PathBuf> = vec![];
+        let mut flush = |name: &mut String, ver: &mut String, dirs: &mut Vec<PathBuf>| {
             let n = name.to_lowercase();
-            if (n.contains("wsjt") || n == "ws" || n.starts_with("ws ")) && !loc.is_empty() {
-                let label = if ver.is_empty() { name.clone() } else { format!("{name} {ver}") };
-                out.push((PathBuf::from(loc.trim_matches('"')), label));
+            if n.contains("wsjt") || n == "ws" || n.starts_with("ws ") || n.starts_with("ws-") {
+                let label = if ver.is_empty() || name.contains(ver.as_str()) { name.clone() } else { format!("{name} {ver}") };
+                for d in dirs.iter() {
+                    out.push((d.clone(), label.clone()));
+                }
             }
             name.clear();
             ver.clear();
-            loc.clear();
+            dirs.clear();
         };
         for line in text.lines() {
             if line.starts_with("HKEY_") {
-                flush(&mut name, &mut ver, &mut loc);
+                flush(&mut name, &mut ver, &mut dirs);
                 continue;
             }
-            let t = line.trim();
-            let val = |key: &str| t.strip_prefix(key).map(|r| r.trim_start().trim_start_matches("REG_SZ").trim().to_string());
-            if let Some(v) = val("DisplayName") {
+            if let Some(v) = reg_value(line, "DisplayName") {
                 name = v;
-            } else if let Some(v) = val("DisplayVersion") {
+            } else if let Some(v) = reg_value(line, "DisplayVersion") {
                 ver = v;
-            } else if let Some(v) = val("InstallLocation") {
-                loc = v;
+            } else if let Some(v) = reg_value(line, "InstallLocation") {
+                if !v.is_empty() {
+                    dirs.push(PathBuf::from(v.trim_matches('"')));
+                }
+            } else if let Some(v) = reg_value(line, "DisplayIcon").or_else(|| reg_value(line, "UninstallString")) {
+                if let Some(d) = dir_of_reg_path(&v) {
+                    dirs.push(d);
+                }
             }
         }
-        flush(&mut name, &mut ver, &mut loc);
+        flush(&mut name, &mut ver, &mut dirs);
     }
     out
+}
+
+/// Submappen waarvan de naam op WSJT-X/WS lijkt (C:\WSJT\*, Program Files\wsjtx*, …).
+#[cfg_attr(not(windows), allow(dead_code))]
+fn likely_subdirs(base: &Path, any: bool) -> Vec<PathBuf> {
+    let Ok(rd) = std::fs::read_dir(base) else { return vec![] };
+    rd.flatten()
+        .filter(|e| e.path().is_dir())
+        .filter(|e| {
+            let n = e.file_name().to_string_lossy().to_lowercase();
+            any || n.starts_with("wsjt") || n == "ws" || n.starts_with("ws-") || n.starts_with("ws ") || n.starts_with("ws_")
+        })
+        .map(|e| e.path())
+        .collect()
 }
 
 /// Alle gevonden installaties, de gekozen eerst.
@@ -175,6 +224,18 @@ pub fn find() -> Vec<Install> {
                 }
                 if var == "LOCALAPPDATA" {
                     dirs.push(base.join("Programs").join("wsjtx"));
+                }
+            }
+        }
+        // alle submappen van C:\WSJT, en mappen die op wsjt/WS lijken in C:\ en Program Files
+        dirs.extend(likely_subdirs(Path::new(r"C:\WSJT"), true));
+        dirs.extend(likely_subdirs(Path::new(r"C:\"), false));
+        for var in ["ProgramFiles", "ProgramFiles(x86)"] {
+            if let Some(base) = std::env::var_os(var) {
+                let base = PathBuf::from(base);
+                for d in likely_subdirs(&base, false) {
+                    dirs.extend(likely_subdirs(&d, true));
+                    dirs.push(d);
                 }
             }
         }
@@ -478,6 +539,17 @@ mod tests {
         assert!(out.starts_with("[Configuration]\nMyCall=PE5JW\n"));
         let out2 = set_ini_keys("[General]\nX=1\n", "Configuration", &[("A", "1".into())]);
         assert_eq!(out2, "[General]\nX=1\n\n[Configuration]\nA=1\n");
+    }
+
+    #[test]
+    fn registerregels() {
+        assert_eq!(reg_value("    DisplayName    REG_SZ    WSJT-X v3.2.0-rc1", "DisplayName").as_deref(), Some("WSJT-X v3.2.0-rc1"));
+        assert_eq!(reg_value("    DisplayIcon    REG_EXPAND_SZ    C:\\WSJT\\wsjtx\\bin\\wsjtx.exe,0", "DisplayIcon").as_deref(), Some("C:\\WSJT\\wsjtx\\bin\\wsjtx.exe,0"));
+        assert_eq!(reg_value("    DisplayNameX    REG_SZ    x", "DisplayName"), None);
+        let d = dir_of_reg_path("\"C:\\WSJT\\wsjtx\\uninstall.exe\" /S").unwrap();
+        assert!(d.to_string_lossy().ends_with("wsjtx"), "{d:?}");
+        let d = dir_of_reg_path("C:\\WSJT\\wsjtx\\bin\\wsjtx.exe,0").unwrap();
+        assert!(d.to_string_lossy().ends_with("bin"), "{d:?}");
     }
 
     #[test]

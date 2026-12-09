@@ -77,6 +77,20 @@ export function FtPanel() {
     };
   }, []);
 
+  // FT8/FT4 gekozen en WSJT-X draait nog niet: zelf starten (één keer per keer dat dit tabblad opent)
+  const autoTried = useRef(false);
+  useEffect(() => {
+    if (!run || autoTried.current) return;
+    autoTried.current = true;
+    if (run.running || !run.path) return;
+    setBusy(true);
+    setMsg({ ok: true, text: "WSJT-X wordt gestart…" });
+    wsjtxStart(engine)
+      .then(() => setMsg({ ok: true, text: "WSJT-X gestart; de decodes komen na een tijdslot of twee." }))
+      .catch((e) => setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) }))
+      .finally(() => setBusy(false));
+  }, [run, engine]);
+
   // automatisch naar beneden scrollen, tenzij je zelf omhoog scrolde
   useEffect(() => {
     const el = listRef.current;
@@ -157,6 +171,30 @@ export function FtPanel() {
         </div>
       )}
       {msg && <p className={msg.ok ? "ok small" : "warn small"}>{msg.text}</p>}
+      {run && !run.path && (
+        <div className="ft-notfound small">
+          <p className="warn">
+            WSJT-X niet gevonden. Vul het pad naar het programma in, bijvoorbeeld <code>C:\WSJT\wsjtx\bin\wsjtx.exe</code> (rechtsklik op de
+            WSJT-X-snelkoppeling → Eigenschappen → Doel).
+          </p>
+          <div className="row">
+            <input className="ft-path" value={pathEdit ?? ""} onChange={(e) => setPathEdit(e.target.value.replace(/^"|"$/g, ""))} placeholder="C:\WSJT\wsjtx\bin\wsjtx.exe" />
+            <button
+              className="primary small"
+              disabled={!pathEdit?.trim()}
+              onClick={() =>
+                void act(async () => {
+                  await wsjtxRunConfig({ ...run.config, path: (pathEdit ?? "").trim() });
+                  setPathEdit(null);
+                  await wsjtxStart(engine);
+                }, "WSJT-X gestart.")
+              }
+            >
+              opslaan en starten
+            </button>
+          </div>
+        </div>
+      )}
       {run?.lastExit && !running && <p className="dim small">{run.lastExit}</p>}
 
       <div className="row small">
