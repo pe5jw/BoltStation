@@ -61,7 +61,7 @@ export const wsjtxStatus = () => inv<WsjtxStatus>("wsjtx_status");
 export const wsjtxDecodes = () => inv<WsjtxDecode[]>("wsjtx_decodes");
 export const wsjtxReply = (decode: WsjtxDecode, shift = false) => inv<void>("wsjtx_reply", { decode, shift });
 export const wsjtxHalt = (autoOnly = false) => inv<void>("wsjtx_halt", { autoOnly });
-export const wsjtxRunStatus = () => inv<WsjtxRunStatus>("wsjtx_run_status");
+export const wsjtxRunStatus = (rescan = false) => inv<WsjtxRunStatus>("wsjtx_run_status", { rescan });
 export const wsjtxRunConfig = (config: WsjtxRunStatus["config"]) => inv<void>("wsjtx_run_config", { config });
 export const wsjtxStop = () => inv<void>("wsjtx_stop");
 

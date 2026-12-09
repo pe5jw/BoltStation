@@ -192,6 +192,9 @@ export function FtPanel() {
             >
               opslaan en starten
             </button>
+            <button className="ghost small" disabled={busy} onClick={() => void act(async () => setRun(await wsjtxRunStatus(true)))}>
+              opnieuw zoeken
+            </button>
           </div>
         </div>
       )}
@@ -252,6 +255,11 @@ export function FtPanel() {
               </button>
             </>
           )}
+        </div>
+        <div className="row">
+          <button className="ghost small" disabled={busy} onClick={() => void act(async () => setRun(await wsjtxRunStatus(true)), "Opnieuw gezocht.")}>
+            opnieuw zoeken
+          </button>
         </div>
         {!!run?.installs.length && (
           <div className="row wrap">

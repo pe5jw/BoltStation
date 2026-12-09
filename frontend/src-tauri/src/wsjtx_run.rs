@@ -51,6 +51,22 @@ pub struct RunStatus {
 }
 
 static LAST_EXIT: Mutex<Option<String>> = Mutex::new(None);
+/// zoekresultaat onthouden: het register doorzoeken duurt even
+static FOUND: Mutex<Option<(Instant, Vec<Install>)>> = Mutex::new(None);
+const FIND_TTL: Duration = Duration::from_secs(300);
+
+fn find_cached(force: bool) -> Vec<Install> {
+    if !force {
+        if let Some((t, v)) = FOUND.lock().unwrap().as_ref() {
+            if t.elapsed() < FIND_TTL {
+                return v.clone();
+            }
+        }
+    }
+    let v = find();
+    *FOUND.lock().unwrap() = Some((Instant::now(), v.clone()));
+    v
+}
 
 fn config_path() -> PathBuf {
     crate::engine::data_dir().join("wsjtx-run.json")
@@ -422,9 +438,13 @@ fn running_pid() -> Option<u32> {
 }
 
 #[tauri::command]
-pub fn wsjtx_run_status() -> RunStatus {
+pub async fn wsjtx_run_status(rescan: Option<bool>) -> Result<RunStatus, String> {
+    tauri::async_runtime::spawn_blocking(move || run_status(rescan.unwrap_or(false))).await.map_err(|e| e.to_string())
+}
+
+fn run_status(rescan: bool) -> RunStatus {
     let config = load_config();
-    let installs = find();
+    let installs = find_cached(rescan);
     let exe = chosen(&config, &installs);
     let ini = ini_path(exe.as_deref());
     RunStatus {
@@ -448,7 +468,11 @@ pub fn wsjtx_run_config(config: RunConfig) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn wsjtx_start(args: StartArgs) -> Result<u32, String> {
+pub async fn wsjtx_start(args: StartArgs) -> Result<u32, String> {
+    tauri::async_runtime::spawn_blocking(move || start(args)).await.map_err(|e| e.to_string())?
+}
+
+fn start(args: StartArgs) -> Result<u32, String> {
     if let Some(pid) = running_pid() {
         return Ok(pid);
     }
@@ -456,7 +480,7 @@ pub fn wsjtx_start(args: StartArgs) -> Result<u32, String> {
         return Err("Vul eerst je roepnaam in (Instellingen → Station).".into());
     }
     let cfg = load_config();
-    let exe = chosen(&cfg, &find()).ok_or("WSJT-X niet gevonden. Kies het programma (wsjtx.exe) bij 'pad'.")?;
+    let exe = chosen(&cfg, &find_cached(false)).ok_or("WSJT-X niet gevonden. Kies het programma (wsjtx.exe) bij 'pad'.")?;
     prepare_ini(&exe, &args)?;
     let mut cmd = Command::new(&exe);
     cmd.arg(format!("--rig-name={RIG_NAME}"));
