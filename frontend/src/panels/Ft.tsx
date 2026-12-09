@@ -91,14 +91,17 @@ export function FtPanel() {
       .finally(() => setBusy(false));
   }, [run, engine]);
 
-  // automatisch naar beneden scrollen, tenzij je zelf omhoog scrolde
+  // nieuwste bovenaan: bovenaan blijven, tenzij je zelf naar beneden scrolde
   useEffect(() => {
     const el = listRef.current;
-    if (el && stick.current) el.scrollTop = el.scrollHeight;
+    if (el && stick.current) el.scrollTop = 0;
   }, [rows]);
 
   const call = me.callsign.toUpperCase();
-  const shown = useMemo(() => (onlyCq ? rows.filter((r) => /^CQ\b/.test(r.message) || (call && r.message.includes(call))) : rows), [rows, onlyCq, call]);
+  const shown = useMemo(
+    () => (onlyCq ? rows.filter((r) => /^CQ\b/.test(r.message) || (call && r.message.includes(call))) : rows).slice().reverse(),
+    [rows, onlyCq, call],
+  );
 
   if (!isTauri()) return <div className="panel-body digital"><p className="dim small">Alleen in de BoltStation-app.</p></div>;
 
@@ -215,7 +218,7 @@ export function FtPanel() {
         ref={listRef}
         onScroll={(e) => {
           const el = e.currentTarget;
-          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
+          stick.current = el.scrollTop < 30;
         }}
       >
         {shown.length === 0 ? (
