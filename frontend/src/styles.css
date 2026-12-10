@@ -309,3 +309,6 @@ button.warn { border-color: #ff6b4a; }
 .ft-me { background: rgba(230, 80, 60, 0.18); }
 .ft-me .ft-m { color: #ff9a8a; font-weight: 600; }
 .ft-path { width: 28em; }
+
+/* DeepCW: nog onzekere tekst */
+.cwdec-pending { opacity: 0.45; }

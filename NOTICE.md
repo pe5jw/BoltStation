@@ -21,3 +21,14 @@ De bestanden in `engine-patches/` zijn wijzigingen op station-engine en vallen o
 Wie een gebouwde engine doorgeeft (bijv. in een release-zip) moet de GPL-voorwaarden
 volgen: licentieteksten meeleveren en de bijbehorende broncode beschikbaar maken
 (de vastgepinde commit uit `engine.lock` plus `engine-patches/`).
+
+## DeepCW (CW-decoder)
+`frontend/src/engine/deepcw/` bevat het model `model_narrow` van DeepCW
+(https://github.com/e04/deepcw-engine) en een TypeScript-bewerking van de
+voorbeeldcode daaruit (spectrogram, het aan elkaar zetten van vensters,
+CTC-decodering). Copyright (c) 2026 e04, **MIT-licentie** — volledige tekst in
+`frontend/src/engine/deepcw/LICENSE-DeepCW.txt`.
+
+## ONNX Runtime Web
+Voor DeepCW gebruikt BoltStation `onnxruntime-web` (https://onnxruntime.ai),
+Copyright (c) Microsoft Corporation, **MIT-licentie**.

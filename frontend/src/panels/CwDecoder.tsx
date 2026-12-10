@@ -3,11 +3,15 @@ import { afcOn, cwAfcStep, setAfc } from "../engine/afc";
 import { useEngine, useSignal } from "../engine/hooks";
 import type { CwDecoded } from "../engine/wire";
 import { pickCall } from "./Digital";
+import type { DeepCwReceiver } from "../engine/deepcw/receiver";
 
-// CW-decoder van de engine. Werkt als de radio op CWU/CWL staat.
+// CW-decoder: de klassieke decoder van de engine, of DeepCW (neuraal netwerk van
+// e04, MIT, draait in BoltStation zelf). Werkt als de radio op CWU/CWL staat.
 // Dubbelklik op een call = in het Log-venster (en als tegenstation in het CW-venster).
 
 const LOCK_KEY = "boltstation.cwDecLock";
+const KIND_KEY = "boltstation.cwDecKind";
+type Kind = "klassiek" | "deepcw";
 
 export function CwDecoderView({ compact = false }: { compact?: boolean }) {
   const engine = useEngine();
@@ -25,6 +29,58 @@ export function CwDecoderView({ compact = false }: { compact?: boolean }) {
   });
   const boxRef = useRef<HTMLDivElement>(null);
   const afc = useSignal(afcOn);
+  const [kind, setKind] = useState<Kind>(() => (localStorage.getItem(KIND_KEY) === "deepcw" ? "deepcw" : "klassiek"));
+  const [deepText, setDeepText] = useState("");
+  const [deepPending, setDeepPending] = useState("");
+  const [deepState, setDeepState] = useState<{ ready: boolean; error?: string }>({ ready: false });
+  const [deepTone, setDeepTone] = useState<{ hz: number; locked: boolean } | null>(null);
+  const rxRef = useRef<DeepCwReceiver | null>(null);
+  const wantRef = useRef({ hz: 600, fixed: false });
+  wantRef.current = { hz: lock.locked ? lock.hz : (state?.cwPitchHz ?? 600), fixed: lock.locked };
+
+  const chooseKind = (k: Kind) => {
+    setKind(k);
+    try {
+      localStorage.setItem(KIND_KEY, k);
+    } catch {
+      /* niet erg */
+    }
+  };
+
+  // DeepCW: neurale decoder op de ontvangen audio (model draait in een worker)
+  useEffect(() => {
+    if (!on || kind !== "deepcw") return;
+    let dead = false;
+    let offAudio: (() => void) | null = null;
+    let timer = 0;
+    setDeepState({ ready: false });
+    void import("../engine/deepcw/receiver").then(({ DeepCwReceiver }) => {
+      if (dead) return;
+      const rx = new DeepCwReceiver(
+        (t) => {
+          if (t.committed) setDeepText((x) => (x + t.committed).slice(-6000));
+          setDeepPending(t.pending);
+        },
+        (st) => setDeepState(st),
+      );
+      rxRef.current = rx;
+      offAudio = engine.onRxAudio((samples, rate) => {
+        const m = engine.mox.get();
+        if (m.mox || m.tun) return; // eigen uitzending niet decoderen
+        rx.setWanted(wantRef.current.hz, wantRef.current.fixed);
+        rx.push(samples, rate);
+      });
+      timer = window.setInterval(() => setDeepTone({ hz: rx.tone, locked: rx.locked }), 500);
+    });
+    return () => {
+      dead = true;
+      offAudio?.();
+      window.clearInterval(timer);
+      rxRef.current?.stop();
+      rxRef.current = null;
+      setDeepPending("");
+    };
+  }, [engine, on, kind]);
 
   useEffect(() => {
     if (!on) return;
@@ -40,7 +96,7 @@ export function CwDecoderView({ compact = false }: { compact?: boolean }) {
   useEffect(() => {
     const el = boxRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [text]);
+  }, [text, deepText, deepPending]);
 
   const setLockSaved = (l: { locked: boolean; hz: number }) => {
     setLock(l);
@@ -63,6 +119,25 @@ export function CwDecoderView({ compact = false }: { compact?: boolean }) {
           <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />
           decoder
         </label>
+        <select
+          value={kind}
+          onChange={(e) => chooseKind(e.target.value as Kind)}
+          title="Klassiek: direct, meet de snelheid. DeepCW: neuraal netwerk, veel beter bij zwakke signalen, QSB en stations ernaast; tekst ~2 s later."
+        >
+          <option value="klassiek">klassiek</option>
+          <option value="deepcw">DeepCW</option>
+        </select>
+        {kind === "deepcw" && on && (
+          <span className={`small ${deepState.error ? "warn" : "dim"}`}>
+            {deepState.error
+              ? `DeepCW: ${deepState.error}`
+              : !deepState.ready
+                ? "model laden…"
+                : deepTone
+                  ? `${deepTone.locked ? "volgt" : "zoekt rond"} ${deepTone.hz} Hz`
+                  : ""}
+          </span>
+        )}
         <span className="mono small">
           {info && info.wpm > 0 ? `${info.wpm} wpm` : "— wpm"} · {info ? `${info.snrDb.toFixed(0)} dB` : "—"}
           {info?.pitchHz ? ` · ${info.pitchHz} Hz` : ""}
@@ -95,13 +170,32 @@ export function CwDecoderView({ compact = false }: { compact?: boolean }) {
         >
           nuldraaien
         </button>
-        <button className="ghost" onClick={() => setText("")}>
+        <button
+          className="ghost"
+          onClick={() => {
+            setText("");
+            setDeepText("");
+            setDeepPending("");
+            rxRef.current?.reset();
+          }}
+        >
           wis
         </button>
         {!isCw && <span className="dim small">werkt bij CWU/CWL</span>}
       </div>
       <div className="cwdec-text mono" ref={boxRef} onDoubleClick={onDouble} title="Dubbelklik op een call = in het Log-venster">
-        {text || <span className="dim">{isCw ? "Gedecodeerde CW verschijnt hier." : "Zet de radio op CW om te decoderen."}</span>}
+        {kind === "deepcw" ? (
+          deepText || deepPending ? (
+            <>
+              {deepText}
+              <span className="cwdec-pending">{deepPending}</span>
+            </>
+          ) : (
+            <span className="dim">{isCw ? "DeepCW luistert; tekst verschijnt na ~2 s." : "Zet de radio op CW om te decoderen."}</span>
+          )
+        ) : (
+          text || <span className="dim">{isCw ? "Gedecodeerde CW verschijnt hier." : "Zet de radio op CW om te decoderen."}</span>
+        )}
       </div>
     </div>
   );
