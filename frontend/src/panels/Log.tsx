@@ -69,7 +69,7 @@ export function LogPanel() {
   const state = useSignal(engine.state);
   const connected = state?.status === "Connected";
   const st = useStation();
-  useSignal(digSub); // logmode volgt de digimode-keuze onder DIGL/DIGU
+  const sub = useSignal(digSub); // logmode volgt de digimode-keuze onder DIGL/DIGU
   const mode = logMode(state?.mode);
   const freqHz = state?.vfoHz ?? 0;
   const band = bandOf(freqHz);
@@ -686,7 +686,7 @@ export function LogPanel() {
       </div>
 
       {mode === "CW" && <CwDecoderView compact />}
-      {(state?.mode === "DIGL" || state?.mode === "DIGU") && <RttyMini />}
+      {(state?.mode === "DIGL" || state?.mode === "DIGU") && sub === "rtty" && <RttyMini />}
 
       {contest && Object.keys(perBand).length > 0 && (
         <div className="row wrap log-bands mono">

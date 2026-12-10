@@ -366,9 +366,18 @@ export class EngineClient {
     this.ws?.close();
   }
 
+  /**
+   * Panadapter-/watervalbeelden. De engine stuurt ze alleen naar vensters die
+   * erom vragen: zonder luisteraars (Log, Decoder, Instellingen) niet, want dat
+   * kost de engine per venster ~30 beelden per seconde aan werk.
+   */
   onDisplay(cb: (f: DisplayFrame) => void) {
     this.displayListeners.add(cb);
-    return () => this.displayListeners.delete(cb);
+    if (this.displayListeners.size === 1 && this.ws?.readyState === WebSocket.OPEN) this.ws.send(displayStreamRequest(true));
+    return () => {
+      this.displayListeners.delete(cb);
+      if (this.displayListeners.size === 0 && this.ws?.readyState === WebSocket.OPEN) this.ws.send(displayStreamRequest(false));
+    };
   }
 
   private reconnectNow() {
@@ -389,7 +398,7 @@ export class EngineClient {
       this.link.set("online");
       ws.send(audioStreamRequest(this.audioListeners.size > 0));
       if (this.cwListeners.size > 0) ws.send(this.cwRequestFrame());
-      ws.send(displayStreamRequest(true));
+      ws.send(displayStreamRequest(this.displayListeners.size > 0));
       this.restoreRxEq();
     };
     ws.onmessage = (ev) => {

@@ -71,6 +71,7 @@ function RttyPanel() {
       afcEst.push(samples, rate);
     });
     let tick = 0;
+    let shared = "";
     const t = window.setInterval(() => {
       setLevel({ ...dec.level });
       if (++tick % 5 === 0 && !txPlaying.get()) {
@@ -80,7 +81,13 @@ function RttyPanel() {
       if (buf.current) {
         const add = buf.current;
         buf.current = "";
+        shared += add;
         setRx((r) => (r + add).slice(-20000));
+      }
+      // naar het Log-venster (RTTY-regel), zodat dat niet zelf hoeft te decoderen
+      if (tick % 2 === 0) {
+        shareRtty({ text: shared, level: { ...dec.level }, afcOff: afcEst.lastOffset });
+        shared = "";
       }
     }, 100);
     return () => {
@@ -299,6 +306,21 @@ function RttyPanel() {
 }
 
 /** Kleine RTTY-ontvanger voor het Log-venster: tekst, mark/space, AFC; dubbelklik = call overnemen. */
+// RTTY delen tussen vensters: het Decoder-venster stuurt zijn tekst, niveaus en
+// AFC-stand ~5× per seconde rond; het Log-venster toont die zolang ze binnenkomen
+// en decodeert alleen zelf als de Decoder dicht is (anders twee decoders, twee
+// audiostromen en twee AFC's tegelijk).
+interface RttyShare {
+  text: string;
+  level: { mark: number; space: number; quality: number };
+  afcOff: number | null;
+}
+const RTTY_SHARE_EVENT = "boltstation-rtty";
+function shareRtty(m: RttyShare) {
+  if (!("__TAURI_INTERNALS__" in window)) return;
+  void import("@tauri-apps/api/event").then(({ emit }) => emit(RTTY_SHARE_EVENT, m)).catch(() => {});
+}
+
 export function RttyMini() {
   const engine = useEngine();
   const state = useSignal(engine.state);
@@ -309,8 +331,35 @@ export function RttyMini() {
   const [level, setLevel] = useState({ mark: 0, space: 0, quality: 0 });
   const [afcOff, setAfcOff] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  // tekst van het Decoder-venster binnen de laatste 1,5 s = dat decodeert al
+  const [relay, setRelay] = useState(false);
 
   useEffect(() => {
+    if (!("__TAURI_INTERNALS__" in window)) return;
+    let last = 0;
+    let off: (() => void) | null = null;
+    let dead = false;
+    void import("@tauri-apps/api/event").then(({ listen }) =>
+      listen<RttyShare>(RTTY_SHARE_EVENT, (e) => {
+        last = Date.now();
+        setRelay(true);
+        const m = e.payload;
+        setLevel(m.level);
+        setAfcOff(m.afcOff);
+        if (m.text) setRx((r) => (r + m.text).slice(-6000));
+      }).then((u) => (dead ? u() : (off = u))),
+    );
+    const t = window.setInterval(() => setRelay(Date.now() - last < 1500), 500);
+    return () => {
+      dead = true;
+      off?.();
+      window.clearInterval(t);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (relay) return; // het Decoder-venster decodeert al
+
     let settings = loadRtty();
     const refresh = window.setInterval(() => (settings = loadRtty()), 1000);
     let buf = "";
@@ -343,7 +392,7 @@ export function RttyMini() {
       window.clearInterval(t);
       window.clearInterval(refresh);
     };
-  }, [engine]);
+  }, [engine, relay]);
 
   useEffect(() => {
     const el = boxRef.current;
