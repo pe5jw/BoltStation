@@ -1,3 +1,4 @@
+import { digCenterOn, setDigCenter } from "../engine/centerview";
 import { DEFAULT_NR, type FilterPhase, passbandHz, type NbMode, type NrConfig, type NrMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
@@ -215,6 +216,23 @@ export function FilterPhaseControls() {
         <b>Lineair</b>: alle frequenties krijgen precies dezelfde vertraging; de golfvorm blijft intact. Het beste voor digimodes, RTTY en
         CW (geen naslingeren vóór de puls). <b>Minimaal</b>: zelfde filtervorm, maar met veel minder vertraging; prettiger bij luisteren
         tijdens het afstemmen en bij spreken met meeluisteren. Bij twijfel: lineair.
+      </p>
+    </div>
+  );
+}
+
+/** Digimodes: filter in het midden van de panadapter (engine/centerview.ts). */
+export function DigCenterToggle() {
+  const on = useSignal(digCenterOn);
+  return (
+    <div>
+      <label className="row">
+        <input type="checkbox" checked={on} onChange={(e) => setDigCenter(e.target.checked)} />
+        digimodes (DIGU/DIGL): filter in het midden van de panadapter
+      </label>
+      <p className="dim small">
+        Bij RTTY, PSK31 en FT8 ligt het filter een paar kHz naast de VFO; zonder dit valt het bij inzoomen aan de rand. BoltStation zet de
+        ontvanger van de radio dan op het midden van het filter (CTUN); de VFO, de tonen en het zenden veranderen niet.
       </p>
     </div>
   );
