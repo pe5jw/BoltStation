@@ -13,6 +13,7 @@ import {
   type MidiConfig,
   type MidiMessage,
 } from "../midi/actions";
+import { webMidiCall, webMidiListen, webMidiSupported } from "../midi/webmidi";
 
 // MIDI-instellingen, naar het voorbeeld van BoltCatControl: per actie Leer / Bewerk / Wis.
 // Een knop op de controller doet maar één ding.
@@ -30,9 +31,16 @@ interface LearnEvent {
 
 const isTauri = () => "__TAURI_INTERNALS__" in window;
 
+// Desktop-app: MIDI in Rust. Browser (webtoegang): Web MIDI, met dezelfde commando's en events.
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  if (!isTauri()) return webMidiCall<T>(cmd, args);
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<T>(cmd, args);
+}
+async function listenAny<T>(event: string, cb: (e: { payload: T }) => void): Promise<() => void> {
+  if (!isTauri()) return webMidiListen(event, (p) => cb({ payload: p as T }));
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen<T>(event, cb);
 }
 
 export function MidiSettings() {
@@ -53,25 +61,31 @@ export function MidiSettings() {
   const refreshDevices = async () => setDevices(await call<string[]>("midi_devices"));
 
   useEffect(() => {
-    if (!isTauri()) return;
+    if (!isTauri() && !webMidiSupported()) return;
     void reload();
     void refreshDevices();
     let offs: (() => void)[] = [];
+    let gone = false;
     (async () => {
-      const { listen } = await import("@tauri-apps/api/event");
-      offs = await Promise.all([
-        listen<MidiMessage>("midi-message", (e) => setLast(e.payload)),
-        listen<LearnEvent>("midi-learn", (e) => setLearn(e.payload)),
-        listen("midi-config", () => void reload()),
-        listen("midi-status", () => call<Status>("midi_status").then(setStatus)),
-        listen<string>("midi-safety", (e) => setNotice(e.payload)),
-        listen<MidiActionEvent>("midi-action", (e) => setLastAction(e.payload)),
+      const o = await Promise.all([
+        listenAny<MidiMessage>("midi-message", (e) => setLast(e.payload)),
+        listenAny<LearnEvent>("midi-learn", (e) => setLearn(e.payload)),
+        listenAny("midi-config", () => void reload()),
+        listenAny("midi-status", () => void call<Status>("midi_status").then(setStatus)),
+        listenAny<string>("midi-safety", (e) => setNotice(e.payload)),
+        listenAny<MidiActionEvent>("midi-action", (e) => setLastAction(e.payload)),
       ]);
+      if (gone) o.forEach((f) => f());
+      else offs = o;
     })();
-    return () => offs.forEach((o) => o());
+    return () => {
+      gone = true;
+      offs.forEach((o) => o());
+    };
   }, []);
 
-  if (!isTauri()) return <p className="dim">MIDI werkt alleen in de desktop-app.</p>;
+  if (!isTauri() && !webMidiSupported())
+    return <p className="dim">Deze browser heeft geen Web MIDI. Gebruik Chrome of Edge (Safari kan het niet).</p>;
   if (!config) return <p className="dim">laden…</p>;
 
   /** Opslaan in de app en teruglezen wat er echt actief is. */

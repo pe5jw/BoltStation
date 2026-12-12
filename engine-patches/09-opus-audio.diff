@@ -1,16 +1,17 @@
 diff --git a/Station.Engine.Hosting/BoltStationOpus.cs b/Station.Engine.Hosting/BoltStationOpus.cs
 new file mode 100644
-index 0000000..2b9021b
+index 0000000..e4c2002
 --- /dev/null
 +++ b/Station.Engine.Hosting/BoltStationOpus.cs
-@@ -0,0 +1,204 @@
+@@ -0,0 +1,208 @@
 +// SPDX-License-Identifier: GPL-2.0-or-later
 +// BoltStation: Opus-compressie voor RX- en TX-audio over de /ws-verbinding,
 +// voor webtoegang via (W)LAN met weinig bandbreedte. Lage latency: 10 of 20 ms
 +// frames, geen extra buffers in de engine.
 +//
 +// Client → engine
-+//   0xB0 [enable u8] [bitrate kbps u16 LE] [frame ms u8]   RX-audio als Opus (enable=0: weer PCM)
++//   0xB0 [enable u8] [bitrate kbps u16 LE] [frame u8]      RX-audio als Opus (enable=0: weer PCM);
++//                                                          frame in stappen van 2,5 ms: 1, 2, 4 of 8 (2,5…20 ms)
 +//   0xB2 [opus-pakket]                                     microfoon (48 kHz mono), wordt
 +//                                                          omgezet naar 0x20-frames (960 samples)
 +// Engine → client
@@ -100,7 +101,9 @@ index 0000000..2b9021b
 +        {
 +            _frame = frameSamples;
 +            _acc = new float[frameSamples];
-+            _enc = OpusCodecFactory.CreateEncoder(OpusRate, 1, OpusApplication.OPUS_APPLICATION_AUDIO);
++            // korte frames: alleen CELT (lage vertraging, minder vooruitkijken)
++            var app = frameSamples < 960 ? OpusApplication.OPUS_APPLICATION_RESTRICTED_LOWDELAY : OpusApplication.OPUS_APPLICATION_AUDIO;
++            _enc = OpusCodecFactory.CreateEncoder(OpusRate, 1, app);
 +            _enc.Bitrate = bitrateKbps * 1000;
 +            _enc.Complexity = 5;
 +            _enc.UseVBR = true;
@@ -192,8 +195,9 @@ index 0000000..2b9021b
 +                if (frame.Length >= 5 && frame.Span[1] != 0)
 +                {
 +                    int kbps = Math.Clamp((int)BinaryPrimitives.ReadUInt16LittleEndian(frame.Span.Slice(2, 2)), 6, 128);
-+                    int ms = frame.Span[4] <= 10 ? 10 : 20;
-+                    next = new StrongBox<(int Bitrate, int FrameSamples)>((kbps, OpusRate / 1000 * ms));
++                    // 120 samples = 2,5 ms; Opus kent 2,5 / 5 / 10 / 20 ms
++                    int units = frame.Span[4] switch { <= 1 => 1, 2 => 2, <= 4 => 4, _ => 8 };
++                    next = new StrongBox<(int Bitrate, int FrameSamples)>((kbps, units * 120));
 +                }
 +                Volatile.Write(ref _opusKeyBox, next);
 +                return true;

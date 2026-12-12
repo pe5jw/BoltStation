@@ -195,7 +195,17 @@ export class MidiExecutor {
 
 /** In het TRX-venster: luisteren naar MIDI-acties van de shell. */
 export async function startMidi(engine: EngineClient): Promise<() => void> {
-  if (!("__TAURI_INTERNALS__" in window)) return () => {};
+  if (!("__TAURI_INTERNALS__" in window)) {
+    // browser (webtoegang): Web MIDI
+    const { startWebMidi, webMidiListen, webMidiSupported } = await import("./webmidi");
+    if (!webMidiSupported()) return () => {};
+    const exec = new MidiExecutor(engine);
+    exec.syncMute();
+    void getCwSettings(engine).catch(() => {});
+    const off = webMidiListen("midi-action", (p) => exec.handle(p as MidiActionEvent));
+    await startWebMidi(engine);
+    return off;
+  }
   const { listen } = await import("@tauri-apps/api/event");
   const exec = new MidiExecutor(engine);
   exec.syncMute();

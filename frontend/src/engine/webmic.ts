@@ -70,7 +70,7 @@ class WebMic {
   private async setupCodec(engine: EngineClient) {
     this.enc?.close();
     this.enc = null;
-    const c = loadCodec();
+    const c = loadCodec().tx;
     if (c.opus && (await OpusMicEncoder.supported(c))) {
       this.enc = new OpusMicEncoder(c, (p) => {
         const b = new Uint8Array(1 + p.length);

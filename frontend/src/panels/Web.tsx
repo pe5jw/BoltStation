@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { isTauri } from "../engine/client";
-import { loadCodec, OPUS_KBPS, saveCodec, type WebCodec } from "../engine/opus";
+import { loadCodec, OPUS_KBPS, RX_BUFFERS, RX_FRAMES, type RxCodec, saveCodec, TX_FRAMES, type TxCodec, type WebCodec } from "../engine/opus";
 
 interface WebConfig {
   enabled: boolean;
@@ -120,19 +120,22 @@ export function WebCodecSettings() {
     setC(n);
     saveCodec(n);
   };
+  const rx = c.rx;
+  const tx = c.tx;
   return (
     <div className="web-codec">
       <p className="dim">
-        Geldt voor deze browser bij webtoegang (in de desktop-app gaat de audio niet over het netwerk). Opus: ±{c.kbps} kbit/s
-        per richting in plaats van ±1500 kbit/s ongecomprimeerd.
+        Geldt voor deze browser bij webtoegang (in de desktop-app gaat de audio niet over het netwerk). Ontvangen: zo weinig
+        mogelijk vertraging. Zenden: kwaliteit eerst, want dat gaat de lucht in.
       </p>
+      <h4>Ontvangen (RX)</h4>
       <label className="row">
-        <input type="checkbox" checked={c.opus} onChange={(e) => set({ ...c, opus: e.target.checked })} />
-        Opus-compressie (RX en microfoon)
+        <input type="checkbox" checked={rx.opus} onChange={(e) => set({ ...c, rx: { ...rx, opus: e.target.checked } })} />
+        Opus (anders PCM, ±1500 kbit/s)
       </label>
       <label className="row">
         bitrate
-        <select disabled={!c.opus} value={c.kbps} onChange={(e) => set({ ...c, kbps: Number(e.target.value) })}>
+        <select disabled={!rx.opus} value={rx.kbps} onChange={(e) => set({ ...c, rx: { ...rx, kbps: Number(e.target.value) } })}>
           {OPUS_KBPS.map((k) => (
             <option key={k} value={k}>
               {k} kbit/s
@@ -140,11 +143,49 @@ export function WebCodecSettings() {
           ))}
         </select>
       </label>
-      <label className="row" title="10 ms = minste vertraging; 20 ms = iets minder data bij dezelfde kwaliteit">
+      <label className="row" title="Kortere frames = minder codeervertraging. Onder 10 ms gebruikt Opus alleen CELT (iets minder efficiënt bij lage bitrates).">
         frame
-        <select disabled={!c.opus} value={c.frameMs} onChange={(e) => set({ ...c, frameMs: Number(e.target.value) === 20 ? 20 : 10 })}>
-          <option value={10}>10 ms (laagste vertraging)</option>
-          <option value={20}>20 ms</option>
+        <select disabled={!rx.opus} value={rx.frameMs} onChange={(e) => set({ ...c, rx: { ...rx, frameMs: Number(e.target.value) as RxCodec["frameMs"] } })}>
+          {RX_FRAMES.map((f) => (
+            <option key={f} value={f}>
+              {String(f).replace(".", ",")} ms{f === 2.5 ? " (minste vertraging)" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="row" title="Startbuffer in de browser. Kleiner = minder vertraging; bij haperingen groeit hij vanzelf en zakt daarna weer terug.">
+        buffer
+        <select value={rx.bufferMs} onChange={(e) => set({ ...c, rx: { ...rx, bufferMs: Number(e.target.value) } })}>
+          {RX_BUFFERS.map((b) => (
+            <option key={b} value={b}>
+              {b} ms{b <= 20 ? " (krap: meer haperingen op wifi)" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      <h4>Zenden (microfoon)</h4>
+      <label className="row">
+        <input type="checkbox" checked={tx.opus} onChange={(e) => set({ ...c, tx: { ...tx, opus: e.target.checked } })} />
+        Opus (anders PCM: verliesvrij, ±1500 kbit/s; prima op een bekabeld LAN)
+      </label>
+      <label className="row">
+        bitrate
+        <select disabled={!tx.opus} value={tx.kbps} onChange={(e) => set({ ...c, tx: { ...tx, kbps: Number(e.target.value) } })}>
+          {OPUS_KBPS.map((k) => (
+            <option key={k} value={k}>
+              {k} kbit/s
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="row">
+        frame
+        <select disabled={!tx.opus} value={tx.frameMs} onChange={(e) => set({ ...c, tx: { ...tx, frameMs: Number(e.target.value) as TxCodec["frameMs"] } })}>
+          {TX_FRAMES.map((f) => (
+            <option key={f} value={f}>
+              {f} ms
+            </option>
+          ))}
         </select>
       </label>
     </div>

@@ -14,12 +14,15 @@ class BsRx extends AudioWorkletProcessor {
     this.minMs = 40;
     this.maxMs = 400;
     this.targetMs = 60;
+    this.hold = false;
+    this.limitsSet = false;
     this.underruns = 0;
     this.calm = 0; // blokken sinds de laatste onderloop
     this.report = 0;
     this.port.onmessage = (e) => {
       const m = e.data;
       if (m.type === "pcm") {
+        if (this.hold) return;
         if (m.rate && m.rate !== this.inRate) {
           this.inRate = m.rate;
           this.w = 0;
@@ -33,9 +36,20 @@ class BsRx extends AudioWorkletProcessor {
         const maxFill = (this.inRate * (this.targetMs + 250)) / 1000;
         if (this.w - this.r > maxFill) this.r = this.w - (this.inRate * this.targetMs) / 1000;
       } else if (m.type === "limits") {
+        const first = !this.limitsSet;
+        this.limitsSet = true;
         this.minMs = m.minMs;
         this.maxMs = m.maxMs;
-        this.targetMs = Math.max(this.minMs, Math.min(this.maxMs, this.targetMs));
+        // eerste keer: op de kleinste buffer beginnen
+        this.targetMs = first ? this.minMs : Math.max(this.minMs, Math.min(this.maxMs, this.targetMs));
+      } else if (m.type === "hold") {
+        // zenden: niets afspelen, niets bufferen, haperingen tellen niet mee.
+        // Na het zenden: leeg beginnen op de kleinste buffer (snel terug naar RX).
+        this.hold = !!m.on;
+        this.w = 0;
+        this.r = 0;
+        this.playing = false;
+        if (!m.on) this.targetMs = this.minMs;
       } else if (m.type === "reset") {
         this.w = 0;
         this.r = 0;
@@ -47,6 +61,12 @@ class BsRx extends AudioWorkletProcessor {
   process(_inputs, outputs) {
     const out = outputs[0][0];
     const n = out.length;
+    if (this.hold) {
+      out.fill(0);
+      for (let c = 1; c < outputs[0].length; c++) outputs[0][c].fill(0);
+      this.tick(out.length, 0);
+      return true;
+    }
     const fill = this.w - this.r;
     const target = (this.inRate * this.targetMs) / 1000;
     if (!this.playing) {
@@ -93,7 +113,7 @@ class BsRx extends AudioWorkletProcessor {
     this.report += n;
     if (this.report >= sampleRate / 2) {
       this.report = 0;
-      this.port.postMessage({ fillMs: (fill / this.inRate) * 1000, targetMs: this.targetMs, underruns: this.underruns, playing: this.playing });
+      this.port.postMessage({ fillMs: (fill / this.inRate) * 1000, targetMs: this.targetMs, underruns: this.underruns, playing: this.playing, hold: this.hold });
     }
   }
 }

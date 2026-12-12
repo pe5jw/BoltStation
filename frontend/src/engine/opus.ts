@@ -2,29 +2,55 @@
 // microfoon gecomprimeerd naar de engine. Decoderen/encoderen met WebCodecs; voor
 // RX is er een WASM-decoder (opus-decoder, MIT) als de browser geen WebCodecs heeft.
 
-export interface WebCodec {
+export interface RxCodec {
   /** Opus gebruiken (anders ongecomprimeerde PCM, ±1,5 Mbit/s) */
   opus: boolean;
   /** bitrate in kbit/s */
   kbps: number;
-  /** framelengte: 10 ms = minste vertraging, 20 ms = iets efficiënter */
-  frameMs: 10 | 20;
+  /** framelengte in ms: korter = minder vertraging */
+  frameMs: 2.5 | 5 | 10 | 20;
+  /** kleinste buffer in de browser (ms); groeit vanzelf bij haperingen */
+  bufferMs: number;
+}
+export interface TxCodec {
+  opus: boolean;
+  kbps: number;
+  frameMs: 10 | 20 | 40;
+}
+export interface WebCodec {
+  rx: RxCodec;
+  tx: TxCodec;
 }
 
-const KEY = "boltstation.webCodec";
-export const DEFAULT_CODEC: WebCodec = { opus: true, kbps: 32, frameMs: 10 };
-export const OPUS_KBPS = [12, 16, 24, 32, 48, 64];
+const KEY = "boltstation.webCodec2";
+export const DEFAULT_CODEC: WebCodec = {
+  rx: { opus: true, kbps: 32, frameMs: 5, bufferMs: 30 },
+  tx: { opus: true, kbps: 64, frameMs: 20 },
+};
+export const OPUS_KBPS = [12, 16, 24, 32, 48, 64, 96];
+export const RX_FRAMES: RxCodec["frameMs"][] = [2.5, 5, 10, 20];
+export const RX_BUFFERS = [15, 20, 30, 40, 60];
+export const TX_FRAMES: TxCodec["frameMs"][] = [10, 20, 40];
 
 export function loadCodec(): WebCodec {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "");
+    const d = DEFAULT_CODEC;
     return {
-      opus: typeof v.opus === "boolean" ? v.opus : DEFAULT_CODEC.opus,
-      kbps: OPUS_KBPS.includes(v.kbps) ? v.kbps : DEFAULT_CODEC.kbps,
-      frameMs: v.frameMs === 20 ? 20 : 10,
+      rx: {
+        opus: typeof v.rx?.opus === "boolean" ? v.rx.opus : d.rx.opus,
+        kbps: OPUS_KBPS.includes(v.rx?.kbps) ? v.rx.kbps : d.rx.kbps,
+        frameMs: RX_FRAMES.includes(v.rx?.frameMs) ? v.rx.frameMs : d.rx.frameMs,
+        bufferMs: RX_BUFFERS.includes(v.rx?.bufferMs) ? v.rx.bufferMs : d.rx.bufferMs,
+      },
+      tx: {
+        opus: typeof v.tx?.opus === "boolean" ? v.tx.opus : d.tx.opus,
+        kbps: OPUS_KBPS.includes(v.tx?.kbps) ? v.tx.kbps : d.tx.kbps,
+        frameMs: TX_FRAMES.includes(v.tx?.frameMs) ? v.tx.frameMs : d.tx.frameMs,
+      },
     };
   } catch {
-    return { ...DEFAULT_CODEC };
+    return structuredClone(DEFAULT_CODEC);
   }
 }
 
@@ -37,14 +63,14 @@ export function saveCodec(c: WebCodec) {
   window.dispatchEvent(new CustomEvent("boltstation-webcodec"));
 }
 
-/** 0xB0: RX-audio als Opus aan/uit. */
+/** 0xB0: RX-audio als Opus aan/uit; frame in stappen van 2,5 ms. */
 export function opusRequestFrame(c: WebCodec): Uint8Array {
   const f = new Uint8Array(5);
   f[0] = 0xb0;
-  f[1] = c.opus ? 1 : 0;
-  f[2] = c.kbps & 0xff;
-  f[3] = (c.kbps >> 8) & 0xff;
-  f[4] = c.frameMs;
+  f[1] = c.rx.opus ? 1 : 0;
+  f[2] = c.rx.kbps & 0xff;
+  f[3] = (c.rx.kbps >> 8) & 0xff;
+  f[4] = Math.round(c.rx.frameMs / 2.5);
   return f;
 }
 
@@ -142,23 +168,24 @@ export class OpusRxDecoder {
 export class OpusMicEncoder {
   private enc: AudioEncoder | null = null;
   private ts = 0;
-  static async supported(c: WebCodec): Promise<boolean> {
+  static async supported(c: TxCodec): Promise<boolean> {
     if (typeof AudioEncoder === "undefined") return false;
     const r = await AudioEncoder.isConfigSupported(OpusMicEncoder.config(c)).catch(() => null);
     return !!r?.supported;
   }
-  private static config(c: WebCodec): AudioEncoderConfig {
+  private static config(c: TxCodec): AudioEncoderConfig {
     return {
       codec: "opus",
       sampleRate: 48_000,
       numberOfChannels: 1,
       bitrate: c.kbps * 1000,
       // frameDuration in µs
-      opus: { frameDuration: c.frameMs * 1000, complexity: 5 },
+      // zendkwaliteit: hoogste complexiteit
+      opus: { frameDuration: c.frameMs * 1000, complexity: 10 },
     } as AudioEncoderConfig;
   }
 
-  constructor(c: WebCodec, onPacket: (p: Uint8Array) => void) {
+  constructor(c: TxCodec, onPacket: (p: Uint8Array) => void) {
     this.enc = new AudioEncoder({
       output: (chunk) => {
         const b = new Uint8Array(chunk.byteLength);
