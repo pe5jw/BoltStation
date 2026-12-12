@@ -1,0 +1,158 @@
+# Release: bij een versietag (v0.1.0, v0.2.0, …) een compleet pakket per platform
+# bouwen en in een GitHub-release zetten. Pakket = dezelfde indeling als de
+# installatiescripts: uitpakken en starten, er hoeft niets gebouwd te worden.
+#
+#   BoltStation/
+#     engine/publish/       engine met alle BoltStation-patches (self-contained)
+#     frontend/BoltStation  de app (+ dist/: de interface, ook voor de webtoegang)
+#     config/engine.json    standaardinstellingen (alles wat internet gebruikt: uit)
+#     start.cmd / start.sh
+#
+# Draait alleen op GitHub; de app zelf maakt nooit verbinding met internet.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Versietag (bv. v0.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+          - os: ubuntu-22.04
+            rid: linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine ophalen (engine.lock)
+        shell: bash
+        run: |
+          REF=$(awk '{print $1; exit}' engine.lock)
+          git clone -q https://github.com/pe5jw/station-engine engine-src
+          git -C engine-src checkout -q "$REF"
+
+      - name: Patches toepassen
+        shell: bash
+        run: for p in engine-patches/[0-9][0-9]-*.diff; do echo "$p"; git -C engine-src apply "../$p"; done
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Engine bouwen
+        run: dotnet publish engine-src/StationEngine/StationEngine.csproj -c Release -r ${{ matrix.rid }} --self-contained true -o engine-publish --nologo
+
+      - name: Linux-afhankelijkheden
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev patchelf libasound2-dev libayatana-appindicator3-dev
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/src-tauri
+
+      - name: BoltStation bouwen
+        working-directory: frontend
+        run: |
+          npm ci
+          npx tauri build --no-bundle
+
+      - name: Pakket samenstellen
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          P=pkg/BoltStation
+          mkdir -p "$P/engine" "$P/frontend" "$P/config"
+          cp -r engine-publish "$P/engine/publish"
+          cp -r frontend/dist "$P/frontend/dist"
+          cat > "$P/config/engine.json" <<'EOF'
+          {
+            "port": 4040,
+            "bind": "loopback",
+            "nativeAudioOutput": true,
+            "optional": {
+              "dxCluster": { "enabled": false, "host": "", "port": 7300 },
+              "qrz":       { "enabled": false },
+              "aprsIs":    { "enabled": false },
+              "ntpCheck":  { "enabled": false }
+            }
+          }
+          EOF
+          cp README.md NOTICE.md "$P/" 2>/dev/null || true
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp frontend/src-tauri/target/release/boltstation.exe "$P/frontend/BoltStation.exe"
+            printf '@echo off\r\nrem BoltStation start de engine zelf (en stopt hem bij afsluiten).\r\ncd /d "%%~dp0"\r\nstart "" "frontend\\BoltStation.exe" %%*\r\n' > "$P/start.cmd"
+            printf 'BoltStation %s (Windows x64)\r\n\r\nUitpakken naar bv. C:\\BoltStation en start.cmd (of frontend\\BoltStation.exe) starten.\r\nAlle instellingen en gegevens komen in de map data\\ naast deze bestanden.\r\nWindows kan de eerste keer waarschuwen (onbekende uitgever): Meer info, Toch uitvoeren.\r\n' "$TAG" > "$P/LEES-MIJ.txt"
+            (cd pkg && 7z a -tzip -mx=7 "../BoltStation-$TAG-windows-x64.zip" BoltStation > /dev/null)
+          else
+            install -m 755 frontend/src-tauri/target/release/boltstation "$P/frontend/BoltStation"
+            chmod +x "$P/engine/publish/StationEngine"
+            printf '#!/usr/bin/env bash\n# BoltStation start de engine zelf (en stopt hem bij afsluiten).\ncd "$(dirname "$(readlink -f "$0")")"\nexec frontend/BoltStation "$@"\n' > "$P/start.sh"
+            chmod +x "$P/start.sh"
+            printf 'BoltStation %s (Linux x64)\n\nUitpakken naar bv. /opt/boltstation en ./start.sh starten.\nAlle instellingen en gegevens komen in de map data/ naast deze bestanden.\nNodig (Debian/Ubuntu): sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libasound2 libayatana-appindicator3-1\n' "$TAG" > "$P/LEES-MIJ.txt"
+            tar -C pkg -czf "BoltStation-$TAG-linux-x64.tar.gz" BoltStation
+          fi
+          ls -la BoltStation-*
+
+      - name: "Controle: engine bevat de patches en start"
+        shell: bash
+        run: |
+          EXE=pkg/BoltStation/engine/publish/StationEngine; [ "$RUNNER_OS" = Windows ] && EXE="$EXE.exe"
+          "$EXE" --port 4049 --bind loopback --native-audio-output false --webroot pkg/BoltStation/frontend/dist > rel-engine.log 2>&1 &
+          PID=$!
+          ok=0
+          for i in $(seq 1 60); do
+            if curl -s -o /dev/null http://127.0.0.1:4049/api/boltstation/dvk; then ok=1; break; fi
+            kill -0 $PID 2>/dev/null || break
+            sleep 2
+          done
+          curl -s -o /dev/null -w "webinterface: %{http_code}\n" http://127.0.0.1:4049/index.html
+          kill $PID || true
+          [ $ok = 1 ] || { tail -n 40 rel-engine.log; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.rid }}
+          path: BoltStation-*
+          if-no-files-found: error
+
+  release:
+    needs: package
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release maken
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          NOTES=docs/release-notes/$TAG.md
+          [ -f "$NOTES" ] || { echo "BoltStation $TAG" > /tmp/notes.md; NOTES=/tmp/notes.md; }
+          (cd dist && sha256sum BoltStation-* > SHA256SUMS.txt)
+          gh release create "$TAG" dist/* --title "BoltStation $TAG" --notes-file "$NOTES" --target "$GITHUB_SHA"
