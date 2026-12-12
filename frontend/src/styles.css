@@ -316,3 +316,6 @@ button.warn { border-color: #ff6b4a; }
 /* Panadapter: sleepbare scheiding tussen spectrum en waterval */
 .pan-split { flex: 0 0 6px; cursor: row-resize; background: #1b2230; border-top: 1px solid #2a3344; border-bottom: 1px solid #2a3344; touch-action: none; }
 .pan-split:hover, .pan-split:active { background: #3a4a66; }
+
+/* Slimme RTTY-decoder: twijfelachtige tekens */
+.rtty-rx .weak { opacity: 0.45; }

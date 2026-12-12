@@ -16,7 +16,7 @@ export interface RttySettings {
   squelch: number;
 }
 
-export const DEFAULT_RTTY: RttySettings = { lowHz: 2125, shiftHz: 170, baud: 45.45, reverse: false, squelch: 0.25 };
+export const DEFAULT_RTTY: RttySettings = { lowHz: 2125, shiftHz: 170, baud: 45.45, reverse: false, squelch: 0.12 };
 const KEY = "boltstation.rtty";
 
 const OLD_RTTY_F2 = "{CALL} DE {MYCALL} UR RST 599 599 NAME ... QTH ... HW? {CALL} DE {MYCALL} K";
@@ -44,7 +44,10 @@ export function loadRttyMacros(): string[] {
 
 export function loadRtty(): RttySettings {
   try {
-    return { ...DEFAULT_RTTY, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    const s = { ...DEFAULT_RTTY, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    // oude standaard (25) hoorde bij de oude squelch die bijna nooit sloot
+    if (s.squelch === 0.25) s.squelch = DEFAULT_RTTY.squelch;
+    return s;
   } catch {
     return DEFAULT_RTTY;
   }
@@ -71,12 +74,12 @@ export function tones(s: RttySettings, engineMode: string | undefined) {
 
 // ── Baudot ITA2 ─────────────────────────────────────────────────────────
 
-const LTRS = "\0E\nA SIU\rDRJNFCKTZLWHYPQOBG\u000eMXV\u000f";
-const FIGS = "\x003\n- '87\r$4\x07,!:(5\")2#6019?&\u000e./;\u000f";
-const C_FIGS = 27;
-const C_LTRS = 31;
+export const LTRS = "\0E\nA SIU\rDRJNFCKTZLWHYPQOBG\u000eMXV\u000f";
+export const FIGS = "\x003\n- '87\r$4\x07,!:(5\")2#6019?&\u000e./;\u000f";
+export const C_FIGS = 27;
+export const C_LTRS = 31;
 
-function encodeBaudot(text: string): number[] {
+export function encodeBaudot(text: string): number[] {
   const out: number[] = [C_LTRS, C_LTRS];
   let figs = false;
   let afterSpace = false;
@@ -146,7 +149,18 @@ export function sendRtty(engine: EngineClient, text: string, s = loadRtty()) {
 
 // ── Ontvangen ───────────────────────────────────────────────────────────
 
-class ToneFilter {
+/**
+ * Signaalkwaliteit 0…1 (squelch en kwaliteitsbalk), uit het gemiddelde over
+ * ~150 ms van |mark − space| / (mark + space) per sample. Bij alleen ruis ligt dat
+ * rond NOISE_Q (twee ruisomhullenden), bij een schoon signaal dicht bij 1;
+ * omgerekend zodat ruis ≈ 0 en een schoon signaal ≈ 1.
+ */
+export const NOISE_Q = 0.31;
+export function signalQuality(qAvg: number) {
+  return Math.max(0, Math.min(1, (qAvg - NOISE_Q) / (0.95 - NOISE_Q)));
+}
+
+export class ToneFilter {
   private re = [0, 0, 0];
   private im = [0, 0, 0];
   private ph = 0;
@@ -186,8 +200,10 @@ export class RttyDecoder {
   private sumM = 0;
   private sumS = 0;
   private n = 0;
-  /** voor de afstemindicator: gemiddelde mark/space-amplitude */
+  /** voor de afstemindicator: gemiddelde mark/space-amplitude; quality = signaalkwaliteit (squelch) */
   level = { mark: 0, space: 0, quality: 0 };
+  private qAvg = 0;
+  private qA = 0;
 
   constructor(
     private settings: () => RttySettings,
@@ -206,12 +222,12 @@ export class RttyDecoder {
     this.markF = new ToneFilter(t.mark, rate, a);
     this.spaceF = new ToneFilter(t.space, rate, a);
     this.bitSamples = rate / s.baud;
+    this.qA = 1 - Math.exp(-1 / (rate * 0.15)); // ~150 ms
     this.state = "idle";
   }
 
   push(samples: Float32Array, rate: number) {
     this.setup(rate);
-    const sq = this.settings().squelch;
     for (let i = 0; i < samples.length; i++) {
       const m = this.markF.step(samples[i]);
       const sp = this.spaceF.step(samples[i]);
@@ -221,13 +237,12 @@ export class RttyDecoder {
       if (this.n >= rate / 20) {
         const am = this.sumM / this.n;
         const as = this.sumS / this.n;
-        this.level = { mark: am, space: as, quality: Math.abs(am - as) / (am + as + 1e-9) };
+        this.level = { mark: am, space: as, quality: signalQuality(this.qAvg) };
         this.sumM = this.sumS = this.n = 0;
       }
       const tot = m + sp + 1e-9;
-      const b = m > sp ? 1 : 0;
-      const open = Math.abs(m - sp) / tot >= sq * 0.6;
-      this.uart(b, open);
+      this.qAvg += this.qA * (Math.abs(m - sp) / tot - this.qAvg);
+      this.uart(m > sp ? 1 : 0, true);
     }
   }
 
@@ -258,7 +273,8 @@ export class RttyDecoder {
         break;
       case "stop":
         if (++this.count >= this.bitSamples) {
-          if (b === 1 && open) this.emit(this.value);
+          // squelch: alleen tekens als er een duidelijk signaal is (kwaliteit over ~150 ms)
+          if (b === 1 && open && signalQuality(this.qAvg) >= this.settings().squelch) this.emit(this.value);
           this.state = "idle";
         }
         break;

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { SmartRttyDecoder } from "../engine/rttysmart";
 import { getDxCall } from "../engine/cw";
 import { expandStation } from "../engine/station";
 import { StationHint } from "./Station";
@@ -33,6 +34,30 @@ export function pickCall(call: string) {
   }
 }
 
+/** Marker voor een twijfelachtig teken (slimme decoder); wordt grijs getoond. */
+const WEAK = "\u0001";
+const WEAK_CONF = 0.35;
+/** Tekst met WEAK-markers → spans (twijfel grijs). */
+function renderWeak(t: string) {
+  if (!t.includes(WEAK)) return t;
+  const out: ReactNode[] = [];
+  let plain = "";
+  for (let i = 0; i < t.length; i += 1) {
+    if (t[i] === WEAK && i + 1 < t.length) {
+      if (plain) out.push(plain);
+      plain = "";
+      out.push(
+        <span key={i} className="weak">
+          {t[i + 1]}
+        </span>,
+      );
+      i += 1;
+    } else plain += t[i];
+  }
+  if (plain) out.push(plain);
+  return out;
+}
+
 function RttyPanel() {
   const engine = useEngine();
   const state = useSignal(engine.state);
@@ -56,14 +81,33 @@ function RttyPanel() {
   const [afcOff, setAfcOff] = useState<number | null>(null);
   const buf = useRef("");
 
+  // klassiek = UART op flanken; slim = hele tekens, energie per bit, ritme (rttysmart.ts)
+  const [kind, setKind] = useState<"klassiek" | "slim">(() => (localStorage.getItem("boltstation.rttyDecKind") === "slim" ? "slim" : "klassiek"));
+  const chooseKind = (k: "klassiek" | "slim") => {
+    setKind(k);
+    try {
+      localStorage.setItem("boltstation.rttyDecKind", k);
+    } catch {
+      /* niet erg */
+    }
+  };
+
   // Ontvangen: audiostroom van de engine naar de decoder
   useEffect(() => {
     if (!rxOn) return;
-    const dec = new RttyDecoder(
-      () => sRef.current,
-      () => modeRef.current,
-      (c) => (buf.current += c),
-    );
+    const dec =
+      kind === "slim"
+        ? new SmartRttyDecoder(
+            () => sRef.current,
+            () => modeRef.current,
+            // twijfelachtige tekens gemarkeerd (WEAK ervoor), grijs getoond
+            (c) => (buf.current += c.conf < WEAK_CONF ? WEAK + c.ch : c.ch),
+          )
+        : new RttyDecoder(
+            () => sRef.current,
+            () => modeRef.current,
+            (c) => (buf.current += c),
+          );
     const afcEst = afcRef.current;
     const off = engine.onRxAudio((samples, rate) => {
       if (txPlaying.get()) return; // eigen uitzending niet decoderen
@@ -86,7 +130,7 @@ function RttyPanel() {
       }
       // naar het Log-venster (RTTY-regel), zodat dat niet zelf hoeft te decoderen
       if (tick % 2 === 0) {
-        shareRtty({ text: shared, level: { ...dec.level }, afcOff: afcEst.lastOffset });
+        shareRtty({ text: shared.split(WEAK).join(""), level: { ...dec.level }, afcOff: afcEst.lastOffset });
         shared = "";
       }
     }, 100);
@@ -94,7 +138,7 @@ function RttyPanel() {
       off();
       window.clearInterval(t);
     };
-  }, [engine, rxOn]);
+  }, [kind, engine, rxOn]);
 
   useEffect(() => {
     const el = rxRef.current;
@@ -220,12 +264,20 @@ function RttyPanel() {
         <div className="lvl">
           <div style={{ width: `${(level.space / max) * 100}%` }} />
         </div>
-        <Slider label="squelch" min={0} max={80} value={Math.round(s.squelch * 100)} reset={25} format={(v) => `${v}`}
+        <Slider label="squelch" min={0} max={80} value={Math.round(s.squelch * 100)} reset={12} format={(v) => `${v}`}
           title="Hoger = minder rommel bij ruis, maar zwakke signalen vallen weg" onChange={(v) => set({ squelch: v / 100 })} />
         <label className="row">
           <input type="checkbox" checked={rxOn} onChange={(e) => setRxOn(e.target.checked)} />
           ontvangen
         </label>
+        <select
+          value={kind}
+          onChange={(e) => chooseKind(e.target.value as "klassiek" | "slim")}
+          title="Klassiek: start op elke flank. Slim: zoekt hele tekens, meet de energie over elk bit, houdt het ritme vast en corrigeert selectieve fading; twijfelachtige tekens grijs."
+        >
+          <option value="klassiek">klassiek</option>
+          <option value="slim">slim</option>
+        </select>
         <label className="row" title="AFC: de VFO volgt het RTTY-signaal binnen de filterbandbreedte, zodat je ook precies op zijn frequentie zendt">
           <input type="checkbox" checked={afc} onChange={(e) => setAfc(e.target.checked)} />
           AFC
@@ -248,7 +300,7 @@ function RttyPanel() {
       </div>
 
       <div className="rtty-rx mono" ref={rxRef} onDoubleClick={onDouble} title="Dubbelklik op een call = in het Log-venster zetten">
-        {rx || <span className="dim">Ontvangen tekst verschijnt hier.</span>}
+        {rx ? renderWeak(rx) : <span className="dim">Ontvangen tekst verschijnt hier.</span>}
       </div>
 
       <div className="log-fkeys">
