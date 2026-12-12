@@ -75,7 +75,7 @@ jobs:
           $web = Join-Path $PWD "webroot"
           $env:BOLTSTATION_WEB_CODE = "geheim"
           $p = Start-Process -FilePath "engine-publish\StationEngine.exe" `
-               -ArgumentList "--port","4041","--bind","loopback","--native-audio-output","false","--webroot",$web,"--lan-https-port","5809","--product-lan-https-port","5809" `
+               -ArgumentList "--port","4041","--bind","lan","--native-audio-output","false","--webroot",$web,"--lan-https-port","5809","--product-lan-https-port","5809" `
                -RedirectStandardOutput out2.log -RedirectStandardError err2.log -PassThru -NoNewWindow
           $up = $false
           for ($i = 0; $i -lt 60; $i++) {
@@ -101,6 +101,8 @@ jobs:
           $c = Code "https://127.0.0.1:5809/api/boltstation/web-login" "POST" '{"code":"geheim"}' $s; Write-Host "goede code: $c"; if ($c -ne 204) { $fail = $true }
           $c = Code "https://127.0.0.1:5809/api/state" "GET" $null $s; Write-Host "met cookie /api/state: $c"; if ($c -ne 200) { $fail = $true }
           $c = Code "http://127.0.0.1:4041/api/state"; Write-Host "loopback-HTTP zonder code: $c"; if ($c -ne 200) { $fail = $true }
+          $lan = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*" } | Select-Object -First 1).IPAddress
+          if ($lan) { $c = Code "http://$($lan):4041/api/state"; Write-Host "HTTP via LAN-adres $($lan): $c (moet geweigerd)"; if ($c -eq 200) { $fail = $true } }
           # Opus-besturing (0xB0) en een kapot mic-pakket (0xB2): engine moet blijven draaien
           $ws = [System.Net.WebSockets.ClientWebSocket]::new()
           $ws.ConnectAsync([uri]'ws://127.0.0.1:4041/ws', [Threading.CancellationToken]::None).Wait(5000) | Out-Null

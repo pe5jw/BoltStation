@@ -221,8 +221,11 @@ impl Engine {
             return Err(msg);
         };
         let mut cmd = Command::new(&bin);
+        // Webtoegang vraagt "--bind lan"; met een HTTPS-poort blijft de HTTP-poort toch alleen op loopback.
+        let web_on = crate::web::load().enabled;
+        let bind = if web_on { "lan" } else { self.bind.as_str() };
         cmd.arg("--port").arg(self.port.to_string())
-            .arg("--bind").arg(&self.bind)
+            .arg("--bind").arg(bind)
             .arg("--native-audio-output").arg(if self.native_audio { "true" } else { "false" });
         // Geen ZEUS_*-variabelen doorgeven: die kunnen de datamappen van de
         // engine terugzetten naar die van een Zeus-installatie.
