@@ -109,6 +109,10 @@ jobs:
           foreach ($f in @([byte[]](0xB0,1,32,0,10), [byte[]](0xB2,1,2,3,4,5), [byte[]](0x21,1))) {
             $ws.SendAsync([ArraySegment[byte]]$f, [System.Net.WebSockets.WebSocketMessageType]::Binary, $true, [Threading.CancellationToken]::None).Wait(3000) | Out-Null
           }
+          # patch 11: alleen de geluidskaart van de host dempen
+          $c = Code "http://127.0.0.1:4041/api/boltstation/host-audio" "POST" '{"muted":true}'; Write-Host "host-audio dempen: $c"; if ($c -ne 200) { $fail = $true }
+          # patch 10: DVK via HTTP
+          $c = Code "http://127.0.0.1:4041/api/boltstation/dvk"; Write-Host "dvk-lijst: $c"; if ($c -ne 200) { $fail = $true }
           Start-Sleep 2
           Write-Host "WS na Opus-frames: $($ws.State); engine actief: $(-not $p.HasExited)"
           if ($ws.State -ne 'Open' -or $p.HasExited) { $fail = $true }

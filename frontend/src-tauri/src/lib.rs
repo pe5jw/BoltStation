@@ -20,6 +20,7 @@ mod wintime;
 mod wsjtx_run;
 mod wsjtx;
 mod web;
+mod tray;
 
 use std::sync::Mutex;
 use tauri::{Manager, RunEvent};
@@ -181,11 +182,18 @@ pub fn run() {
             winkey::apply(app.handle());
             // Hoofdvenster zelf maken (niet via tauri.conf.json), zodat ook dat zijn
             // webview-opslag in de data-map heeft.
-            let start = match std::env::var("BOLTSTATION_SELFTEST") {
-                Ok(v) if !v.is_empty() => format!("index.html?panel=trx&selftest={v}"),
-                _ => "index.html?panel=trx".to_string(),
-            };
-            windows::open(app.handle(), "trx", &start, "BoltStation — TRX", 1280.0, 800.0)?;
+            let selftest = std::env::var("BOLTSTATION_SELFTEST").ok().filter(|v| !v.is_empty());
+            tray::setup(app.handle())?;
+            if selftest.is_none() && tray::start_hidden() {
+                // alleen het tray-icoon: engine en webtoegang draaien, geen vensters
+                tray::mark_in_tray();
+            } else {
+                let start = match selftest {
+                    Some(v) => format!("{}&selftest={v}", tray::TRX_START),
+                    None => tray::TRX_START.to_string(),
+                };
+                windows::open(app.handle(), "trx", &start, "BoltStation — TRX", 1280.0, 800.0)?;
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -198,12 +206,18 @@ pub fn run() {
             dvk::dvk_rec_start, dvk::dvk_rec_status, dvk::dvk_rec_stop,
             wsjtx::wsjtx_status, wsjtx::wsjtx_apply, wsjtx::wsjtx_decodes, wsjtx::wsjtx_reply, wsjtx::wsjtx_halt, wsjtx_run::wsjtx_run_status, wsjtx_run::wsjtx_run_config, wsjtx_run::wsjtx_start, wsjtx_run::wsjtx_stop, ntp::ntp_query, wintime::clock_status, wintime::clock_setup, wintime::clock_resync, winkey::winkey_get, winkey::winkey_set, winkey::winkey_status, cwkey::cwkey_config, cwkey::cwkey_status,
             audio_bridge::bridge_devices, audio_bridge::bridge_get, audio_bridge::bridge_set, audio_bridge::bridge_status,
-            web::web_config, web::web_config_set
+            web::web_config, web::web_config_set, tray::app_config, tray::app_config_set
         ])
         .build(tauri::generate_context!())
         .expect("BoltStation kon niet starten");
 
     app.run(|handle, event| {
+        // laatste venster dicht (bv. een paneel terwijl TRX in de tray staat): blijven draaien;
+        // alleen "Afsluiten" (met exitcode) stopt BoltStation
+        if let RunEvent::ExitRequested { code: None, api, .. } = &event {
+            api.prevent_exit();
+            return;
+        }
         if let RunEvent::Exit = event {
             handle.state::<windows::WindowStore>().save();
             // eerst MIDI (MOX uit als er via MIDI gezonden kon worden), dan de engine stoppen

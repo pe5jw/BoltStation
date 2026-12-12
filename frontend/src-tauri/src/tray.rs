@@ -1,0 +1,198 @@
+//! Tray-icoon en achtergrondstand.
+//!
+//! - Tray-icoon altijd aanwezig: BoltStation openen, open in browser (webtoegang),
+//!   engine herstarten, afsluiten. Klikken op het icoon = openen.
+//! - TRX-venster sluiten kan naar de tray (engine en webtoegang lopen door).
+//! - Verborgen starten (instelling of `--headless`): alleen het tray-icoon.
+//! - In de tray-stand kan de geluidskaart van deze pc gedempt worden (engine-patch 11);
+//!   de audio naar de browser loopt gewoon door.
+//!
+//! Instellingen in <data>/app.json.
+
+use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Manager, Runtime};
+
+use crate::engine::data_dir;
+use crate::EngineState;
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AppConfig {
+    /// TRX-venster sluiten = naar de tray (anders: BoltStation afsluiten)
+    pub close_to_tray: bool,
+    /// starten met alleen het tray-icoon
+    pub start_hidden: bool,
+    /// geluidskaart van deze pc stil zolang er geen venster open is
+    pub mute_host_in_tray: bool,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        AppConfig { close_to_tray: true, start_hidden: false, mute_host_in_tray: true }
+    }
+}
+
+fn path() -> std::path::PathBuf {
+    data_dir().join("app.json")
+}
+
+pub fn load() -> AppConfig {
+    std::fs::read_to_string(path())
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+/// Staat BoltStation nu in de tray (geen zichtbaar TRX-venster)?
+static IN_TRAY: AtomicBool = AtomicBool::new(false);
+/// Vensters die verborgen zijn bij "naar de tray", om ze weer te tonen.
+static HIDDEN: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Start BoltStation verborgen? (`--headless` of instelling)
+pub fn start_hidden() -> bool {
+    std::env::args().any(|a| a == "--headless" || a == "--tray") || load().start_hidden
+}
+
+pub const TRX_START: &str = "index.html?panel=trx";
+
+pub fn setup<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
+    let open = MenuItem::with_id(app, "open", "BoltStation openen", true, None::<&str>)?;
+    let browser = MenuItem::with_id(app, "browser", "Open in browser (webtoegang)", true, None::<&str>)?;
+    let restart = MenuItem::with_id(app, "restart", "Engine herstarten", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Afsluiten", true, None::<&str>)?;
+    let sep = PredefinedMenuItem::separator(app)?;
+    let menu = Menu::with_items(app, &[&open, &browser, &restart, &sep, &quit])?;
+    let mut b = TrayIconBuilder::with_id("main")
+        .tooltip("BoltStation")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, e| match e.id().as_ref() {
+            "open" => show(app),
+            "browser" => open_browser(),
+            "restart" => {
+                if let Some(s) = app.try_state::<EngineState>() {
+                    let mut e = s.0.lock().unwrap();
+                    e.stop();
+                    let _ = e.start();
+                }
+            }
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, e| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
+                show(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        b = b.icon(icon.clone());
+    }
+    b.build(app)?;
+    host_audio_keeper(app.clone());
+    Ok(())
+}
+
+/// Vensters tonen (of het TRX-venster maken als BoltStation verborgen startte).
+pub fn show<R: Runtime>(app: &AppHandle<R>) {
+    IN_TRAY.store(false, Ordering::SeqCst);
+    let hidden: Vec<String> = std::mem::take(&mut *HIDDEN.lock().unwrap());
+    for label in hidden {
+        if let Some(w) = app.get_webview_window(&label) {
+            let _ = w.show();
+        }
+    }
+    let _ = crate::windows::open(app, "trx", TRX_START, "BoltStation — TRX", 1280.0, 800.0);
+}
+
+/// Alle vensters verbergen; BoltStation loopt door in de tray.
+pub fn hide_all<R: Runtime>(app: &AppHandle<R>) {
+    let mut hidden = HIDDEN.lock().unwrap();
+    for (label, w) in app.webview_windows() {
+        if w.is_visible().unwrap_or(false) {
+            let _ = w.hide();
+            if !hidden.contains(&label) {
+                hidden.push(label);
+            }
+        }
+    }
+    IN_TRAY.store(true, Ordering::SeqCst);
+}
+
+/// Begint BoltStation in de tray?
+pub fn mark_in_tray() {
+    IN_TRAY.store(true, Ordering::SeqCst);
+}
+
+fn open_browser() {
+    let c = crate::web::load();
+    if !c.enabled {
+        return;
+    }
+    let url = format!("https://127.0.0.1:{}/", c.https_port);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = std::process::Command::new("cmd").args(["/C", "start", "", &url]).creation_flags(0x0800_0000).spawn();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = std::process::Command::new("xdg-open").arg(&url).spawn();
+    }
+}
+
+/// Houdt de demping van de geluidskaart in lijn met de tray-stand, ook na een
+/// herstart van de engine (die begint weer ongedempt).
+fn host_audio_keeper<R: Runtime>(app: AppHandle<R>) {
+    std::thread::Builder::new()
+        .name("host-audio".into())
+        .spawn(move || {
+            let mut last: Option<bool> = None;
+            let mut last_sent = Instant::now() - Duration::from_secs(60);
+            loop {
+                std::thread::sleep(Duration::from_secs(1));
+                let want = IN_TRAY.load(Ordering::SeqCst) && load().mute_host_in_tray;
+                // bij verandering meteen, anders elke 10 s (engine kan herstart zijn)
+                if last == Some(want) && last_sent.elapsed() < Duration::from_secs(10) {
+                    continue;
+                }
+                let Some(state) = app.try_state::<EngineState>() else { continue };
+                let port = state.0.lock().unwrap().port();
+                let body = format!(r#"{{"muted":{want}}}"#);
+                if crate::engine::http_post_json(port, "/api/boltstation/host-audio", &body).is_some() {
+                    last = Some(want);
+                    last_sent = Instant::now();
+                }
+            }
+        })
+        .ok();
+}
+
+#[tauri::command]
+pub fn app_config() -> AppConfig {
+    load()
+}
+
+#[tauri::command]
+pub fn app_config_set(config: AppConfig) -> Result<AppConfig, String> {
+    let s = serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?;
+    std::fs::write(path(), s).map_err(|e| e.to_string())?;
+    Ok(load())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults() {
+        let c = AppConfig::default();
+        assert!(c.close_to_tray && !c.start_hidden && c.mute_host_in_tray);
+        let p: AppConfig = serde_json::from_str(r#"{"startHidden":true}"#).unwrap();
+        assert!(p.start_hidden && p.close_to_tray);
+    }
+}

@@ -111,6 +111,7 @@ export function WebPanel() {
           </p>
         </div>
       )}
+      <TraySettings />
       <h3>Audiocompressie</h3>
       <p className="dim">
         Opus, framelengte en buffer stel je per apparaat in: open de webtoegang op de tablet of laptop en ga daar naar
@@ -196,5 +197,46 @@ export function WebCodecSettings() {
         </select>
       </label>
     </div>
+  );
+}
+
+interface AppConfig {
+  closeToTray: boolean;
+  startHidden: boolean;
+  muteHostInTray: boolean;
+}
+
+/** Tray-icoon en achtergrondstand (alleen de desktop-app). */
+function TraySettings() {
+  const [c, setC] = useState<AppConfig | null>(null);
+  useEffect(() => {
+    void call<AppConfig>("app_config").then(setC);
+  }, []);
+  if (!c) return null;
+  const set = (n: AppConfig) => {
+    setC(n);
+    void call<AppConfig>("app_config_set", { config: n }).then(setC);
+  };
+  return (
+    <>
+      <h3>Tray en achtergrond</h3>
+      <p className="dim">
+        BoltStation staat altijd in het systeemvak (tray). Daar kun je het openen, de webtoegang in je browser openen, de
+        engine herstarten of afsluiten. In de tray-stand lopen engine en webtoegang gewoon door; wat er via de browser
+        gebeurt zie je live terug zodra je BoltStation weer opent.
+      </p>
+      <label className="row">
+        <input type="checkbox" checked={c.closeToTray} onChange={(e) => set({ ...c, closeToTray: e.target.checked })} />
+        TRX-venster sluiten = naar de tray (uit: BoltStation afsluiten)
+      </label>
+      <label className="row">
+        <input type="checkbox" checked={c.startHidden} onChange={(e) => set({ ...c, startHidden: e.target.checked })} />
+        Verborgen starten (alleen het tray-icoon; ook met <code>--headless</code>)
+      </label>
+      <label className="row">
+        <input type="checkbox" checked={c.muteHostInTray} onChange={(e) => set({ ...c, muteHostInTray: e.target.checked })} />
+        Geluidskaart van deze pc stil in de tray-stand (de browser hoort het gewoon)
+      </label>
+    </>
   );
 }

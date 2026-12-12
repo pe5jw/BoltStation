@@ -1,0 +1,69 @@
+diff --git a/Station.Engine.Hosting/BoltStationHostAudio.cs b/Station.Engine.Hosting/BoltStationHostAudio.cs
+new file mode 100644
+index 0000000..2a5787e
+--- /dev/null
++++ b/Station.Engine.Hosting/BoltStationHostAudio.cs
+@@ -0,0 +1,29 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// BoltStation: alleen de geluidskaart van de host dempen (bijv. als BoltStation in de
++// tray staat en iemand via de browser luistert). De audio naar de browser loopt door;
++// de gewone RX-mute van de engine zou die ook stilzetten.
++//
++//   GET  /api/boltstation/host-audio            → { "muted": false }
++//   POST /api/boltstation/host-audio {"muted":true}
++
++namespace Zeus.Server;
++
++public static class BoltStationHostAudio
++{
++    private static volatile bool _muted;
++
++    public static bool Muted => _muted;
++
++    public sealed record Request(bool Muted);
++
++    public static IEndpointRouteBuilder MapBoltStationHostAudio(this IEndpointRouteBuilder endpoints)
++    {
++        endpoints.MapGet("/api/boltstation/host-audio", () => Results.Ok(new { muted = _muted }));
++        endpoints.MapPost("/api/boltstation/host-audio", (Request req) =>
++        {
++            _muted = req.Muted;
++            return Results.Ok(new { muted = _muted });
++        });
++        return endpoints;
++    }
++}
+diff --git a/Station.Engine.Hosting/NativeAudioSink.cs b/Station.Engine.Hosting/NativeAudioSink.cs
+index 8559da3..85a0fbb 100644
+--- a/Station.Engine.Hosting/NativeAudioSink.cs
++++ b/Station.Engine.Hosting/NativeAudioSink.cs
+@@ -709,7 +709,7 @@ internal sealed class NativeAudioSink : IRxAudioSink, IPreviewAudioSink, IHosted
+         // on the playback callback's underrun path. Cheaper than gating in
+         // the audio worker thread and avoids any sample-rate / channel-count
+         // negotiation with the producer.
+-        if (_muteState.IsMuted)
++        if (_muteState.IsMuted || BoltStationHostAudio.Muted)
+         {
+             Interlocked.Add(ref _droppedMutedSamplesTotal, frameSamples);
+             return;
+@@ -768,7 +768,7 @@ internal sealed class NativeAudioSink : IRxAudioSink, IPreviewAudioSink, IHosted
+ 
+     public void PublishTxMonitor(in AudioFrame frame)
+     {
+-        if (_muteState.IsMuted) return;
++        if (_muteState.IsMuted || BoltStationHostAudio.Muted) return;
+         PublishTxMonitorCore(in frame);
+     }
+ 
+diff --git a/StationEngine/Program.cs b/StationEngine/Program.cs
+index e18495f..97716aa 100644
+--- a/StationEngine/Program.cs
++++ b/StationEngine/Program.cs
+@@ -324,6 +324,7 @@ public partial class Program
+                 options.LanHttpsPort),
+             allowLanHttpsSameHost: options.LanHttpsPort is not null);
+         app.MapBoltStationDvk();
++        app.MapBoltStationHostAudio();
+         var pluginManager = app.Services.GetRequiredService<PluginManager>();
+         if (!options.ReceiveOnly) pluginManager.StartAsync(default).GetAwaiter().GetResult();
+         PluginEndpoints.MapAll(app, pluginManager);
