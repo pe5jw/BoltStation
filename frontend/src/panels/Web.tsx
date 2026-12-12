@@ -36,7 +36,9 @@ export function WebPanel() {
   if (!isTauri()) {
     return (
       <div className="web-panel">
-        <p>Je gebruikt BoltStation nu via de webtoegang. Deze instelling verander je in de desktop-app op de pc met de radio.</p>
+        <p>Je gebruikt BoltStation nu via de webtoegang. Aan/uit, poort en toegangscode verander je in de desktop-app op de pc met de radio.</p>
+        <h3>Audiocompressie (deze browser)</h3>
+        <WebCodecSettings />
       </div>
     );
   }
@@ -109,6 +111,11 @@ export function WebPanel() {
           </p>
         </div>
       )}
+      <h3>Audiocompressie</h3>
+      <p className="dim">
+        Opus, framelengte en buffer stel je per apparaat in: open de webtoegang op de tablet of laptop en ga daar naar
+        Instellingen → Web. Zo kan een tablet op wifi andere waarden hebben dan een laptop aan de kabel.
+      </p>
     </div>
   );
 }

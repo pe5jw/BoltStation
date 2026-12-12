@@ -1,4 +1,4 @@
-import { WebCodecSettings, WebPanel } from "./Web";
+import { WebPanel } from "./Web";
 import { RadeMicSettings } from "./Rade";
 import { useEffect, useState } from "react";
 import { AgcControls } from "./Agc";
@@ -103,8 +103,6 @@ export function SettingsPanel() {
               <AudioBridge />
               <h3>RADE-microfoon</h3>
               <RadeMicSettings />
-              <h3>Webtoegang: audiocompressie</h3>
-              <WebCodecSettings />
             </div>
           </div>
         ) : tab === "dsp" ? (
