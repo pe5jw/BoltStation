@@ -335,3 +335,4 @@ button.essb:not(.on) { border-style: dashed; }
 .an-chip { text-align: left; }
 .an-good { color: #7ee787; }
 .an-unsure { color: #e0a040; }
+.txfilter select { border-color: #ff4646; }

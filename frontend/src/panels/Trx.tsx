@@ -28,6 +28,9 @@ const ESSB_FROM = 3600;
 
 /** Zendfilters voor SSB: [laag, hoog] in Hz audio. */
 const TX_FILTERS: { label: string; lo: number; hi: number; title: string }[] = [
+  { label: "1,9k", lo: 200, hi: 2100, title: "Smal (200–2100 Hz): meer punch bij DX en pile-ups" },
+  { label: "2,1k", lo: 200, hi: 2300, title: "Smal (200–2300 Hz)" },
+  { label: "2,4k", lo: 150, hi: 2550, title: "150–2550 Hz" },
   { label: "2,7k", lo: 150, hi: 2850, title: "Standaard SSB (150–2850 Hz)" },
   { label: "3k", lo: 100, hi: 3100, title: "Ruim (100–3100 Hz)" },
   { label: "eSSB 4k", lo: 50, hi: 4050, title: "eSSB 50–4050 Hz. Let op het bandplan en drukke banden." },
@@ -534,8 +537,8 @@ function TxFilterSelect({ disabled }: { disabled: boolean }) {
   return (
     <>
       <span className="sep" />
-      <label className="dim" title="Zendfilter (audio-bandbreedte van je eigen signaal)">
-        TX-filter
+      <label className="dim txfilter" title="Zendfilter: de audio-bandbreedte van je eigen signaal. Het ontvangstfilter kies je met de knoppen naast de modes.">
+        TX-filter (zenden)
         <select
           disabled={disabled}
           value={cur >= 0 ? String(cur) : curHi > 0 ? "custom" : ""}
