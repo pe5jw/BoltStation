@@ -201,6 +201,7 @@ export function WebCodecSettings() {
 }
 
 interface AppConfig {
+  trayAvailable?: boolean;
   closeToTray: boolean;
   startHidden: boolean;
   muteHostInTray: boolean;
@@ -213,6 +214,15 @@ function TraySettings() {
     void call<AppConfig>("app_config").then(setC);
   }, []);
   if (!c) return null;
+  if (c.trayAvailable === false)
+    return (
+      <>
+        <h3>Tray en achtergrond</h3>
+        <p className="warn">
+          Geen tray beschikbaar: installeer <code>libayatana-appindicator3-1</code> (Debian/Ubuntu) en start BoltStation opnieuw.
+        </p>
+      </>
+    );
   const set = (n: AppConfig) => {
     setC(n);
     void call<AppConfig>("app_config_set", { config: n }).then(setC);

@@ -94,7 +94,7 @@ pub fn on_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
             // Hoofdvenster (TRX) dicht: naar de tray (engine en webtoegang lopen door),
             // of de hele BoltStation dicht (zie RunEvent::Exit in lib.rs).
             if window.label() == "trx" {
-                if crate::tray::load().close_to_tray {
+                if crate::tray::available() && crate::tray::load().close_to_tray {
                     api.prevent_close();
                     crate::tray::hide_all(window.app_handle());
                 } else {

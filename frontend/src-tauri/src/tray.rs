@@ -55,12 +55,46 @@ static HIDDEN: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// Start BoltStation verborgen? (`--headless` of instelling)
 pub fn start_hidden() -> bool {
-    std::env::args().any(|a| a == "--headless" || a == "--tray") || load().start_hidden
+    available() && (std::env::args().any(|a| a == "--headless" || a == "--tray") || load().start_hidden)
 }
 
 pub const TRX_START: &str = "index.html?panel=trx";
 
+/// Is er een tray? Op Linux alleen als de appindicator-bibliotheek aanwezig is
+/// (anders zou het tray-icoon BoltStation laten crashen).
+static AVAILABLE: AtomicBool = AtomicBool::new(false);
+
+pub fn available() -> bool {
+    AVAILABLE.load(Ordering::SeqCst)
+}
+
+#[cfg(target_os = "linux")]
+fn tray_library_present() -> bool {
+    ["libayatana-appindicator3.so.1", "libappindicator3.so.1", "libayatana-appindicator3.so", "libappindicator3.so"]
+        .iter()
+        .any(|name| {
+            let c = std::ffi::CString::new(*name).unwrap();
+            let h = unsafe { libc::dlopen(c.as_ptr(), libc::RTLD_LAZY) };
+            if h.is_null() {
+                false
+            } else {
+                unsafe { libc::dlclose(h) };
+                true
+            }
+        })
+}
+
+#[cfg(not(target_os = "linux"))]
+fn tray_library_present() -> bool {
+    true
+}
+
 pub fn setup<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
+    if !tray_library_present() {
+        eprintln!("BoltStation: geen tray (installeer libayatana-appindicator3-1)");
+        return Ok(());
+    }
+    AVAILABLE.store(true, Ordering::SeqCst);
     let open = MenuItem::with_id(app, "open", "BoltStation openen", true, None::<&str>)?;
     let browser = MenuItem::with_id(app, "browser", "Open in browser (webtoegang)", true, None::<&str>)?;
     let restart = MenuItem::with_id(app, "restart", "Engine herstarten", true, None::<&str>)?;
@@ -173,15 +207,17 @@ fn host_audio_keeper<R: Runtime>(app: AppHandle<R>) {
 }
 
 #[tauri::command]
-pub fn app_config() -> AppConfig {
-    load()
+pub fn app_config() -> serde_json::Value {
+    let mut v = serde_json::to_value(load()).unwrap_or_default();
+    v["trayAvailable"] = serde_json::Value::Bool(available());
+    v
 }
 
 #[tauri::command]
-pub fn app_config_set(config: AppConfig) -> Result<AppConfig, String> {
+pub fn app_config_set(config: AppConfig) -> Result<serde_json::Value, String> {
     let s = serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?;
     std::fs::write(path(), s).map_err(|e| e.to_string())?;
-    Ok(load())
+    Ok(app_config())
 }
 
 #[cfg(test)]
