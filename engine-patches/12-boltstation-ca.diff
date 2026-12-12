@@ -1,0 +1,370 @@
+diff --git a/Station.Engine.Hosting/BoltStationCert.cs b/Station.Engine.Hosting/BoltStationCert.cs
+new file mode 100644
+index 0000000..d449b7d
+--- /dev/null
++++ b/Station.Engine.Hosting/BoltStationCert.cs
+@@ -0,0 +1,198 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// BoltStation: certificaten voor de webtoegang.
++//
++//  1. Eigen certificaat: staat er <data>/certs/web.pfx, of web.crt + web.key (PEM,
++//     bv. van `tailscale cert`), dan gebruikt de engine dat.
++//  2. Anders een BoltStation-CA (eenmalig, 10 jaar) die het webcertificaat
++//     ondertekent. Installeer je de CA één keer op een apparaat, dan vertrouwt
++//     de browser de webtoegang, ook als IP-adressen of de poort veranderen.
++//
++// Het webcertificaat bevat ook Tailscale-adressen (100.64.0.0/10) en extra namen
++// uit BOLTSTATION_CERT_NAMES (komma-gescheiden, bv. "shack.tail1234.ts.net").
++
++using System.Net;
++using System.Net.NetworkInformation;
++using System.Net.Sockets;
++using System.Security.Cryptography;
++using System.Security.Cryptography.X509Certificates;
++using Microsoft.Extensions.Logging;
++
++namespace Zeus.Hosting;
++
++public static class BoltStationCert
++{
++    public const string CaFileName = "boltstation-ca.pfx";
++    public const string CaPublicFileName = "boltstation-ca.crt";
++    private static readonly TimeSpan CaValidity = TimeSpan.FromDays(3650);
++
++    /// <summary>Wat de engine nu gebruikt (voor /api/boltstation/cert).</summary>
++    public static string Kind { get; private set; } = "self-signed";
++    public static string? Subject { get; private set; }
++    public static DateTime? NotAfter { get; private set; }
++    public static IReadOnlyList<string> Names { get; private set; } = Array.Empty<string>();
++
++    private static string DataDir()
++    {
++        var data = Environment.GetEnvironmentVariable("BOLTSTATION_DATA_DIR");
++        return string.IsNullOrEmpty(data)
++            ? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "data"))
++            : data;
++    }
++
++    /// <summary>Map voor eigen certificaten en de openbare CA: &lt;data&gt;/certs.</summary>
++    public static string CertsDir()
++    {
++        var d = Path.Combine(DataDir(), "certs");
++        Directory.CreateDirectory(d);
++        return d;
++    }
++
++    /// <summary>Eigen certificaat uit &lt;data&gt;/certs, of null.</summary>
++    public static X509Certificate2? TryLoadCustom(ILogger? log)
++    {
++        var dir = CertsDir();
++        var pfx = Path.Combine(dir, "web.pfx");
++        var crt = Path.Combine(dir, "web.crt");
++        var key = Path.Combine(dir, "web.key");
++        try
++        {
++            X509Certificate2? cert = null;
++            if (File.Exists(pfx))
++            {
++                cert = X509CertificateLoader.LoadPkcs12FromFile(pfx, string.Empty, X509KeyStorageFlags.Exportable);
++            }
++            else if (File.Exists(crt) && File.Exists(key))
++            {
++                using var pem = X509Certificate2.CreateFromPemFile(crt, key);
++                // Windows (SChannel) wil geen tijdelijke PEM-sleutel: via PFX laden.
++                cert = X509CertificateLoader.LoadPkcs12(pem.Export(X509ContentType.Pfx, string.Empty), string.Empty, X509KeyStorageFlags.Exportable);
++            }
++            if (cert is null) return null;
++            if (!cert.HasPrivateKey)
++            {
++                log?.LogWarning("BoltStation: eigen certificaat in {Dir} heeft geen sleutel; BoltStation-CA wordt gebruikt", dir);
++                cert.Dispose();
++                return null;
++            }
++            Kind = "custom";
++            Subject = cert.Subject;
++            NotAfter = cert.NotAfter.ToUniversalTime();
++            Names = SanNames(cert);
++            log?.LogInformation("BoltStation: eigen certificaat {Subject} (tot {Expires:yyyy-MM-dd})", cert.Subject, cert.NotAfter);
++            return cert;
++        }
++        catch (Exception ex)
++        {
++            log?.LogWarning(ex, "BoltStation: eigen certificaat in {Dir} kon niet geladen worden; BoltStation-CA wordt gebruikt", dir);
++            return null;
++        }
++    }
++
++    /// <summary>De BoltStation-CA (wordt eenmalig gemaakt). Schrijft ook het openbare .crt.</summary>
++    public static X509Certificate2 GetOrCreateCa(string dir, ILogger? log)
++    {
++        var path = Path.Combine(dir, CaFileName);
++        X509Certificate2? ca = null;
++        if (File.Exists(path))
++        {
++            try
++            {
++                ca = X509CertificateLoader.LoadPkcs12FromFile(path, string.Empty, X509KeyStorageFlags.Exportable);
++                if (!ca.HasPrivateKey || ca.NotAfter.ToUniversalTime() < DateTime.UtcNow.AddDays(60))
++                {
++                    ca.Dispose();
++                    ca = null;
++                }
++            }
++            catch (Exception ex)
++            {
++                log?.LogWarning(ex, "BoltStation-CA in {Path} kon niet geladen worden; nieuwe CA", path);
++                ca = null;
++            }
++        }
++        if (ca is null)
++        {
++            using var key = RSA.Create(2048);
++            var req = new CertificateRequest(
++                $"CN=BoltStation CA ({Environment.MachineName}), O=BoltStation",
++                key,
++                HashAlgorithmName.SHA256,
++                RSASignaturePadding.Pkcs1);
++            req.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, true, 0, true));
++            req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
++            req.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(req.PublicKey, false));
++            using var created = req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.Add(CaValidity));
++            File.WriteAllBytes(path, created.Export(X509ContentType.Pfx, string.Empty));
++            ca = X509CertificateLoader.LoadPkcs12FromFile(path, string.Empty, X509KeyStorageFlags.Exportable);
++            log?.LogInformation("BoltStation-CA gemaakt: {Subject}", ca.Subject);
++        }
++        // openbaar deel om te installeren op apparaten
++        var pub = Path.Combine(CertsDir(), CaPublicFileName);
++        var der = ca.Export(X509ContentType.Cert);
++        if (!File.Exists(pub) || !File.ReadAllBytes(pub).AsSpan().SequenceEqual(der))
++            File.WriteAllBytes(pub, der);
++        return ca;
++    }
++
++    /// <summary>Het openbare CA-certificaat (DER), of null als het er nog niet is.</summary>
++    public static byte[]? CaPublicDer()
++    {
++        var pub = Path.Combine(CertsDir(), CaPublicFileName);
++        return File.Exists(pub) ? File.ReadAllBytes(pub) : null;
++    }
++
++    /// <summary>Tailscale-adressen (100.64.0.0/10) van actieve netwerkkaarten.</summary>
++    public static IEnumerable<IPAddress> ExtraIps()
++    {
++        try
++        {
++            return NetworkInterface.GetAllNetworkInterfaces()
++                .Where(n => n.OperationalStatus == OperationalStatus.Up)
++                .SelectMany(n => n.GetIPProperties().UnicastAddresses)
++                .Select(a => a.Address)
++                .Where(a => a.AddressFamily == AddressFamily.InterNetwork)
++                .Where(a =>
++                {
++                    var b = a.GetAddressBytes();
++                    return b[0] == 100 && b[1] is >= 64 and <= 127;
++                })
++                .ToArray();
++        }
++        catch (NetworkInformationException)
++        {
++            return Array.Empty<IPAddress>();
++        }
++    }
++
++    /// <summary>Extra DNS-namen uit BOLTSTATION_CERT_NAMES.</summary>
++    public static IReadOnlyList<string> ExtraNames() =>
++        (Environment.GetEnvironmentVariable("BOLTSTATION_CERT_NAMES") ?? "")
++            .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
++            .Where(n => n.Length <= 253 && n.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-'))
++            .Select(n => n.ToLowerInvariant())
++            .Distinct()
++            .ToArray();
++
++    internal static void Remember(X509Certificate2 cert, bool signedByCa)
++    {
++        Kind = signedByCa ? "ca" : "self-signed";
++        Subject = cert.Subject;
++        NotAfter = cert.NotAfter.ToUniversalTime();
++        Names = SanNames(cert);
++    }
++
++    private static IReadOnlyList<string> SanNames(X509Certificate2 cert)
++    {
++        var ext = cert.Extensions.FirstOrDefault(e => e.Oid?.Value == "2.5.29.17");
++        if (ext is null) return Array.Empty<string>();
++        return ext.Format(false)
++            .Split(new[] { ',', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
++            .Select(s =>
++            {
++                var i = s.IndexOfAny(new[] { '=', ':' });
++                return i >= 0 ? s[(i + 1)..].Trim() : s;
++            })
++            .Where(s => s.Length > 0)
++            .ToArray();
++    }
++}
+diff --git a/Station.Engine.Hosting/LanCertificate.cs b/Station.Engine.Hosting/LanCertificate.cs
+index 5d1b0ef..58141d8 100644
+--- a/Station.Engine.Hosting/LanCertificate.cs
++++ b/Station.Engine.Hosting/LanCertificate.cs
+@@ -26,11 +26,18 @@ public static class LanCertificate
+ 
+     public static X509Certificate2 GetOrCreate(ILogger? log = null)
+     {
++        // BoltStation: eigen certificaat in <data>/certs heeft voorrang
++        var custom = BoltStationCert.TryLoadCustom(log);
++        if (custom is not null) return custom;
++
+         var path = ResolveCertPath();
+         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+         using var certificateLock = AcquireCertificateLock(path);
+ 
+-        var ips = GetLanIps().ToHashSet();
++        // BoltStation: ook Tailscale-adressen en extra namen; ondertekend door de BoltStation-CA
++        var ips = GetLanIps().Concat(BoltStationCert.ExtraIps()).ToHashSet();
++        var names = BoltStationCert.ExtraNames();
++        var ca = BoltStationCert.GetOrCreateCa(Path.GetDirectoryName(path)!, log);
+         RSA? retainedKey = null;
+ 
+         if (File.Exists(path))
+@@ -45,8 +52,12 @@ public static class LanCertificate
+                     path,
+                     string.Empty,
+                     X509KeyStorageFlags.Exportable);
+-                if (CoversAllIps(existing, ips) && existing.NotAfter > DateTime.UtcNow.AddDays(30))
++                if (CoversAllIps(existing, ips)
++                    && CoversNames(existing, names)
++                    && existing.Issuer == ca.Subject
++                    && existing.NotAfter > DateTime.UtcNow.AddDays(30))
+                 {
++                    BoltStationCert.Remember(existing, signedByCa: true);
+                     log?.LogInformation(
+                         "LAN certificate loaded from {Path} ({Subject}, expires {Expires:yyyy-MM-dd})",
+                         path,
+@@ -71,7 +82,8 @@ public static class LanCertificate
+ 
+         X509Certificate2 fresh;
+         using (retainedKey)
+-            fresh = Generate(ips, retainedKey);
++            fresh = Generate(ips, retainedKey, ca, names);
++        BoltStationCert.Remember(fresh, signedByCa: true);
+         File.WriteAllBytes(path, fresh.Export(X509ContentType.Pfx, string.Empty));
+         log?.LogInformation(
+             "LAN certificate generated at {Path} for {IpCount} IP(s): {Ips}",
+@@ -150,7 +162,11 @@ public static class LanCertificate
+             .ToArray();
+     }
+ 
+-    internal static X509Certificate2 Generate(HashSet<IPAddress> ips, RSA? existingKey = null)
++    internal static X509Certificate2 Generate(
++        HashSet<IPAddress> ips,
++        RSA? existingKey = null,
++        X509Certificate2? issuer = null,
++        IReadOnlyList<string>? extraNames = null)
+     {
+         using var createdKey = existingKey is null ? RSA.Create(2048) : null;
+         var rsa = existingKey ?? createdKey!;
+@@ -165,6 +181,10 @@ public static class LanCertificate
+         if (!string.IsNullOrEmpty(Environment.MachineName))
+             san.AddDnsName(Environment.MachineName);
+         san.AddDnsName("zeus.local");
++        if (!string.IsNullOrEmpty(Environment.MachineName))
++            san.AddDnsName(Environment.MachineName.ToLowerInvariant() + ".local");
++        foreach (var name in extraNames ?? Array.Empty<string>())
++            san.AddDnsName(name);
+         san.AddIpAddress(IPAddress.Loopback);
+         foreach (var ip in ips)
+             san.AddIpAddress(ip);
+@@ -178,9 +198,26 @@ public static class LanCertificate
+             new OidCollection { new(ServerAuthOid) },
+             false));
+ 
+-        var certificate = request.CreateSelfSigned(
+-            DateTimeOffset.UtcNow.AddMinutes(-5),
+-            DateTimeOffset.UtcNow.Add(Validity));
++        X509Certificate2 certificate;
++        if (issuer is null)
++        {
++            certificate = request.CreateSelfSigned(
++                DateTimeOffset.UtcNow.AddMinutes(-5),
++                DateTimeOffset.UtcNow.Add(Validity));
++        }
++        else
++        {
++            // BoltStation: ondertekend door de BoltStation-CA. Max. 800 dagen geldig
++            // (Apple accepteert servercertificaten van een eigen CA tot 825 dagen).
++            request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, false));
++            request.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(issuer, true, false));
++            var notAfter = DateTimeOffset.UtcNow.AddDays(800);
++            if (notAfter > issuer.NotAfter) notAfter = issuer.NotAfter.AddDays(-1);
++            var serial = RandomNumberGenerator.GetBytes(16);
++            serial[0] &= 0x7f;
++            using var signed = request.Create(issuer, DateTimeOffset.UtcNow.AddMinutes(-5), notAfter, serial);
++            certificate = signed.CopyWithPrivateKey(rsa);
++        }
+         var pfx = certificate.Export(X509ContentType.Pfx, string.Empty);
+         return X509CertificateLoader.LoadPkcs12(
+             pfx,
+@@ -199,6 +236,16 @@ public static class LanCertificate
+         return clone;
+     }
+ 
++    private static bool CoversNames(X509Certificate2 certificate, IReadOnlyList<string> names)
++    {
++        if (names.Count == 0) return true;
++        var sanExtension = certificate.Extensions
++            .FirstOrDefault(extension => extension.Oid?.Value == SanExtensionOid);
++        if (sanExtension is null) return false;
++        var rendered = sanExtension.Format(false);
++        return names.All(n => rendered.Contains(n, StringComparison.OrdinalIgnoreCase));
++    }
++
+     private static bool CoversAllIps(X509Certificate2 certificate, HashSet<IPAddress> required)
+     {
+         var sanExtension = certificate.Extensions
+diff --git a/StationEngine/BoltStationWebAccess.cs b/StationEngine/BoltStationWebAccess.cs
+index 754dccf..8e760e3 100644
+--- a/StationEngine/BoltStationWebAccess.cs
++++ b/StationEngine/BoltStationWebAccess.cs
+@@ -114,6 +114,30 @@ internal static class BoltStationWebAccess
+         });
+     }
+ 
++    /// <summary>
++    /// CA-certificaat downloaden (openbaar, ook zonder toegangscode: nodig om de
++    /// webtoegang te kunnen vertrouwen) en de certificaatstatus.
++    /// </summary>
++    public static void MapBoltStationCert(this WebApplication app)
++    {
++        app.MapGet("/boltstation-ca.crt", () =>
++        {
++            var der = Zeus.Hosting.BoltStationCert.CaPublicDer();
++            return der is null
++                ? Results.NotFound()
++                : Results.File(der, "application/x-x509-ca-cert", "boltstation-ca.crt");
++        });
++        app.MapGet("/api/boltstation/cert", () => Results.Ok(new
++        {
++            kind = Zeus.Hosting.BoltStationCert.Kind,
++            subject = Zeus.Hosting.BoltStationCert.Subject,
++            notAfter = Zeus.Hosting.BoltStationCert.NotAfter,
++            names = Zeus.Hosting.BoltStationCert.Names,
++            caAvailable = Zeus.Hosting.BoltStationCert.CaPublicDer() is not null,
++            certsDir = Zeus.Hosting.BoltStationCert.CertsDir(),
++        }));
++    }
++
+     private static bool HasCookie(HttpContext context, string expected) =>
+         context.Request.Cookies.TryGetValue(CookieName, out var v)
+         && v is not null
+diff --git a/StationEngine/Program.cs b/StationEngine/Program.cs
+index 97716aa..6b32560 100644
+--- a/StationEngine/Program.cs
++++ b/StationEngine/Program.cs
+@@ -325,6 +325,7 @@ public partial class Program
+             allowLanHttpsSameHost: options.LanHttpsPort is not null);
+         app.MapBoltStationDvk();
+         app.MapBoltStationHostAudio();
++        app.MapBoltStationCert();
+         var pluginManager = app.Services.GetRequiredService<PluginManager>();
+         if (!options.ReceiveOnly) pluginManager.StartAsync(default).GetAwaiter().GetResult();
+         PluginEndpoints.MapAll(app, pluginManager);

@@ -206,7 +206,7 @@ pub fn run() {
             dvk::dvk_rec_start, dvk::dvk_rec_status, dvk::dvk_rec_stop,
             wsjtx::wsjtx_status, wsjtx::wsjtx_apply, wsjtx::wsjtx_decodes, wsjtx::wsjtx_reply, wsjtx::wsjtx_halt, wsjtx_run::wsjtx_run_status, wsjtx_run::wsjtx_run_config, wsjtx_run::wsjtx_start, wsjtx_run::wsjtx_stop, ntp::ntp_query, wintime::clock_status, wintime::clock_setup, wintime::clock_resync, winkey::winkey_get, winkey::winkey_set, winkey::winkey_status, cwkey::cwkey_config, cwkey::cwkey_status,
             audio_bridge::bridge_devices, audio_bridge::bridge_get, audio_bridge::bridge_set, audio_bridge::bridge_status,
-            web::web_config, web::web_config_set, tray::app_config, tray::app_config_set
+            web::web_config, web::web_config_set, web::web_certs_open, web::web_ca_install, tray::app_config, tray::app_config_set
         ])
         .build(tauri::generate_context!())
         .expect("BoltStation kon niet starten");

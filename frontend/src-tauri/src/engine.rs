@@ -248,6 +248,11 @@ impl Engine {
             cmd.arg("--lan-https-port").arg(web.https_port.to_string())
                 .arg("--product-lan-https-port").arg(product.to_string());
         }
+        if web.enabled && !web.extra_names.is_empty() {
+            cmd.env("BOLTSTATION_CERT_NAMES", web.extra_names.join(","));
+        } else {
+            cmd.env_remove("BOLTSTATION_CERT_NAMES");
+        }
         if web.enabled && !web.code.is_empty() {
             cmd.env("BOLTSTATION_WEB_CODE", &web.code);
         } else {

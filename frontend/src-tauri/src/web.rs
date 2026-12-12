@@ -18,11 +18,13 @@ pub struct WebConfig {
     pub https_port: u16,
     /// leeg = geen toegangscode
     pub code: String,
+    /// extra namen in het certificaat (bv. "shack.tail1234.ts.net")
+    pub extra_names: Vec<String>,
 }
 
 impl Default for WebConfig {
     fn default() -> Self {
-        WebConfig { enabled: false, https_port: DEFAULT_HTTPS_PORT, code: String::new() }
+        WebConfig { enabled: false, https_port: DEFAULT_HTTPS_PORT, code: String::new(), extra_names: Vec::new() }
     }
 }
 
@@ -92,9 +94,17 @@ pub async fn web_config_set(state: tauri::State<'_, EngineState>, config: WebCon
         c.https_port = DEFAULT_HTTPS_PORT;
     }
     c.code = c.code.trim().to_string();
+    c.extra_names = c
+        .extra_names
+        .iter()
+        .flat_map(|n| n.split([',', ';', ' ']))
+        .map(|n| n.trim().to_lowercase())
+        .filter(|n| !n.is_empty() && n.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '.' || ch == '-'))
+        .collect();
+    c.extra_names.dedup();
     let old = load();
     save(&c)?;
-    if old.enabled != c.enabled || old.https_port != c.https_port || old.code != c.code {
+    if old.enabled != c.enabled || old.https_port != c.https_port || old.code != c.code || old.extra_names != c.extra_names {
         let mut e = state.0.lock().unwrap();
         e.stop();
         e.start()?;
@@ -117,6 +127,7 @@ mod tests {
     fn parses_partial_json() {
         let c: WebConfig = serde_json::from_str(r#"{"enabled":true}"#).unwrap();
         assert!(c.enabled);
+        assert!(c.extra_names.is_empty());
         assert_eq!(c.https_port, DEFAULT_HTTPS_PORT);
         assert!(c.code.is_empty());
     }
@@ -126,5 +137,58 @@ mod tests {
         for u in urls(5809) {
             assert!(u.starts_with("https://") && u.ends_with(":5809/"));
         }
+    }
+}
+
+/// Map met certificaten (<data>/certs): eigen web.crt/web.key en de openbare CA.
+fn certs_dir() -> PathBuf {
+    let d = data_dir().join("certs");
+    let _ = std::fs::create_dir_all(&d);
+    d
+}
+
+/// De certificatenmap openen in de bestandsverkenner.
+#[tauri::command]
+pub fn web_certs_open() -> Result<(), String> {
+    let d = certs_dir();
+    #[cfg(windows)]
+    let r = std::process::Command::new("explorer").arg(&d).spawn();
+    #[cfg(not(windows))]
+    let r = std::process::Command::new("xdg-open").arg(&d).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// BoltStation-CA vertrouwen op deze pc. Windows: in "Vertrouwde basiscertificerings-
+/// instanties" van de huidige gebruiker (Windows vraagt zelf om bevestiging; geen
+/// beheerder nodig). Linux: kan niet zonder sudo; geeft het commando terug.
+#[tauri::command]
+pub async fn web_ca_install() -> Result<String, String> {
+    let ca = certs_dir().join("boltstation-ca.crt");
+    if !ca.exists() {
+        return Err("Er is nog geen BoltStation-CA. Zet de webtoegang aan; de engine maakt hem bij het starten.".into());
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let out = std::process::Command::new("certutil")
+            .args(["-user", "-addstore", "Root"])
+            .arg(&ca)
+            .creation_flags(0x0800_0000)
+            .output()
+            .map_err(|e| e.to_string())?;
+        if out.status.success() {
+            Ok("Geïnstalleerd. Herstart de browser als die al open stond.".into())
+        } else {
+            Err(format!("Niet geïnstalleerd ({}).", String::from_utf8_lossy(&out.stdout).trim().lines().last().unwrap_or("geweigerd")))
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        Ok(format!(
+            "sudo cp '{}' /usr/local/share/ca-certificates/boltstation-ca.crt && sudo update-ca-certificates\n\
+             Chrome/Chromium op Linux gebruikt een eigen lijst: Instellingen → Privacy en beveiliging → Beveiliging → \
+             Certificaten beheren → Certificaatautoriteiten → Importeren.",
+            ca.display()
+        ))
     }
 }

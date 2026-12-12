@@ -1,13 +1,16 @@
 // Instellingen → Web: BoltStation in een browser op je LAN (tablet, laptop, telefoon).
 
 import { useEffect, useState } from "react";
+import qrcode from "qrcode-generator";
 import { isTauri } from "../engine/client";
+import { useEngine } from "../engine/hooks";
 import { loadCodec, OPUS_KBPS, RX_BUFFERS, RX_FRAMES, type RxCodec, saveCodec, TX_FRAMES, type TxCodec, type WebCodec } from "../engine/opus";
 
 interface WebConfig {
   enabled: boolean;
   httpsPort: number;
   code: string;
+  extraNames: string[];
 }
 interface WebStatus {
   config: WebConfig;
@@ -37,19 +40,21 @@ export function WebPanel() {
     return (
       <div className="web-panel">
         <p>Je gebruikt BoltStation nu via de webtoegang. Aan/uit, poort en toegangscode verander je in de desktop-app op de pc met de radio.</p>
+        <CertSection urls={[]} desktop={false} />
         <h3>Audiocompressie (deze browser)</h3>
         <WebCodecSettings />
       </div>
     );
   }
   if (!st || !draft) return <p className="dim">laden…</p>;
-  const dirty = JSON.stringify(draft) !== JSON.stringify(st.config);
+  const norm = (c: WebConfig) => JSON.stringify({ ...c, extraNames: (c.extraNames ?? []).filter((x) => x) });
+  const dirty = norm(draft) !== norm(st.config);
 
   const apply = async (c: WebConfig) => {
     setBusy(true);
     setMsg(null);
     try {
-      const s = await call<WebStatus>("web_config_set", { config: c });
+      const s = await call<WebStatus>("web_config_set", { config: { ...c, extraNames: (c.extraNames ?? []).filter((x) => x) } });
       setSt(s);
       setDraft(s.config);
       setMsg("Opgeslagen. De engine is opnieuw gestart.");
@@ -85,6 +90,15 @@ export function WebPanel() {
         Toegangscode
         <input type="text" value={draft.code} placeholder="geen" onChange={(e) => setDraft({ ...draft, code: e.target.value })} />
       </label>
+      <label className="row" title="Extra namen in het certificaat, bv. je Tailscale-naam (shack.tail1234.ts.net). Komma-gescheiden.">
+        Extra namen
+        <input
+          type="text"
+          value={(draft.extraNames ?? []).join(", ")}
+          placeholder="bv. shack.tail1234.ts.net"
+          onChange={(e) => setDraft({ ...draft, extraNames: e.target.value.split(",").map((x) => x.trim()) })}
+        />
+      </label>
       {draft.enabled && !draft.code.trim() && (
         <p className="warn">Zonder toegangscode kan iedereen op je netwerk die het adres opent de radio bedienen en zenden.</p>
       )}
@@ -111,6 +125,7 @@ export function WebPanel() {
           </p>
         </div>
       )}
+      {st.config.enabled && <CertSection urls={st.urls} desktop />}
       <TraySettings />
       <h3>Audiocompressie</h3>
       <p className="dim">
@@ -247,6 +262,121 @@ function TraySettings() {
         <input type="checkbox" checked={c.muteHostInTray} onChange={(e) => set({ ...c, muteHostInTray: e.target.checked })} />
         Geluidskaart van deze pc stil in de tray-stand (de browser hoort het gewoon)
       </label>
+    </>
+  );
+}
+
+interface CertInfo {
+  kind: "ca" | "custom" | "self-signed";
+  subject: string | null;
+  notAfter: string | null;
+  names: string[];
+  caAvailable: boolean;
+  certsDir: string;
+}
+
+/** QR-code als SVG (offline gemaakt). */
+function Qr({ text }: { text: string }) {
+  const q = qrcode(0, "M");
+  q.addData(text);
+  q.make();
+  return <span className="qr" dangerouslySetInnerHTML={{ __html: q.createSvgTag({ cellSize: 3, margin: 2, scalable: true }) }} />;
+}
+
+/** Certificaat: status, BoltStation-CA installeren, eigen certificaat. */
+function CertSection({ urls, desktop }: { urls: string[]; desktop: boolean }) {
+  const engine = useEngine();
+  const [info, setInfo] = useState<CertInfo | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    void fetch(`${engine.baseUrl}/api/boltstation/cert`, { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setInfo)
+      .catch(() => setInfo(null));
+  }, [engine]);
+  // in de browser: het adres waarop je nu verbonden bent
+  const base = urls.length ? urls : [engine.baseUrl || location.origin];
+  const caUrls = base.map((u) => `${u.replace(/\/$/, "")}/boltstation-ca.crt`);
+  const until = info?.notAfter ? new Date(info.notAfter).toLocaleDateString("nl-NL") : "";
+  return (
+    <>
+      <h3>Certificaat</h3>
+      {info?.kind === "custom" ? (
+        <p>
+          Eigen certificaat in gebruik: <code>{info.subject}</code> (tot {until}). Namen: {info.names.join(", ")}.
+          Haal <code>web.crt</code>/<code>web.key</code> of <code>web.pfx</code> uit de certificatenmap om weer de
+          BoltStation-CA te gebruiken.
+        </p>
+      ) : (
+        <>
+          <p className="dim">
+            Installeer de BoltStation-CA één keer per apparaat. Daarna vertrouwt de browser de webtoegang zonder
+            waarschuwing, ook als het IP-adres of de poort verandert.
+            {info?.names?.length ? ` Het certificaat geldt voor: ${info.names.join(", ")}.` : ""}
+          </p>
+          {desktop && (
+            <div className="row wrap">
+              <button
+                onClick={() =>
+                  void call<string>("web_ca_install")
+                    .then(setMsg)
+                    .catch((e) => setMsg(String(e)))
+                }
+              >
+                CA vertrouwen op deze pc
+              </button>
+              <button className="ghost" onClick={() => void call("web_certs_open")}>
+                certificatenmap openen
+              </button>
+            </div>
+          )}
+          {msg && <pre className="cert-msg">{msg}</pre>}
+          <div className="row wrap cert-qrs">
+            {caUrls.map((u) => (
+              <div key={u} className="cert-qr">
+                <Qr text={u} />
+                <a href={u} download="boltstation-ca.crt">
+                  {u}
+                </a>
+              </div>
+            ))}
+          </div>
+          <details>
+            <summary>Zo installeer je de CA</summary>
+            <ul className="cert-steps">
+              <li>
+                <b>Windows:</b> in de desktop-app de knop "CA vertrouwen op deze pc", of dubbelklik <code>boltstation-ca.crt</code> → Certificaat installeren →
+                Huidige gebruiker → "Vertrouwde basiscertificeringsinstanties". Chrome, Edge en Firefox gebruiken dit.
+              </li>
+              <li>
+                <b>Android:</b> scan de QR-code, download het bestand (de browser waarschuwt nog één keer) → Instellingen →
+                Beveiliging → Meer beveiligingsinstellingen → Versleuteling en inloggegevens → Certificaat installeren →
+                CA-certificaat. Chrome vertrouwt het daarna.
+              </li>
+              <li>
+                <b>iPhone/iPad:</b> open het adres in Safari → Toestaan → Instellingen → Profiel gedownload → Installeer. Zet
+                daarna aan: Instellingen → Algemeen → Info → Certificaatvertrouwen → BoltStation CA.
+              </li>
+              <li>
+                <b>Linux:</b> <code>sudo cp boltstation-ca.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates</code>;
+                Chrome/Chromium: Instellingen → Beveiliging → Certificaten beheren → Certificaatautoriteiten → Importeren.
+              </li>
+            </ul>
+          </details>
+        </>
+      )}
+      {desktop && (
+        <details>
+          <summary>Eigen certificaat gebruiken (bv. Tailscale)</summary>
+          <p className="dim">
+            Zet <code>web.crt</code> + <code>web.key</code> (PEM) of <code>web.pfx</code> (zonder wachtwoord) in de
+            certificatenmap{info?.certsDir ? ` (${info.certsDir})` : ""} en herstart de engine (tray → Engine herstarten).
+            Met Tailscale krijg je een certificaat dat elk apparaat zonder installatie vertrouwt (dit gaat via internet):
+          </p>
+          <pre className="cert-msg">tailscale cert --cert-file web.crt --key-file web.key jouw-pc.tailxxxx.ts.net</pre>
+          <p className="dim">Open de webtoegang dan via https://jouw-pc.tailxxxx.ts.net:{"<poort>"}/. Het Tailscale-certificaat is 90 dagen geldig; vernieuw het op tijd.</p>
+        </details>
+      )}
     </>
   );
 }

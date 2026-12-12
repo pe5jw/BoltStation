@@ -74,6 +74,8 @@ jobs:
         run: |
           $web = Join-Path $PWD "webroot"
           $env:BOLTSTATION_WEB_CODE = "geheim"
+          $env:BOLTSTATION_DATA_DIR = Join-Path $PWD "smoke-data"
+          $env:BOLTSTATION_CERT_NAMES = "shack.tail1234.ts.net"
           $p = Start-Process -FilePath "engine-publish\StationEngine.exe" `
                -ArgumentList "--port","4041","--bind","lan","--native-audio-output","false","--webroot",$web,"--lan-https-port","5809","--product-lan-https-port","5810" `
                -RedirectStandardOutput out2.log -RedirectStandardError err2.log -PassThru -NoNewWindow
@@ -109,6 +111,28 @@ jobs:
           foreach ($f in @([byte[]](0xB0,1,32,0,10), [byte[]](0xB2,1,2,3,4,5), [byte[]](0x21,1))) {
             $ws.SendAsync([ArraySegment[byte]]$f, [System.Net.WebSockets.WebSocketMessageType]::Binary, $true, [Threading.CancellationToken]::None).Wait(3000) | Out-Null
           }
+          # patch 12: certificaat ondertekend door de BoltStation-CA, CA te downloaden
+          function TlsCert($port) {
+            $tcp = [System.Net.Sockets.TcpClient]::new("127.0.0.1", $port)
+            $ssl = [System.Net.Security.SslStream]::new($tcp.GetStream(), $false, { $true })
+            $ssl.AuthenticateAsClient("127.0.0.1")
+            $c = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($ssl.RemoteCertificate)
+            $ssl.Dispose(); $tcp.Dispose(); return $c
+          }
+          $leaf = TlsCert 5809
+          Write-Host "webcertificaat: $($leaf.Subject) / uitgever: $($leaf.Issuer) / tot $($leaf.NotAfter)"
+          if ($leaf.Issuer -notlike "*BoltStation CA*") { $fail = $true }
+          $san = ($leaf.Extensions | Where-Object { $_.Oid.Value -eq "2.5.29.17" }).Format($false)
+          Write-Host "SAN: $san"
+          if ($san -notlike "*shack.tail1234.ts.net*") { $fail = $true }
+          $c = Code "https://127.0.0.1:5809/boltstation-ca.crt"; Write-Host "CA downloaden zonder code: $c"; if ($c -ne 200) { $fail = $true }
+          $ca = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new((Join-Path $env:BOLTSTATION_DATA_DIR "certs\boltstation-ca.crt"))
+          $chain = [System.Security.Cryptography.X509Certificates.X509Chain]::new()
+          $chain.ChainPolicy.RevocationMode = "NoCheck"
+          $chain.ChainPolicy.TrustMode = "CustomRootTrust"
+          [void]$chain.ChainPolicy.CustomTrustStore.Add($ca)
+          $ok = $chain.Build($leaf); Write-Host "keten webcertificaat → BoltStation-CA geldig: $ok"
+          if (-not $ok) { $chain.ChainStatus | ForEach-Object { Write-Host "  $($_.Status) $($_.StatusInformation)" }; $fail = $true }
           # patch 11: alleen de geluidskaart van de host dempen
           $c = Code "http://127.0.0.1:4041/api/boltstation/host-audio" "POST" '{"muted":true}'; Write-Host "host-audio dempen: $c"; if ($c -ne 200) { $fail = $true }
           # patch 10: DVK via HTTP
@@ -118,3 +142,16 @@ jobs:
           if ($ws.State -ne 'Open' -or $p.HasExited) { $fail = $true }
           if (-not $p.HasExited) { Stop-Process $p -Force }
           if ($fail) { Get-Content out2.log -Tail 40; exit 1 }
+          # eigen certificaat (web.pfx in <data>\certs) heeft voorrang
+          $own = New-SelfSignedCertificate -Subject "CN=eigen-test" -DnsName "eigen-test.local" -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy Exportable
+          [System.IO.File]::WriteAllBytes((Join-Path $env:BOLTSTATION_DATA_DIR "certs\web.pfx"), $own.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx, ""))
+          $p = Start-Process -FilePath "engine-publish\StationEngine.exe" `
+               -ArgumentList "--port","4041","--bind","lan","--native-audio-output","false","--webroot",$web,"--lan-https-port","5809","--product-lan-https-port","5810" `
+               -RedirectStandardOutput out3.log -RedirectStandardError err3.log -PassThru -NoNewWindow
+          $up = $false
+          for ($i = 0; $i -lt 60; $i++) { Start-Sleep 2; if ($p.HasExited) { break }; try { Invoke-WebRequest https://127.0.0.1:5809/index.html -SkipCertificateCheck -UseBasicParsing | Out-Null; $up = $true; break } catch {} }
+          if (-not $up) { Get-Content out3.log -Tail 40; Write-Host "FOUT: engine met eigen certificaat start niet"; exit 1 }
+          $leaf = TlsCert 5809
+          Write-Host "met eigen certificaat: $($leaf.Subject)"
+          Stop-Process $p -Force
+          if ($leaf.Subject -ne "CN=eigen-test") { exit 1 }

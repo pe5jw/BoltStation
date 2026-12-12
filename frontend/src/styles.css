@@ -348,3 +348,9 @@ button.essb:not(.on) { border-style: dashed; }
 .web-miclevel > span.clip { background: #ff4646; }
 button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .web-listen { flex-wrap: wrap; }
+.cert-qrs { gap: 1.2em; align-items: flex-start; }
+.cert-qr { display: flex; flex-direction: column; align-items: center; gap: 0.3em; max-width: 14em; }
+.cert-qr a { font-size: 0.8em; word-break: break-all; }
+.qr svg { width: 9em; height: 9em; background: #fff; border-radius: 4px; }
+.cert-msg { white-space: pre-wrap; font-size: 0.85em; background: #0b0f14; padding: 0.5em; border-radius: 4px; }
+.cert-steps li { margin-bottom: 0.4em; }
