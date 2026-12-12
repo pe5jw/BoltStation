@@ -74,7 +74,7 @@ export function DvkEditor() {
   return (
     <div className="dvk">
       <p className="dim small">
-        Klik op ● opnemen, spreek je bericht in en klik op ■ stop. De microfoon uit Audio wordt gebruikt (max. 60 s). Stilte aan begin en eind
+        Klik op ● opnemen, spreek je bericht in en klik op ■ stop. {"__TAURI_INTERNALS__" in window ? "De microfoon uit Audio wordt gebruikt" : "De microfoon van deze browser wordt gebruikt; de opname wordt op de pc met de radio bewaard"} (max. 60 s). Stilte aan begin en eind
         wordt weggeknipt en het niveau gelijkgetrokken.
       </p>
       {rec && (

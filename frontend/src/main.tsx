@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { EngineClient, isBundledPage, resolveEngineUrl, shellEngineReady } from "./engine/client";
 import { needsWebCode, webLogin } from "./engine/webaccess";
+import { setDvkBase } from "./engine/dvk";
 import { EngineContext } from "./engine/hooks";
 import { Zoom } from "./ui/Zoom";
 import { MENU, PANELS, openPanel, type PanelId } from "./ui/windows";
@@ -105,6 +106,7 @@ function App() {
       }
       setShellError(error ?? null);
       client = new EngineClient(url);
+      setDvkBase(url);
       client.start();
       setEngine(client);
       const selftest = new URLSearchParams(location.search).get("selftest");

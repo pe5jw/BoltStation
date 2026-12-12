@@ -1,0 +1,135 @@
+diff --git a/StationEngine/BoltStationDvk.cs b/StationEngine/BoltStationDvk.cs
+new file mode 100644
+index 0000000..15d6df8
+--- /dev/null
++++ b/StationEngine/BoltStationDvk.cs
+@@ -0,0 +1,117 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// BoltStation: spraakgeheugens (DVK) ook voor de webtoegang. Dezelfde bestanden als
++// de desktop-app gebruikt: <data>/dvk/F1.wav … F8.wav en labels.json.
++//
++//   GET    /api/boltstation/dvk            → [{ "slot": 1, "bytes": 12345 }, …]
++//   GET    /api/boltstation/dvk/{slot}     → audio/wav
++//   PUT    /api/boltstation/dvk/{slot}     ← audio/wav (max. 8 MB)
++//   DELETE /api/boltstation/dvk/{slot}
++//   GET    /api/boltstation/dvk-labels     → { "1": "CQ", … }
++//   PUT    /api/boltstation/dvk-labels     ← { "1": "CQ", … }
++
++using System.Text.Json;
++
++namespace Zeus.StationEngine;
++
++internal static class BoltStationDvk
++{
++    private const int MaxWavBytes = 8 * 1024 * 1024;
++
++    private static string Dir()
++    {
++        var data = Environment.GetEnvironmentVariable("BOLTSTATION_DATA_DIR");
++        if (string.IsNullOrEmpty(data))
++            data = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "data"));
++        var dir = Path.Combine(data, "dvk");
++        Directory.CreateDirectory(dir);
++        return dir;
++    }
++
++    private static string? SlotFile(int slot) =>
++        slot is >= 1 and <= 8 ? Path.Combine(Dir(), $"F{slot}.wav") : null;
++
++    public static void MapBoltStationDvk(this WebApplication app)
++    {
++        app.MapGet("/api/boltstation/dvk", () =>
++        {
++            var list = new List<object>();
++            for (int slot = 1; slot <= 8; slot++)
++            {
++                var f = SlotFile(slot)!;
++                if (File.Exists(f)) list.Add(new { slot, bytes = new FileInfo(f).Length });
++            }
++            return Results.Ok(list);
++        });
++
++        app.MapGet("/api/boltstation/dvk/{slot:int}", (int slot) =>
++        {
++            var f = SlotFile(slot);
++            if (f is null) return Results.BadRequest(new { error = "ongeldig geheugen" });
++            if (!File.Exists(f)) return Results.NotFound();
++            return Results.File(File.ReadAllBytes(f), "audio/wav");
++        });
++
++        app.MapPut("/api/boltstation/dvk/{slot:int}", async (int slot, HttpRequest req) =>
++        {
++            var f = SlotFile(slot);
++            if (f is null) return Results.BadRequest(new { error = "ongeldig geheugen" });
++            using var ms = new MemoryStream();
++            var buf = new byte[64 * 1024];
++            int n;
++            while ((n = await req.Body.ReadAsync(buf).ConfigureAwait(false)) > 0)
++            {
++                ms.Write(buf, 0, n);
++                if (ms.Length > MaxWavBytes) return Results.BadRequest(new { error = "bestand te groot" });
++            }
++            var bytes = ms.ToArray();
++            if (bytes.Length < 44 || bytes[0] != (byte)'R' || bytes[1] != (byte)'I' || bytes[2] != (byte)'F' || bytes[3] != (byte)'F')
++                return Results.BadRequest(new { error = "geen WAV-bestand" });
++            var tmp = f + ".tmp";
++            await File.WriteAllBytesAsync(tmp, bytes).ConfigureAwait(false);
++            File.Move(tmp, f, overwrite: true);
++            return Results.NoContent();
++        });
++
++        app.MapDelete("/api/boltstation/dvk/{slot:int}", (int slot) =>
++        {
++            var f = SlotFile(slot);
++            if (f is null) return Results.BadRequest(new { error = "ongeldig geheugen" });
++            if (File.Exists(f)) File.Delete(f);
++            return Results.NoContent();
++        });
++
++        app.MapGet("/api/boltstation/dvk-labels", () =>
++        {
++            var f = Path.Combine(Dir(), "labels.json");
++            try
++            {
++                if (File.Exists(f)) return Results.Text(File.ReadAllText(f), "application/json");
++            }
++            catch (IOException)
++            {
++            }
++            return Results.Text("{}", "application/json");
++        });
++
++        app.MapPut("/api/boltstation/dvk-labels", async (HttpRequest req) =>
++        {
++            Dictionary<string, string>? labels;
++            try
++            {
++                labels = await JsonSerializer.DeserializeAsync<Dictionary<string, string>>(req.Body).ConfigureAwait(false);
++            }
++            catch (JsonException)
++            {
++                return Results.BadRequest(new { error = "ongeldige labels" });
++            }
++            labels ??= new();
++            var clean = labels
++                .Where(kv => int.TryParse(kv.Key, out var s) && s is >= 1 and <= 8)
++                .ToDictionary(kv => kv.Key, kv => (kv.Value ?? "").Trim()[..Math.Min(40, (kv.Value ?? "").Trim().Length)]);
++            await File.WriteAllTextAsync(
++                Path.Combine(Dir(), "labels.json"),
++                JsonSerializer.Serialize(clean, new JsonSerializerOptions { WriteIndented = true })).ConfigureAwait(false);
++            return Results.NoContent();
++        });
++    }
++}
+diff --git a/StationEngine/Program.cs b/StationEngine/Program.cs
+index 772823d..e18495f 100644
+--- a/StationEngine/Program.cs
++++ b/StationEngine/Program.cs
+@@ -323,6 +323,7 @@ public partial class Program
+                 options.BindMode,
+                 options.LanHttpsPort),
+             allowLanHttpsSameHost: options.LanHttpsPort is not null);
++        app.MapBoltStationDvk();
+         var pluginManager = app.Services.GetRequiredService<PluginManager>();
+         if (!options.ReceiveOnly) pluginManager.StartAsync(default).GetAwaiter().GetResult();
+         PluginEndpoints.MapAll(app, pluginManager);
