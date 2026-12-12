@@ -96,6 +96,44 @@ function percentile(a: Float32Array, from: number, to: number, q: number): numbe
   return v[Math.min(v.length - 1, Math.max(0, Math.floor(q * v.length)))];
 }
 
+/**
+ * Binbereik binnen het ontvangstfilter (met een kleine marge van de flanken af).
+ * Buiten het filter is de audio vrijwel stil; dat mag niet als ruisvloer tellen.
+ */
+function passBins(filter: [number, number], binHz: number, rate: number, B: number): [number, number] {
+  const top = Math.min(6000, rate / 2 - 100, filter[1] > 0 ? filter[1] : 3000);
+  const bot = Math.max(80, filter[0]);
+  const margin = Math.min(100, (top - bot) * 0.06);
+  let k0 = Math.max(2, Math.ceil((bot + margin) / binHz));
+  let k1 = Math.min(B - 2, Math.floor((top - margin) / binHz));
+  if (k1 - k0 < 8) {
+    // heel smal filter (CW): dan het hele filter zonder marge
+    k0 = Math.max(2, Math.floor(bot / binHz));
+    k1 = Math.min(B - 2, Math.max(k0 + 4, Math.ceil(top / binHz)));
+  }
+  return [k0, k1];
+}
+
+/**
+ * Ruisvloer (dB per bin) binnen [k0, k1]: per bin het 20e percentiel over de tijd
+ * (de stille momenten tussen woorden en tekens), gecorrigeerd naar het gemiddelde
+ * van ruis (+6,5 dB), daarna de mediaan over de bins.
+ */
+function noiseFromHist(hist: Float32Array[], k0: number, k1: number): number {
+  const T = hist.length;
+  const q = Math.floor(T * 0.2);
+  const col = new Float32Array(T);
+  const per: number[] = [];
+  for (let k = k0; k <= k1; k++) {
+    for (let t = 0; t < T; t++) col[t] = hist[t][k];
+    col.sort();
+    per.push(col[q]);
+  }
+  per.sort((a, b) => a - b);
+  const med = per[Math.floor(per.length / 2)] ?? 0;
+  return db(med) + 6.5;
+}
+
 export class AudioAnalyser {
   rate = TARGET_RATE;
   private inRate = 0;
@@ -238,7 +276,10 @@ export class AudioAnalyser {
     const kMax = Math.min(B - 1, Math.floor(Math.min(6000, this.rate / 2 - 100) / binHz));
     const spec = new Float32Array(B);
     for (let k = 0; k < B; k++) spec[k] = db(this.avg[k]);
-    const noiseDb = percentile(spec, Math.floor(100 / binHz), kMax, 0.2);
+    const [pk0, pk1] = passBins(this.filter, binHz, this.rate, B);
+    void kMax;
+    // met weinig geschiedenis nog even het gemiddelde spectrum gebruiken
+    const noiseDb = this.hist.length >= 12 ? noiseFromHist(this.hist, pk0, pk1) : percentile(spec, pk0, pk1, 0.2);
     // SNR in de doorlaatband: totale signaalenergie t.o.v. de ruis in dezelfde breedte
     const fLo = Math.max(1, Math.floor(this.filter[0] / binHz));
     const fHi = Math.min(kMax, Math.ceil(this.filter[1] / binHz));
@@ -303,8 +344,8 @@ function classify(
 ): Component[] {
   const B = hist[0].length;
   const T = hist.length;
-  const kMin = Math.max(2, Math.floor(80 / binHz));
-  const kMax = Math.min(B - 2, Math.floor(Math.min(6000, rate / 2 - 100) / binHz));
+  // alleen binnen het ontvangstfilter zoeken
+  const [kMin, kMax] = passBins(filter, binHz, rate, B);
   // gemiddelde én maximum per bin over de geschiedenis
   const mean = new Float32Array(B);
   const max = new Float32Array(B);
@@ -315,7 +356,7 @@ function classify(
     }
   const meanDb = mean.map((v) => db(v));
   const maxDb = max.map((v) => db(v));
-  const noise = percentile(meanDb, kMin, kMax, 0.2);
+  const noise = noiseFromHist(hist, kMin, kMax);
 
   // groepen: aaneengesloten bins die ruim boven de ruis uitkomen (gemiddeld of af en toe)
   const hot = new Uint8Array(B);
@@ -404,17 +445,20 @@ function classify(
     const car = out.find((c) => c.kind === "carrier" && c.hz > voice.lowHz + 150 && c.hz < voice.highHz - 150);
     if (car) {
       out.splice(out.indexOf(car), 1);
+      for (let i = out.length - 1; i >= 0; i--) {
+        const c = out[i];
+        if ((c.kind === "cw" || c.kind === "ft8" || c.kind === "ft4" || c.kind === "psk31" || c.kind === "psk63") && c.hz > voice.lowHz - 100 && c.hz < voice.highHz + 250) out.splice(i, 1);
+      }
       out.push({ kind: "am", hz: car.hz, widthHz: voice.highHz - voice.lowHz, snrDb: car.snrDb, lowHz: voice.lowHz, highHz: voice.highHz });
     } else {
       // smalle dingen in het spraakbereik zijn meestal boventonen van de stem
       for (let i = out.length - 1; i >= 0; i--) {
         const c = out[i];
-        if (c.kind !== "rtty" && c.kind !== "carrier" && c.hz > voice.lowHz - 100 && c.hz < voice.highHz + 250 && c.snrDb < voice.snrDb - 10) out.splice(i, 1);
+        if (c.kind !== "rtty" && c.kind !== "carrier" && c.hz > voice.lowHz - 100 && c.hz < voice.highHz + 250 && c.snrDb < voice.snrDb + 3) out.splice(i, 1);
       }
       out.push({ kind: "voice", hz: (voice.lowHz + voice.highHz) / 2, widthHz: voice.highHz - voice.lowHz, snrDb: voice.snrDb, lowHz: voice.lowHz, highHz: voice.highHz });
     }
   }
-  void filter;
   return out.sort((a, b) => b.snrDb - a.snrDb).slice(0, 8);
 }
 
@@ -646,6 +690,9 @@ function pskClock(x: Float32Array, rate: number, hz: number): 31 | 63 | null {
   for (let i = box; i < x.length; i += step) env.push(Math.hypot(re[i], im[i]));
   const m = env.reduce((a, b) => a + b, 0) / env.length;
   if (m <= 0) return null;
+  // PSK: de omhullende zakt bij elke fasesprong (bijna) naar nul; FSK (FT8) blijft vlak
+  const sorted = [...env].sort((a, b) => a - b);
+  if (sorted[Math.floor(sorted.length * 0.05)] > sorted[Math.floor(sorted.length / 2)] * 0.45) return null;
   const e = env.map((v) => v - m);
   const pw = (f: number) => {
     let r = 0;
