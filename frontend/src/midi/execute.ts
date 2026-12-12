@@ -1,6 +1,7 @@
 // Voert MIDI-acties uit (event "midi-action" van de desktop-shell).
 // Draait alleen in het TRX-venster, zodat elke actie precies één keer gebeurt.
 
+import { startWebMidi, webMidiListen, webMidiSupported } from "./webmidi";
 import { AGC_MODES, MODES, type EngineClient, type NbMode, type NrMode, type RxMode } from "../engine/client";
 import { dvkPlay } from "../engine/dvk";
 import { splitOffset } from "../panels/Split";
@@ -197,7 +198,6 @@ export class MidiExecutor {
 export async function startMidi(engine: EngineClient): Promise<() => void> {
   if (!("__TAURI_INTERNALS__" in window)) {
     // browser (webtoegang): Web MIDI
-    const { startWebMidi, webMidiListen, webMidiSupported } = await import("./webmidi");
     if (!webMidiSupported()) return () => {};
     const exec = new MidiExecutor(engine);
     exec.syncMute();
