@@ -1,0 +1,269 @@
+diff --git a/Station.Engine.Hosting/BoltStationOpus.cs b/Station.Engine.Hosting/BoltStationOpus.cs
+new file mode 100644
+index 0000000..2b9021b
+--- /dev/null
++++ b/Station.Engine.Hosting/BoltStationOpus.cs
+@@ -0,0 +1,204 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// BoltStation: Opus-compressie voor RX- en TX-audio over de /ws-verbinding,
++// voor webtoegang via (W)LAN met weinig bandbreedte. Lage latency: 10 of 20 ms
++// frames, geen extra buffers in de engine.
++//
++// Client → engine
++//   0xB0 [enable u8] [bitrate kbps u16 LE] [frame ms u8]   RX-audio als Opus (enable=0: weer PCM)
++//   0xB2 [opus-pakket]                                     microfoon (48 kHz mono), wordt
++//                                                          omgezet naar 0x20-frames (960 samples)
++// Engine → client
++//   0xB1 [rxId u8] [seq u32 LE] [opus-pakket]              RX-audio, 48 kHz mono
++//
++// Opus via Concentus (C#-port van libopus, BSD-licentie).
++
++using System.Buffers.Binary;
++using System.Collections.Concurrent;
++using System.Runtime.CompilerServices;
++using Concentus;
++using Concentus.Enums;
++using Zeus.Contracts;
++
++namespace Zeus.Server;
++
++public sealed partial class StreamingHub
++{
++    internal const byte MsgTypeBoltOpusRequest = 0xB0;
++    internal const byte MsgTypeBoltOpusRx = 0xB1;
++    internal const byte MsgTypeBoltOpusMic = 0xB2;
++    private const int OpusRate = 48_000;
++
++    /// <summary>Eén encoder per instelling (bitrate, framelengte), gedeeld door alle clients met die instelling.</summary>
++    private readonly ConcurrentDictionary<(int Bitrate, int FrameSamples), OpusRxStream> _opusStreams = new();
++
++    /// <summary>
++    /// RX-audio naar clients die Opus willen. Geeft true als er clients zijn die
++    /// nog PCM willen (de gewone 0x02-frames).
++    /// </summary>
++    private bool BroadcastOpus(in AudioFrame frame)
++    {
++        bool anyPcm = false;
++        HashSet<(int, int)>? used = null;
++        foreach (var client in _clients.Values)
++        {
++            if (client is not ClientSession s || s.SuppressAudio) { anyPcm = true; continue; }
++            var key = s.OpusKey;
++            if (key is null || frame.SampleRateHz != OpusRate) { anyPcm = true; continue; }
++            (used ??= new()).Add(key.Value);
++        }
++        if (used is null) return anyPcm;
++
++        // mono maken (een tweede kanaal wordt gemiddeld)
++        int n = frame.SampleCount;
++        var src = frame.Samples.Span;
++        float[] mono = new float[n];
++        if (frame.Channels <= 1)
++            src.Slice(0, n).CopyTo(mono);
++        else
++            for (int i = 0; i < n; i++)
++            {
++                float sum = 0;
++                for (int c = 0; c < frame.Channels; c++) sum += src[i * frame.Channels + c];
++                mono[i] = sum / frame.Channels;
++            }
++
++        foreach (var key in used)
++        {
++            var stream = _opusStreams.GetOrAdd(key, k => new OpusRxStream(k.Bitrate, k.FrameSamples));
++            var packets = stream.Push(mono, frame.RxId);
++            if (packets.Count == 0) continue;
++            foreach (var client in _clients.Values)
++            {
++                if (client is not ClientSession s || s.SuppressAudio || s.OpusKey != key) continue;
++                foreach (var p in packets)
++                    if (!s.TryEnqueue(p)) Interlocked.Increment(ref _dropsAudio);
++            }
++        }
++        // ongebruikte encoders opruimen
++        foreach (var k in _opusStreams.Keys)
++            if (!used.Contains(k)) _opusStreams.TryRemove(k, out _);
++        return anyPcm;
++    }
++
++    private sealed class OpusRxStream
++    {
++        private readonly IOpusEncoder _enc;
++        private readonly int _frame;
++        private readonly float[] _acc;
++        private int _fill;
++        private uint _seq;
++        private readonly byte[] _out = new byte[1500];
++        private readonly object _gate = new();
++
++        public OpusRxStream(int bitrateKbps, int frameSamples)
++        {
++            _frame = frameSamples;
++            _acc = new float[frameSamples];
++            _enc = OpusCodecFactory.CreateEncoder(OpusRate, 1, OpusApplication.OPUS_APPLICATION_AUDIO);
++            _enc.Bitrate = bitrateKbps * 1000;
++            _enc.Complexity = 5;
++            _enc.UseVBR = true;
++            _enc.SignalType = OpusSignal.OPUS_SIGNAL_VOICE;
++        }
++
++        public List<byte[]> Push(ReadOnlySpan<float> mono, byte rxId)
++        {
++            var result = new List<byte[]>(2);
++            lock (_gate)
++            {
++                int i = 0;
++                while (i < mono.Length)
++                {
++                    int take = Math.Min(_frame - _fill, mono.Length - i);
++                    mono.Slice(i, take).CopyTo(_acc.AsSpan(_fill));
++                    _fill += take;
++                    i += take;
++                    if (_fill < _frame) break;
++                    _fill = 0;
++                    int len = _enc.Encode(_acc, _frame, _out, _out.Length);
++                    if (len <= 0) continue;
++                    var msg = new byte[6 + len];
++                    msg[0] = MsgTypeBoltOpusRx;
++                    msg[1] = rxId;
++                    BinaryPrimitives.WriteUInt32LittleEndian(msg.AsSpan(2, 4), _seq++);
++                    _out.AsSpan(0, len).CopyTo(msg.AsSpan(6));
++                    result.Add(msg);
++                }
++            }
++            return result;
++        }
++    }
++
++    /// <summary>Microfoon als Opus: decoderen en als gewone 0x20-frames (960 samples) aanbieden.</summary>
++    private sealed class OpusMicDecoder
++    {
++        private const int FrameSamples = 960; // zelfde als MicPcmFrameSamples
++        private readonly IOpusDecoder _dec = OpusCodecFactory.CreateDecoder(OpusRate, 1);
++        private readonly float[] _pcm = new float[5760];
++        private readonly float[] _acc = new float[FrameSamples];
++        private int _fill;
++
++        public void Push(ReadOnlySpan<byte> packet, Action<ReadOnlyMemory<byte>> emit)
++        {
++            int n;
++            try
++            {
++                n = _dec.Decode(packet, _pcm, _pcm.Length, false);
++            }
++            catch (Exception)
++            {
++                return; // kapot pakket: overslaan
++            }
++            int i = 0;
++            while (i < n)
++            {
++                int take = Math.Min(FrameSamples - _fill, n - i);
++                _pcm.AsSpan(i, take).CopyTo(_acc.AsSpan(_fill));
++                _fill += take;
++                i += take;
++                if (_fill < FrameSamples) break;
++                _fill = 0;
++                var frame = new byte[1 + FrameSamples * 4];
++                frame[0] = MsgTypeMicPcm;
++                for (int k = 0; k < FrameSamples; k++)
++                    BinaryPrimitives.WriteSingleLittleEndian(frame.AsSpan(1 + k * 4, 4), _acc[k]);
++                emit(frame);
++            }
++        }
++    }
++
++    private sealed partial class ClientSession
++    {
++        private StrongBox<(int Bitrate, int FrameSamples)>? _opusKeyBox;
++        private OpusMicDecoder? _opusMic;
++
++        /// <summary>Opus-instelling van deze client, of null voor gewone PCM.</summary>
++        public (int Bitrate, int FrameSamples)? OpusKey => Volatile.Read(ref _opusKeyBox)?.Value;
++
++        /// <summary>BoltStation-besturingsframes (0xB0 en 0xB2). Geeft true als het frame is afgehandeld.</summary>
++        private bool DispatchBoltOpus(ReadOnlyMemory<byte> frame)
++        {
++            if (frame.Length < 1) return false;
++            byte type = frame.Span[0];
++            if (type == MsgTypeBoltOpusRequest)
++            {
++                StrongBox<(int Bitrate, int FrameSamples)>? next = null;
++                if (frame.Length >= 5 && frame.Span[1] != 0)
++                {
++                    int kbps = Math.Clamp((int)BinaryPrimitives.ReadUInt16LittleEndian(frame.Span.Slice(2, 2)), 6, 128);
++                    int ms = frame.Span[4] <= 10 ? 10 : 20;
++                    next = new StrongBox<(int Bitrate, int FrameSamples)>((kbps, OpusRate / 1000 * ms));
++                }
++                Volatile.Write(ref _opusKeyBox, next);
++                return true;
++            }
++            if (type == MsgTypeBoltOpusMic)
++            {
++                if (frame.Length > 1)
++                    (_opusMic ??= new OpusMicDecoder()).Push(frame.Span.Slice(1), f => _hub.DispatchInbound(f));
++                return true;
++            }
++            return false;
++        }
++    }
++}
+diff --git a/Station.Engine.Hosting/Station.Engine.Hosting.csproj b/Station.Engine.Hosting/Station.Engine.Hosting.csproj
+index 5a6b1e4..59a9de1 100644
+--- a/Station.Engine.Hosting/Station.Engine.Hosting.csproj
++++ b/Station.Engine.Hosting/Station.Engine.Hosting.csproj
+@@ -11,6 +11,7 @@
+   <ItemGroup>
+     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+     <PackageReference Include="LiteDB" Version="5.0.20" />
++    <PackageReference Include="Concentus" Version="2.2.3" />
+     <PackageReference Include="System.IO.Ports" Version="10.0.0" />
+   </ItemGroup>
+ 
+diff --git a/Station.Engine.Hosting/StreamingHub.cs b/Station.Engine.Hosting/StreamingHub.cs
+index 05ae0cf..3d3d033 100644
+--- a/Station.Engine.Hosting/StreamingHub.cs
++++ b/Station.Engine.Hosting/StreamingHub.cs
+@@ -50,7 +50,7 @@ using Zeus.Contracts;
+ 
+ namespace Zeus.Server;
+ 
+-public sealed class StreamingHub : IDisposable, IAsyncDisposable
++public sealed partial class StreamingHub : IDisposable, IAsyncDisposable
+ {
+     // Attach primes wisdom, spots, diagnostics, and five chat snapshots before
+     // the send loop starts. Keep enough bounded room for that control-plane
+@@ -1041,6 +1041,8 @@ public sealed class StreamingHub : IDisposable, IAsyncDisposable
+     public void Broadcast(in AudioFrame frame)
+     {
+         if (_clients.IsEmpty) return;
++        // BoltStation: clients met Opus krijgen gecomprimeerde audio (0xB1)
++        if (!BroadcastOpus(in frame)) return;
+ 
+         int total = frame.TotalByteLength;
+         var payload = new byte[total];
+@@ -1049,6 +1051,7 @@ public sealed class StreamingHub : IDisposable, IAsyncDisposable
+         foreach (var client in _clients.Values)
+         {
+             if (client is ClientSession { SuppressAudio: true }) continue;
++            if (client is ClientSession { OpusKey: not null } && frame.SampleRateHz == OpusRate) continue;
+             if (!client.TryEnqueue(payload)) System.Threading.Interlocked.Increment(ref _dropsAudio);
+         }
+     }
+@@ -1406,7 +1409,7 @@ public sealed class StreamingHub : IDisposable, IAsyncDisposable
+         }
+     }
+ 
+-    private sealed class ClientSession : IClientSink
++    private sealed partial class ClientSession : IClientSink
+     {
+         public Guid Id { get; }
+         private readonly WebSocket _ws;
+@@ -1659,6 +1662,7 @@ public sealed class StreamingHub : IDisposable, IAsyncDisposable
+         // context); everything else goes to the hub's shared dispatcher.
+         private void Dispatch(ReadOnlyMemory<byte> frame)
+         {
++            if (DispatchBoltOpus(frame)) return;
+             if (frame.Length >= 1 && frame.Span[0] == MsgTypeAudioStreamRequest)
+             {
+                 SetWantsAudio(frame.Length > 1 && frame.Span[1] != 0);

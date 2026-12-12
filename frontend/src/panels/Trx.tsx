@@ -567,6 +567,7 @@ function TxFilterSelect({ disabled }: { disabled: boolean }) {
 function WebListenBar() {
   const engine = useEngine();
   const st = useSignal(rxPlayer.status);
+  const link = useSignal(engine.audioLink);
   const [vol, setVol] = useState(Math.round(rxPlayer.volume * 100));
   useEffect(() => () => rxPlayer.stop(), []);
   return (
@@ -587,6 +588,7 @@ function WebListenBar() {
       />
       {st.on && (
         <span className="dim" title="Buffer in de browser: groeit bij haperingen, krimpt weer als het rustig is">
+          {link.codec === "opus" ? `Opus${link.decoder ? ` (${link.decoder})` : ""}` : link.codec === "pcm" ? "PCM" : ""} {link.kbps > 0 ? `${link.kbps} kbit/s · ` : ""}
           buffer {Math.round(st.fillMs)} ms · doel {Math.round(st.targetMs)} ms{st.underruns > 0 ? ` · ${st.underruns}× gehaperd` : ""}
         </span>
       )}

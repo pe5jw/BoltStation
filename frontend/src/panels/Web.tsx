@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { isTauri } from "../engine/client";
+import { loadCodec, OPUS_KBPS, saveCodec, type WebCodec } from "../engine/opus";
 
 interface WebConfig {
   enabled: boolean;
@@ -108,6 +109,44 @@ export function WebPanel() {
           </p>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Instellingen → Audio: compressie voor de webtoegang (per browser bewaard). */
+export function WebCodecSettings() {
+  const [c, setC] = useState<WebCodec>(loadCodec);
+  const set = (n: WebCodec) => {
+    setC(n);
+    saveCodec(n);
+  };
+  return (
+    <div className="web-codec">
+      <p className="dim">
+        Geldt voor deze browser bij webtoegang (in de desktop-app gaat de audio niet over het netwerk). Opus: ±{c.kbps} kbit/s
+        per richting in plaats van ±1500 kbit/s ongecomprimeerd.
+      </p>
+      <label className="row">
+        <input type="checkbox" checked={c.opus} onChange={(e) => set({ ...c, opus: e.target.checked })} />
+        Opus-compressie (RX en microfoon)
+      </label>
+      <label className="row">
+        bitrate
+        <select disabled={!c.opus} value={c.kbps} onChange={(e) => set({ ...c, kbps: Number(e.target.value) })}>
+          {OPUS_KBPS.map((k) => (
+            <option key={k} value={k}>
+              {k} kbit/s
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="row" title="10 ms = minste vertraging; 20 ms = iets minder data bij dezelfde kwaliteit">
+        frame
+        <select disabled={!c.opus} value={c.frameMs} onChange={(e) => set({ ...c, frameMs: Number(e.target.value) === 20 ? 20 : 10 })}>
+          <option value={10}>10 ms (laagste vertraging)</option>
+          <option value={20}>20 ms</option>
+        </select>
+      </label>
     </div>
   );
 }

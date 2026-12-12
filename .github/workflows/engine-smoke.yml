@@ -69,3 +69,46 @@ jobs:
           if ($data) { Get-ChildItem $data -Recurse -Depth 2 | Select-Object -First 15 | ForEach-Object { "  $($_.FullName)" } }
           if ($leaks) { Write-Host "FOUT: data in het profiel: $leaks"; exit 1 }
           if (-not $data) { Write-Host "FOUT: geen data-map naast de installatie"; exit 1 }
+      - name: Webtoegang (HTTPS, toegangscode, Opus-frames)
+        shell: pwsh
+        run: |
+          $web = Join-Path $PWD "webroot"
+          $env:BOLTSTATION_WEB_CODE = "geheim"
+          $p = Start-Process -FilePath "engine-publish\StationEngine.exe" `
+               -ArgumentList "--port","4041","--bind","loopback","--native-audio-output","false","--webroot",$web,"--lan-https-port","5809" `
+               -RedirectStandardOutput out2.log -RedirectStandardError err2.log -PassThru -NoNewWindow
+          $up = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep 2
+            if ($p.HasExited) { break }
+            try { Invoke-WebRequest https://127.0.0.1:5809/index.html -SkipCertificateCheck -UseBasicParsing | Out-Null; $up = $true; break } catch {}
+          }
+          Get-Content err2.log -ErrorAction SilentlyContinue
+          if (-not $up) { Get-Content out2.log -Tail 40; Write-Host "FOUT: HTTPS-poort niet bereikbaar"; exit 1 }
+          function Code($u, $m = "GET", $b = $null, $s = $null) {
+            try {
+              $a = @{ Uri = $u; Method = $m; SkipCertificateCheck = $true; UseBasicParsing = $true }
+              if ($b) { $a.Body = $b; $a.ContentType = "application/json" }
+              if ($s) { $a.WebSession = $s }
+              return (Invoke-WebRequest @a).StatusCode
+            } catch { return [int]$_.Exception.Response.StatusCode }
+          }
+          $fail = $false
+          $c = Code "https://127.0.0.1:5809/api/state"; Write-Host "zonder code /api/state: $c"; if ($c -ne 401) { $fail = $true }
+          $c = Code "https://127.0.0.1:5809/api/boltstation/web-auth"; Write-Host "web-auth: $c"; if ($c -ne 401) { $fail = $true }
+          $c = Code "https://127.0.0.1:5809/api/boltstation/web-login" "POST" '{"code":"fout"}'; Write-Host "foute code: $c"; if ($c -ne 401) { $fail = $true }
+          $s = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+          $c = Code "https://127.0.0.1:5809/api/boltstation/web-login" "POST" '{"code":"geheim"}' $s; Write-Host "goede code: $c"; if ($c -ne 204) { $fail = $true }
+          $c = Code "https://127.0.0.1:5809/api/state" "GET" $null $s; Write-Host "met cookie /api/state: $c"; if ($c -ne 200) { $fail = $true }
+          $c = Code "http://127.0.0.1:4041/api/state"; Write-Host "loopback-HTTP zonder code: $c"; if ($c -ne 200) { $fail = $true }
+          # Opus-besturing (0xB0) en een kapot mic-pakket (0xB2): engine moet blijven draaien
+          $ws = [System.Net.WebSockets.ClientWebSocket]::new()
+          $ws.ConnectAsync([uri]'ws://127.0.0.1:4041/ws', [Threading.CancellationToken]::None).Wait(5000) | Out-Null
+          foreach ($f in @([byte[]](0xB0,1,32,0,10), [byte[]](0xB2,1,2,3,4,5), [byte[]](0x21,1))) {
+            $ws.SendAsync([ArraySegment[byte]]$f, [System.Net.WebSockets.WebSocketMessageType]::Binary, $true, [Threading.CancellationToken]::None).Wait(3000) | Out-Null
+          }
+          Start-Sleep 2
+          Write-Host "WS na Opus-frames: $($ws.State); engine actief: $(-not $p.HasExited)"
+          if ($ws.State -ne 'Open' -or $p.HasExited) { $fail = $true }
+          if (-not $p.HasExited) { Stop-Process $p -Force }
+          if ($fail) { Get-Content out2.log -Tail 40; exit 1 }

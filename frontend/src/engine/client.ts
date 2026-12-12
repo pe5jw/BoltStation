@@ -1,6 +1,7 @@
 // Verbinding met de lokale station-engine: REST (JSON) + WebSocket (binair).
 // Uitsluitend 127.0.0.1 — er gaat niets naar buiten.
 
+import { loadCodec, opusRequestFrame, OpusRxDecoder } from "./opus";
 import { parseFrame, audioStreamRequest, displayStreamRequest, type CwDecoded, type DisplayFrame, type RxMeters, type TxMeters } from "./wire";
 
 export type RxMode =
@@ -318,6 +319,25 @@ export class EngineClient {
     if (this.cwListeners.size > 0 && this.ws?.readyState === WebSocket.OPEN) this.ws.send(this.cwRequestFrame());
   }
   private audioListeners = new Set<(samples: Float32Array, rate: number) => void>();
+  private opusRx: OpusRxDecoder | null = null;
+  /** ontvangen audio: soort en datasnelheid (kbit/s), elke seconde bijgewerkt */
+  readonly audioLink = new Signal<{ codec: "pcm" | "opus" | null; kbps: number; decoder: string | null }>({ codec: null, kbps: 0, decoder: null });
+  private audioBytes = 0;
+  private audioT0 = 0;
+  private countAudio(n: number, codec: "pcm" | "opus") {
+    const now = performance.now();
+    if (!this.audioT0) this.audioT0 = now;
+    this.audioBytes += n;
+    if (now - this.audioT0 >= 1000) {
+      this.audioLink.set({ codec, kbps: Math.round((this.audioBytes * 8) / (now - this.audioT0)), decoder: codec === "opus" ? (this.opusRx?.kind ?? null) : null });
+      this.audioBytes = 0;
+      this.audioT0 = now;
+    }
+  }
+  /** Codec-instelling (webtoegang) opnieuw naar de engine sturen. */
+  sendCodec() {
+    if (!isTauri() && this.ws?.readyState === WebSocket.OPEN) this.ws.send(opusRequestFrame(loadCodec()));
+  }
   /** Ontvangen audio (na demodulatie) voor decoders. Vraagt de engine om de audiostroom zolang er luisteraars zijn. */
   onRxAudio(l: (samples: Float32Array, rate: number) => void): () => void {
     this.audioListeners.add(l);
@@ -352,14 +372,17 @@ export class EngineClient {
     return this.baseUrl.replace(/^http/, "ws") + (this.wsAudio ? "/ws" : "/ws?audio=0");
   }
 
+  private onCodec = () => this.sendCodec();
   start() {
     this.stopped = false;
+    window.addEventListener("boltstation-webcodec", this.onCodec);
     this.openSocket();
     this.pollState();
     this.pollTimer = window.setInterval(() => this.pollState(), 1000);
   }
 
   stop() {
+    window.removeEventListener("boltstation-webcodec", this.onCodec);
     this.stopped = true;
     window.clearInterval(this.pollTimer);
     window.clearTimeout(this.reconnectTimer);
@@ -396,6 +419,8 @@ export class EngineClient {
     ws.binaryType = "arraybuffer";
     ws.onopen = () => {
       this.link.set("online");
+      // webtoegang: RX-audio als Opus (vóór het audioverzoek, zodat het eerste blok al klopt)
+      if (!isTauri()) ws.send(opusRequestFrame(loadCodec()));
       ws.send(audioStreamRequest(this.audioListeners.size > 0));
       if (this.cwListeners.size > 0) ws.send(this.cwRequestFrame());
       ws.send(displayStreamRequest(this.displayListeners.size > 0));
@@ -403,6 +428,16 @@ export class EngineClient {
     };
     ws.onmessage = (ev) => {
       if (!(ev.data instanceof ArrayBuffer) || ev.data.byteLength === 0) return;
+      const b0 = new Uint8Array(ev.data, 0, 1)[0];
+      if (b0 === 0xb1) {
+        // Opus-RX (engine-patch 09): [0xB1][rxId][seq u32][pakket]
+        this.countAudio(ev.data.byteLength, "opus");
+        if (ev.data.byteLength > 6 && new Uint8Array(ev.data, 1, 1)[0] === 0) {
+          this.opusRx ??= new OpusRxDecoder((s) => this.audioListeners.forEach((l) => l(s, 48_000)));
+          this.opusRx.push(new Uint8Array(ev.data, 6));
+        }
+        return;
+      }
       const fr = parseFrame(ev.data);
       switch (fr.kind) {
         case "display":
@@ -421,6 +456,7 @@ export class EngineClient {
           if (fr.f.receiver === 0) this.cwListeners.forEach((l) => l(fr.f));
           break;
         case "audio":
+          this.countAudio(ev.data.byteLength, "pcm");
           if (fr.f.rxId === 0) this.audioListeners.forEach((l) => l(fr.f.samples, fr.f.rate));
           break;
         case "vfo": {
