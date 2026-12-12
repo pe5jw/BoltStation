@@ -10,7 +10,17 @@ import type { DisplayFrame } from "../engine/wire";
 //  - klik = afstemmen, muiswiel = afstemmen met stapgrootte, Shift+wiel = grove stap
 //  - zoom-knoppen sturen de spectrale zoom van de engine (/api/rx/zoom)
 
-const SPLIT = 0.4; // deel van de hoogte voor het spectrum
+const SPLIT = 0.4; // standaard deel van de hoogte voor het spectrum
+const SPLIT_KEY = "boltstation.panSplit";
+const SPLIT_MIN_PX = 40; // spectrum en waterval houden minstens zoveel hoogte
+const loadSplit = () => {
+  try {
+    const v = Number(localStorage.getItem(SPLIT_KEY));
+    return v > 0.05 && v < 0.95 ? v : SPLIT;
+  } catch {
+    return SPLIT;
+  }
+};
 
 function wfColor(t: number): [number, number, number] {
   // zwart → blauw → cyaan → geel → rood → wit
@@ -43,6 +53,16 @@ export function Panadapter({ step }: { step: number }) {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const wrapRef = useRef<HTMLDivElement>(null);
+  // verdeling spectrum/waterval: sleepbaar, onthouden (alleen het TRX-venster heeft een panadapter)
+  const [split, setSplit] = useState(loadSplit);
+  const saveSplit = (v: number) => {
+    setSplit(v);
+    try {
+      localStorage.setItem(SPLIT_KEY, String(v));
+    } catch {
+      /* niet erg */
+    }
+  };
   const specRef = useRef<HTMLCanvasElement>(null);
   const wfRef = useRef<HTMLCanvasElement>(null);
   const lastFrame = useRef<DisplayFrame | null>(null);
@@ -421,8 +441,43 @@ export function Panadapter({ step }: { step: number }) {
         onContextMenu={onContextMenu}
         title="Klik = afstemmen · rechtsklik = notch plaatsen/verwijderen · Alt+wiel op notch = breedte"
       >
-        <canvas ref={specRef} className="pan-spec" style={{ flex: SPLIT }} />
-        <canvas ref={wfRef} className="pan-wf" style={{ flex: 1 - SPLIT }} />
+        <canvas ref={specRef} className="pan-spec" style={{ flex: split }} />
+        <div
+          className="pan-split"
+          title="Slepen = verdeling spectrum/waterval · dubbelklik = standaard"
+          onClick={(e) => e.stopPropagation()}
+          onContextMenu={(e) => e.stopPropagation()}
+          onWheel={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            saveSplit(SPLIT);
+          }}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            const area = wrapRef.current;
+            if (!area) return;
+            const el = e.currentTarget;
+            el.setPointerCapture(e.pointerId);
+            const rect = area.getBoundingClientRect();
+            const usable = rect.height - el.offsetHeight;
+            let last = split;
+            const move = (ev: PointerEvent) => {
+              const y = Math.max(SPLIT_MIN_PX, Math.min(usable - SPLIT_MIN_PX, ev.clientY - rect.top));
+              last = usable > 0 ? y / usable : SPLIT;
+              setSplit(last);
+            };
+            const up = (ev: PointerEvent) => {
+              el.releasePointerCapture(ev.pointerId);
+              el.removeEventListener("pointermove", move);
+              el.removeEventListener("pointerup", up);
+              saveSplit(last);
+            };
+            el.addEventListener("pointermove", move);
+            el.addEventListener("pointerup", up);
+          }}
+        />
+        <canvas ref={wfRef} className="pan-wf" style={{ flex: 1 - split }} />
       </div>
     </div>
   );
