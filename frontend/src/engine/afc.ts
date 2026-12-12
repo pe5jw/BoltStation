@@ -238,7 +238,7 @@ export class RttyAfc {
 }
 
 /** Radix-2 FFT, ter plekke. */
-function fftInPlace(re: Float32Array, im: Float32Array) {
+export function fftInPlace(re: Float32Array, im: Float32Array) {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1;

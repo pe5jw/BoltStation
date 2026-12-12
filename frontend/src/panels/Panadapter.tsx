@@ -1,4 +1,4 @@
-import { passbandHz } from "../engine/client";
+import { passbandHz, type EngineState, type RxMode } from "../engine/client";
 import { rttyRfOffsets } from "../engine/rtty";
 import { digSub, pskTone, setPskTone } from "../engine/digmode";
 import { useEffect, useRef, useState } from "react";
@@ -48,6 +48,32 @@ function noiseFloorDb(pan: Float32Array): number | null {
 
 const NOISE_MARGIN_DB = 0; // vloer op de ruis: ruis valt weg in donkerblauw, signalen springen eruit
 const RANGE_KEY = "boltstation.pan.range";
+
+/** Afstand in pixels waarbinnen je een filterrand pakt. */
+const EDGE_HIT_PX = 6;
+/** Grootste filterrand die de engine accepteert (Hz t.o.v. de LO). */
+const MAX_EDGE_HZ = 10_000;
+const MIN_WIDTH_HZ = 50;
+
+/**
+ * Nieuwe filtergrenzen na het slepen van één rand naar `hz` (audio-offset t.o.v. de LO).
+ *  - AM/SAM/DSB/FM: symmetrisch, beide randen bewegen mee.
+ *  - USB/DIGU (en LSB/DIGL gespiegeld): de randen blijven aan hun kant van de draaggolf.
+ *  - CW: vrij, maar minimaal 50 Hz breed.
+ */
+export function dragFilterEdge(mode: RxMode, cur: [number, number], which: "low" | "high", hz: number): [number, number] {
+  let [low, high] = cur;
+  const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+  if (mode === "AM" || mode === "SAM" || mode === "DSB" || mode === "FM") {
+    const half = clamp(Math.abs(hz), MIN_WIDTH_HZ / 2, MAX_EDGE_HZ);
+    return [-half, half];
+  }
+  const lsb = mode === "LSB" || mode === "DIGL";
+  const usb = mode === "USB" || mode === "DIGU";
+  if (which === "low") low = clamp(hz, usb ? 0 : -MAX_EDGE_HZ, high - MIN_WIDTH_HZ);
+  else high = clamp(hz, low + MIN_WIDTH_HZ, lsb ? 0 : MAX_EDGE_HZ);
+  return [low, high];
+}
 
 export function Panadapter({ step }: { step: number }) {
   const engine = useEngine();
@@ -188,6 +214,14 @@ export function Panadapter({ step }: { step: number }) {
           const x2 = hzToX(pb.high);
           sx.fillStyle = "rgba(255,196,0,0.12)";
           sx.fillRect(Math.min(x1, x2), 0, Math.abs(x2 - x1), H);
+          // filterranden: sleepbaar met de muis
+          sx.strokeStyle = "rgba(255,196,0,0.55)";
+          for (const x of [x1, x2]) {
+            sx.beginPath();
+            sx.moveTo(x, 0);
+            sx.lineTo(x, H);
+            sx.stroke();
+          }
           const xv = hzToX(s.vfoHz);
           if (s.splitEnabled && s.splitTxHz) {
             // split: rode streep waar je zendt
@@ -323,7 +357,75 @@ export function Panadapter({ step }: { step: number }) {
     return f.centerHz + t * f.hzPerPixel * f.width;
   };
 
+  // ---- filterranden slepen ----
+  // Na een sleepbeweging mag de klik niet ook nog afstemmen.
+  const suppressClick = useRef(false);
+
+  /** Welke filterrand ligt onder de muis (binnen een paar pixels)? */
+  const edgeAt = (clientX: number, el: HTMLElement): "low" | "high" | null => {
+    const f = lastFrame.current;
+    const s = stateRef.current;
+    if (!f || !s || s.status !== "Connected") return null;
+    const r = el.getBoundingClientRect();
+    const toX = (hz: number) => r.left + ((hz - f.centerHz) / (f.hzPerPixel * f.width) + 0.5) * r.width;
+    const pb = passbandHz(s);
+    const dl = Math.abs(clientX - toX(pb.low));
+    const dh = Math.abs(clientX - toX(pb.high));
+    const best = Math.min(dl, dh);
+    if (best > EDGE_HIT_PX) return null;
+    return dl <= dh ? "low" : "high";
+  };
+
+  const onAreaPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.buttons) return;
+    e.currentTarget.style.cursor = edgeAt(e.clientX, e.currentTarget) ? "ew-resize" : "";
+  };
+
+  const onAreaPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const area = e.currentTarget;
+    const which = edgeAt(e.clientX, area);
+    const s0 = stateRef.current;
+    if (!which || !s0) return;
+    e.preventDefault();
+    suppressClick.current = true; // een klik op de rand stemt niet af
+    area.setPointerCapture(e.pointerId);
+    const pitch = s0.cwPitchHz ?? 600;
+    const lo = s0.mode === "CWU" ? s0.vfoHz - pitch : s0.mode === "CWL" ? s0.vfoHz + pitch : s0.vfoHz;
+    let edges: [number, number] = [s0.filterLowHz, s0.filterHighHz];
+    let sent = "";
+    let timer = 0;
+    const flush = () => {
+      timer = 0;
+      const key = edges.join(",");
+      if (key === sent) return;
+      sent = key;
+      void engine.setFilter(edges[0], edges[1]).catch(() => {});
+    };
+    const move = (ev: PointerEvent) => {
+      const hz = xToHz(ev.clientX, area);
+      if (hz == null) return;
+      edges = dragFilterEdge(s0.mode, [s0.filterLowHz, s0.filterHighHz], which, Math.round(hz - lo));
+      // meteen tekenen, de engine volgt
+      engine.state.set({ ...(engine.state.get() as EngineState), filterLowHz: edges[0], filterHighHz: edges[1] });
+      if (!timer) timer = window.setTimeout(flush, 60);
+    };
+    const up = (ev: PointerEvent) => {
+      area.releasePointerCapture(ev.pointerId);
+      area.removeEventListener("pointermove", move);
+      area.removeEventListener("pointerup", up);
+      if (timer) window.clearTimeout(timer);
+      flush();
+    };
+    area.addEventListener("pointermove", move);
+    area.addEventListener("pointerup", up);
+  };
+
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
     const hz = xToHz(e.clientX, e.currentTarget);
     if (hz == null) return;
     const dsub = digSub.get();
@@ -437,9 +539,11 @@ export function Panadapter({ step }: { step: number }) {
         ref={wrapRef}
         className="pan-area"
         onClick={onClick}
+        onPointerDown={onAreaPointerDown}
+        onPointerMove={onAreaPointerMove}
         onWheel={onWheel}
         onContextMenu={onContextMenu}
-        title="Klik = afstemmen · rechtsklik = notch plaatsen/verwijderen · Alt+wiel op notch = breedte"
+        title="Klik = afstemmen · filterrand slepen = filter breder/smaller · rechtsklik = notch plaatsen/verwijderen · Alt+wiel op notch = breedte"
       >
         <canvas ref={specRef} className="pan-spec" style={{ flex: split }} />
         <div

@@ -1,0 +1,387 @@
+// Decoder → Analyse: wat zit er in de doorlaatband bij USB/LSB/AM/FM?
+// Spectrum + mini-waterval, meters, signaalherkenning (klik = naar de juiste decoder),
+// SSB-afstemhulp en de bandbreedte van het tegenstation.
+
+import { useEffect, useRef, useState } from "react";
+import { AudioAnalyser, type AnalyseFrame, type AnalyseResult, type Component, kindLabel } from "../engine/analyse";
+import type { EngineClient, EngineState } from "../engine/client";
+import { pskTone, selectDigSub } from "../engine/digmode";
+import { useEngine, useSignal } from "../engine/hooks";
+import { loadRtty, rttyRfOffsets, saveRtty } from "../engine/rtty";
+
+const WF_ROWS = 90;
+/** Hoe lang de S-meter-grafiek terugkijkt (s). */
+const SM_SECONDS = 60;
+
+/** Filter van de engine als audio-bereik [laag, hoog] in Hz (positief). */
+export function audioFilter(s: Pick<EngineState, "mode" | "filterLowHz" | "filterHighHz">): [number, number] {
+  const lo = s.filterLowHz;
+  const hi = s.filterHighHz;
+  if (s.mode === "LSB" || s.mode === "DIGL" || s.mode === "CWL") return [Math.max(0, -hi), Math.max(0, -lo)];
+  if (s.mode === "USB" || s.mode === "DIGU" || s.mode === "CWU") return [Math.max(0, lo), Math.max(0, hi)];
+  return [0, Math.max(Math.abs(lo), Math.abs(hi))];
+}
+
+/** S-eenheden uit dBm (S9 = −73 dBm, 6 dB per S). */
+function sUnits(dbm: number): string {
+  if (dbm >= -73) return `S9+${Math.round(dbm + 73)}`;
+  return `S${Math.max(0, Math.round(9 + (dbm + 73) / 6))}`;
+}
+
+/** RF-frequentie van een audiotoon (alleen zijbandmodes). */
+function rfOf(s: EngineState, audioHz: number): number | null {
+  if (s.mode === "USB") return s.vfoHz + audioHz;
+  if (s.mode === "LSB") return s.vfoHz - audioHz;
+  return null;
+}
+
+/** Naar de decoder die bij dit signaal hoort, met het signaal op de goede plek. */
+async function openDecoder(engine: EngineClient, s: EngineState, c: Component) {
+  const rf = rfOf(s, c.hz);
+  if (rf == null) return;
+  switch (c.kind) {
+    case "cw":
+    case "carrier":
+      await engine.setMode(s.mode === "LSB" ? "CWL" : "CWU");
+      await engine.setVfo(Math.round(rf));
+      return;
+    case "rtty": {
+      const cur = loadRtty();
+      if (c.shiftHz && c.baud && (Math.abs(cur.shiftHz - c.shiftHz) > 10 || cur.baud !== c.baud))
+        saveRtty({ ...cur, shiftHz: c.shiftHz, baud: c.baud });
+      await selectDigSub(engine, "DIGL", "rtty");
+      const rt = rttyRfOffsets("DIGL");
+      if (rt) await engine.setVfo(Math.round(rf - rt.center));
+      return;
+    }
+    case "psk31":
+      await selectDigSub(engine, "DIGU", "psk");
+      await engine.setVfo(Math.round(rf - pskTone.get()));
+      return;
+    case "ft8":
+    case "ft4":
+      await selectDigSub(engine, "DIGU", c.kind);
+      return;
+  }
+}
+
+function canOpen(c: Component, s: EngineState | null) {
+  if (!s || (s.mode !== "USB" && s.mode !== "LSB")) return false;
+  return c.kind === "cw" || c.kind === "carrier" || c.kind === "rtty" || c.kind === "psk31" || c.kind === "ft8" || c.kind === "ft4";
+}
+
+export function AnalysePanel() {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const rx = useSignal(engine.rxMeters);
+  const connected = state?.status === "Connected";
+  const [frame, setFrame] = useState<AnalyseFrame | null>(null);
+  const [res, setRes] = useState<AnalyseResult | null>(null);
+  const specRef = useRef<HTMLCanvasElement>(null);
+  const wfRef = useRef<HTMLCanvasElement>(null);
+  const smRef = useRef<HTMLCanvasElement>(null);
+  const anRef = useRef<AudioAnalyser | null>(null);
+  const resRef = useRef<AnalyseResult | null>(null);
+  resRef.current = res;
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const smHist = useRef<{ t: number; dbm: number }[]>([]);
+
+  // analyse draait alleen zolang dit tabblad open is
+  useEffect(() => {
+    const an = new AudioAnalyser();
+    anRef.current = an;
+    let lastUi = 0;
+    an.onFrame = (f) => {
+      draw(f);
+      const now = performance.now();
+      if (now - lastUi > 250) {
+        lastUi = now;
+        setFrame(f);
+      }
+    };
+    an.onResult = (r) => setRes(r);
+    const off = engine.onRxAudio((s, rate) => an.push(s, rate));
+    return () => {
+      off();
+      anRef.current = null;
+    };
+  }, [engine]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // filter doorgeven; bij een andere frequentie of mode opnieuw beginnen
+  const fKey = state ? `${state.mode}` : "";
+  useEffect(() => {
+    anRef.current?.reset();
+    setRes(null);
+  }, [fKey]);
+  useEffect(() => {
+    anRef.current?.tuner.reset();
+    anRef.current?.bw.reset();
+  }, [state?.vfoHz]);
+  useEffect(() => {
+    if (state && anRef.current) anRef.current.filter = audioFilter(state);
+  }, [state?.mode, state?.filterLowHz, state?.filterHighHz]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // S-meter-geschiedenis
+  useEffect(() => {
+    if (!rx) return;
+    const now = Date.now();
+    const h = smHist.current;
+    if (h.length && now - h[h.length - 1].t < 200) return;
+    h.push({ t: now, dbm: rx.signalAv });
+    while (h.length && now - h[0].t > SM_SECONDS * 1000) h.shift();
+    drawSm();
+  }, [rx]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function fmaxFor(f: AnalyseFrame): number {
+    const s = stateRef.current;
+    const hi = s ? audioFilter(s)[1] : 3000;
+    return Math.min(f.rate / 2 - 50, 6000, Math.max(3000, Math.ceil((hi + 400) / 500) * 500));
+  }
+
+  function draw(f: AnalyseFrame) {
+    const fmax = fmaxFor(f);
+    const s = stateRef.current;
+    const filt = s ? audioFilter(s) : null;
+    const floor = f.noiseDb - 10;
+    const top = Math.max(floor + 50, ...Array.from(f.peak.subarray(0, Math.ceil(fmax / f.binHz)))) + 5;
+    const norm = (v: number) => (v - floor) / (top - floor);
+
+    const c = specRef.current;
+    const g = c?.getContext("2d");
+    if (c && g) {
+      const W = c.width;
+      const H = c.height;
+      const x = (hz: number) => (hz / fmax) * W;
+      g.fillStyle = "#0b0f14";
+      g.fillRect(0, 0, W, H);
+      if (filt) {
+        g.fillStyle = "rgba(255,196,0,0.10)";
+        g.fillRect(x(filt[0]), 0, x(filt[1]) - x(filt[0]), H);
+      }
+      g.strokeStyle = "#1c2733";
+      g.fillStyle = "#5b6b7c";
+      g.font = `${Math.round(10 * (window.devicePixelRatio || 1))}px sans-serif`;
+      for (let hz = 500; hz < fmax; hz += 500) {
+        g.beginPath();
+        g.moveTo(x(hz), 0);
+        g.lineTo(x(hz), H);
+        g.stroke();
+        if (hz % 1000 === 0) g.fillText(`${hz / 1000}k`, x(hz) + 2, H - 3);
+      }
+      const n = Math.min(f.spec.length, Math.ceil(fmax / f.binHz) + 1);
+      const line = (arr: Float32Array, col: string) => {
+        g.strokeStyle = col;
+        g.beginPath();
+        for (let k = 0; k < n; k++) {
+          const y = H - Math.max(0, Math.min(1, norm(arr[k]))) * H;
+          if (k === 0) g.moveTo(x(k * f.binHz), y);
+          else g.lineTo(x(k * f.binHz), y);
+        }
+        g.stroke();
+      };
+      line(f.peak, "rgba(120,160,200,0.45)");
+      line(f.spec, "#4fd1ff");
+      // ruisvloer
+      g.strokeStyle = "rgba(255,255,255,0.15)";
+      g.setLineDash([3, 4]);
+      const yn = H - norm(f.noiseDb) * H;
+      g.beginPath();
+      g.moveTo(0, yn);
+      g.lineTo(W, yn);
+      g.stroke();
+      g.setLineDash([]);
+      // herkende signalen
+      const r = resRef.current;
+      if (r) {
+        g.fillStyle = "#ffc400";
+        for (const comp of r.components) {
+          if (comp.kind === "voice") continue;
+          const cx = x(comp.hz);
+          g.fillRect(cx - 1, 0, 2, 8);
+          g.fillText(kindLabel(comp).split(" ")[0], cx + 3, 10 * (window.devicePixelRatio || 1));
+        }
+      }
+    }
+
+    // mini-waterval: één regel per frame, naar beneden schuiven
+    const w = wfRef.current;
+    const wg = w?.getContext("2d");
+    if (w && wg) {
+      const W = w.width;
+      const H = w.height;
+      wg.drawImage(w, 0, 0, W, H - 1, 0, 1, W, H - 1);
+      const row = wg.createImageData(W, 1);
+      for (let px = 0; px < W; px++) {
+        const k = Math.min(f.raw.length - 1, Math.round(((px / W) * fmax) / f.binHz));
+        const t = Math.max(0, Math.min(1, norm(f.raw[k])));
+        row.data[px * 4] = Math.round(255 * Math.min(1, t * 2 - 0.6 > 0 ? t * 2 - 0.6 : 0));
+        row.data[px * 4 + 1] = Math.round(255 * Math.min(1, t * 1.4));
+        row.data[px * 4 + 2] = Math.round(80 + 175 * t);
+        row.data[px * 4 + 3] = 255;
+      }
+      wg.putImageData(row, 0, 0);
+    }
+  }
+
+  function drawSm() {
+    const c = smRef.current;
+    const g = c?.getContext("2d");
+    if (!c || !g) return;
+    const W = c.width;
+    const H = c.height;
+    g.fillStyle = "#0b0f14";
+    g.fillRect(0, 0, W, H);
+    const lo = -127; // S1
+    const hi = -33; // S9+40
+    const y = (dbm: number) => H - ((Math.max(lo, Math.min(hi, dbm)) - lo) / (hi - lo)) * H;
+    g.strokeStyle = "#1c2733";
+    for (const d of [-121, -109, -97, -85, -73, -53]) {
+      g.beginPath();
+      g.moveTo(0, y(d));
+      g.lineTo(W, y(d));
+      g.stroke();
+    }
+    const h = smHist.current;
+    if (h.length < 2) return;
+    const now = Date.now();
+    g.strokeStyle = "#7ee787";
+    g.beginPath();
+    h.forEach((p, i) => {
+      const px = W - ((now - p.t) / (SM_SECONDS * 1000)) * W;
+      if (i === 0) g.moveTo(px, y(p.dbm));
+      else g.lineTo(px, y(p.dbm));
+    });
+    g.stroke();
+  }
+
+  // canvasgrootte volgt het element
+  useEffect(() => {
+    const ro = new ResizeObserver(() => {
+      const dpr = window.devicePixelRatio || 1;
+      for (const c of [specRef.current, wfRef.current, smRef.current]) {
+        if (!c) continue;
+        const r = c.getBoundingClientRect();
+        const w = Math.max(1, Math.round(r.width * dpr));
+        const h = Math.max(1, Math.round(r.height * dpr));
+        if (c.width !== w || c.height !== h) {
+          c.width = w;
+          c.height = h;
+        }
+      }
+    });
+    for (const c of [specRef.current, wfRef.current, smRef.current]) if (c) ro.observe(c);
+    return () => ro.disconnect();
+  }, []);
+
+  const mode = state?.mode;
+  const sideband = mode === "USB" || mode === "LSB";
+  const tune = res?.tune;
+  const bw = res?.bandwidth;
+  const correction = tune && state ? (mode === "LSB" ? -tune.offsetHz : tune.offsetHz) : 0;
+  const filt = state ? audioFilter(state) : null;
+
+  return (
+    <div className="analyse">
+      {!connected && <p className="dim">Niet verbonden met de radio.</p>}
+      <div className="an-specwrap">
+        <canvas ref={specRef} className="an-spec" />
+        <canvas ref={wfRef} className="an-wf" style={{ height: WF_ROWS }} />
+      </div>
+
+      <div className="row wrap an-meters">
+        <span title="Signaal tegenover de ruis, gemeten binnen je ontvangstfilter">
+          SNR <b>{frame ? `${frame.snrDb > -20 ? frame.snrDb.toFixed(0) : "–"} dB` : "–"}</b>
+        </span>
+        <span className="dim" title="Ruisvloer van de audio (dB t.o.v. volle schaal per bin)">
+          ruis {frame ? `${frame.noiseDb.toFixed(0)} dB` : "–"}
+        </span>
+        <span title="Audioniveau van de demodulator">
+          audio{" "}
+          <span className="an-bar">
+            <span style={{ width: `${frame ? Math.max(0, Math.min(100, (frame.peakDb + 40) * 2.5)) : 0}%` }} className={frame?.clipping ? "clip" : ""} />
+          </span>
+          {frame?.clipping && <b className="an-clip"> overstuurd</b>}
+        </span>
+        <span title="S-meter (gemiddeld)">{rx ? `${sUnits(rx.signalAv)} (${rx.signalAv.toFixed(0)} dBm)` : ""}</span>
+        <canvas ref={smRef} className="an-sm" title={`S-meter, laatste ${SM_SECONDS} s`} />
+      </div>
+
+      <div className="an-section">
+        <div className="dim an-head">In de doorlaatband</div>
+        {!res || res.components.length === 0 ? (
+          <span className="dim">{res ? "niets herkend (alleen ruis?)" : "meten…"}</span>
+        ) : (
+          <div className="row wrap">
+            {res.components.map((c, i) => {
+              const ok = canOpen(c, state);
+              const range = c.lowHz != null && c.highHz != null ? `${Math.round(c.lowHz)}–${Math.round(c.highHz)} Hz` : `${Math.round(c.hz)} Hz`;
+              return (
+                <button
+                  key={`${c.kind}${i}`}
+                  className={`an-chip ${ok ? "" : "ghost"}`}
+                  disabled={!ok || !state}
+                  title={ok ? "Naar de decoder voor dit signaal, met het signaal op de juiste plek" : c.kind === "psk63" ? "PSK63 wordt (nog) niet gedecodeerd" : undefined}
+                  onClick={() => state && void openDecoder(engine, state, c).catch(() => {})}
+                >
+                  <b>{kindLabel(c)}</b> <span className="dim">{range} · {Math.round(c.snrDb)} dB</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {sideband && (
+        <div className="an-section">
+          <div className="dim an-head">SSB-afstemhulp</div>
+          {!tune ? (
+            <span className="dim">wacht op duidelijke spraak…</span>
+          ) : Math.abs(tune.offsetHz) <= 15 ? (
+            <span>
+              <b className="an-good">goed afgestemd</b> <span className="dim">({tune.offsetHz > 0 ? "+" : ""}{tune.offsetHz} Hz)</span>
+            </span>
+          ) : (
+            <span className="row">
+              <span>
+                stem zit ongeveer <b>{Math.abs(tune.offsetHz)} Hz te {tune.offsetHz > 0 ? "hoog" : "laag"}</b>
+              </span>
+              <span className={`dim ${tune.confidence < 0.3 ? "an-unsure" : ""}`}>
+                {tune.confidence < 0.3 ? "onzeker" : `zekerheid ${Math.round(tune.confidence * 100)} %`}
+              </span>
+              <button
+                disabled={!connected || !state}
+                title={`VFO ${correction > 0 ? "+" : ""}${correction} Hz`}
+                onClick={() => state && void engine.setVfo(state.vfoHz + correction)}
+              >
+                corrigeer {correction > 0 ? "+" : ""}
+                {correction} Hz
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+
+      {sideband && (
+        <div className="an-section">
+          <div className="dim an-head">Audio van het tegenstation</div>
+          {!bw ? (
+            <span className="dim">wacht op spraak…</span>
+          ) : (
+            <span>
+              <b>
+                {bw.lowHz}–{bw.highHz} Hz
+              </b>{" "}
+              <span className="dim">({((bw.highHz - bw.lowHz) / 1000).toFixed(2).replace(".", ",")} kHz breed)</span>
+              {bw.limitedByFilter && filt && (
+                <span className="dim"> · je filter stopt bij {filt[1]} Hz, het signaal kan breder zijn</span>
+              )}
+              {bw.highHz > 3500 && <span className="dim"> · eSSB</span>}
+              {bw.lowHz < 120 && <span className="dim"> · veel laag</span>}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

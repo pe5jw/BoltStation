@@ -16,11 +16,24 @@ import { EngineDownBanner, FirewallBanner, LogDialog } from "./Diagnostics";
 
 
 const FILTERS: Record<string, number[]> = {
-  ssb: [1800, 2100, 2400, 2700, 3000, 3600],
+  // 4k t/m 6k = eSSB (vanaf 50 Hz)
+  ssb: [1800, 2100, 2400, 2700, 3000, 3600, 4000, 5000, 6000],
   cw: [50, 100, 250, 500, 1000],
   am: [6000, 8000, 10000],
   dig: [250, 500, 1000, 3000],
 };
+
+/** Filters breder dan dit (Hz) gelden als eSSB. */
+const ESSB_FROM = 3600;
+
+/** Zendfilters voor SSB: [laag, hoog] in Hz audio. */
+const TX_FILTERS: { label: string; lo: number; hi: number; title: string }[] = [
+  { label: "2,7k", lo: 150, hi: 2850, title: "Standaard SSB (150–2850 Hz)" },
+  { label: "3k", lo: 100, hi: 3100, title: "Ruim (100–3100 Hz)" },
+  { label: "eSSB 4k", lo: 50, hi: 4050, title: "eSSB 50–4050 Hz. Let op het bandplan en drukke banden." },
+  { label: "eSSB 5k", lo: 50, hi: 5050, title: "eSSB 50–5050 Hz. Let op het bandplan en drukke banden." },
+  { label: "eSSB 6k", lo: 50, hi: 6050, title: "eSSB 50–6050 Hz. Let op het bandplan en drukke banden." },
+];
 
 function filterFamily(mode: RxMode) {
   if (mode === "CWL" || mode === "CWU") return "cw";
@@ -50,8 +63,11 @@ export function filterEdges(mode: RxMode, bw: number, cwPitch = 600, sub: DigSub
       const low = sub === "ft8" || sub === "ft4" ? 100 : 150;
       return mode === "DIGL" ? [-(bw + low), -low] : [low, bw + low];
     }
-    default:
-      return mode === "LSB" ? [-(bw + 150), -150] : [150, bw + 150];
+    default: {
+      // eSSB (breder dan 3,6 kHz): onderkant 50 Hz voor de lage tonen
+      const low = bw > ESSB_FROM ? 50 : 150;
+      return mode === "LSB" ? [-(bw + low), -low] : [low, bw + low];
+    }
   }
 }
 
@@ -165,16 +181,19 @@ export function Trx() {
           (filterFamily(state.mode) === "dig" ? DIG_FILTERS[sub] : FILTERS[filterFamily(state.mode)]).map((bw) => {
             const [lo, hi] = filterEdges(state.mode, bw, state.cwPitchHz ?? 600);
             const on = state.filterLowHz === lo && state.filterHighHz === hi;
+            const essb = filterFamily(state.mode) === "ssb" && bw > ESSB_FROM;
             return (
               <button
                 key={bw}
                 disabled={!connected}
-                className={on ? "on" : ""}
+                className={`${on ? "on" : ""} ${essb ? "essb" : ""}`}
                 onClick={() => engine.setFilter(lo, hi)}
                 title={
                   filterFamily(state.mode) === "dig" && bw <= 1000
                     ? `Smal filter rond ${sub === "psk" ? `de PSK-toon (${digCenter(sub)} Hz)` : sub === "wspr" ? "het WSPR-venster" : "de RTTY-tonen"}`
-                    : undefined
+                    : essb
+                      ? `eSSB-ontvangstfilter ${lo < 0 ? -hi : lo}–${lo < 0 ? -lo : hi} Hz`
+                      : undefined
                 }
               >
                 {bw >= 1000 ? `${bw / 1000}k` : bw}
@@ -495,8 +514,46 @@ function TxBar({ disabled }: { disabled: boolean }) {
         format={(v) => `${v} %`}
         onChange={(v) => engine.setDrive(v)}
       />
+      <TxFilterSelect disabled={disabled} />
       <span className="sep" />
       <AfControl />
     </div>
+  );
+}
+
+/** Zendfilter voor spraak (USB/LSB), inclusief eSSB tot 6 kHz. */
+function TxFilterSelect({ disabled }: { disabled: boolean }) {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const mode = state?.mode;
+  if (mode !== "USB" && mode !== "LSB") return null;
+  const lsb = mode === "LSB";
+  const curLo = Math.min(Math.abs(state?.txFilterLowHz ?? 0), Math.abs(state?.txFilterHighHz ?? 0));
+  const curHi = Math.max(Math.abs(state?.txFilterLowHz ?? 0), Math.abs(state?.txFilterHighHz ?? 0));
+  const cur = TX_FILTERS.findIndex((f) => f.lo === curLo && f.hi === curHi);
+  return (
+    <>
+      <span className="sep" />
+      <label className="dim" title="Zendfilter (audio-bandbreedte van je eigen signaal)">
+        TX-filter
+        <select
+          disabled={disabled}
+          value={cur >= 0 ? String(cur) : curHi > 0 ? "custom" : ""}
+          onChange={(e) => {
+            const f = TX_FILTERS[+e.target.value];
+            if (!f) return;
+            void (lsb ? engine.setTxFilter(-f.hi, -f.lo) : engine.setTxFilter(f.lo, f.hi));
+          }}
+        >
+          {cur < 0 && curHi > 0 && <option value="custom">{`${curLo}–${curHi} Hz`}</option>}
+          {cur < 0 && curHi <= 0 && <option value="">–</option>}
+          {TX_FILTERS.map((f, i) => (
+            <option key={f.label} value={String(i)} title={f.title}>
+              {f.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
   );
 }
