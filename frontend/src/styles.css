@@ -343,3 +343,8 @@ button.essb:not(.on) { border-style: dashed; }
 .web-panel { display: flex; flex-direction: column; gap: 0.6em; max-width: 46em; }
 .web-panel .warn { color: #e0a040; }
 .web-urls code { user-select: all; }
+.web-miclevel { display: inline-block; width: 60px; height: 8px; background: #11161d; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.web-miclevel > span { display: block; height: 100%; background: #7ee787; }
+.web-miclevel > span.clip { background: #ff4646; }
+button.ptt { min-width: 5em; touch-action: none; user-select: none; }
+.web-listen { flex-wrap: wrap; }

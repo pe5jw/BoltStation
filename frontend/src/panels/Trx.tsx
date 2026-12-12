@@ -4,6 +4,7 @@ import { RadeStrip, selectRade } from "./Rade";
 import { useEffect, useRef, useState } from "react";
 import { isTauri, MODES, type DiscoveredRadio, type RxMode } from "../engine/client";
 import { rxPlayer } from "../engine/webaudio";
+import { webMic } from "../engine/webmic";
 import { useEngine, useSignal } from "../engine/hooks";
 import { isBypassed } from "../engine/wire";
 import { Panadapter } from "./Panadapter";
@@ -593,6 +594,90 @@ function WebListenBar() {
         </span>
       )}
       {st.error && <span className="err">{st.error}</span>}
+      <WebMicControls />
     </div>
+  );
+}
+
+/** Webtoegang: microfoon van deze browser en PTT (vasthouden). */
+function WebMicControls() {
+  const engine = useEngine();
+  const mic = useSignal(webMic.status);
+  const { mox } = useSignal(engine.mox);
+  const [gain, setGain] = useState(webMic.gainDb);
+  const held = useRef(false);
+  const release = () => {
+    if (!held.current) return;
+    held.current = false;
+    void engine.setMox(false);
+  };
+  useEffect(() => {
+    // zender nooit laten hangen: los bij wegklikken, tab verbergen of pagina sluiten
+    const hide = () => document.visibilityState === "hidden" && release();
+    const gone = () => {
+      if (held.current) void fetch(`${engine.baseUrl}/api/tx/mox`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: false }) });
+    };
+    // spatiebalk = PTT (niet in een invoerveld)
+    const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat || typing(e) || !webMic.status.get().armed) return;
+      e.preventDefault();
+      held.current = true;
+      void engine.setMox(true);
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== "Space") return;
+      release();
+    };
+    window.addEventListener("blur", release);
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("pagehide", gone);
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("blur", release);
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("pagehide", gone);
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      release();
+      webMic.disarm();
+    };
+  }, [engine]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <>
+      <span className="sep" />
+      <button
+        className={mic.armed ? "on" : ""}
+        title="Microfoon van deze browser gebruiken om te zenden"
+        onClick={() => (mic.armed ? webMic.disarm() : void webMic.arm(engine))}
+      >
+        🎤 microfoon
+      </button>
+      {mic.armed && (
+        <>
+          <span className="web-miclevel" title="Microfoonniveau (piek)">
+            <span style={{ width: `${Math.min(100, mic.level * 100)}%` }} className={mic.level > 0.95 ? "clip" : ""} />
+          </span>
+          <Slider label="mic" min={-20} max={20} value={gain} format={(v) => `${v > 0 ? "+" : ""}${v} dB`} onChange={(v) => { setGain(v); webMic.setGainDb(v); }} />
+          <button
+            className={`tx ptt ${mox ? "keyed" : ""}`}
+            title="Vasthouden om te zenden (of de spatiebalk)"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              held.current = true;
+              void engine.setMox(true);
+            }}
+            onPointerUp={release}
+            onPointerCancel={release}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            PTT
+          </button>
+          <span className="dim">{mic.codec === "opus" ? "Opus" : "PCM"}{mox && mic.sending ? " · zendt" : ""}</span>
+        </>
+      )}
+      {mic.error && <span className="err">{mic.error}</span>}
+    </>
   );
 }

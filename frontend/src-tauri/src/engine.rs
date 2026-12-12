@@ -239,7 +239,9 @@ impl Engine {
         // Webtoegang: HTTPS-poort op het LAN (de gewone HTTP-poort blijft loopback).
         let web = crate::web::load();
         if web.enabled {
-            cmd.arg("--lan-https-port").arg(web.https_port.to_string());
+            // de engine eist ook --product-lan-https-port (alleen gebruikt voor de adreslijst in /capabilities)
+            cmd.arg("--lan-https-port").arg(web.https_port.to_string())
+                .arg("--product-lan-https-port").arg(web.https_port.to_string());
         }
         if web.enabled && !web.code.is_empty() {
             cmd.env("BOLTSTATION_WEB_CODE", &web.code);

@@ -626,6 +626,13 @@ export class EngineClient {
   /** Index van de notch onder `hz` (binnen de breedte of `marginHz`), anders −1. */
   notchAt = (hz: number, marginHz = 0) =>
     this.notches.get().findIndex((n) => Math.abs(n.centerHz - hz) <= n.widthHz / 2 + marginHz);
+  /** Ruw binair bericht naar de engine (bv. 0xB2 Opus-microfoon). */
+  sendBinary(b: Uint8Array): boolean {
+    const ws = this.ws;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+    ws.send(b);
+    return true;
+  }
   /** Zendaudio naar de engine: precies 960 samples (20 ms, 48 kHz, mono). Zelfde pad als een browser-microfoon. */
   sendMicPcm(block: Float32Array): boolean {
     const ws = this.ws;
