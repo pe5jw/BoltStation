@@ -17,21 +17,18 @@ BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. 
 - **Van jou, op jouw pc** — geen login, geen registratie, geen updates of meldingen van buitenaf
 - **Vensters waar jij ze wilt** — elk paneel is een los venster dat je over al je monitoren kunt verplaatsen, schalen en inzoomen
 - **Eén TRX-scherm** — VFO, band, mode, filter, panadapter, waterval en meters bij elkaar
-- **Aparte schermen per functie** — DSP, CW, digitale modes, geheugens, hardware/IO, log
+- **Aparte schermen per functie** — TRX, Decoder (CW, RTTY, PSK, WSPR, FT8/FT4, analyse), Log, Instellingen
+- **Ook in de browser** — optionele webtoegang op je LAN of via Tailscale: luisteren, zenden, MIDI
 - **Klein en zuinig** — native venster via Tauri, geen meegeleverde browser
 
 ## Schermen
 
 | Venster | Inhoud |
 |---|---|
-| **TRX** | VFO A/B, split, RIT/XIT, band, mode, filter, MOX/TUNE, panadapter + waterval, S-meter, TX-meters |
-| **DSP** | AGC, NR, NB, ANF, squelch, equalizer, compressor, leveler |
-| **PureSignal** | Kalibratie, status, auto-attenuatie |
-| **CW** | Keyer, snelheid, macro's, decoder |
-| **Digitaal** | FT8/WSPR-decoder, RADE |
-| **Geheugen** | Kanalen, mappen, bandstack, favorieten |
-| **Hardware** | HL2-instellingen, IO-board, antenne, ATU, filters, kalibratie |
-| **Log & spots** | Logboek, spotlijst, optioneel DX-cluster |
+| **TRX** | VFO A/B, split, RIT/XIT, band, mode, filter (ook eSSB tot 6 kHz, randen versleepbaar), MOX/TUNE, TX-filter, panadapter + waterval, meters |
+| **Decoder** | Analyse (USB/LSB/AM/FM: spectrum, signaalherkenning, SSB-afstemhulp), CW (klassiek en DeepCW), RTTY (klassiek en slim), PSK31, WSPR, FT8/FT4 via WSJT-X |
+| **Log** | Logboek met contest-modus, ADIF-export, macro's en F-toetsen |
+| **Instellingen** | Station, Audio, DSP, Hardware, Geheugen, MIDI, Koppelingen, Web, DVK, CW |
 
 > Status: in ontwikkeling. Zie [Roadmap](#roadmap).
 
@@ -43,12 +40,15 @@ BoltStation schrijft niets in je gebruikersprofiel. Alles staat in de installati
 C:\BoltStation\            (Linux: /opt/boltstation/)
 ├── frontend\               de app
 ├── engine\publish\         de engine
-├── config\engine.json      poort en instellingen
+├── config\engine.json      poort (standaard 4040) en instellingen
 └── data\                   alle gegevens
     ├── local\  roaming\  common\   engine-instellingen, logboek, logs
     ├── webview\            opgeslagen interface-instellingen
     ├── windows.json        positie en grootte van elk venster
     ├── midi.json           MIDI-koppelingen
+    ├── dvk\                spraakgeheugens
+    ├── certs\              BoltStation-CA en eventueel een eigen webcertificaat
+    ├── web.json  app.json  webtoegang en tray
     └── logs\               console-uitvoer van de engine
 ```
 
@@ -64,11 +64,26 @@ BoltStation maakt standaard **geen enkele internetverbinding**. Onderstaande fun
 | QRZ.com | Roepnaam opzoeken in het logboek | uit |
 | APRS-IS | APRS-gegevens op de kaart | uit |
 | NTP-controle | Klokcontrole voor FT8-timing | uit |
+| Webtoegang | HTTPS-poort op je LAN (en Tailscale) voor de browser; niets naar internet | uit |
 
 ## Installatie
 
+### Downloaden (aanbevolen)
+
+Op de [releases-pagina](https://github.com/pe5jw/BoltStation/releases) staat per versie een compleet pakket:
+engine (met alle patches), app en webinterface. Uitpakken en starten, er hoeft niets gebouwd te worden.
+
+- **Windows x64:** `BoltStation-<versie>-windows-x64.zip` uitpakken naar bv. `C:\BoltStation`, dan `start.cmd`.
+  Windows kan de eerste keer waarschuwen (onbekende uitgever): *Meer info → Toch uitvoeren*.
+- **Linux x64:** `BoltStation-<versie>-linux-x64.tar.gz` uitpakken naar bv. `/opt/boltstation`, dan `./start.sh`.
+  Nodig: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libasound2 libayatana-appindicator3-1`.
+
+De poort van de engine staat in `config/engine.json` (`"port"`, standaard 4040).
+
+### Zelf bouwen
+
 Vereisten om te bouwen: **git**, de **.NET 10 SDK**, **Node.js 20+** en **Rust** ([rustup.rs](https://rustup.rs)).
-Op Linux daarnaast: `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libasound2-dev build-essential pkg-config`.
+Op Linux daarnaast: `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libasound2-dev libayatana-appindicator3-dev build-essential pkg-config`.
 Op Windows daarnaast: de Visual Studio Build Tools (C++); WebView2 zit al in Windows 10/11.
 
 **Linux x64**
@@ -76,7 +91,7 @@ Op Windows daarnaast: de Visual Studio Build Tools (C++); WebView2 zit al in Win
 ```bash
 git clone https://github.com/pe5jw/BoltStation
 cd BoltStation
-bash scripts/install.sh            # optioneel: --port 4040 --dir /opt/boltstation
+bash scripts/install.sh            # optioneel: --port <poort> --dir /opt/boltstation
 ```
 
 **Windows x64** (PowerShell)
@@ -84,10 +99,15 @@ bash scripts/install.sh            # optioneel: --port 4040 --dir /opt/boltstati
 ```powershell
 git clone https://github.com/pe5jw/BoltStation
 cd BoltStation
-.\scripts\install.ps1              # optioneel: -Port 4040 -Dir C:\BoltStation
+.\scripts\install.ps1              # optioneel: -Port <poort> -Dir C:\BoltStation
 ```
 
+Zonder `--port`/`-Port` wordt het 4040. Je kunt de poort later altijd wijzigen in `config/engine.json`.
+
 Starten gaat daarna met `start.sh` / `start.bat` of via het menu. BoltStation start de engine zelf en stopt hem weer bij afsluiten, ook als de app crasht.
+
+**Tray:** BoltStation staat in het systeemvak. Het TRX-venster sluiten zet BoltStation naar de tray (engine en
+webtoegang lopen door); afsluiten gaat via het tray-menu. Met `--headless` start BoltStation zonder vensters.
 
 Het script haalt de engine-broncode op (vastgepinde, geteste versie uit [`engine.lock`](engine.lock)), past de patches uit [`engine-patches/`](engine-patches/) toe en bouwt alles lokaal.
 
@@ -119,6 +139,18 @@ kies het apparaat, klik bij een actie op **Leer** en druk op (of draai aan) de k
 - Instellingen staan in `data/midi.json`. Op Linux moet je gebruiker in de groep `audio` zitten
   (`sudo usermod -aG audio $USER`, daarna opnieuw inloggen).
 
+## Webtoegang
+
+Instellingen → **Web**: de engine opent dan een HTTPS-poort (standaard 5809) op je LAN en Tailscale, met dezelfde
+interface in de browser. Luisteren en zenden (microfoon van de tablet of laptop, PTT), Opus-compressie met lage
+vertraging, Web MIDI en de spraakgeheugens werken ook daar. Optioneel met een toegangscode (geen account).
+
+De engine maakt een eigen **BoltStation-CA**; installeer die één keer per apparaat (knop en QR-code op het
+Web-tabblad), dan waarschuwt de browser niet meer. Een eigen certificaat (`web.crt` + `web.key` of `web.pfx` in
+`data/certs`, bv. van `tailscale cert`) heeft voorrang.
+
+Alleen in de desktop-app: logboek, WSJT-X, MIDI aan de pc zelf, WinKey/CW-key en de pc-klokknop.
+
 ## Hoe het in elkaar zit
 
 ```
@@ -128,7 +160,7 @@ kies het apparaat, klik bij een actie op **Leer** en druk op (of draai aan) de k
 └──────────────────────┘                      └──────────────────────┘         └──────────┘
 ```
 
-BoltStation is een aparte applicatie die alleen via de lokale API met de engine praat. De engine luistert standaard uitsluitend op `127.0.0.1`.
+BoltStation is een aparte applicatie die alleen via de lokale API met de engine praat. De engine luistert standaard uitsluitend op `127.0.0.1`; alleen met webtoegang aan komt daar een HTTPS-poort op het LAN bij (de gewone HTTP-poort blijft op `127.0.0.1`).
 
 ## Repo-indeling
 
@@ -136,10 +168,11 @@ BoltStation is een aparte applicatie die alleen via de lokale API met de engine 
 BoltStation/
 ├── frontend/          Tauri 2 + React app
 │   ├── src/           UI (React/TypeScript)
-│   └── src-tauri/     native shell (Rust): vensters, engine starten/stoppen
+│   └── src-tauri/     native shell (Rust): vensters, tray, engine starten/stoppen
 ├── engine-patches/    kleine aanpassingen op de engine (GPL-2.0-or-later)
 ├── engine.lock        geteste engine-versie
 ├── scripts/           install.sh / install.ps1
+├── docs/release-notes/  notities per release
 ├── LICENSE            MIT (frontend en scripts)
 └── NOTICE.md          licenties en herkomst
 ```
@@ -154,10 +187,15 @@ BoltStation/
 - [x] Losse vensters, positie/grootte onthouden, schalen en zoomen per venster
 - [x] MIDI: leren door aanwijzen, encoders herkennen, PTT-veiligheid
 - [x] Audio: apparaten, RX-/TX-EQ, CFC
-- [ ] RX2 / split
-- [ ] Engine-audit: uitgaande verbindingen van de engine zelf uitschakelen
-- [ ] DSP, CW, geheugen, hardware
-- [ ] Optionele netwerkfuncties
+- [x] Engine-audit: uitgaande verbindingen van de engine zelf uitschakelen (getest met strace)
+- [x] DSP, CW, geheugen, hardware, split
+- [x] Decoders: CW (ook DeepCW), RTTY, PSK31, WSPR, FT8/FT4 via WSJT-X, signaalanalyse
+- [x] Logboek met contest-modus en ADIF, DVK, CW-macro's, WinKey/CW-key
+- [x] Webtoegang: HTTPS, Opus, microfoon, Web MIDI, toegangscode, eigen CA
+- [x] Tray en headless
+- [x] Releases met complete pakketten
+- [ ] Not1MM-koppeling (spraak via de DVK, spots op de waterval)
+- [ ] Feld Hell en andere Hell-modes
 
 ## Ontwikkelen
 
@@ -168,10 +206,14 @@ npx tauri dev                 # app met hot-reload, start de engine als die gevo
 ```
 
 Zonder engine-installatie: zet `BOLTSTATION_ENGINE_BIN` naar een gebouwde `StationEngine`,
-of `BOLTSTATION_ENGINE_URL=http://127.0.0.1:4040` om een al draaiende engine te gebruiken.
-In een gewone browser kan ook: `npm run dev` en open `http://127.0.0.1:5173/?engine=http://127.0.0.1:4040`.
+of `BOLTSTATION_ENGINE_URL=http://127.0.0.1:<poort>` om een al draaiende engine te gebruiken.
+In een gewone browser kan ook: `npm run dev` en open `http://127.0.0.1:5173/?engine=http://127.0.0.1:<poort>`.
+`<poort>` is de poort van je engine (`config/engine.json`, standaard 4040).
 
-Elke push naar `main` bouwt engine + app op Windows x64 en Linux x64 via GitHub Actions. Wijzigingen aan de engine-patches worden daarnaast getest op opstarten (Windows), datamappen en uitgaand netwerkverkeer (strace).
+Elke push naar `main` bouwt engine + app op Windows x64 en Linux x64 via GitHub Actions. Wijzigingen aan de engine-patches worden daarnaast getest op opstarten, TCI, webtoegang (toegangscode, certificaat, Opus), datamappen en uitgaand netwerkverkeer (strace).
+
+Een release maak je met een versietag: `git tag v0.2.0 && git push origin v0.2.0`. De workflow bouwt dan de
+pakketten en zet ze met de notities uit `docs/release-notes/<tag>.md` op de releases-pagina.
 
 ## Licentie
 
