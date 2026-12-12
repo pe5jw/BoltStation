@@ -13,6 +13,8 @@
     "core:window:allow-show",
     "allow-engine-info",
     "allow-engine-restart",
+    "allow-web-config",
+    "allow-web-config-set",
     "allow-engine-ready",
     "allow-open-panel",
     "allow-selftest-done",

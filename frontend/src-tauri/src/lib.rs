@@ -19,6 +19,7 @@ mod ntp;
 mod wintime;
 mod wsjtx_run;
 mod wsjtx;
+mod web;
 
 use std::sync::Mutex;
 use tauri::{Manager, RunEvent};
@@ -196,7 +197,8 @@ pub fn run() {
             dvk::dvk_list, dvk::dvk_save, dvk::dvk_load, dvk::dvk_delete, dvk::dvk_labels, dvk::dvk_set_labels,
             dvk::dvk_rec_start, dvk::dvk_rec_status, dvk::dvk_rec_stop,
             wsjtx::wsjtx_status, wsjtx::wsjtx_apply, wsjtx::wsjtx_decodes, wsjtx::wsjtx_reply, wsjtx::wsjtx_halt, wsjtx_run::wsjtx_run_status, wsjtx_run::wsjtx_run_config, wsjtx_run::wsjtx_start, wsjtx_run::wsjtx_stop, ntp::ntp_query, wintime::clock_status, wintime::clock_setup, wintime::clock_resync, winkey::winkey_get, winkey::winkey_set, winkey::winkey_status, cwkey::cwkey_config, cwkey::cwkey_status,
-            audio_bridge::bridge_devices, audio_bridge::bridge_get, audio_bridge::bridge_set, audio_bridge::bridge_status
+            audio_bridge::bridge_devices, audio_bridge::bridge_get, audio_bridge::bridge_set, audio_bridge::bridge_status,
+            web::web_config, web::web_config_set
         ])
         .build(tauri::generate_context!())
         .expect("BoltStation kon niet starten");

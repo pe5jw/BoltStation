@@ -236,6 +236,16 @@ impl Engine {
         if let Some(w) = &self.webroot {
             cmd.arg("--webroot").arg(w);
         }
+        // Webtoegang: HTTPS-poort op het LAN (de gewone HTTP-poort blijft loopback).
+        let web = crate::web::load();
+        if web.enabled {
+            cmd.arg("--lan-https-port").arg(web.https_port.to_string());
+        }
+        if web.enabled && !web.code.is_empty() {
+            cmd.env("BOLTSTATION_WEB_CODE", &web.code);
+        } else {
+            cmd.env_remove("BOLTSTATION_WEB_CODE");
+        }
         if let Some(dir) = bin.parent() {
             cmd.current_dir(dir);
         }

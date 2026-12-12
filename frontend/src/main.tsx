@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { EngineClient, isBundledPage, resolveEngineUrl, shellEngineReady } from "./engine/client";
+import { needsWebCode, webLogin } from "./engine/webaccess";
 import { EngineContext } from "./engine/hooks";
 import { Zoom } from "./ui/Zoom";
 import { MENU, PANELS, openPanel, type PanelId } from "./ui/windows";
@@ -40,10 +41,43 @@ function MenuButtons({ panel }: { panel: PanelId }) {
   );
 }
 
+/** Toegangscode invoeren (alleen in een browser, als de code is ingesteld). */
+function CodeGate({ baseUrl }: { baseUrl: string }) {
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="splash">
+      <span className="brand">⚡ BoltStation</span>
+      <form
+        className="code-gate"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          const m = await webLogin(baseUrl, code);
+          setBusy(false);
+          if (m) setErr(m);
+          else location.reload();
+        }}
+      >
+        <label>
+          Toegangscode
+          <input type="password" autoFocus value={code} onChange={(e) => setCode(e.target.value)} autoComplete="current-password" />
+        </label>
+        <button type="submit" disabled={busy || !code}>
+          verder
+        </button>
+        {err && <span className="err">{err}</span>}
+      </form>
+    </div>
+  );
+}
+
 function App() {
   const [engine, setEngine] = useState<EngineClient | null>(null);
   const [shellError, setShellError] = useState<string | null>(null);
   const [starting, setStarting] = useState(isBundledPage());
+  const [codeFor, setCodeFor] = useState<string | null>(null);
 
   useEffect(() => {
     let client: EngineClient | null = null;
@@ -64,6 +98,11 @@ function App() {
       if (cancelled) return;
       setStarting(false);
       const { url, error } = await resolveEngineUrl();
+      // browser via webtoegang: eerst de toegangscode, als die is ingesteld
+      if (await needsWebCode(url)) {
+        if (!cancelled) setCodeFor(url);
+        return;
+      }
       setShellError(error ?? null);
       client = new EngineClient(url);
       client.start();
@@ -116,6 +155,7 @@ function App() {
     };
   }, []);
 
+  if (codeFor) return <CodeGate baseUrl={codeFor} />;
   if (starting && !engine) {
     return (
       <div className="splash">

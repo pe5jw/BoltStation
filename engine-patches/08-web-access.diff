@@ -1,0 +1,167 @@
+diff --git a/Station.Engine.Hosting/StationEngineEndpoints.cs b/Station.Engine.Hosting/StationEngineEndpoints.cs
+index c4aca94..a4d436d 100644
+--- a/Station.Engine.Hosting/StationEngineEndpoints.cs
++++ b/Station.Engine.Hosting/StationEngineEndpoints.cs
+@@ -378,7 +378,9 @@ public static class StationEngineEndpoints
+                 return bytes[0] == 10
+                     || (bytes[0] == 172 && bytes[1] is >= 16 and <= 31)
+                     || (bytes[0] == 192 && bytes[1] == 168)
+-                    || (bytes[0] == 169 && bytes[1] == 254);
++                    || (bytes[0] == 169 && bytes[1] == 254)
++                    // BoltStation: Tailscale (CGNAT 100.64.0.0/10)
++                    || (bytes[0] == 100 && bytes[1] is >= 64 and <= 127);
+             }
+ 
+             return address.IsIPv6LinkLocal;
+@@ -388,6 +390,11 @@ public static class StationEngineEndpoints
+             || (normalized.Length > ".local".Length
+                 && normalized.EndsWith(
+                     ".local",
++                    StringComparison.OrdinalIgnoreCase))
++            // BoltStation: Tailscale MagicDNS
++            || (normalized.Length > ".ts.net".Length
++                && normalized.EndsWith(
++                    ".ts.net",
+                     StringComparison.OrdinalIgnoreCase));
+     }
+ 
+diff --git a/StationEngine/BoltStationWebAccess.cs b/StationEngine/BoltStationWebAccess.cs
+new file mode 100644
+index 0000000..754dccf
+--- /dev/null
++++ b/StationEngine/BoltStationWebAccess.cs
+@@ -0,0 +1,122 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// BoltStation: optionele toegangscode voor de webtoegang (HTTPS-poort op het LAN).
++//
++// Alleen verzoeken die binnenkomen op de HTTPS-poort worden gecontroleerd; de
++// desktop-app praat via loopback-HTTP en merkt hier niets van. Zonder code
++// (BOLTSTATION_WEB_CODE leeg of niet gezet) is alles open.
++//
++//  - statische bestanden (de interface zelf) altijd, zodat de pagina de code kan vragen
++//  - POST /api/boltstation/web-login {"code":"…"}  → cookie bs_web (HttpOnly, Secure, 30 dagen)
++//  - GET  /api/boltstation/web-auth                → 204 als toegang, anders 401
++//  - al het andere onder /api en /ws vereist de cookie
++
++using System.Security.Cryptography;
++using System.Text;
++using System.Text.Json;
++
++namespace Zeus.StationEngine;
++
++internal static class BoltStationWebAccess
++{
++    internal const string CodeEnvironmentVariable = "BOLTSTATION_WEB_CODE";
++    private const string CookieName = "bs_web";
++    private const string LoginPath = "/api/boltstation/web-login";
++    private const string AuthPath = "/api/boltstation/web-auth";
++
++    public static void UseBoltStationWebAccess(this WebApplication app, int? httpsPort)
++    {
++        var code = Environment.GetEnvironmentVariable(CodeEnvironmentVariable);
++        if (string.IsNullOrEmpty(code)) code = null;
++        // Cookiewaarde: afgeleid van de code; een andere code maakt oude cookies ongeldig.
++        var key = Encoding.UTF8.GetBytes("boltstation-web-access-v1");
++        var expected = code is null ? "" : Convert.ToHexString(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(code)));
++        // Pogingen beperken: na 5 foute codes 30 s wachten.
++        var fails = 0;
++        var lockedUntil = DateTime.MinValue;
++        var gate = new object();
++
++        app.Use(async (context, next) =>
++        {
++            var onWebPort = httpsPort is { } p && context.Connection.LocalPort == p;
++            var path = context.Request.Path;
++
++            if (path.Equals(AuthPath, StringComparison.OrdinalIgnoreCase))
++            {
++                var ok = !onWebPort || code is null || HasCookie(context, expected);
++                context.Response.StatusCode = ok ? StatusCodes.Status204NoContent : StatusCodes.Status401Unauthorized;
++                context.Response.Headers.CacheControl = "no-store";
++                return;
++            }
++
++            if (path.Equals(LoginPath, StringComparison.OrdinalIgnoreCase) && HttpMethods.IsPost(context.Request.Method))
++            {
++                if (code is null || !onWebPort)
++                {
++                    context.Response.StatusCode = StatusCodes.Status204NoContent;
++                    return;
++                }
++                lock (gate)
++                {
++                    if (DateTime.UtcNow < lockedUntil)
++                    {
++                        context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
++                        return;
++                    }
++                }
++                string? given = null;
++                try
++                {
++                    using var doc = await JsonDocument.ParseAsync(context.Request.Body).ConfigureAwait(false);
++                    if (doc.RootElement.TryGetProperty("code", out var c)) given = c.GetString();
++                }
++                catch (JsonException)
++                {
++                }
++                var match = given is not null && CryptographicOperations.FixedTimeEquals(
++                    SHA256.HashData(Encoding.UTF8.GetBytes(given)),
++                    SHA256.HashData(Encoding.UTF8.GetBytes(code)));
++                if (!match)
++                {
++                    lock (gate)
++                    {
++                        if (++fails >= 5)
++                        {
++                            fails = 0;
++                            lockedUntil = DateTime.UtcNow.AddSeconds(30);
++                        }
++                    }
++                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
++                    return;
++                }
++                lock (gate) fails = 0;
++                context.Response.Cookies.Append(CookieName, expected, new CookieOptions
++                {
++                    HttpOnly = true,
++                    Secure = true,
++                    SameSite = SameSiteMode.Strict,
++                    Path = "/",
++                    MaxAge = TimeSpan.FromDays(30),
++                });
++                context.Response.StatusCode = StatusCodes.Status204NoContent;
++                return;
++            }
++
++            if (onWebPort && code is not null
++                && (path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
++                    || path.StartsWithSegments("/ws", StringComparison.OrdinalIgnoreCase))
++                && !HasCookie(context, expected))
++            {
++                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
++                return;
++            }
++
++            await next(context).ConfigureAwait(false);
++        });
++    }
++
++    private static bool HasCookie(HttpContext context, string expected) =>
++        context.Request.Cookies.TryGetValue(CookieName, out var v)
++        && v is not null
++        && v.Length == expected.Length
++        && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(v), Encoding.ASCII.GetBytes(expected));
++}
+diff --git a/StationEngine/Program.cs b/StationEngine/Program.cs
+index 7ed077e..772823d 100644
+--- a/StationEngine/Program.cs
++++ b/StationEngine/Program.cs
+@@ -291,6 +291,7 @@ public partial class Program
+                 "(default loopback)");
+         }
+         app.UseCors(CorsPolicyName);
++        app.UseBoltStationWebAccess(options.LanHttpsPort);
+         if (options.WebRoot is not null)
+         {
+             // BoltStation: serve the browser build of the frontend from --webroot,

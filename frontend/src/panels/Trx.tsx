@@ -2,7 +2,8 @@ import { SplitControl } from "./Split";
 import { DIG_FILTERS, DIG_SUBS, digCenter, digSub, type DigSub, pskTone, selectDigSub } from "../engine/digmode";
 import { RadeStrip, selectRade } from "./Rade";
 import { useEffect, useRef, useState } from "react";
-import { MODES, type DiscoveredRadio, type RxMode } from "../engine/client";
+import { isTauri, MODES, type DiscoveredRadio, type RxMode } from "../engine/client";
+import { rxPlayer } from "../engine/webaudio";
 import { useEngine, useSignal } from "../engine/hooks";
 import { isBypassed } from "../engine/wire";
 import { Panadapter } from "./Panadapter";
@@ -137,6 +138,7 @@ export function Trx() {
   return (
     <div className="trx">
       <ConnectBar />
+      {!isTauri() && <WebListenBar />}
       <div className="trx-top">
         <div className="trx-vfo">
           <Vfo hz={state?.vfoHz ?? 0} step={step} disabled={!connected} />
@@ -558,5 +560,37 @@ function TxFilterSelect({ disabled }: { disabled: boolean }) {
         </select>
       </label>
     </>
+  );
+}
+
+/** Webtoegang (browser): RX-audio hier afspelen. */
+function WebListenBar() {
+  const engine = useEngine();
+  const st = useSignal(rxPlayer.status);
+  const [vol, setVol] = useState(Math.round(rxPlayer.volume * 100));
+  useEffect(() => () => rxPlayer.stop(), []);
+  return (
+    <div className="row web-listen">
+      <button className={st.on ? "on" : ""} onClick={() => (st.on ? rxPlayer.stop() : void rxPlayer.start(engine))}>
+        {st.on ? "🔊 luisteren" : "🔇 luisteren"}
+      </button>
+      <Slider
+        label="volume"
+        min={0}
+        max={100}
+        value={vol}
+        format={(v) => `${v} %`}
+        onChange={(v) => {
+          setVol(v);
+          rxPlayer.setVolume(v / 100);
+        }}
+      />
+      {st.on && (
+        <span className="dim" title="Buffer in de browser: groeit bij haperingen, krimpt weer als het rustig is">
+          buffer {Math.round(st.fillMs)} ms · doel {Math.round(st.targetMs)} ms{st.underruns > 0 ? ` · ${st.underruns}× gehaperd` : ""}
+        </span>
+      )}
+      {st.error && <span className="err">{st.error}</span>}
+    </div>
   );
 }

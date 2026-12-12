@@ -336,3 +336,10 @@ button.essb:not(.on) { border-style: dashed; }
 .an-good { color: #7ee787; }
 .an-unsure { color: #e0a040; }
 .txfilter select { border-color: #ff4646; }
+.code-gate { display: flex; flex-direction: column; gap: 0.6em; align-items: stretch; min-width: 16em; }
+.code-gate input { display: block; width: 100%; margin-top: 0.3em; }
+.code-gate .err { color: #ff6b6b; }
+.web-listen { gap: 0.8em; align-items: center; }
+.web-panel { display: flex; flex-direction: column; gap: 0.6em; max-width: 46em; }
+.web-panel .warn { color: #e0a040; }
+.web-urls code { user-select: all; }

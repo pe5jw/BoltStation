@@ -1,3 +1,4 @@
+import { WebPanel } from "./Web";
 import { RadeMicSettings } from "./Rade";
 import { useEffect, useState } from "react";
 import { AgcControls } from "./Agc";
@@ -39,6 +40,7 @@ const TABS = [
   { id: "memory", title: "Geheugen" },
   { id: "midi", title: "MIDI" },
   { id: "links", title: "Koppelingen" },
+  { id: "web", title: "Web" },
   { id: "dvk", title: "DVK" },
   { id: "cw", title: "CW" },
 ] as const;
@@ -114,6 +116,8 @@ export function SettingsPanel() {
             <h3>Spraakgeheugen (DVK)</h3>
             <DvkEditor />
           </div>
+        ) : tab === "web" ? (
+          <WebPanel />
         ) : tab === "links" ? (
           <LinksPanel />
         ) : tab === "memory" ? (
