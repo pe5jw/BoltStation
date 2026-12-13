@@ -10,6 +10,8 @@ export interface TtsSlot {
   text: string;
   lang: TtsLang;
   gender: TtsGender;
+  /** eigen snelheid voor dit geheugen; leeg = de algemene snelheid */
+  speed?: number;
 }
 
 export interface TtsSettings {
@@ -241,7 +243,7 @@ export const ttsSaveSettings = (s: TtsSettings) => call<void>("tts_set_settings"
 export async function ttsGenerate(slot: TtsSlot, s: TtsSettings): Promise<Float32Array> {
   const voice = s.voices[slot.lang][slot.gender];
   const text = applyReplacements(slot.text, parseReplacements(s.replace[slot.lang] ?? ""));
-  const buf = await call<ArrayBuffer>("tts_synth", { text, voice, speed: s.speed, speaker: s.speakers?.[voice] ?? null });
+  const buf = await call<ArrayBuffer>("tts_synth", { text, voice, speed: slot.speed ?? s.speed, speaker: s.speakers?.[voice] ?? null });
   const rate = new DataView(buf).getUint32(0, true);
   const pcm = new Int16Array(buf.slice(4));
   const f = new Float32Array(pcm.length);

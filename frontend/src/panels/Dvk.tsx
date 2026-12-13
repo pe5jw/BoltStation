@@ -218,6 +218,29 @@ export function DvkEditor() {
                       <option value="man">man ({tset.voices[slotTts(slot).lang].man})</option>
                       <option value="vrouw">vrouw ({tset.voices[slotTts(slot).lang].vrouw})</option>
                     </select>
+                    <label className="row" title="Snelheid voor dit geheugen; vinkje uit = de algemene snelheid hieronder">
+                      <input
+                        type="checkbox"
+                        checked={slotTts(slot).speed !== undefined}
+                        onChange={(e) => setSlotTts(slot, { speed: e.target.checked ? tset.speed : undefined })}
+                      />
+                      eigen snelheid
+                    </label>
+                    {slotTts(slot).speed !== undefined ? (
+                      <>
+                        <input
+                          type="range"
+                          min={0.7}
+                          max={1.2}
+                          step={0.01}
+                          value={slotTts(slot).speed}
+                          onChange={(e) => setSlotTts(slot, { speed: Number(e.target.value) })}
+                        />
+                        <span className="mono small">{slotTts(slot).speed!.toFixed(2)}</span>
+                      </>
+                    ) : (
+                      <span className="dim small">standaard ({tset.speed.toFixed(2)})</span>
+                    )}
                     <button className="ghost" disabled={!!busy || !slotTts(slot).text.trim()} onClick={() => void generate(slot, false)} title="Maken en beluisteren, niet bewaren">
                       ▶ voorbeeld
                     </button>
