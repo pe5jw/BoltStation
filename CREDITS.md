@@ -8,6 +8,9 @@ bestaan. Dank aan iedereen hieronder; fouten in BoltStation zijn van ons, niet v
 - **Hermes-Lite 2** — Steve Haynal (KF7O) en de hele HL2-gemeenschap, voor een open, betaalbare SDR-transceiver.
 - **station-engine** van het Zeus-project — Douglas J. Cerrato (KB2UKA), Christian Suarez (N9WAR) en
   bijdragers, voor de engine waarop BoltStation draait.
+- **OpenHPSDR Zeus** — Brian Keating (EI6LF) en bijdragers, voor de opensource SDR-console voor de Hermes-Lite 2
+  en andere OpenHPSDR-radio's waaruit station-engine is voortgekomen. Toen het project verderging als ZeusSDR,
+  bleef station-engine over als het opensource-deel; zonder OpenHPSDR Zeus geen station-engine en geen BoltStation.
 - **Thetis, PowerSDR en OpenHPSDR** — Richard Samphire (MW0LGE), Warren Pratt (NR0V), Laurence Barker (G8NJJ)
   en vele anderen, wier werk de basis vormt voor hoe de engine met de radio praat. De volledige stamboom staat
   in `ATTRIBUTIONS.md` van station-engine.
