@@ -19,6 +19,10 @@ on:
       tag:
         description: "Versietag (bv. v0.1.0)"
         required: true
+      prerelease:
+        description: "Als testversie (pre-release)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -37,16 +41,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Engine ophalen (engine.lock)
+      - name: Engine ophalen (engine.lock) en patches toepassen
         shell: bash
-        run: |
-          REF=$(awk '{print $1; exit}' engine.lock)
-          git clone -q https://github.com/pe5jw/station-engine engine-src
-          git -C engine-src checkout -q "$REF"
-
-      - name: Patches toepassen
-        shell: bash
-        run: for p in engine-patches/[0-9][0-9]-*.diff; do echo "$p"; git -C engine-src apply "../$p"; done
+        run: bash scripts/ci/fetch-engine.sh engine-src
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -155,4 +152,12 @@ jobs:
           NOTES=docs/release-notes/$TAG.md
           [ -f "$NOTES" ] || { echo "BoltStation $TAG" > /tmp/notes.md; NOTES=/tmp/notes.md; }
           (cd dist && sha256sum BoltStation-* > SHA256SUMS.txt)
-          gh release create "$TAG" dist/* --title "BoltStation $TAG" --notes-file "$NOTES" --target "$GITHUB_SHA"
+          PRE=""; [ "${{ github.event.inputs.prerelease }}" = "true" ] && PRE="--prerelease"
+          gh release create "$TAG" dist/* --title "BoltStation $TAG" --notes-file "$NOTES" --target "$GITHUB_SHA" $PRE
+
+  # engine-broncode (met patches) erbij: elke release blijft opnieuw te bouwen (en GPL)
+  engine-source:
+    needs: release
+    uses: ./.github/workflows/engine-source.yml
+    with:
+      tag: ${{ github.event.inputs.tag || github.ref_name }}

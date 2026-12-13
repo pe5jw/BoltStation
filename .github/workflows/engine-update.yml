@@ -1,0 +1,110 @@
+# Engine-update: kijkt of upstream (Zeus-SDR/station-engine) een nieuwere release heeft dan
+# engine.lock. Zo ja:
+#   1. rapport: passen de patches, wat is er veranderd in bestanden die wij patchen,
+#      nieuwe/verdwenen API-endpoints, nieuwe netwerkcode, NuGet-pakketten
+#   2. branch engine/<versie> met de nieuwe engine.lock
+#   3. pull request (of issue als dat niet mag) met het rapport en een checklist
+#   4. alle tests op die branch (build + vensterzelftest, engine-smoke, egress)
+#   5. een testversie (pre-release) om met de radio te proberen
+# Passen niet alle patches, dan alleen een issue met het rapport (geen branch).
+name: engine-update
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # maandag 05:17 UTC
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Upstream-versie (bv. v2.0.85); leeg = nieuwste"
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Nieuwe upstream-versie?
+        id: v
+        run: |
+          UP=https://github.com/Zeus-SDR/station-engine
+          CUR=$(awk '{print $1; exit}' engine.lock)
+          WANT="${{ github.event.inputs.version }}"
+          if [ -z "$WANT" ]; then
+            WANT=$(git ls-remote --tags "$UP" | grep -o 'refs/tags/v[0-9][0-9.]*$' | sed 's|refs/tags/||' | sort -V | tail -1)
+          fi
+          echo "huidig: $CUR  gewenst: $WANT"
+          git clone -q "$UP" up
+          NEW=$(git -C up rev-parse "$WANT^{commit}")
+          if git -C up merge-base --is-ancestor "$NEW" "$CUR" 2>/dev/null; then
+            echo "Engine is al bij of voorbij $WANT."; echo "todo=0" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          BR="engine/$WANT"
+          if git ls-remote --exit-code --heads origin "$BR" >/dev/null; then
+            echo "Branch $BR bestaat al (al voorgesteld)."; echo "todo=0" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          { echo "todo=1"; echo "cur=$CUR"; echo "new=$NEW"; echo "ver=$WANT"; echo "branch=$BR"; } >> "$GITHUB_OUTPUT"
+
+      - name: Rapport
+        if: steps.v.outputs.todo == '1'
+        id: r
+        run: |
+          set +e
+          bash scripts/ci/engine-report.sh up "${{ steps.v.outputs.cur }}" "${{ steps.v.outputs.new }}" "${{ steps.v.outputs.ver }}" > report.md
+          echo "ok=$([ $? = 0 ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Branch, pull request en tests
+        if: steps.v.outputs.todo == '1' && steps.r.outputs.ok == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="${{ steps.v.outputs.ver }}"; BR="${{ steps.v.outputs.branch }}"; NEW="${{ steps.v.outputs.new }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898900+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BR"
+          echo "${NEW:0:7}  # station-engine $VER — getest met engine-patches/" > engine.lock
+          git commit -qam "Engine $VER (engine.lock)"
+          git push -q origin "$BR"
+          TEST="test-engine-$VER"
+          cat > body.md <<EOF
+          $(cat report.md)
+
+          ### Checklist
+          - [ ] **Fork bijwerken:** op GitHub \`pe5jw/station-engine\` → *Sync fork* (de builds halen de commit tot die tijd bij upstream)
+          - [ ] Tests op deze branch groen: build (Windows + Linux, vensterzelftest), engine-smoke, engine-egress — zie *Actions* voor branch \`$BR\`
+          - [ ] Testversie \`$TEST\` (pre-release) met de radio geprobeerd: ontvangen, zenden, CW, TCI/WSJT-X, webtoegang
+          - [ ] Bestanden die wij patchen nagelopen (lijst hierboven)
+          - [ ] Samenvoegen; daarna een nieuwe BoltStation-release (tag \`v…\`)
+          EOF
+          sed -i 's/^          //' body.md
+          if ! gh pr create --base main --head "$BR" --title "Engine-update naar $VER" --body-file body.md; then
+            echo "::warning::Pull request maken mocht niet (instelling 'Allow GitHub Actions to create pull requests'); issue gemaakt."
+            gh issue create --title "Engine-update naar $VER (branch $BR)" --body-file body.md
+          fi
+          # tests en testversie op de nieuwe branch (workflow_dispatch mag met het token)
+          gh workflow run build.yml --ref "$BR"
+          gh workflow run engine-smoke.yml --ref "$BR"
+          gh workflow run engine-egress.yml --ref "$BR"
+          gh workflow run release.yml --ref "$BR" -f tag="$TEST" -f prerelease=true
+
+      - name: Issue als patches niet passen
+        if: steps.v.outputs.todo == '1' && steps.r.outputs.ok != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="${{ steps.v.outputs.ver }}"
+          TITLE="Engine $VER: patches passen niet"
+          if gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq 'length' | grep -qv '^0$'; then
+            echo "Issue bestaat al."; exit 0
+          fi
+          { cat report.md; echo; echo "Niet alle patches passen op $VER. Werk de patches met ❌ bij en start deze workflow opnieuw (Actions → engine-update → Run workflow, versie $VER)."; } > body.md
+          gh issue create --title "$TITLE" --body-file body.md

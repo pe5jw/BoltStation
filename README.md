@@ -216,6 +216,22 @@ In een gewone browser kan ook: `npm run dev` en open `http://127.0.0.1:5173/?eng
 
 Elke push naar `main` bouwt engine + app op Windows x64 en Linux x64 via GitHub Actions. Wijzigingen aan de engine-patches worden daarnaast getest op opstarten, TCI, webtoegang (toegangscode, certificaat, Opus), datamappen en uitgaand netwerkverkeer (strace).
 
+### Engine bijwerken
+
+De engine-versie staat vast in [`engine.lock`](engine.lock). Elke maandag (en op verzoek: *Actions → engine-update →
+Run workflow*) kijkt de workflow **engine-update** of upstream een nieuwere release heeft. Zo ja:
+
+1. een rapport: passen de patches, wat veranderde er in bestanden die wij patchen, nieuwe of verdwenen API-endpoints,
+   nieuwe netwerkcode, NuGet-pakketten;
+2. een branch `engine/<versie>` met de nieuwe `engine.lock` en een pull request (of issue) met het rapport en een checklist;
+3. alle tests op die branch, en een testversie (pre-release) om met de radio te proberen.
+
+Daarna: fork `pe5jw/station-engine` op GitHub bijwerken (*Sync fork*), testversie proberen, samenvoegen en een nieuwe
+release maken. Passen niet alle patches, dan komt er alleen een issue met welke patches bijgewerkt moeten worden.
+
+Elke release bevat ook `BoltStation-<versie>-engine-source.tar.gz`: precies de engine-broncode (met patches) waarmee
+die versie is gebouwd. Zo blijft elke versie opnieuw te bouwen, wat upstream ook doet.
+
 Een release maak je met een versietag: `git tag v0.2.0 && git push origin v0.2.0`. De workflow bouwt dan de
 pakketten en zet ze met de notities uit `docs/release-notes/<tag>.md` op de releases-pagina.
 

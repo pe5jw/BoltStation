@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [engine-patches/**, engine.lock, .github/workflows/engine-egress.yml]
+    paths: [engine-patches/**, engine.lock, scripts/ci/**, .github/workflows/engine-egress.yml]
 
 jobs:
   egress:
@@ -16,9 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Engine ophalen en patchen
         run: |
-          git clone -q https://github.com/pe5jw/station-engine engine-src
-          git -C engine-src checkout -q "$(awk '{print $1; exit}' engine.lock)"
-          for p in engine-patches/[0-9][0-9]-*.diff; do git -C engine-src apply "../$p"; done
+          bash scripts/ci/fetch-engine.sh engine-src
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"

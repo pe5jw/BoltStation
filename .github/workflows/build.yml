@@ -22,16 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Engine ophalen (engine.lock)
+      - name: Engine ophalen (engine.lock) en patches toepassen
         shell: bash
-        run: |
-          REF=$(awk '{print $1; exit}' engine.lock)
-          git clone -q https://github.com/pe5jw/station-engine engine-src
-          git -C engine-src checkout -q "$REF"
-
-      - name: Patches toepassen
-        shell: bash
-        run: for p in engine-patches/[0-9][0-9]-*.diff; do echo "$p"; git -C engine-src apply "../$p"; done
+        run: bash scripts/ci/fetch-engine.sh engine-src
 
       - uses: actions/setup-dotnet@v4
         with:

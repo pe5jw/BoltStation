@@ -1,0 +1,71 @@
+# Engine-broncode bij een release: precies de engine waarmee die release is gebouwd
+# (commit uit engine.lock + de BoltStation-patches), zodat elke versie altijd opnieuw te
+# bouwen is, ook als upstream of de fork verandert. Ook nodig voor de GPL: wie de
+# gebouwde engine verspreidt, levert de bijbehorende broncode mee.
+#
+# Draait vanzelf na een release (release.yml) of met de hand voor een bestaande release.
+name: engine-source
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Bestaande release-tag (bv. v0.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  source:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          # de BoltStation-stand van die release: zelfde engine.lock en patches
+          ref: ${{ inputs.tag }}
+          path: rel
+
+      - name: Engine-broncode met patches
+        run: |
+          TAG="${{ inputs.tag }}"
+          NAME="BoltStation-$TAG-engine-source"
+          OUT="pkg/$NAME"
+          mkdir -p "$OUT"
+          BOLTSTATION_ROOT=rel bash scripts/ci/fetch-engine.sh "$OUT/station-engine"
+          REF=$(git -C "$OUT/station-engine" rev-parse HEAD)
+          DESC=$(git -C "$OUT/station-engine" log -1 --format='%s')
+          rm -rf "$OUT/station-engine/.git"
+          mkdir -p "$OUT/boltstation"
+          cp -r rel/engine-patches rel/engine.lock "$OUT/boltstation/"
+          cp rel/NOTICE.md "$OUT/boltstation/" 2>/dev/null || true
+          cat > "$OUT/LEES-MIJ.txt" <<TXT
+          Engine-broncode van BoltStation $TAG
+
+          station-engine/   de engine waarmee BoltStation $TAG is gebouwd:
+                            upstream commit $REF
+                            ($DESC)
+                            met de BoltStation-patches al toegepast.
+          boltstation/      de losse patches (engine-patches/) en engine.lock.
+
+          Licentie: de engine en de patches vallen onder GPL-2.0-or-later
+          (zie station-engine/ en boltstation/engine-patches/).
+
+          Zelf bouwen (.NET 10 SDK):
+            dotnet publish station-engine/StationEngine/StationEngine.csproj -c Release -r win-x64   --self-contained true -o engine/publish
+            dotnet publish station-engine/StationEngine/StationEngine.csproj -c Release -r linux-x64 --self-contained true -o engine/publish
+          TXT
+          sed -i 's/^          //' "$OUT/LEES-MIJ.txt"
+          tar -C pkg -czf "$NAME.tar.gz" "$NAME"
+          ls -la "$NAME.tar.gz"
+
+      - name: Aan de release hangen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" BoltStation-*-engine-source.tar.gz --clobber
