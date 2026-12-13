@@ -23,6 +23,10 @@ on:
         description: "Als testversie (pre-release)"
         type: boolean
         default: false
+      dry_run:
+        description: "Proef: alleen bouwen en inpakken, niets publiceren"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -149,6 +153,7 @@ jobs:
 
   release:
     needs: package
+    if: github.event.inputs.dry_run != 'true'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
