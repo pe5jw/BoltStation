@@ -216,6 +216,36 @@ pub fn tts_remove_voice(id: String) -> Result<TtsStatus, String> {
     Ok(tts_status())
 }
 
+/// Kopie van het stem-config voor de Piper-binary: die weigert het hele bestand als de
+/// klankentabel een sleutel van meer dan één teken heeft (bv. "at" in nl_NL-alex-medium).
+/// Zulke sleutels kan espeak nooit opleveren, dus weglaten verandert niets aan de klank.
+fn clean_config(json: &Path, voice: &str) -> Result<PathBuf, String> {
+    let src = std::fs::read_to_string(json).map_err(|e| format!("config van {voice}: {e}"))?;
+    let mut v: serde_json::Value = serde_json::from_str(&src).map_err(|e| format!("config van {voice}: {e}"))?;
+    let single = |k: &str| k.chars().count() == 1;
+    let mut dropped = 0usize;
+    if let Some(m) = v.get_mut("phoneme_id_map").and_then(|m| m.as_object_mut()) {
+        let before = m.len();
+        m.retain(|k, _| single(k));
+        dropped += before - m.len();
+    }
+    if let Some(m) = v.get_mut("phoneme_map").and_then(|m| m.as_object_mut()) {
+        let before = m.len();
+        m.retain(|k, to| {
+            single(k) && to.as_array().map(|a| a.iter().all(|t| t.as_str().map(single).unwrap_or(false))).unwrap_or(false)
+        });
+        dropped += before - m.len();
+    }
+    if dropped == 0 {
+        return Ok(json.to_path_buf());
+    }
+    let d = voices_dir().join(".piper");
+    let _ = std::fs::create_dir_all(&d);
+    let out = d.join(format!("{voice}.onnx.json"));
+    std::fs::write(&out, serde_json::to_string(&v).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    Ok(out)
+}
+
 /// Samplerate van een stem uit het .onnx.json-bestand.
 fn voice_rate(json: &Path) -> u32 {
     std::fs::read_to_string(json)
@@ -279,6 +309,7 @@ pub async fn tts_synth(text: String, voice: String, speed: f32, speaker: Option<
             return Err(format!("Stem {voice} is niet geïnstalleerd."));
         }
         let rate = voice_rate(&json);
+        let json = clean_config(&json, &voice)?;
         let json = compat_config(&json)?;
         let exe_dir = exe.parent().unwrap_or(Path::new(".")).to_path_buf();
         let speed = speed.clamp(0.5, 2.0);
@@ -385,6 +416,21 @@ mod tests {
         let ok = d.join("p-q-medium.onnx.json");
         std::fs::write(&ok, r#"{"phoneme_id_map":{"a":[1]}}"#).unwrap();
         assert_eq!(compat_config(&ok).unwrap(), ok);
+    }
+
+    #[test]
+    fn clean() {
+        let d = std::env::temp_dir().join("bs-tts-test");
+        let _ = std::fs::create_dir_all(&d);
+        let j = d.join("x.onnx.json");
+        std::fs::write(&j, r#"{"audio":{"sample_rate":22050},"phoneme_map":{},"phoneme_id_map":{"a":[1],"at":[161],"ʊ":[2]}}"#).unwrap();
+        let v = clean_config(&j, "test-clean").unwrap();
+        let s: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&v).unwrap()).unwrap();
+        let m = s["phoneme_id_map"].as_object().unwrap();
+        assert!(m.contains_key("a") && m.contains_key("ʊ") && !m.contains_key("at"));
+        // schoon bestand: origineel blijft in gebruik
+        std::fs::write(&j, r#"{"phoneme_id_map":{"a":[1]}}"#).unwrap();
+        assert_eq!(clean_config(&j, "test-clean").unwrap(), j);
     }
 
     #[test]
