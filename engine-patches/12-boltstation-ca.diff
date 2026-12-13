@@ -203,7 +203,7 @@ index 0000000..d449b7d
 +    }
 +}
 diff --git a/Station.Engine.Hosting/LanCertificate.cs b/Station.Engine.Hosting/LanCertificate.cs
-index 5d1b0ef..58141d8 100644
+index 5d1b0ef..e150424 100644
 --- a/Station.Engine.Hosting/LanCertificate.cs
 +++ b/Station.Engine.Hosting/LanCertificate.cs
 @@ -26,11 +26,18 @@ public static class LanCertificate
@@ -250,7 +250,7 @@ index 5d1b0ef..58141d8 100644
          File.WriteAllBytes(path, fresh.Export(X509ContentType.Pfx, string.Empty));
          log?.LogInformation(
              "LAN certificate generated at {Path} for {IpCount} IP(s): {Ips}",
-@@ -150,7 +162,11 @@ public static class LanCertificate
+@@ -150,12 +162,16 @@ public static class LanCertificate
              .ToArray();
      }
  
@@ -263,6 +263,12 @@ index 5d1b0ef..58141d8 100644
      {
          using var createdKey = existingKey is null ? RSA.Create(2048) : null;
          var rsa = existingKey ?? createdKey!;
+         var request = new CertificateRequest(
+-            $"CN=Zeus on {Environment.MachineName}",
++            $"CN=BoltStation on {Environment.MachineName}", // BoltStation: eigen naam (merkrecht Zeus)
+             rsa,
+             HashAlgorithmName.SHA256,
+             RSASignaturePadding.Pkcs1);
 @@ -165,6 +181,10 @@ public static class LanCertificate
          if (!string.IsNullOrEmpty(Environment.MachineName))
              san.AddDnsName(Environment.MachineName);

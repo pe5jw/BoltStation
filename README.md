@@ -237,10 +237,14 @@ pakketten en zet ze met de notities uit `docs/release-notes/<tag>.md` op de rele
 
 ## Licentie
 
-Frontend en scripts: **MIT** — zie [LICENSE](LICENSE).
-De bestanden in `engine-patches/` wijzigen GPL-code en vallen onder **GPL-2.0-or-later**.
+- **BoltStation** (frontend, scripts): **MIT** — zie [LICENSE](LICENSE).
+- **`engine-patches/`** wijzigen GPL-code en vallen onder **GPL-2.0-or-later**.
+- **Release-pakketten** bevatten ook een gebouwde engine. Die wordt verspreid onder **GPL-3.0-or-later**
+  (Linux) of **GPL-3.0-only** (Windows, vanwege de ASIO-brug). De licentieteksten staan in het pakket in
+  `engine/licenses/`; de volledige broncode van precies die engine staat op dezelfde releasepagina
+  (`…-engine-source.tar.gz`).
+- Onderdelen van derden in de app (npm-pakketten, Rust-crates, DeepCW, libopus): zie [NOTICE.md](NOTICE.md) en
+  `THIRD-PARTY-NOTICES.txt` in elk release-pakket.
 
-BoltStation gebruikt [station-engine](https://github.com/pe5jw/station-engine) als backend. Zie [NOTICE.md](NOTICE.md) voor herkomst en licenties.
-BoltStation is een onafhankelijk project en niet gelieerd aan of goedgekeurd door de makers van station-engine.
-
-73 de PE5JW
+BoltStation is niet verbonden aan en niet goedgekeurd door het Zeus-project; Zeus en ZeusSDR zijn merken van
+hun eigenaren.

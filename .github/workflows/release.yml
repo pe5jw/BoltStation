@@ -97,18 +97,30 @@ jobs:
             }
           }
           EOF
-          cp README.md NOTICE.md "$P/" 2>/dev/null || true
+          cp README.md NOTICE.md LICENSE "$P/"
+          cp frontend/src/engine/deepcw/LICENSE-DeepCW.txt "$P/"
+          # licenties van de engine (GPL) en van wat erin zit, plus Concentus (BSD, via engine-patch 09)
+          L="$P/engine/licenses"; mkdir -p "$L"
+          for f in LICENSE LICENSE.GPL-2.0 THIRD-PARTY-NOTICES.md ATTRIBUTIONS.md RADE-LGPL-SECTION-3-NOTICE.md TRADEMARK.md ASIO-SOURCE.json; do
+            [ -f "engine-src/$f" ] && cp "engine-src/$f" "$L/"
+          done
+          cp -r engine-src/THIRD-PARTY-LICENSES "$L/"
+          C=$(ls -d "$HOME"/.nuget/packages/concentus/*/ | tail -1)
+          cp "$C/LICENSE" "$L/THIRD-PARTY-LICENSES/Concentus-LICENSE"
+          # licenties van alle npm-pakketten en Rust-crates in de app
+          if [ "$RUNNER_OS" = Windows ]; then RT=x86_64-pc-windows-msvc; else RT=x86_64-unknown-linux-gnu; fi
+          node scripts/ci/third-party.mjs "$P/THIRD-PARTY-NOTICES.txt" "$RT"
           if [ "$RUNNER_OS" = Windows ]; then
             cp frontend/src-tauri/target/release/boltstation.exe "$P/frontend/BoltStation.exe"
             printf '@echo off\r\nrem BoltStation start de engine zelf (en stopt hem bij afsluiten).\r\ncd /d "%%~dp0"\r\nstart "" "frontend\\BoltStation.exe" %%*\r\n' > "$P/start.cmd"
-            printf 'BoltStation %s (Windows x64)\r\n\r\nUitpakken naar bv. C:\\BoltStation en start.cmd (of frontend\\BoltStation.exe) starten.\r\nAlle instellingen en gegevens komen in de map data\\ naast deze bestanden.\r\nWindows kan de eerste keer waarschuwen (onbekende uitgever): Meer info, Toch uitvoeren.\r\n' "$TAG" > "$P/LEES-MIJ.txt"
+            printf 'BoltStation %s (Windows x64)\r\n\r\nUitpakken naar bv. C:\\BoltStation en start.cmd (of frontend\\BoltStation.exe) starten.\r\nAlle instellingen en gegevens komen in de map data\\ naast deze bestanden.\r\nWindows kan de eerste keer waarschuwen (onbekende uitgever): Meer info, Toch uitvoeren.\r\n\r\nLicenties\r\n- BoltStation (app en interface): MIT, zie LICENSE. Onderdelen van derden: THIRD-PARTY-NOTICES.txt en LICENSE-DeepCW.txt.\r\n- De engine (engine\\publish) is gebouwd uit station-engine met de BoltStation-patches. Dit Windows-pakket bevat de ASIO-brug en wordt daarom verspreid onder de GNU GPL versie 3 (GPL-3.0-only); zie engine\\licenses.\r\n- De volledige bijbehorende broncode van de engine staat op dezelfde releasepagina: BoltStation-%s-engine-source.tar.gz.\r\n- BoltStation is niet verbonden aan en niet goedgekeurd door het Zeus-project; Zeus en ZeusSDR zijn merken van hun eigenaren.\r\n' "$TAG" "$TAG" > "$P/LEES-MIJ.txt"
             (cd pkg && 7z a -tzip -mx=7 "../BoltStation-$TAG-windows-x64.zip" BoltStation > /dev/null)
           else
             install -m 755 frontend/src-tauri/target/release/boltstation "$P/frontend/BoltStation"
             chmod +x "$P/engine/publish/StationEngine"
             printf '#!/usr/bin/env bash\n# BoltStation start de engine zelf (en stopt hem bij afsluiten).\ncd "$(dirname "$(readlink -f "$0")")"\nexec frontend/BoltStation "$@"\n' > "$P/start.sh"
             chmod +x "$P/start.sh"
-            printf 'BoltStation %s (Linux x64)\n\nUitpakken naar bv. /opt/boltstation en ./start.sh starten.\nAlle instellingen en gegevens komen in de map data/ naast deze bestanden.\nNodig (Debian/Ubuntu): sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libasound2 libayatana-appindicator3-1\n' "$TAG" > "$P/LEES-MIJ.txt"
+            printf 'BoltStation %s (Linux x64)\n\nUitpakken naar bv. /opt/boltstation en ./start.sh starten.\nAlle instellingen en gegevens komen in de map data/ naast deze bestanden.\nNodig (Debian/Ubuntu): sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libasound2 libayatana-appindicator3-1\n\nLicenties\n- BoltStation (app en interface): MIT, zie LICENSE. Onderdelen van derden: THIRD-PARTY-NOTICES.txt en LICENSE-DeepCW.txt.\n- De engine (engine/publish) is gebouwd uit station-engine met de BoltStation-patches en wordt verspreid onder de GNU GPL versie 3 of later (GPL-3.0-or-later); zie engine/licenses.\n- De volledige bijbehorende broncode van de engine staat op dezelfde releasepagina: BoltStation-%s-engine-source.tar.gz.\n- BoltStation is niet verbonden aan en niet goedgekeurd door het Zeus-project; Zeus en ZeusSDR zijn merken van hun eigenaren.\n' "$TAG" "$TAG" > "$P/LEES-MIJ.txt"
             tar -C pkg -czf "BoltStation-$TAG-linux-x64.tar.gz" BoltStation
           fi
           ls -la BoltStation-*

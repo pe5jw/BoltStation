@@ -54,8 +54,12 @@ jobs:
                             met de BoltStation-patches al toegepast.
           boltstation/      de losse patches (engine-patches/) en engine.lock.
 
-          Licentie: de engine en de patches vallen onder GPL-2.0-or-later
-          (zie station-engine/ en boltstation/engine-patches/).
+          Licentie: zie station-engine/LICENSE. De engine-bestanden zelf vallen grotendeels onder
+          GPL-2.0-or-later (enkele onder GPL-3.0-or-later); de gebouwde engine wordt verspreid onder
+          GPL-3.0-or-later, en met de ASIO-brug (Windows) onder GPL-3.0-only. De BoltStation-patches
+          vallen onder GPL-2.0-or-later. Licenties van onderdelen van derden:
+          station-engine/THIRD-PARTY-NOTICES.md en station-engine/THIRD-PARTY-LICENSES/.
+          Engine-patch 09 voegt het NuGet-pakket Concentus (BSD-3-Clause) toe.
 
           Zelf bouwen (.NET 10 SDK):
             dotnet publish station-engine/StationEngine/StationEngine.csproj -c Release -r win-x64   --self-contained true -o engine/publish
