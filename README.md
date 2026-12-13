@@ -235,6 +235,11 @@ die versie is gebouwd. Zo blijft elke versie opnieuw te bouwen, wat upstream ook
 Een release maak je met een versietag: `git tag v0.2.0 && git push origin v0.2.0`. De workflow bouwt dan de
 pakketten en zet ze met de notities uit `docs/release-notes/<tag>.md` op de releases-pagina.
 
+## Met dank aan
+
+BoltStation bouwt op het werk van velen: de Hermes-Lite 2, station-engine van het Zeus-project, Thetis/OpenHPSDR,
+WDSP, WSJT-X, DeepCW, Opus en nog veel meer. Zie [CREDITS.md](CREDITS.md) (ook in de app: Instellingen → Over).
+
 ## Licentie
 
 - **BoltStation** (frontend, scripts): **MIT** — zie [LICENSE](LICENSE).

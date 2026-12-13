@@ -101,7 +101,7 @@ jobs:
             }
           }
           EOF
-          cp README.md NOTICE.md LICENSE "$P/"
+          cp README.md NOTICE.md LICENSE CREDITS.md "$P/"
           cp frontend/src/engine/deepcw/LICENSE-DeepCW.txt "$P/"
           # licenties van de engine (GPL) en van wat erin zit, plus Concentus (BSD, via engine-patch 09)
           L="$P/engine/licenses"; mkdir -p "$L"

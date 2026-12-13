@@ -1,0 +1,48 @@
+# Met dank aan
+
+BoltStation staat op de schouders van veel anderen. Zonder hun werk, en hun keuze om het te delen, had dit niet
+bestaan. Dank aan iedereen hieronder; fouten in BoltStation zijn van ons, niet van hen.
+
+## De radio en de engine
+
+- **Hermes-Lite 2** — Steve Haynal (KF7O) en de hele HL2-gemeenschap, voor een open, betaalbare SDR-transceiver.
+- **station-engine** van het Zeus-project — Douglas J. Cerrato (KB2UKA), Christian Suarez (N9WAR) en
+  bijdragers, voor de engine waarop BoltStation draait.
+- **Thetis, PowerSDR en OpenHPSDR** — Richard Samphire (MW0LGE), Warren Pratt (NR0V), Laurence Barker (G8NJJ)
+  en vele anderen, wier werk de basis vormt voor hoe de engine met de radio praat. De volledige stamboom staat
+  in `ATTRIBUTIONS.md` van station-engine.
+- **WDSP** — Warren Pratt (NR0V), voor de DSP waarmee alles wordt ontvangen en uitgezonden.
+- **FFTW** — Matteo Frigo en Steven G. Johnson; **pffft** — Julien Pommier.
+- **Codec2, FreeDV en RADE** — David Rowe (VK5DGR) en het FreeDV-team.
+- **RNNoise** — Jean-Marc Valin; **libspecbleach** — Luciano Dato; **miniaudio** — David Reid;
+  **LiteDB** — Mauricio David.
+
+## Decoders en modes
+
+- **WSJT-X** (FT8, FT4, WSPR) — Joe Taylor (K1JT), Steve Franke (K9AN), Bill Somerville (G4WJS) en het
+  WSJT-team. BoltStation start en bedient een WSJT-X dat je zelf installeert.
+- **DeepCW** — e04, voor het neurale CW-model en de voorbeeldcode (MIT).
+- **GRITTY** — Alex Shovkoplyas (VE3NEA), voor het idee achter de "slimme" RTTY-decoder (eigen implementatie).
+- **PSK31** — Peter Martinez (G3PLX), voor de mode zelf.
+
+## Audio, web en interface
+
+- **Opus** — Xiph.Org, Jean-Marc Valin, Timothy B. Terriberry en alle Opus-bijdragers.
+- **Concentus** — Logan Stromberg, voor Opus in C#; **opus-decoder** — Ethan Halsall, voor Opus in de browser.
+- **ONNX Runtime** — Microsoft, om DeepCW lokaal te draaien.
+- **Tauri**, **React**, **Rust** en **.NET** — en de vele open-source pakketten die daarin zitten
+  (zie `THIRD-PARTY-NOTICES.txt` in een release).
+- **qrcode-generator** — Kazuhiko Arase.
+
+## Protocollen en ideeën
+
+- **TCI** — Expert Electronics, voor een open protocol tussen SDR en software.
+- **WinKeyer** — Steve Elliott (K1EL), voor het WinKey-protocol.
+- **N1MM Logger+** — het N1MM-team, voor het UDP-protocol voor loggers.
+- **Not1MM en Renfield** — Michael Bridak (K6GTE), voor de inspiratie bij de koppeling met contestloggers.
+
+---
+
+Hoor jij hier ook te staan, of klopt er iets niet? Laat het weten via een issue op GitHub, dan passen we het aan.
+
+73, Joeri (PE5JW)
