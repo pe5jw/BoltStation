@@ -36,6 +36,8 @@ bestaan. Dank aan iedereen hieronder; fouten in BoltStation zijn van ons, niet v
 - **Tauri**, **React**, **Rust** en **.NET** — en de vele open-source pakketten die daarin zitten
   (zie `THIRD-PARTY-NOTICES.txt` in een release).
 - **qrcode-generator** — Kazuhiko Arase.
+- **Piper** — Michael Hansen en het Rhasspy-project, voor de tekst-naar-spraak van de spraakgeheugens;
+  **eSpeak NG** voor de uitspraak, en de sprekers en makers van de vrije Piper-stemmen.
 
 ## Protocollen en ideeën
 

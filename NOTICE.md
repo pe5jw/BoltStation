@@ -54,6 +54,12 @@ Een volledige lijst met versies en licentieteksten wordt bij elke release automa
 (`scripts/ci/third-party.mjs`) en staat in het pakket als `THIRD-PARTY-NOTICES.txt`.
 
 ## Niet meegeleverd
+Piper (tekst → spraak, MIT, met eSpeak NG onder GPL-3.0 en ONNX Runtime onder MIT) en de Piper-stemmen
+zitten niet in BoltStation. Je downloadt ze zelf vanuit de app (Instellingen → DVK) naar `data/tts/`; het
+programma wordt als los proces gestart. De app biedt alleen stemmen met een vrije licentie aan (public
+domain, CC0, CC BY 4.0); de licentie staat bij elke stem en in de meegedownloade `MODEL_CARD`. Gemaakte
+opnames met een CC BY-stem (nl_NL-mls) vragen naamsvermelding van de dataset (Multilingual LibriSpeech).
+
 WSJT-X (GPL-3) wordt niet meegeleverd: BoltStation start alleen een WSJT-X dat je zelf hebt geïnstalleerd.
 Not1MM en Renfield (GPL-3) zijn alleen bekeken; er is geen code van overgenomen. De "slimme" RTTY-decoder
 is een eigen implementatie van het idee achter GRITTY, zonder code daarvan.

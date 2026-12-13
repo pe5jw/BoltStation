@@ -47,6 +47,7 @@ C:\BoltStation\            (Linux: /opt/boltstation/)
     ├── windows.json        positie en grootte van elk venster
     ├── midi.json           MIDI-koppelingen
     ├── dvk\                spraakgeheugens
+    ├── tts\                tekst → spraak: Piper, stemmen, tts.json
     ├── certs\              BoltStation-CA en eventueel een eigen webcertificaat
     ├── web.json  app.json  webtoegang en tray
     └── logs\               console-uitvoer van de engine
@@ -65,6 +66,7 @@ BoltStation maakt standaard **geen enkele internetverbinding**. Onderstaande fun
 | APRS-IS | APRS-gegevens op de kaart | uit |
 | NTP-controle | Klokcontrole voor FT8-timing | uit |
 | Webtoegang | HTTPS-poort op je LAN (en Tailscale) voor de browser; niets naar internet | uit |
+| Tekst → spraak | Eenmalig Piper (GitHub) en stemmen (Hugging Face) downloaden, alleen als je op de knop drukt; daarna offline | uit |
 
 ## Installatie
 
@@ -191,6 +193,7 @@ BoltStation/
 - [x] DSP, CW, geheugen, hardware, split
 - [x] Decoders: CW (ook DeepCW), RTTY, PSK31, WSPR, FT8/FT4 via WSJT-X, signaalanalyse
 - [x] Logboek met contest-modus en ADIF, DVK, CW-macro's, WinKey/CW-key
+- [x] Spraakgeheugens maken uit tekst (Piper, lokaal; alleen stemmen met een vrije licentie)
 - [x] Webtoegang: HTTPS, Opus, microfoon, Web MIDI, toegangscode, eigen CA
 - [x] Tray en headless
 - [x] Releases met complete pakketten

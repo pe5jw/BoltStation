@@ -358,3 +358,10 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .about h4 { margin: 1em 0 0.3em; }
 .about ul { margin: 0.2em 0 0.6em 1.2em; padding: 0; }
 .about li { margin-bottom: 0.25em; }
+.dvk-tts-row textarea { width: 100%; box-sizing: border-box; margin-bottom: 0.3em; }
+.dvk-tts { margin-top: 1em; }
+.dvk-tts summary { cursor: pointer; font-weight: 600; }
+.dvk-voices td { padding: 0.15em 0.6em 0.15em 0; }
+.dvk-tts-voices { display: grid; grid-template-columns: auto auto auto; gap: 0.4em 1em; align-items: center; margin: 0.6em 0; }
+.dvk-tts-replace { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; }
+.dvk-tts-replace textarea { width: 100%; box-sizing: border-box; font-family: monospace; }
