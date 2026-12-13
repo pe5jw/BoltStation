@@ -39,6 +39,10 @@ pub const VOICES: &[VoiceInfo] = &[
     VoiceInfo { id: "nl_NL-alex-medium", lang: "nl", license: "CC0", note: "Nederlands" },
     VoiceInfo { id: "nl_BE-nathalie-x_low", lang: "nl", license: "CC0", note: "Vlaams, lage kwaliteit (16 kHz)" },
     VoiceInfo { id: "nl_NL-mls-medium", lang: "nl", license: "CC BY 4.0 (naamsvermelding)", note: "Nederlands, meerdere sprekers" },
+    // beperkte licentie: alleen niet-commercieel gebruik (prima voor amateurradio)
+    VoiceInfo { id: "en_US-ryan-high", lang: "en", license: "CC BY-NC (niet-commercieel)", note: "Amerikaans, man" },
+    VoiceInfo { id: "en_US-hfc_male-medium", lang: "en", license: "CC BY-NC (niet-commercieel)", note: "Amerikaans, man" },
+    VoiceInfo { id: "en_US-hfc_female-medium", lang: "en", license: "CC BY-NC (niet-commercieel)", note: "Amerikaans, vrouw" },
 ];
 
 fn dir() -> PathBuf {
@@ -206,7 +210,7 @@ pub fn tts_remove_voice(id: String) -> Result<TtsStatus, String> {
         return Err("ongeldige stem".into());
     }
     let vd = voices_dir();
-    for ext in ["onnx", "onnx.json", "MODEL_CARD.txt"] {
+    for ext in ["onnx", "onnx.json", "compat.json", "MODEL_CARD.txt"] {
         let _ = std::fs::remove_file(vd.join(format!("{id}.{ext}")));
     }
     Ok(tts_status())
@@ -219,6 +223,39 @@ fn voice_rate(json: &Path) -> u32 {
         .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
         .and_then(|v| v["audio"]["sample_rate"].as_u64())
         .unwrap_or(22_050) as u32
+}
+
+/// Nieuwere stemmen (getraind met piper1-gpl, bv. nl_NL-alex) hebben in phoneme_id_map ook
+/// klanken van meer dan één teken. De losse Piper-binary weigert die ("is not a single
+/// codepoint"), terwijl hij ze nooit gebruikt: hij zet tekst per teken om. Dan maken we een
+/// kopie zonder die items (`<id>.compat.json`) en geven die mee.
+fn compat_config(json: &Path) -> Result<PathBuf, String> {
+    let src = std::fs::read_to_string(json).map_err(|e| format!("{}: {e}", json.display()))?;
+    let mut v: serde_json::Value = serde_json::from_str(&src).map_err(|e| format!("stem-config: {e}"))?;
+    let mut changed = false;
+    for key in ["phoneme_id_map", "phoneme_map"] {
+        if let Some(m) = v.get_mut(key).and_then(|m| m.as_object_mut()) {
+            let before = m.len();
+            m.retain(|k, _| k.chars().count() == 1);
+            changed |= m.len() != before;
+        }
+    }
+    if let Some(m) = v.get_mut("phoneme_map").and_then(|m| m.as_object_mut()) {
+        for to in m.values_mut() {
+            if let Some(a) = to.as_array_mut() {
+                let before = a.len();
+                a.retain(|x| x.as_str().map(|s| s.chars().count() == 1).unwrap_or(false));
+                changed |= a.len() != before;
+            }
+        }
+    }
+    if !changed {
+        return Ok(json.to_path_buf());
+    }
+    let name = json.file_name().and_then(|n| n.to_str()).unwrap_or("voice.onnx.json");
+    let out = json.with_file_name(name.replace(".onnx.json", ".compat.json"));
+    std::fs::write(&out, serde_json::to_string(&v).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    Ok(out)
 }
 
 /// Tekst uitspreken. Antwoord: [samplerate u32 LE][16-bit PCM mono].
@@ -242,8 +279,9 @@ pub async fn tts_synth(text: String, voice: String, speed: f32, speaker: Option<
             return Err(format!("Stem {voice} is niet geïnstalleerd."));
         }
         let rate = voice_rate(&json);
+        let json = compat_config(&json)?;
         let exe_dir = exe.parent().unwrap_or(Path::new(".")).to_path_buf();
-        let speed = speed.clamp(0.5, 1.5);
+        let speed = speed.clamp(0.5, 2.0);
         let mut cmd = Command::new(&exe);
         cmd.arg("--model")
             .arg(&model)
@@ -331,6 +369,22 @@ mod tests {
             voice_url_dir("nl_BE-nathalie-x_low").unwrap(),
             format!("{VOICES_BASE}/nl/nl_BE/nathalie/x_low")
         );
+    }
+
+    #[test]
+    fn compat() {
+        let d = std::env::temp_dir().join("bs-tts-test");
+        let _ = std::fs::create_dir_all(&d);
+        let j = d.join("x-y-medium.onnx.json");
+        std::fs::write(&j, r#"{"audio":{"sample_rate":22050},"phoneme_id_map":{"a":[1],"at":[161],"ʦ":[5]},"phoneme_map":{}}"#).unwrap();
+        let c = compat_config(&j).unwrap();
+        assert!(c.ends_with("x-y-medium.compat.json"));
+        let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&c).unwrap()).unwrap();
+        let m = v["phoneme_id_map"].as_object().unwrap();
+        assert!(m.contains_key("a") && m.contains_key("ʦ") && !m.contains_key("at"));
+        let ok = d.join("p-q-medium.onnx.json");
+        std::fs::write(&ok, r#"{"phoneme_id_map":{"a":[1]}}"#).unwrap();
+        assert_eq!(compat_config(&ok).unwrap(), ok);
     }
 
     #[test]

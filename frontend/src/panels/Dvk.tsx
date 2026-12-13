@@ -321,7 +321,7 @@ function TtsSetup({
             <tr key={v.id}>
               <td className="mono small">{v.id}</td>
               <td className="dim small">{v.note}</td>
-              <td className={`small ${v.custom ? "warn" : "dim"}`} title={v.custom ? "Niet uit de lijst met vrije stemmen: controleer de licentie in de MODEL_CARD" : "Licentie van de stem"}>
+              <td className={`small ${v.custom || v.license.includes("NC") ? "warn" : "dim"}`} title={v.custom ? "Niet uit de lijst met vrije stemmen: controleer de licentie in de MODEL_CARD" : "Licentie van de stem"}>
                 {v.license}
               </td>
               <td>
@@ -340,7 +340,8 @@ function TtsSetup({
         </tbody>
       </table>
       <p className="dim small">
-        Alleen stemmen met een vrije licentie staan in de lijst (public domain, CC0, CC BY). Een andere stem kun je zelf in{" "}
+        De stemmen zijn vrij te gebruiken (public domain, CC0, CC BY), behalve die met "CC BY-NC": die alleen
+        niet-commercieel, zoals amateurradio. Een andere stem kun je zelf in{" "}
         <code>voices</code> zetten (<code>.onnx</code> + <code>.onnx.json</code>); controleer dan zelf de licentie: veel
         Piper-stemmen zijn alleen voor onderzoek of niet-commercieel gebruik.
       </p>
@@ -354,7 +355,7 @@ function TtsSetup({
       </div>
       <label className="row" title="1,00 = normaal; iets langzamer is beter verstaanbaar bij DX">
         snelheid
-        <input type="range" min={0.7} max={1.2} step={0.01} value={set.speed} onChange={(e) => update({ ...set, speed: Number(e.target.value) })} />
+        <input type="range" min={0.7} max={1.6} step={0.01} value={set.speed} onChange={(e) => update({ ...set, speed: Number(e.target.value) })} />
         <span className="mono small">{set.speed.toFixed(2)}</span>
       </label>
       <div className="dvk-tts-replace">
