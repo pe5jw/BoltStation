@@ -195,6 +195,7 @@ BoltStation/
 - [x] Tray en headless
 - [x] Releases met complete pakketten
 - [ ] Voortgang tonen bij de eerste start en bij het opnieuw opbouwen van de FFTW-wisdom
+- [ ] PureSignal
 - [ ] Not1MM-koppeling (spraak via de DVK, spots op de waterval)
 - [ ] Feld Hell en andere Hell-modes
 
