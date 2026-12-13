@@ -24,10 +24,12 @@ import { startWinkeyRtty } from "./engine/winkey";
 import { wsjtxAutoStart } from "./engine/wsjtx";
 import { bandplanFirstRun } from "./engine/bandplan";
 import { installGlobalFkeys } from "./engine/fkeys";
+import { installCloseAsk } from "./ui/CloseAsk";
 import "./styles.css";
 
 const panel = (new URLSearchParams(location.search).get("panel") ?? "trx") as PanelId;
 const meta = PANELS.find((p) => p.id === panel) ?? PANELS[0];
+if (panel === "trx") installCloseAsk();
 
 /** Menubalk. */
 function MenuButtons({ panel }: { panel: PanelId }) {

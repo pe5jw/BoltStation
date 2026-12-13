@@ -2,7 +2,8 @@
 //!
 //! - Tray-icoon altijd aanwezig: BoltStation openen, open in browser (webtoegang),
 //!   engine herstarten, afsluiten. Klikken op het icoon = openen.
-//! - TRX-venster sluiten kan naar de tray (engine en webtoegang lopen door).
+//! - TRX-venster sluiten (X): vragen "naar de tray of afsluiten?", of vast een van beide.
+//!   In de tray lopen engine en webtoegang door.
 //! - Verborgen starten (instelling of `--headless`): alleen het tray-icoon.
 //! - In de tray-stand kan de geluidskaart van deze pc gedempt worden (engine-patch 11);
 //!   de audio naar de browser loopt gewoon door.
@@ -23,8 +24,11 @@ use crate::EngineState;
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AppConfig {
-    /// TRX-venster sluiten = naar de tray (anders: BoltStation afsluiten)
-    pub close_to_tray: bool,
+    /// TRX-venster sluiten (X): "ask" = vragen, "tray" = naar de tray, "quit" = afsluiten
+    pub close_action: String,
+    /// oude instelling (vóór close_action); alleen nog gelezen
+    #[serde(skip_serializing)]
+    pub close_to_tray: Option<bool>,
     /// starten met alleen het tray-icoon
     pub start_hidden: bool,
     /// geluidskaart van deze pc stil zolang er geen venster open is
@@ -33,7 +37,7 @@ pub struct AppConfig {
 
 impl Default for AppConfig {
     fn default() -> Self {
-        AppConfig { close_to_tray: true, start_hidden: false, mute_host_in_tray: true }
+        AppConfig { close_action: String::new(), close_to_tray: None, start_hidden: false, mute_host_in_tray: true }
     }
 }
 
@@ -42,10 +46,67 @@ fn path() -> std::path::PathBuf {
 }
 
 pub fn load() -> AppConfig {
-    std::fs::read_to_string(path())
+    let mut c: AppConfig = std::fs::read_to_string(path())
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    if !matches!(c.close_action.as_str(), "ask" | "tray" | "quit") {
+        // oude instelling "sluiten = afsluiten" overnemen, verder: vragen
+        c.close_action = if c.close_to_tray == Some(false) { "quit" } else { "ask" }.into();
+    }
+    c
+}
+
+/// Staat de vraag "tray of afsluiten" open?
+static ASKING: AtomicBool = AtomicBool::new(false);
+
+/// Klik op X van het TRX-venster. Geeft true als het venster open moet blijven.
+pub fn on_close<R: Runtime>(app: &AppHandle<R>) -> bool {
+    use tauri::Emitter;
+    if !available() {
+        app.exit(0);
+        return false;
+    }
+    match load().close_action.as_str() {
+        "tray" => {
+            hide_all(app);
+            true
+        }
+        "quit" => {
+            app.exit(0);
+            false
+        }
+        _ => {
+            // nogmaals X terwijl de vraag openstaat (of de interface reageert niet): afsluiten
+            if ASKING.swap(true, Ordering::SeqCst) || app.emit_to("trx", "close-ask", ()).is_err() {
+                app.exit(0);
+                return false;
+            }
+            true
+        }
+    }
+}
+
+/// Antwoord op de vraag: "tray", "quit" of "cancel"; met remember wordt het de vaste keuze.
+#[tauri::command]
+pub fn close_choice(app: AppHandle, action: String, remember: bool) -> Result<(), String> {
+    ASKING.store(false, Ordering::SeqCst);
+    if remember && (action == "tray" || action == "quit") {
+        let mut c = load();
+        c.close_action = action.clone();
+        save(&c)?;
+    }
+    match action.as_str() {
+        "tray" => hide_all(&app),
+        "quit" => app.exit(0),
+        _ => {}
+    }
+    Ok(())
+}
+
+fn save(c: &AppConfig) -> Result<(), String> {
+    let s = serde_json::to_string_pretty(c).map_err(|e| e.to_string())?;
+    std::fs::write(path(), s).map_err(|e| e.to_string())
 }
 
 /// Staat BoltStation nu in de tray (geen zichtbaar TRX-venster)?
@@ -215,8 +276,7 @@ pub fn app_config() -> serde_json::Value {
 
 #[tauri::command]
 pub fn app_config_set(config: AppConfig) -> Result<serde_json::Value, String> {
-    let s = serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?;
-    std::fs::write(path(), s).map_err(|e| e.to_string())?;
+    save(&config)?;
     Ok(app_config())
 }
 
@@ -227,8 +287,10 @@ mod tests {
     #[test]
     fn defaults() {
         let c = AppConfig::default();
-        assert!(c.close_to_tray && !c.start_hidden && c.mute_host_in_tray);
-        let p: AppConfig = serde_json::from_str(r#"{"startHidden":true}"#).unwrap();
-        assert!(p.start_hidden && p.close_to_tray);
+        assert!(!c.start_hidden && c.mute_host_in_tray);
+        let p: AppConfig = serde_json::from_str(r#"{"startHidden":true,"closeToTray":false}"#).unwrap();
+        assert!(p.start_hidden && p.close_to_tray == Some(false));
+        let s = serde_json::to_string(&AppConfig { close_action: "tray".into(), ..AppConfig::default() }).unwrap();
+        assert!(s.contains(r#""closeAction":"tray""#) && !s.contains("closeToTray"));
     }
 }

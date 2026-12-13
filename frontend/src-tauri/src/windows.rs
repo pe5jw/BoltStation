@@ -91,15 +91,10 @@ pub fn on_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
         WindowEvent::CloseRequested { api, .. } => {
             remember(window);
             window.state::<WindowStore>().save();
-            // Hoofdvenster (TRX) dicht: naar de tray (engine en webtoegang lopen door),
-            // of de hele BoltStation dicht (zie RunEvent::Exit in lib.rs).
-            if window.label() == "trx" {
-                if crate::tray::available() && crate::tray::load().close_to_tray {
-                    api.prevent_close();
-                    crate::tray::hide_all(window.app_handle());
-                } else {
-                    window.app_handle().exit(0);
-                }
+            // Hoofdvenster (TRX) dicht: vragen, naar de tray (engine en webtoegang lopen
+            // door) of de hele BoltStation dicht (zie RunEvent::Exit in lib.rs).
+            if window.label() == "trx" && crate::tray::on_close(window.app_handle()) {
+                api.prevent_close();
             }
         }
         WindowEvent::Destroyed => {

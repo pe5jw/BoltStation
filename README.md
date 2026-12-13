@@ -108,8 +108,9 @@ Zonder `--port`/`-Port` wordt het 4040. Je kunt de poort later altijd wijzigen i
 
 Starten gaat daarna met `start.sh` / `start.bat` of via het menu. BoltStation start de engine zelf en stopt hem weer bij afsluiten, ook als de app crasht.
 
-**Tray:** BoltStation staat in het systeemvak. Het TRX-venster sluiten zet BoltStation naar de tray (engine en
-webtoegang lopen door); afsluiten gaat via het tray-menu. Met `--headless` start BoltStation zonder vensters.
+**Tray:** BoltStation staat in het systeemvak. Bij het sluiten van het TRX-venster (X) vraagt BoltStation of het naar
+de tray moet (engine en webtoegang lopen door) of moet afsluiten; met "keuze onthouden" (of in Instellingen → Web)
+maak je er een vaste keuze van. Afsluiten kan ook via het tray-menu. Met `--headless` start BoltStation zonder vensters.
 
 Het script haalt de engine-broncode op (vastgepinde, geteste versie uit [`engine.lock`](engine.lock)), past de patches uit [`engine-patches/`](engine-patches/) toe en bouwt alles lokaal.
 

@@ -217,7 +217,7 @@ export function WebCodecSettings() {
 
 interface AppConfig {
   trayAvailable?: boolean;
-  closeToTray: boolean;
+  closeAction: "ask" | "tray" | "quit";
   startHidden: boolean;
   muteHostInTray: boolean;
 }
@@ -251,8 +251,12 @@ function TraySettings() {
         gebeurt zie je live terug zodra je BoltStation weer opent.
       </p>
       <label className="row">
-        <input type="checkbox" checked={c.closeToTray} onChange={(e) => set({ ...c, closeToTray: e.target.checked })} />
-        TRX-venster sluiten = naar de tray (uit: BoltStation afsluiten)
+        TRX-venster sluiten (X):
+        <select value={c.closeAction} onChange={(e) => set({ ...c, closeAction: e.target.value as AppConfig["closeAction"] })}>
+          <option value="ask">vragen</option>
+          <option value="tray">naar de tray</option>
+          <option value="quit">BoltStation afsluiten</option>
+        </select>
       </label>
       <label className="row">
         <input type="checkbox" checked={c.startHidden} onChange={(e) => set({ ...c, startHidden: e.target.checked })} />
