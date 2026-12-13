@@ -10,7 +10,8 @@ import { join } from "node:path";
 
 const out = process.argv[2] ?? "THIRD-PARTY-NOTICES-boltstation.txt";
 const target = process.argv[3] ?? "";
-const root = new URL("../../frontend/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+// BOLTSTATION_FRONTEND: frontend-map van een andere checkout (bv. een oude release opnieuw inpakken)
+const root = process.env.BOLTSTATION_FRONTEND ?? new URL("../../frontend/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 
 const LICENSE_FILE = /^(licen[cs]e|copying|notice|copyright)([.-].*)?$/i;
 function licenseTexts(dir) {
@@ -94,8 +95,9 @@ for (const p of meta.packages) {
 entries.sort((a, b) => (a.kind + a.name).localeCompare(b.kind + b.name));
 // opus-decoder bevat libopus als WASM maar levert de libopus-licentie niet mee
 const opus = entries.find((e) => e.name === "opus-decoder");
-const opusCopying = join(root, "licenses", "libopus-COPYING");
-if (opus && existsSync(opusCopying))
+const ownLicenses = new URL("../../frontend/licenses/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const opusCopying = [join(root, "licenses", "libopus-COPYING"), join(ownLicenses, "libopus-COPYING")].find((f) => existsSync(f)) ?? "";
+if (opus && opusCopying)
   opus.texts.push({ file: "libopus COPYING (gebundeld als WebAssembly; BSD-3-Clause, https://github.com/xiph/opus)", text: readFileSync(opusCopying, "utf8").trim() });
 for (const e of entries) {
   if (e.texts.some((t) => /^(licen[cs]e|copying|notice|copyright)/i.test(t.file) && !t.file.startsWith("libopus"))) continue;

@@ -27,6 +27,9 @@ on:
         description: "Proef: alleen bouwen en inpakken, niets publiceren"
         type: boolean
         default: false
+      source_ref:
+        description: "Code van deze tag/branch bouwen (leeg = waar de workflow draait); bv. v0.1.0 om die release opnieuw in te pakken"
+        required: false
 
 permissions:
   contents: write
@@ -43,11 +46,18 @@ jobs:
             rid: linux-x64
     runs-on: ${{ matrix.os }}
     steps:
+      # de code die gebouwd wordt (app, engine.lock, patches)
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.source_ref || github.sha }}
+      # hulpscripts, NOTICE en CREDITS altijd van de nieuwste stand (ook bij opnieuw inpakken van een oude release)
+      - uses: actions/checkout@v4
+        with:
+          path: ci
 
       - name: Engine ophalen (engine.lock) en patches toepassen
         shell: bash
-        run: bash scripts/ci/fetch-engine.sh engine-src
+        run: BOLTSTATION_ROOT=. bash ci/scripts/ci/fetch-engine.sh engine-src
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -101,7 +111,8 @@ jobs:
             }
           }
           EOF
-          cp README.md NOTICE.md LICENSE CREDITS.md "$P/"
+          cp README.md LICENSE "$P/"
+          cp ci/NOTICE.md ci/CREDITS.md "$P/"
           cp frontend/src/engine/deepcw/LICENSE-DeepCW.txt "$P/"
           # licenties van de engine (GPL) en van wat erin zit, plus Concentus (BSD, via engine-patch 09)
           L="$P/engine/licenses"; mkdir -p "$L"
@@ -113,7 +124,7 @@ jobs:
           cp "$C/LICENSE" "$L/THIRD-PARTY-LICENSES/Concentus-LICENSE"
           # licenties van alle npm-pakketten en Rust-crates in de app
           if [ "$RUNNER_OS" = Windows ]; then RT=x86_64-pc-windows-msvc; else RT=x86_64-unknown-linux-gnu; fi
-          node scripts/ci/third-party.mjs "$P/THIRD-PARTY-NOTICES.txt" "$RT"
+          BOLTSTATION_FRONTEND="$PWD/frontend" node ci/scripts/ci/third-party.mjs "$P/THIRD-PARTY-NOTICES.txt" "$RT"
           if [ "$RUNNER_OS" = Windows ]; then
             cp frontend/src-tauri/target/release/boltstation.exe "$P/frontend/BoltStation.exe"
             printf '@echo off\r\nrem BoltStation start de engine zelf (en stopt hem bij afsluiten).\r\ncd /d "%%~dp0"\r\nstart "" "frontend\\BoltStation.exe" %%*\r\n' > "$P/start.cmd"
@@ -170,7 +181,13 @@ jobs:
           [ -f "$NOTES" ] || { echo "BoltStation $TAG" > /tmp/notes.md; NOTES=/tmp/notes.md; }
           (cd dist && sha256sum BoltStation-* > SHA256SUMS.txt)
           PRE=""; [ "${{ github.event.inputs.prerelease }}" = "true" ] && PRE="--prerelease"
-          gh release create "$TAG" dist/* --title "BoltStation $TAG" --notes-file "$NOTES" --target "$GITHUB_SHA" $PRE
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # bestaande release opnieuw ingepakt: bestanden vervangen, notities bijwerken
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" dist/* --title "BoltStation $TAG" --notes-file "$NOTES" --target "$GITHUB_SHA" $PRE
+          fi
 
   # engine-broncode (met patches) erbij: elke release blijft opnieuw te bouwen (en GPL)
   engine-source:
