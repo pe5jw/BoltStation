@@ -2,22 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { clockOffsetMs, clockState, fmtOffset, nowMs, ntpSettings, syncNow } from "../engine/clock";
 import { useEngine, useSignal, useStation } from "../engine/hooks";
 import { StationHint } from "./Station";
-import { playToAir, stopTxAudio, txFailure, txPlaying } from "../engine/txaudio";
+import { txPlaying } from "../engine/txaudio";
+import { setWsprStation, wsprTx, wsprTxForceNext, wsprTxStart, wsprTxStop } from "../engine/wsprtx";
 import {
   distBearing,
   loadWsprTx,
-  msToNextSlot,
   parseWsprMessage,
   saveWsprTx,
   WSPR_DIALS,
   WSPR_POWERS,
-  wsprAudio,
   wsprEnable,
   wsprSlots,
   wsprStatus,
   type WsprSlot,
   type WsprStatus,
-  wsprSymbols,
   type WsprTxSettings,
   wsprValidate,
 } from "../engine/wspr";
@@ -68,10 +66,12 @@ export function WsprPanel() {
   const txEff: WsprTxSettings = { ...tx, call: st.callsign, grid: st.grid.slice(0, 4).toUpperCase() };
   const txRef = useRef(txEff);
   txRef.current = txEff;
-  const [txOn, setTxOn] = useState(false);
-  const [nextTx, setNextTx] = useState<{ at: number; tx: boolean } | null>(null);
-  const [txCount, setTxCount] = useState(0);
-  const [txNote, setTxNote] = useState("");
+  setWsprStation(st.callsign, st.grid);
+  const wtx = useSignal(wsprTx);
+  const txOn = wtx.on;
+  const nextTx = wtx.next;
+  const txCount = wtx.count;
+  const txNote = wtx.note;
   const [now, setNow] = useState(nowMs());
 
   const updTx = (p: Partial<WsprTxSettings>) => {
@@ -156,80 +156,7 @@ export function WsprPanel() {
     };
   }, [engine, connected, rxOn]);
 
-  // Zendplanning: elke even minuut (+1 s) met kans `percent` zenden.
-  // Elke 200 ms kijken of het moment er is (een lange setTimeout kan door de
-  // browser uitgesteld worden); lukt zenden niet, dan staat de reden in beeld.
-  useEffect(() => {
-    if (!txOn) {
-      setNextTx(null);
-      return;
-    }
-    let alive = true;
-    let busy = false;
-    let slot = { at: nowMs() + msToNextSlot(nowMs()), tx: Math.random() * 100 < txRef.current.percent };
-    setNextTx(slot);
-    const next = () => {
-      slot = { at: nowMs() + msToNextSlot(nowMs()), tx: Math.random() * 100 < txRef.current.percent };
-      setNextTx(slot);
-    };
-    const tick = async () => {
-      if (!alive || busy) return;
-      const late = nowMs() - slot.at;
-      if (late < 0) return;
-      const when = utc(slot.at - 1000);
-      if (!slot.tx) return next();
-      if (late > 2000) {
-        setTxNote(`${when}: niet gezonden, ${Math.round(late / 1000)} s te laat (venster werd door Windows afgeremd?)`);
-        return next();
-      }
-      const s = engine.state.get();
-      const t = txRef.current;
-      const why =
-        s?.status !== "Connected"
-          ? "radio niet verbonden"
-          : s.mode !== "USB" && s.mode !== "DIGU"
-            ? `mode is ${s.mode} (moet USB of DIGU zijn)`
-            : wsprValidate(t.call, t.grid, t.dbm);
-      if (why) {
-        setTxNote(`${when}: niet gezonden, ${why}`);
-        return next();
-      }
-      busy = true;
-      try {
-        const audio = wsprAudio(wsprSymbols(t.call, t.grid, t.dbm), t.audioHz);
-        setTxCount((c) => c + 1);
-        setTxNote("");
-        // Zendfilter tijdelijk op het WSPR-venster (1400–1600 Hz): de engine toetst
-        // de hele zendbandbreedte aan het bandplan. Daarna het eigen filter terug
-        // (DIGU/DIGL delen één zendfilter, RTTY heeft 2125/2295 Hz nodig).
-        const prevLo = s?.txFilterLowHz;
-        const prevHi = s?.txFilterHighHz;
-        await engine.setTxFilter(1400, 1600);
-        let ok = false;
-        try {
-          ok = await playToAir(engine, audio, { label: `WSPR ${t.call} ${t.grid} ${t.dbm}`, preMs: 0, tailMs: 60 });
-        } finally {
-          if (prevLo !== undefined && prevHi !== undefined && (prevLo !== 1400 || prevHi !== 1600)) await engine.setTxFilter(prevLo, prevHi);
-        }
-        if (!ok && alive) setTxNote(`${when}: niet (helemaal) gezonden, ${txFailure.get() ?? "handmatig gestopt"}`);
-      } catch (e) {
-        setTxNote(`${when}: fout bij zenden: ${String((e as Error).message ?? e)}`);
-      } finally {
-        busy = false;
-        if (alive) next();
-      }
-    };
-    const timer = window.setInterval(tick, 200);
-    return () => {
-      alive = false;
-      window.clearInterval(timer);
-    };
-  }, [engine, txOn]);
-
-  const stopTx = () => {
-    setTxOn(false);
-    if (playing?.label.startsWith("WSPR")) stopTxAudio();
-  };
+  const stopTx = () => wsprTxStop();
 
   const txErr = st.callsign && st.grid ? wsprValidate(txEff.call, txEff.grid, tx.dbm) : "Vul je roepnaam en locator in bij Instellingen → Station.";
   const dial = state ? WSPR_DIALS.find((d) => Math.abs(d.hz - state.vfoHz) < 3000) : undefined;
@@ -430,7 +357,7 @@ export function WsprPanel() {
               disabled={!connected || !!txErr || !usbish}
               onClick={() => {
                 if (state?.mode !== "DIGU") void engine.setMode("DIGU");
-                setTxOn(true);
+                wsprTxStart(engine);
               }}
             >
               zenden aan
@@ -448,9 +375,15 @@ export function WsprPanel() {
               {nextTx.tx ? "zenden" : "luisteren"}
             </span>
           ) : null}
+          {txOn && nextTx && !nextTx.tx && !txNow && (
+            <button className="ghost" onClick={wsprTxForceNext} title="De volgende periode zeker zenden, los van het percentage (om te testen)">
+              volgende periode zenden
+            </button>
+          )}
           {txCount > 0 && <span className="dim small">{txCount}× gezonden</span>}
         </div>
-        {txNote && <div className="warn small">{txNote}</div>}
+        {txNote && <div className={txNote.includes(": gezonden") ? "ok small" : "warn small"}>{txNote}</div>}
+        {txOn && <div className="dim small">Zenden loopt door als je een ander tabblad kiest, zolang het Decoder-venster open is.</div>}
         <div>
         </div>
       </fieldset>
