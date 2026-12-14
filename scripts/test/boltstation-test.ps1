@@ -95,7 +95,7 @@ else {
 $radio = $st.status -eq "Connected"
 if ($radio) { Ok "radio verbonden" } else { Skip "radio niet verbonden ($($st.status)) – radiotests worden overgeslagen" }
 try { $cap = Get "/api/capabilities"; Ok "capabilities ($(@($cap.PSObject.Properties).Count) velden)" } catch { Skip "/api/capabilities niet beschikbaar" }
-try { $d = @(Get "/api/boltstation/dvk"); Ok "spraakgeheugens: $($d.Count) van 8 gevuld$(if ($d.Count) { ' (F' + (($d | ForEach-Object slot) -join ', F') + ')' })" }
+try { $d = @((Get "/api/boltstation/dvk") | ForEach-Object { $_ }); Ok "spraakgeheugens: $($d.Count) van 8 gevuld$(if ($d.Count) { ' (F' + (($d | ForEach-Object slot) -join ', F') + ')' })" }
 catch { Fout "spraakgeheugen-API (patch 10) ontbreekt" }
 try { $m = Get "/api/boltstation/macros?after=0"; Ok "macro-wachtrij (patch 13) aanwezig, volgnummer $($m.seq)" }
 catch { Fout "macro-API (patch 13) ontbreekt – oude engine?" }
@@ -179,10 +179,14 @@ try {
   $s.Write([byte[]](0x02, 22), 0, 2)   # snelheid zetten (zendt niets)
   Ok "snelheid 22 WPM gezet"
   if ($Zend -and $radio) {
+    # Winkeyer seint alleen in CW: even naar CWU, daarna terug
+    $modeNu = (Get "/api/state").mode
+    if ($modeNu -ne "CWU" -and $modeNu -ne "CWL") { Post "/api/mode" @{ mode = "CWU"; receiver = 0 } | Out-Null; Start-Sleep -Milliseconds 500 }
     $s.Write([byte[]](0x02, 20), 0, 2); $s.Write([byte[]][char[]]"E", 0, 1)
     $echo = ""; $busy = $false; $end = [DateTime]::Now.AddSeconds(3)
     while ([DateTime]::Now -lt $end) { try { $b = $s.ReadByte() } catch { continue }; if (($b -band 0xC4) -eq 0xC4) { $busy = $true } elseif ($b -ge 0x20 -and $b -lt 0x7F) { $echo += [char]$b } }
-    if ($echo -eq "E") { Ok "'E' geseind, echo terug$(if ($busy) { ', status bezig gezien' })" } else { Fout "seinen 'E': echo '$echo'" }
+    if ($echo -eq "E") { Ok "'E' geseind in CW, echo terug$(if ($busy) { ', status bezig gezien' })" } else { Fout "seinen 'E' in CW: echo '$echo'" }
+    if ($modeNu -ne "CWU" -and $modeNu -ne "CWL") { Post "/api/mode" @{ mode = $modeNu; receiver = 0 } | Out-Null }
   }
   $s.Write([byte[]](0x00, 0x03), 0, 2); $wk.Close()
 } catch { Skip "Winkeyer-poort $WinkeyPort dicht – zet de Winkeyer aan in Instellingen → Koppelingen, of geef -WinkeyPort" }
