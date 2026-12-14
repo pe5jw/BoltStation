@@ -4,7 +4,7 @@ import { wisdomStep } from "../engine/wisdom";
 import { SplitControl } from "./Split";
 import { DIG_FILTERS, DIG_SUBS, digCenter, digSub, type DigSub, pskTone, selectDigSub } from "../engine/digmode";
 import { RadeStrip, selectRade } from "./Rade";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { isTauri, MODES, type DiscoveredRadio, type RxMode } from "../engine/client";
 import { rxPlayer } from "../engine/webaudio";
 import { webMic } from "../engine/webmic";
@@ -175,10 +175,7 @@ export function Trx() {
         step={step}
         overlay={
           layout === "compact" ? (
-            <>
-              <SplitControl />
-              <CompactGroups />
-            </>
+            <CompactGroups lead={<SplitControl compact />} />
           ) : undefined
         }
       />
@@ -307,7 +304,7 @@ const loadPins = (): Group[] => {
 };
 
 /** Compacte indeling: één regel met de huidige keuzes; klik = keuzes eronder openklappen. */
-function CompactGroups() {
+function CompactGroups({ lead }: { lead?: ReactNode }) {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const step = useSignal(tuneStep);
@@ -361,6 +358,7 @@ function CompactGroups() {
   return (
     <div className="compact-groups" ref={ref}>
       <div className="row wrap">
+        {lead}
         {groups.map((g) => (
           <button
             key={g}

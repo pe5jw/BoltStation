@@ -438,3 +438,4 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .pan-overlay .compact-groups > .row { align-self: flex-start; }
 .pan-overlay button:not(.on):not(.keyed), .pan-overlay select { background: color-mix(in srgb, var(--panel) 85%, transparent); }
 .pan-overlay .group-body { background: color-mix(in srgb, var(--inset) 94%, transparent); }
+.split-compact { display: inline-flex; gap: 0.3em; }

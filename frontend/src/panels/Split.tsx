@@ -25,7 +25,8 @@ const fmt = (hz: number) => {
 };
 const fmtOff = (d: number) => `up ${d / 1000}`;
 
-export function SplitControl() {
+/** compact: de afstandskeuze alleen tonen als split aan staat (alles op één regel). */
+export function SplitControl({ compact = false }: { compact?: boolean }) {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const mox = useSignal(engine.mox);
@@ -49,7 +50,7 @@ export function SplitControl() {
   };
 
   return (
-    <div className="row wrap split">
+    <div className={`row wrap split ${compact ? "split-compact" : ""}`}>
       <button
         className={on ? "on split-btn" : "split-btn"}
         disabled={!connected || tx}
@@ -58,13 +59,15 @@ export function SplitControl() {
       >
         SPLIT
       </button>
-      <select value={off} onChange={(e) => chooseOff(Number(e.target.value))} title="Afstand van de TX-frequentie bij het aanzetten van split">
-        {offsets.map((v) => (
-          <option key={v} value={v}>
-            {fmtOff(v)}
-          </option>
-        ))}
-      </select>
+      {(!compact || on) && (
+        <select value={off} onChange={(e) => chooseOff(Number(e.target.value))} title="Afstand van de TX-frequentie bij het aanzetten van split">
+          {offsets.map((v) => (
+            <option key={v} value={v}>
+              {fmtOff(v)}
+            </option>
+          ))}
+        </select>
+      )}
       {on &&
         (editing ? (
           <form
