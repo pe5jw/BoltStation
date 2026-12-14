@@ -80,7 +80,7 @@ export function SplitControl() {
         ) : (
           <span
             className={`split-tx mono ${tx ? "warn" : ""}`}
-            title="TX-frequentie. Muiswiel = verstellen met de stap · dubbelklik = typen · Shift+klik in het spectrum = hier zenden"
+            title="TX-frequentie. Muiswiel = verstellen met de stap · dubbelklik = typen · Shift+klik of Shift+slepen in het spectrum = split aan en hier zenden · rode TX-streep verslepen = zendfrequentie schuiven"
             onWheel={(e) => {
               if (e.ctrlKey || tx) return;
               e.stopPropagation();

@@ -234,8 +234,15 @@ export function Panadapter({ step }: { step: number }) {
             sx.stroke();
             sx.lineWidth = 1;
             sx.fillStyle = "#ff4646";
+            // greep bovenaan: de streep is versleepbaar
+            sx.beginPath();
+            sx.moveTo(xt - 6, 0);
+            sx.lineTo(xt + 6, 0);
+            sx.lineTo(xt, 8);
+            sx.closePath();
+            sx.fill();
             sx.font = "11px sans-serif";
-            sx.fillText("TX", xt + 3, 12);
+            sx.fillText(`TX ${s.splitTxHz > s.vfoHz ? "+" : ""}${((s.splitTxHz - s.vfoHz) / 1000).toFixed(s.splitTxHz % 1000 ? 2 : 1)} kHz`, xt + 7, 12);
           }
           const dsub = digSub.get();
           const isDig = s.mode === "DIGL" || s.mode === "DIGU";
@@ -376,14 +383,75 @@ export function Panadapter({ step }: { step: number }) {
     return dl <= dh ? "low" : "high";
   };
 
+  /** Split: offset tussen de TX-streep en de zendfrequentie (RTTY zendt mark/space rond het midden). */
+  const txOffset = (s: EngineState) => {
+    const dsub = digSub.get();
+    const isDig = s.mode === "DIGL" || s.mode === "DIGU";
+    return (isDig && dsub !== "rtty" ? null : rttyRfOffsets(s.mode))?.center ?? 0;
+  };
+
+  /** Ligt de TX-streep (split) onder de muis? */
+  const txAt = (clientX: number, el: HTMLElement): boolean => {
+    const f = lastFrame.current;
+    const s = stateRef.current;
+    if (!f || !s || s.status !== "Connected" || !s.splitEnabled || !s.splitTxHz) return false;
+    const r = el.getBoundingClientRect();
+    const x = r.left + ((s.splitTxHz + txOffset(s) - f.centerHz) / (f.hzPerPixel * f.width) + 0.5) * r.width;
+    return Math.abs(clientX - x) <= EDGE_HIT_PX + 2;
+  };
+
   const onAreaPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.buttons) return;
-    e.currentTarget.style.cursor = edgeAt(e.clientX, e.currentTarget) ? "ew-resize" : "";
+    const el = e.currentTarget;
+    el.style.cursor = txAt(e.clientX, el) || edgeAt(e.clientX, el) ? "ew-resize" : "";
+    el.title = txAt(e.clientX, el) ? "TX (split): slepen om de zendfrequentie te verplaatsen" : "";
+  };
+
+  /** Split met de muis: de TX-streep verslepen, of Shift + slepen om split te zetten en te schuiven. */
+  const dragSplit = (e: React.PointerEvent<HTMLDivElement>, area: HTMLDivElement) => {
+    e.preventDefault();
+    suppressClick.current = true;
+    area.setPointerCapture(e.pointerId);
+    const s0 = stateRef.current!;
+    const off = txOffset(s0);
+    const snap = (hz: number) => (off ? Math.round(hz - off) : Math.round(hz / step) * step);
+    let txHz = snap(xToHz(e.clientX, area) ?? (s0.splitTxHz ?? s0.vfoHz) + off);
+    if (!s0.splitEnabled) void engine.setSplit(true, txHz);
+    let sent = s0.splitEnabled ? s0.splitTxHz ?? 0 : txHz;
+    let timer = 0;
+    const flush = () => {
+      timer = 0;
+      if (txHz === sent) return;
+      sent = txHz;
+      void engine.setSplitTx(txHz).catch(() => {});
+    };
+    const move = (ev: PointerEvent) => {
+      const hz = xToHz(ev.clientX, area);
+      if (hz == null) return;
+      txHz = snap(hz);
+      engine.state.set({ ...(engine.state.get() as EngineState), splitEnabled: true, splitTxHz: txHz });
+      if (!timer) timer = window.setTimeout(flush, 60);
+    };
+    const up = (ev: PointerEvent) => {
+      area.releasePointerCapture(ev.pointerId);
+      area.removeEventListener("pointermove", move);
+      area.removeEventListener("pointerup", up);
+      if (timer) window.clearTimeout(timer);
+      flush();
+    };
+    area.addEventListener("pointermove", move);
+    area.addEventListener("pointerup", up);
   };
 
   const onAreaPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     const area = e.currentTarget;
+    const sNow = stateRef.current;
+    if (sNow?.status === "Connected" && (txAt(e.clientX, area) || e.shiftKey)) {
+      const dsub = digSub.get();
+      const isDig = sNow.mode === "DIGL" || sNow.mode === "DIGU";
+      if (!(isDig && (dsub === "wspr" || dsub === "ft8" || dsub === "ft4") && !txAt(e.clientX, area))) return dragSplit(e, area);
+    }
     const which = edgeAt(e.clientX, area);
     const s0 = stateRef.current;
     if (!which || !s0) return;
@@ -440,11 +508,6 @@ export function Panadapter({ step }: { step: number }) {
       return;
     }
     if (isDig && (dsub === "wspr" || dsub === "ft8" || dsub === "ft4") && !e.shiftKey) return; // vaste frequentie
-    // Shift+klik bij split: hier zenden
-    if (e.shiftKey && state?.splitEnabled) {
-      void engine.setSplitTx(rt ? Math.round(hz - rt.center) : Math.round(hz / step) * step);
-      return;
-    }
     // RTTY: het aangeklikte signaal komt midden tussen mark en space
     if (rt) engine.setVfo(Math.round(hz - rt.center));
     else engine.setVfo(Math.round(hz / step) * step);
