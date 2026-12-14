@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>BoltStation – CW via TCI test</title>
+<style>
+  body { font: 14px system-ui, sans-serif; background: #111; color: #ddd; margin: 1.5em; max-width: 60em; }
+  h1 { font-size: 1.3em; color: #f5b400; }
+  button { margin: 0.2em; padding: 0.4em 0.8em; background: #2a2a2a; color: #eee; border: 1px solid #555; border-radius: 4px; cursor: pointer; }
+  button:hover { border-color: #f5b400; }
+  input { background: #222; color: #eee; border: 1px solid #555; padding: 0.3em; }
+  #log { background: #000; padding: 0.6em; height: 24em; overflow: auto; font: 12px monospace; white-space: pre-wrap; border: 1px solid #333; }
+  .ok { color: #6c6; } .bad { color: #e66; } .dim { color: #888; } .tx { color: #f5b400; }
+  .box { border: 1px solid #333; padding: 0.6em; margin: 0.6em 0; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>CW via TCI – test voor test-engine-v2.0.85</h1>
+<p class="dim">Zet de radio op CW, op een dummyload of laag vermogen. TCI moet aan staan (Instellingen → Koppelingen → TCI). Dit
+bestand praat alleen met 127.0.0.1; er gaat niets naar internet.</p>
+
+<div class="box">
+  TCI-poort <input id="port" value="40001" size="6">
+  <button onclick="connect()">Verbinden</button>
+  <button onclick="ws && ws.close()">Verbreken</button>
+  <span id="state" class="dim">niet verbonden</span>
+</div>
+
+<div class="box">
+  Snelheid <input id="wpm" value="25" size="3"> WPM <button onclick="send('cw_macros_speed:' + val('wpm') + ';')">Zet snelheid</button>
+  <br>
+  Tekst <input id="txt" value="TEST DE PE5JW K" size="30">
+  <button onclick="msg(val('txt'))">Zend</button>
+  <button onclick="msg(val('txt'), 3)">Zend 3×</button>
+</div>
+
+<div class="box">
+  <b>Tests</b> (wacht na elke test tot de radio terug is op RX):<br>
+  <button onclick="test1()">1. Laatste letter</button> zend "PE5JW E" – hoor je de E aan het eind?<br>
+  <button onclick="test2()">2. Terug naar RX</button> zend "TU" – komt <code>cw_macros_empty</code> én gaat de radio naar RX (trx false)?<br>
+  <button onclick="test3()">3. Twee berichten achter elkaar</button> "CQ TEST" en meteen "PE5JW" – beide compleet, één keer naar RX op het eind?<br>
+  <button onclick="test4()">4. Snelheid wisselen</button> 18 WPM, daarna 32 WPM – hoor je het verschil?<br>
+  <button onclick="test5()">5. Handmatig sleutelen</button> 1 s draaggolf via <code>keyer</code> – gaat de radio daarna terug naar RX?
+</div>
+
+<div id="log"></div>
+
+<script>
+let ws = null, t0 = 0, lastSend = 0;
+const $ = (id) => document.getElementById(id);
+const val = (id) => $(id).value.trim();
+const ts = () => ((performance.now() - t0) / 1000).toFixed(2).padStart(7) + " s";
+function log(s, cls = "") {
+  const d = document.createElement("div");
+  d.className = cls;
+  d.textContent = ts() + "  " + s;
+  $("log").appendChild(d);
+  $("log").scrollTop = 1e9;
+}
+function connect() {
+  if (ws) ws.close();
+  t0 = performance.now();
+  ws = new WebSocket("ws://127.0.0.1:" + val("port"));
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => { $("state").textContent = "verbonden"; $("state").className = "ok"; log("verbonden", "ok"); };
+  ws.onclose = () => { $("state").textContent = "niet verbonden"; $("state").className = "bad"; log("verbinding dicht", "bad"); };
+  ws.onerror = () => log("fout: kan niet verbinden (staat TCI aan, klopt de poort?)", "bad");
+  ws.onmessage = (e) => {
+    if (typeof e.data !== "string") return; // audio/IQ negeren
+    for (const line of e.data.split(";")) {
+      const l = line.trim();
+      if (!l) continue;
+      const low = l.toLowerCase();
+      // alleen wat voor CW interessant is
+      if (low.startsWith("cw_") || low.startsWith("trx:") || low.startsWith("tx_enable") || low.startsWith("keyer") || low.startsWith("modulation") || low === "ready") {
+        const since = lastSend ? `  (+${((performance.now() - lastSend) / 1000).toFixed(2)} s na verzenden)` : "";
+        const cls = low.startsWith("cw_macros_empty") ? "ok" : low.startsWith("trx:") ? "tx" : "";
+        log("← " + l + since, cls);
+      }
+    }
+  };
+}
+function send(cmd) {
+  if (!ws || ws.readyState !== 1) { log("niet verbonden", "bad"); return; }
+  lastSend = performance.now();
+  ws.send(cmd);
+  log("→ " + cmd, "dim");
+}
+const msg = (text, n) => send("cw_msg:0," + text.replace(/[;,]/g, " ") + (n ? "," + n : "") + ";");
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+function test1() { log("— test 1: laatste letter —"); send("cw_macros_speed:22;"); msg("PE5JW E"); }
+function test2() { log("— test 2: terug naar RX — verwacht: trx:0,true … cw_macros_empty … trx:0,false"); msg("TU"); }
+async function test3() { log("— test 3: twee berichten —"); msg("CQ TEST"); await wait(150); msg("PE5JW"); }
+async function test4() {
+  log("— test 4: snelheid —");
+  send("cw_macros_speed:18;"); msg("VVV");
+  await wait(4500);
+  send("cw_macros_speed:32;"); msg("VVV");
+}
+async function test5() {
+  log("— test 5: keyer 1 s —");
+  send("keyer:0,true,1000;");
+}
+</script>
+</body>
+</html>
