@@ -6,6 +6,7 @@ import creditsNl from "../../../CREDITS.md?raw";
 import creditsEn from "../../../CREDITS.en.md?raw";
 import creditsDe from "../../../CREDITS.de.md?raw";
 import { lang, T } from "../i18n";
+import { APP_VERSION, ENGINE_COMMIT, ENGINE_VERSION } from "../version";
 
 const credits = lang === "de" ? creditsDe : lang === "en" ? creditsEn : creditsNl;
 
@@ -47,6 +48,14 @@ export function AboutPanel() {
   return (
     <div className="about">
       <KoFi />
+      <p className="about-version">
+        <b>BoltStation v{APP_VERSION}</b>
+        {ENGINE_VERSION && (
+          <span className="dim">
+            {" "}· {T("engine")} station-engine {ENGINE_VERSION} {T("met BoltStation-patches")} ({ENGINE_COMMIT})
+          </span>
+        )}
+      </p>
       <p className="dim">
         {T("BoltStation · MIT-licentie · de engine valt onder de GPL (zie NOTICE.md en de releasepagina voor de broncode).")}
       </p>

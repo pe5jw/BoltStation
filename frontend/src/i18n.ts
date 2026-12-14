@@ -141,6 +141,7 @@ const EN: Record<string, string> = {
   "Alleen de S-meter tonen": "Show only the S-meter",
   "Zendinstellingen die je zelden verandert": "Transmit settings you rarely change",
   "verder": "continue",
+  "met BoltStation-patches": "with BoltStation patches",
   "BoltStation wordt gemaakt met veel liefde voor de radio, en nog meer koffie. Een flink deel van de code is geschreven met een dampende mok naast het toetsenbord en een S9+ signaal in de koptelefoon.":
     "BoltStation is made with a lot of love for radio, and even more coffee. A good part of the code was written with a steaming mug next to the keyboard and an S9+ signal in the headphones.",
   "Heb je plezier van BoltStation en wil je de koffiepot vol houden? Trakteer me dan op een kopje via Ko-fi. Elke kop wordt dankbaar opgedronken, en meestal komt er een nieuwe functie uit.":
@@ -247,6 +248,7 @@ const DE: Record<string, string> = {
   "Alleen de S-meter tonen": "Nur das S-Meter zeigen",
   "Zendinstellingen die je zelden verandert": "Sendeeinstellungen, die du selten änderst",
   "verder": "weiter",
+  "met BoltStation-patches": "mit BoltStation-Patches",
   "BoltStation wordt gemaakt met veel liefde voor de radio, en nog meer koffie. Een flink deel van de code is geschreven met een dampende mok naast het toetsenbord en een S9+ signaal in de koptelefoon.":
     "BoltStation entsteht mit viel Liebe zum Funk, und noch mehr Kaffee. Ein guter Teil des Codes wurde mit einer dampfenden Tasse neben der Tastatur und einem S9+-Signal im Kopfhörer geschrieben.",
   "Heb je plezier van BoltStation en wil je de koffiepot vol houden? Trakteer me dan op een kopje via Ko-fi. Elke kop wordt dankbaar opgedronken, en meestal komt er een nieuwe functie uit.":

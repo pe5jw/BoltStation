@@ -443,3 +443,5 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .kofi-cup { font-size: 2em; line-height: 1; }
 .kofi p { margin: 0 0 0.4em; }
 .kofi a { color: var(--accent); font-weight: 600; }
+.brand .version { font-size: 0.7em; font-weight: 400; color: var(--dim); margin-left: 0.3em; }
+.about-version { margin: 0 0 0.3em; }

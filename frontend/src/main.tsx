@@ -27,6 +27,7 @@ import { bandplanFirstRun } from "./engine/bandplan";
 import { installGlobalFkeys } from "./engine/fkeys";
 import { installCloseAsk } from "./ui/CloseAsk";
 import { installAppearanceSync, T } from "./i18n";
+import { APP_VERSION } from "./version";
 import "./styles.css";
 
 const panel = (new URLSearchParams(location.search).get("panel") ?? "trx") as PanelId;
@@ -54,7 +55,7 @@ function CodeGate({ baseUrl }: { baseUrl: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <div className="splash">
-      <span className="brand">⚡ BoltStation</span>
+      <span className="brand">⚡ BoltStation <span className="version">v{APP_VERSION}</span></span>
       <form
         className="code-gate"
         onSubmit={async (e) => {
@@ -167,7 +168,7 @@ function App() {
   if (starting && !engine) {
     return (
       <div className="splash">
-        <span className="brand">⚡ BoltStation</span>
+        <span className="brand">⚡ BoltStation <span className="version">v{APP_VERSION}</span></span>
         <span className="dim">engine starten…</span>
       </div>
     );
@@ -178,7 +179,7 @@ function App() {
     <EngineContext.Provider value={engine}>
       <Zoom panel={panel} base={[meta.w, meta.h]}>
         <header className="bar">
-          <span className="brand">⚡ BoltStation</span>
+          <span className="brand">⚡ BoltStation <span className="version">v{APP_VERSION}</span></span>
           <span className="dim">{T(meta.title)}</span>
           <span className="spacer" />
           <MenuButtons panel={panel} />
