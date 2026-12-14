@@ -1,0 +1,53 @@
+# Mit Dank an
+
+BoltStation steht auf den Schultern vieler anderer. Ohne ihre Arbeit, und ihre Entscheidung, sie zu teilen, gäbe
+es BoltStation nicht. Danke an alle unten Genannten; Fehler in BoltStation sind unsere, nicht ihre.
+
+## Das Funkgerät und die Engine
+
+- **Hermes-Lite 2** — Steve Haynal (KF7O) und die ganze HL2-Gemeinschaft, für einen offenen, bezahlbaren SDR-Transceiver.
+- **station-engine** vom Zeus-Projekt — Douglas J. Cerrato (KB2UKA), Christian Suarez (N9WAR) und
+  Mitwirkende, für die Engine, auf der BoltStation läuft.
+- **OpenHPSDR Zeus** — Brian Keating (EI6LF) und Mitwirkende, für die Open-Source-SDR-Konsole für den Hermes-Lite 2
+  und andere OpenHPSDR-Geräte, aus der station-engine hervorgegangen ist. Als das Projekt als ZeusSDR weiterging,
+  blieb station-engine als Open-Source-Teil übrig; ohne OpenHPSDR Zeus keine station-engine und kein BoltStation.
+- **Thetis, PowerSDR und OpenHPSDR** — Richard Samphire (MW0LGE), Warren Pratt (NR0V), Laurence Barker (G8NJJ)
+  und viele andere, deren Arbeit die Grundlage dafür ist, wie die Engine mit dem Funkgerät spricht. Der vollständige
+  Stammbaum steht in `ATTRIBUTIONS.md` von station-engine.
+- **WDSP** — Warren Pratt (NR0V), für die DSP, mit der alles empfangen und gesendet wird.
+- **FFTW** — Matteo Frigo und Steven G. Johnson; **pffft** — Julien Pommier.
+- **Codec2, FreeDV und RADE** — David Rowe (VK5DGR) und das FreeDV-Team.
+- **RNNoise** — Jean-Marc Valin; **libspecbleach** — Luciano Dato; **miniaudio** — David Reid;
+  **LiteDB** — Mauricio David.
+
+## Decoder und Betriebsarten
+
+- **WSJT-X** (FT8, FT4, WSPR) — Joe Taylor (K1JT), Steve Franke (K9AN), Bill Somerville (G4WJS) und das
+  WSJT-Team. BoltStation startet und bedient ein WSJT-X, das du selbst installierst.
+- **DeepCW** — e04, für das neuronale CW-Modell und den Beispielcode (MIT).
+- **GRITTY** — Alex Shovkoplyas (VE3NEA), für die Idee hinter dem „intelligenten“ RTTY-Decoder (eigene Umsetzung).
+- **PSK31** — Peter Martinez (G3PLX), für die Betriebsart selbst.
+
+## Audio, Web und Oberfläche
+
+- **Opus** — Xiph.Org, Jean-Marc Valin, Timothy B. Terriberry und alle Opus-Mitwirkenden.
+- **Concentus** — Logan Stromberg, für Opus in C#; **opus-decoder** — Ethan Halsall, für Opus im Browser.
+- **ONNX Runtime** — Microsoft, um DeepCW lokal auszuführen.
+- **Tauri**, **React**, **Rust** und **.NET** — und die vielen Open-Source-Pakete darin
+  (siehe `THIRD-PARTY-NOTICES.txt` in einem Release).
+- **qrcode-generator** — Kazuhiko Arase.
+- **Piper** — Michael Hansen und das Rhasspy-Projekt, für die Sprachausgabe der Sprachspeicher;
+  **eSpeak NG** für die Aussprache, und die Sprecher und Macher der freien Piper-Stimmen.
+
+## Protokolle und Ideen
+
+- **TCI** — Expert Electronics, für ein offenes Protokoll zwischen SDR und Software.
+- **WinKeyer** — Steve Elliott (K1EL), für das WinKey-Protokoll.
+- **N1MM Logger+** — das N1MM-Team, für das UDP-Protokoll für Logprogramme.
+- **Not1MM und Renfield** — Michael Bridak (K6GTE), für die Inspiration zur Anbindung an Contest-Logprogramme.
+
+---
+
+Solltest du hier auch stehen, oder stimmt etwas nicht? Sag es uns mit einem Issue auf GitHub, dann korrigieren wir es.
+
+73, Joeri (PE5JW)

@@ -29,9 +29,9 @@ export function AppearancePanel() {
 
       <h3>{T("Taal")}</h3>
       <div className="row">
-        {(["nl", "en"] as Lang[]).map((l) => (
+        {(["nl", "en", "de"] as Lang[]).map((l) => (
           <button key={l} className={lang === l ? "on" : ""} onClick={() => lang !== l && setLang(l)}>
-            {l === "nl" ? "Nederlands" : "English"}
+            {l === "nl" ? "Nederlands" : l === "en" ? "English" : "Deutsch"}
           </button>
         ))}
       </div>

@@ -1,7 +1,12 @@
-// Instellingen → Over: versie, licentie en het dankwoord (CREDITS.md uit de repo).
+// Instellingen → Over: versie, licentie en het dankwoord (CREDITS.md, CREDITS.en.md of CREDITS.de.md uit de repo, naar de gekozen taal).
 
 import type { ReactElement } from "react";
-import credits from "../../../CREDITS.md?raw";
+import creditsNl from "../../../CREDITS.md?raw";
+import creditsEn from "../../../CREDITS.en.md?raw";
+import creditsDe from "../../../CREDITS.de.md?raw";
+import { lang, T } from "../i18n";
+
+const credits = lang === "de" ? creditsDe : lang === "en" ? creditsEn : creditsNl;
 
 /** Heel eenvoudige weergave van CREDITS.md: kopjes, opsommingen, alinea's en **vet**. */
 function inline(t: string) {
@@ -41,7 +46,7 @@ export function AboutPanel() {
   return (
     <div className="about">
       <p className="dim">
-        BoltStation · MIT-licentie · de engine valt onder de GPL (zie NOTICE.md en de releasepagina voor de broncode).
+        {T("BoltStation · MIT-licentie · de engine valt onder de GPL (zie NOTICE.md en de releasepagina voor de broncode).")}
       </p>
       {blocks}
     </div>

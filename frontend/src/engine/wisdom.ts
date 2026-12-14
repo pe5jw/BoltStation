@@ -63,6 +63,11 @@ export function parseWisdomFrame(buf: ArrayBuffer): WisdomState | null {
 export function wisdomStep(status: string): string {
   const m = /Planning\s+(COMPLEX|REAL)\s+(FORWARD|BACKWARD|INVERSE)\s+FFT size\s+(\d+)/i.exec(status);
   if (!m) return status;
+  if (lang === "de") {
+    const art = m[1].toUpperCase() === "COMPLEX" ? "komplexe" : "reelle";
+    const dir = { FORWARD: "Vorwärts", BACKWARD: "Rückwärts", INVERSE: "inverse" }[m[2].toUpperCase()] ?? "";
+    return `${art} ${dir}-FFT, ${Number(m[3]).toLocaleString("de-DE")} Punkte`;
+  }
   if (lang === "en") return `${m[1].toLowerCase()} ${m[2].toLowerCase()} FFT, ${Number(m[3]).toLocaleString("en-GB")} points`;
   const kind = m[1].toUpperCase() === "COMPLEX" ? "complexe" : "reële";
   const dir = { FORWARD: "voorwaartse", BACKWARD: "achterwaartse", INVERSE: "inverse" }[m[2].toUpperCase()] ?? "";
