@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { AudioDevices, AudioDevicesUpdate, CfcConfig, RxEq, TxEq } from "../engine/client";
+import type { AudioDevices, AudioDevicesUpdate, CfcConfig, RxEq, RxLevelerConfig, TxEq } from "../engine/client";
 import { RX_EQ_KEY } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
@@ -192,12 +192,7 @@ function RxSection() {
     <div className="col">
       <Slider label="AF" min={-20} max={50} value={state?.rxAfGainDb ?? 0} reset={0} warnAbove={30} format={dB}
         onChange={(v) => engine.setAfGain(v)} />
-      <div className="row">
-        <button className={state?.rxLevelerEnabled ? "on" : ""} onClick={() => engine.setRxLeveler(!state?.rxLevelerEnabled)}
-          title="Maakt zacht geluid tot +24 dB luider, met limiter">
-          Leveler
-        </button>
-      </div>
+      <LevelerSettings />
       <div className="row">
         <strong className="dim">Equalizer</strong>
         {eq && (
@@ -286,6 +281,78 @@ function TxSection() {
               disabled={!eq.enabled} format={(v) => `${v > 0 ? "+" : ""}${v}`} onChange={(v) => setBand(i, v)} />
           ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Leveler: Auto (engine) of Instelbaar met één knop "rust" (en desgewenst alle tijden apart). */
+const LEVELER_DEFAULT: RxLevelerConfig = { mode: "Auto", targetRmsDb: -18, maxBoostDb: 24, attackMs: 400, releaseMs: 150, hangMs: 600 };
+/** rust 0…10: 0 = zoals Auto (snel, tot +24 dB), 10 = heel rustig (max. +8 dB, 2 s om terug te komen). */
+const fromRust = (r: number, target = -18): RxLevelerConfig => ({
+  mode: "Custom",
+  targetRmsDb: target,
+  maxBoostDb: Math.round(24 - 1.6 * r),
+  attackMs: Math.round(400 + 160 * r),
+  releaseMs: 150,
+  hangMs: Math.round(600 + 140 * r),
+});
+const toRust = (c: RxLevelerConfig): number | null => {
+  for (let r = 0; r <= 10; r++) {
+    const f = fromRust(r, c.targetRmsDb);
+    if (f.maxBoostDb === c.maxBoostDb && f.attackMs === c.attackMs && f.hangMs === c.hangMs && f.releaseMs === c.releaseMs) return r;
+  }
+  return null;
+};
+
+function LevelerSettings() {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const on = !!state?.rxLevelerEnabled;
+  const cfg: RxLevelerConfig = { ...LEVELER_DEFAULT, ...(state?.rxLeveler ?? {}) };
+  const auto = cfg.mode === "Auto";
+  const rust = toRust(cfg);
+  const [details, setDetails] = useState(false);
+  const set = (c: RxLevelerConfig) => void engine.setRxLevelerConfig(on, c).catch(() => {});
+  const num = (k: keyof RxLevelerConfig, v: number) => set({ ...cfg, mode: "Custom", [k]: v });
+  return (
+    <div className="col leveler">
+      <div className="row wrap">
+        <button className={on ? "on" : ""} onClick={() => engine.setRxLeveler(!on)} title="Maakt zacht geluid luider (tot de max. ophoging), met limiter">
+          Leveler
+        </button>
+        <button className={auto ? "on" : "ghost"} onClick={() => set(LEVELER_DEFAULT)}
+          title="Instelling van de engine: tot +24 dB en komt snel terug na een signaal (kan pompen)">
+          Auto
+        </button>
+        <button className={!auto ? "on" : "ghost"} onClick={() => auto && set(fromRust(7))} title="Zelf instellen met de knop rust">
+          Instelbaar
+        </button>
+      </div>
+      {!auto && (
+        <>
+          <Slider label="rust" min={0} max={10} step={1} value={rust ?? 7} reset={7}
+            format={(v) => (rust === null ? "eigen" : v === 0 ? "0 (snel)" : v === 10 ? "10 (rustigst)" : String(v))}
+            title="Hoger = rustiger: minder ophoging en na een signaal langzamer terug, dus geen ruis die opspringt. Lager = sneller en luider."
+            onChange={(v) => set(fromRust(v, cfg.targetRmsDb))} />
+          <div className="dim small">
+            nu: max. +{cfg.maxBoostDb} dB · omhoog in {cfg.attackMs} ms · vasthouden {cfg.hangMs} ms{" "}
+            <button className="ghost" onClick={() => setDetails(!details)}>{details ? "minder" : "details…"}</button>
+          </div>
+          {details && (
+            <>
+              <Slider label="max. ophoging" min={0} max={24} step={1} value={cfg.maxBoostDb} reset={12} format={dB} onChange={(v) => num("maxBoostDb", v)} />
+              <Slider label="doelniveau" min={-30} max={-6} step={1} value={cfg.targetRmsDb} reset={-18} format={dB} onChange={(v) => num("targetRmsDb", v)} />
+              <Slider label="omhoog in" min={20} max={2000} step={10} value={cfg.attackMs} reset={1500} format={(v) => `${v} ms`} onChange={(v) => num("attackMs", v)} />
+              <Slider label="omlaag in" min={20} max={5000} step={10} value={cfg.releaseMs} reset={150} format={(v) => `${v} ms`} onChange={(v) => num("releaseMs", v)} />
+              <Slider label="vasthouden" min={0} max={2000} step={10} value={cfg.hangMs} reset={1500} format={(v) => `${v} ms`} onChange={(v) => num("hangMs", v)} />
+              <p className="dim small">
+                "omhoog in": hoe snel het geluid na een signaal weer wordt opgetild (langzamer = minder pompen). "vasthouden": hoe lang de
+                stand blijft staan in spraakpauzes. "omlaag in": hoe snel hij terugregelt als er een sterk signaal komt.
+              </p>
+            </>
+          )}
+        </>
       )}
     </div>
   );

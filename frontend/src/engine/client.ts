@@ -11,6 +11,16 @@ export type RxMode =
 export const MODES: RxMode[] = ["LSB", "USB", "CWL", "CWU", "AM", "FM", "SAM", "DSB", "DIGL", "DIGU"];
 
 /** Subset van StateDto (GET /api/state) die de frontend nu gebruikt. */
+/** RX-leveler-profiel van de engine (/api/rx/leveler/config). */
+export interface RxLevelerConfig {
+  mode: "Auto" | "Custom";
+  targetRmsDb: number; // −30…−6
+  maxBoostDb: number; // 0…24
+  attackMs: number; // tijd van 0 naar max. ophoging, 20…2000
+  releaseMs: number; // tijd van max. ophoging terug naar 0, 20…5000
+  hangMs: number; // geheugen over spraakpauzes, 0…2000
+}
+
 export interface EngineState {
   status: "Disconnected" | "Connecting" | "Connected" | "Error";
   endpoint: string | null;
@@ -36,6 +46,7 @@ export interface EngineState {
   micGainDb?: number;
   rxAfGainDb?: number;
   rxLevelerEnabled?: boolean;
+  rxLeveler?: RxLevelerConfig | null;
   agcTopDb?: number;
   autoAgcEnabled?: boolean;
   agc?: AgcConfig;
@@ -577,6 +588,12 @@ export class EngineClient {
     const s = this.state.get();
     if (s) this.state.set({ ...s, rxAfGainDb: db }); // optimistisch
     return this.post("/api/rx/afGain", { db });
+  };
+  /** Leveler-profiel: Auto (engine) of Custom (eigen doel, max. ophoging en tijden). */
+  setRxLevelerConfig = (enabled: boolean, cfg: RxLevelerConfig) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, rxLevelerEnabled: enabled, rxLeveler: cfg });
+    return this.post("/api/rx/leveler/config", { enabled, rxLeveler: cfg });
   };
   /** RX-leveler: tilt zacht geluid tot +24 dB op, met limiter tegen clippen. */
   setRxLeveler = (enabled: boolean) => {
