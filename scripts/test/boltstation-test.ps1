@@ -67,8 +67,25 @@ Write-Host "BoltStation zelftest – engine op $base$(if ($Zend) { ' – MET zen
 
 # ---------------------------------------------------------------- engine
 Kop "Engine en HTTP-API"
-try { $st = Get "/api/state"; Ok "engine bereikbaar (/api/state)" }
-catch { Fout "engine niet bereikbaar op $base – draait BoltStation? Andere poort? (-EnginePort)"; Write-Host ""; exit 1 }
+$st = $null
+try { $st = Get "/api/state" }
+catch {
+  $why = $_.Exception.Message
+  Write-Host "  (op poort $EnginePort: $why)" -ForegroundColor DarkGray
+  # zelf zoeken: de engine-poort is instelbaar
+  foreach ($p in 4040..4060) {
+    if ($p -eq $EnginePort) { continue }
+    try {
+      $x = Invoke-RestMethod "http://127.0.0.1:$p/api/state" -TimeoutSec 1
+      if ($x.PSObject.Properties.Name -contains "vfoHz") { $EnginePort = $p; $base = "http://127.0.0.1:$p"; $st = $x; Write-Host "  engine gevonden op poort $p" -ForegroundColor Yellow; break }
+    } catch {}
+  }
+}
+if ($st) { Ok "engine bereikbaar op $base" }
+else {
+  Fout "engine niet gevonden (poort 4040–4060). Draait BoltStation en is de radio-engine gestart? Kijk in BoltStation bij Instellingen welke poort de engine heeft en geef die mee met -EnginePort."
+  Write-Host ""; exit 1
+}
 $radio = $st.status -eq "Connected"
 if ($radio) { Ok "radio verbonden" } else { Skip "radio niet verbonden ($($st.status)) – radiotests worden overgeslagen" }
 try { $cap = Get "/api/capabilities"; Ok "capabilities ($(@($cap.PSObject.Properties).Count) velden)" } catch { Skip "/api/capabilities niet beschikbaar" }
