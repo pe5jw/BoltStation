@@ -72,8 +72,14 @@ try { $st = Get "/api/state" }
 catch {
   $why = $_.Exception.Message
   Write-Host "  (op poort $EnginePort: $why)" -ForegroundColor DarkGray
-  # zelf zoeken: de engine-poort is instelbaar
-  foreach ($p in 4040..4060) {
+  # zelf zoeken: de engine-poort is instelbaar. Eerst de poorten waarop het engine-proces luistert.
+  $ports = @()
+  try {
+    $procs = Get-Process -Name "StationEngine" -ErrorAction SilentlyContinue
+    foreach ($pr in $procs) { $ports += (Get-NetTCPConnection -State Listen -OwningProcess $pr.Id -ErrorAction SilentlyContinue).LocalPort }
+    if ($ports) { Write-Host "  engine-proces luistert op: $((($ports | Sort-Object -Unique) -join ', '))" -ForegroundColor DarkGray }
+  } catch {}
+  foreach ($p in (@($ports | Sort-Object -Unique) + (4040..4060))) {
     if ($p -eq $EnginePort) { continue }
     try {
       $x = Invoke-RestMethod "http://127.0.0.1:$p/api/state" -TimeoutSec 1
