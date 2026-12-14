@@ -3,11 +3,11 @@ import { useState } from "react";
 import { getTheme, getTrxLayout, lang, setLang, setTheme, setTrxLayout, T, type Lang, type Theme, type TrxLayout } from "../i18n";
 
 const THEMES: { id: Theme; label: string; sw: [string, string, string] }[] = [
-  { id: "dark", label: "Donker (standaard)", sw: ["#0d1117", "#151b23", "#ffc400"] },
-  { id: "night", label: "Nacht (rood, gedimd)", sw: ["#0a0505", "#140909", "#ff5040"] },
-  { id: "blue", label: "Blauw", sw: ["#0a1020", "#101a30", "#4fb3ff"] },
-  { id: "light", label: "Licht", sw: ["#f3f5f8", "#ffffff", "#c77a00"] },
-  { id: "contrast", label: "Hoog contrast", sw: ["#000000", "#000000", "#ffe000"] },
+  { id: "dark", label: T("Donker (standaard)"), sw: ["#0d1117", "#151b23", "#ffc400"] },
+  { id: "night", label: T("Nacht (rood, gedimd)"), sw: ["#0a0505", "#140909", "#ff5040"] },
+  { id: "blue", label: T("Blauw"), sw: ["#0a1020", "#101a30", "#4fb3ff"] },
+  { id: "light", label: T("Licht"), sw: ["#f3f5f8", "#ffffff", "#c77a00"] },
+  { id: "contrast", label: T("Hoog contrast"), sw: ["#000000", "#000000", "#ffe000"] },
 ];
 
 export function AppearancePanel() {
@@ -31,7 +31,7 @@ export function AppearancePanel() {
       <div className="row">
         {(["nl", "en", "de"] as Lang[]).map((l) => (
           <button key={l} className={lang === l ? "on" : ""} onClick={() => lang !== l && setLang(l)}>
-            {l === "nl" ? "Nederlands" : l === "en" ? "English" : "Deutsch"}
+            {l === "nl" ? T("Nederlands") : l === "en" ? T("English") : T("Deutsch")}
           </button>
         ))}
       </div>

@@ -5,6 +5,7 @@ import type { CwDecoded } from "../engine/wire";
 import { pickCall } from "./Digital";
 import type { DeepCwReceiver } from "../engine/deepcw/receiver";
 
+import { T } from "../i18n";
 // CW-decoder: de klassieke decoder van de engine, of DeepCW (neuraal netwerk van
 // e04, MIT, draait in BoltStation zelf). Werkt als de radio op CWU/CWL staat.
 // Dubbelklik op een call = in het Log-venster (en als tegenstation in het CW-venster).
@@ -117,58 +118,58 @@ export function CwDecoderView({ compact = false }: { compact?: boolean }) {
       <div className="row wrap cwdec-head">
         <label className="row">
           <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />
-          decoder
+          {T("decoder")}
         </label>
         <select
           value={kind}
           onChange={(e) => chooseKind(e.target.value as Kind)}
-          title="Klassiek: direct, meet de snelheid. DeepCW: neuraal netwerk, veel beter bij zwakke signalen, QSB en stations ernaast; tekst ~2 s later."
+          title={T("Klassiek: direct, meet de snelheid. DeepCW: neuraal netwerk, veel beter bij zwakke signalen, QSB en stations ernaast; tekst ~2 s later.")}
         >
-          <option value="klassiek">klassiek</option>
-          <option value="deepcw">DeepCW</option>
+          <option value="klassiek">{T("klassiek")}</option>
+          <option value="deepcw">{T("DeepCW")}</option>
         </select>
         {kind === "deepcw" && on && (
           <span className={`small ${deepState.error ? "warn" : "dim"}`}>
             {deepState.error
               ? `DeepCW: ${deepState.error}`
               : !deepState.ready
-                ? "model laden…"
+                ? T("model laden…")
                 : deepTone
                   ? `${deepTone.locked ? "volgt" : "zoekt rond"} ${deepTone.hz} Hz`
                   : ""}
           </span>
         )}
         <span className="mono small">
-          {info && info.wpm > 0 ? `${info.wpm} wpm` : "— wpm"} · {info ? `${info.snrDb.toFixed(0)} dB` : "—"}
+          {info && info.wpm > 0 ? `${info.wpm} wpm` : T("— wpm")} · {info ? `${info.snrDb.toFixed(0)} dB` : "—"}
           {info?.pitchHz ? ` · ${info.pitchHz} Hz` : ""}
         </span>
         {!compact && (
           <>
-            <label className="row" title="Uit = de decoder volgt de CW-toonhoogte en zoekt zelf. Aan = alleen deze toon">
+            <label className="row" title={T("Uit = de decoder volgt de CW-toonhoogte en zoekt zelf. Aan = alleen deze toon")}>
               <input type="checkbox" checked={lock.locked} onChange={(e) => setLockSaved({ ...lock, locked: e.target.checked })} />
-              toon vast
+              {T("toon vast")}
             </label>
             {lock.locked && (
               <input
                 className="num"
                 value={lock.hz}
                 onChange={(e) => setLockSaved({ ...lock, hz: Number(e.target.value.replace(/\D/g, "")) || 600 })}
-                title="Toon in Hz (200…3000)"
+                title={T("Toon in Hz (200…3000)")}
               />
             )}
           </>
         )}
-        <label className="row" title="AFC: de VFO volgt het signaal binnen de filterbandbreedte, zodat je ook precies op zijn frequentie zendt. Werkt niet met 'toon vast'.">
+        <label className="row" title={T("AFC: de VFO volgt het signaal binnen de filterbandbreedte, zodat je ook precies op zijn frequentie zendt. Werkt niet met 'toon vast'.")}>
           <input type="checkbox" checked={afc} disabled={lock.locked} onChange={(e) => setAfc(e.target.checked)} />
-          AFC
+          {T("AFC")}
         </label>
         <button
           className="ghost"
           disabled={!info || !isCw}
           onClick={() => info && cwAfcStep(engine, info, true)}
-          title="Eenmalig nuldraaien op het signaal dat de decoder nu volgt"
+          title={T("Eenmalig nuldraaien op het signaal dat de decoder nu volgt")}
         >
-          nuldraaien
+          {T("nuldraaien")}
         </button>
         <button
           className="ghost"
@@ -179,11 +180,11 @@ export function CwDecoderView({ compact = false }: { compact?: boolean }) {
             rxRef.current?.reset();
           }}
         >
-          wis
+          {T("wis")}
         </button>
-        {!isCw && <span className="dim small">werkt bij CWU/CWL</span>}
+        {!isCw && <span className="dim small">{T("werkt bij CWU/CWL")}</span>}
       </div>
-      <div className="cwdec-text mono" ref={boxRef} onDoubleClick={onDouble} title="Dubbelklik op een call = in het Log-venster">
+      <div className="cwdec-text mono" ref={boxRef} onDoubleClick={onDouble} title={T("Dubbelklik op een call = in het Log-venster")}>
         {kind === "deepcw" ? (
           deepText || deepPending ? (
             <>
@@ -191,10 +192,10 @@ export function CwDecoderView({ compact = false }: { compact?: boolean }) {
               <span className="cwdec-pending">{deepPending}</span>
             </>
           ) : (
-            <span className="dim">{isCw ? "DeepCW luistert; tekst verschijnt na ~2 s." : "Zet de radio op CW om te decoderen."}</span>
+            <span className="dim">{isCw ? T("DeepCW luistert; tekst verschijnt na ~2 s.") : T("Zet de radio op CW om te decoderen.")}</span>
           )
         ) : (
-          text || <span className="dim">{isCw ? "Gedecodeerde CW verschijnt hier." : "Zet de radio op CW om te decoderen."}</span>
+          text || <span className="dim">{isCw ? T("Gedecodeerde CW verschijnt hier.") : T("Zet de radio op CW om te decoderen.")}</span>
         )}
       </div>
     </div>

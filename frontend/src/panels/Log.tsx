@@ -45,6 +45,7 @@ import {
   workedBefore,
 } from "../engine/logbook";
 
+import { T } from "../i18n";
 // Logboek met contest mode. Toetsen: Enter = ESM (volgende logische stap),
 // Ctrl+Enter = loggen zonder te seinen, spatie in call = naar uitwisseling,
 // F1…F8 = macro's, Esc = seinen stoppen, Alt+W = invoer wissen.
@@ -248,7 +249,7 @@ export function LogPanel() {
   const logIt = async () => {
     if (!meta) return false;
     if (call.length < 3) {
-      setMsg({ ok: false, text: "Geen geldige call." });
+      setMsg({ ok: false, text: T("Geen geldige call.") });
       return false;
     }
     if (contest && !entry.exchR.trim()) {
@@ -386,7 +387,7 @@ export function LogPanel() {
       created: new Date().toISOString(),
       macros: DEFAULT_MACROS,
     };
-    if (!m.mycall) return setMsg({ ok: false, text: "Vul je eigen call in." });
+    if (!m.mycall) return setMsg({ ok: false, text: T("Vul je eigen call in.") });
     if ((d.sent === "myexch" || d.sent === "pacc") && d.id !== "log" && d.id !== "free" && !m.myExch)
       return setMsg({ ok: false, text: `Vul je eigen ${d.myExchLabel} in.` });
     await saveMeta(m);
@@ -459,34 +460,34 @@ export function LogPanel() {
     return r;
   }, [qsos]);
 
-  if (!hasLogStorage()) return <div className="panel-body"><p className="dim">Het logboek werkt alleen in de BoltStation-app.</p></div>;
+  if (!hasLogStorage()) return <div className="panel-body"><p className="dim">{T("Het logboek werkt alleen in de BoltStation-app.")}</p></div>;
 
   return (
     <div className="panel-body log">
       <div className="row wrap log-top">
-        <select value={meta?.id ?? ""} onChange={(e) => void open(e.target.value)} title="Actief log">
+        <select value={meta?.id ?? ""} onChange={(e) => void open(e.target.value)} title={T("Actief log")}>
           {logs.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name} ({l.qsoCount ?? 0})
             </option>
           ))}
         </select>
-        <button onClick={() => void startCreate()}>nieuw log / contest</button>
-        <button className="ghost" onClick={() => void doExport("adif")} title="ADIF-bestand in de data\log\export-map">
-          ADIF
+        <button onClick={() => void startCreate()}>{T("nieuw log / contest")}</button>
+        <button className="ghost" onClick={() => void doExport("adif")} title={T("ADIF-bestand in de data\\log\\export-map")}>
+          {T("ADIF")}
         </button>
         {contest && (
-          <button className="ghost" onClick={() => void doExport("cabrillo")} title="Cabrillo-bestand voor inzending, in de data\log\export-map">
-            Cabrillo
+          <button className="ghost" onClick={() => void doExport("cabrillo")} title={T("Cabrillo-bestand voor inzending, in de data\\log\\export-map")}>
+            {T("Cabrillo")}
           </button>
         )}
-        <button className={armDelLog ? "warn" : "ghost"} onClick={() => void removeLog()} title="Log naar de prullenbak (data\log\prullenbak)">
-          {armDelLog ? "zeker?" : "verwijder log"}
+        <button className={armDelLog ? "warn" : "ghost"} onClick={() => void removeLog()} title={T("Log naar de prullenbak (data\\log\\prullenbak)")}>
+          {armDelLog ? T("zeker?") : T("verwijder log")}
         </button>
         <span className="spacer" />
         {contest && (
-          <span className="log-stats mono" title="QSO's per uur over de laatste 10 en 60 minuten">
-            {qsos.filter((q) => !q.dupe).length} QSO · {rate(qsos, 10)}/u (10m) · {rate(qsos, 60)}/u (60m)
+          <span className="log-stats mono" title={T("QSO's per uur over de laatste 10 en 60 minuten")}>
+            {qsos.filter((q) => !q.dupe).length} {T("QSO ·")}{" "}{rate(qsos, 10)}/u (10m) · {rate(qsos, 60)}/u (60m)
           </span>
         )}
       </div>
@@ -495,7 +496,7 @@ export function LogPanel() {
         <div className="log-create">
           <div className="row wrap">
             <label className="row">
-              <span className="dim">soort</span>
+              <span className="dim">{T("soort")}</span>
               <select value={form.contest} onChange={(e) => setForm({ ...form, contest: e.target.value })}>
                 {CONTESTS.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -505,13 +506,13 @@ export function LogPanel() {
               </select>
             </label>
             <label className="row">
-              <span className="dim">naam</span>
+              <span className="dim">{T("naam")}</span>
               <input value={form.name} placeholder={`${contestDef(form.contest).name} ${new Date().getUTCFullYear()}`} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </label>
           </div>
           <div className="row wrap">
             <label className="row">
-              <span className="dim">mijn call</span>
+              <span className="dim">{T("mijn call")}</span>
               <input className="log-call-in" value={form.mycall} onChange={(e) => setForm({ ...form, mycall: e.target.value.toUpperCase() })} />
             </label>
             {contestDef(form.contest).myExchLabel && (
@@ -519,7 +520,7 @@ export function LogPanel() {
                 <span className="dim">{contestDef(form.contest).myExchLabel}</span>
                 {form.contest === "pacc" ? (
                   <select value={form.myExch} onChange={(e) => setForm({ ...form, myExch: e.target.value })}>
-                    <option value="">kies…</option>
+                    <option value="">{T("kies…")}</option>
                     {PACC_PROVINCES.map((p) => (
                       <option key={p}>{p}</option>
                     ))}
@@ -531,9 +532,9 @@ export function LogPanel() {
             )}
             {contestDef(form.contest).modes.length > 1 && form.contest !== "log" && (
               <label className="row">
-                <span className="dim">categorie</span>
+                <span className="dim">{T("categorie")}</span>
                 <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                  <option value="MIXED">mixed</option>
+                  <option value="MIXED">{T("mixed")}</option>
                   {contestDef(form.contest).modes.map((m) => (
                     <option key={m}>{m}</option>
                   ))}
@@ -541,18 +542,18 @@ export function LogPanel() {
               </label>
             )}
             {form.contest !== "log" && (
-              <label className="row" title="Bij multi-op: alle operators, gescheiden door spaties (voor Cabrillo)">
-                <span className="dim">operators</span>
-                <input value={form.operators} placeholder="optioneel" onChange={(e) => setForm({ ...form, operators: e.target.value.toUpperCase() })} />
+              <label className="row" title={T("Bij multi-op: alle operators, gescheiden door spaties (voor Cabrillo)")}>
+                <span className="dim">{T("operators")}</span>
+                <input value={form.operators} placeholder={T("optioneel")} onChange={(e) => setForm({ ...form, operators: e.target.value.toUpperCase() })} />
               </label>
             )}
           </div>
           <div className="row">
             <button className="primary" onClick={() => void create()}>
-              starten
+              {T("starten")}
             </button>
             <button className="ghost" onClick={() => setCreating(false)}>
-              annuleer
+              {T("annuleer")}
             </button>
           </div>
         </div>
@@ -565,20 +566,20 @@ export function LogPanel() {
           <span>{band}</span>
           <span>{mode}</span>
           {contest && (
-            <button className={run ? "on" : ""} onClick={() => setRun(!run)} title="Run = jij roept CQ; S&P = je zoekt stations op (bepaalt wat Enter seint)">
-              {run ? "RUN" : "S&P"}
+            <button className={run ? "on" : ""} onClick={() => setRun(!run)} title={T("Run = jij roept CQ; S&P = je zoekt stations op (bepaalt wat Enter seint)")}>
+              {run ? T("RUN") : "S&P"}
             </button>
           )}
           {contest && (
             <span className="dim">
-              ik geef: {entry.rstS} {sentExch}
+              {T("ik geef:")}{" "}{entry.rstS} {sentExch}
             </span>
           )}
-          {entry.editId && <span className="warn">QSO bewerken</span>}
+          {entry.editId && <span className="warn">{T("QSO bewerken")}</span>}
         </div>
         <div className="row wrap log-fields">
           <label>
-            <span className="dim">call</span>
+            <span className="dim">{T("call")}</span>
             <input
               ref={callRef}
               className={`log-callf ${dupe ? "dupe" : ""}`}
@@ -599,11 +600,11 @@ export function LogPanel() {
             />
           </label>
           <label>
-            <span className="dim">rst uit</span>
+            <span className="dim">{T("rst uit")}</span>
             <input className="log-rst" value={entry.rstS} onChange={(e) => setEntry({ ...entry, rstS: e.target.value })} />
           </label>
           <label>
-            <span className="dim">rst in</span>
+            <span className="dim">{T("rst in")}</span>
             <input className="log-rst" value={entry.rstR} onChange={(e) => setEntry({ ...entry, rstR: e.target.value })} />
           </label>
           <label title={def.rcvHint}>
@@ -624,24 +625,24 @@ export function LogPanel() {
           </label>
           {!contest && (
             <label className="grow">
-              <span className="dim">opmerking</span>
+              <span className="dim">{T("opmerking")}</span>
               <input value={entry.comment} onChange={(e) => setEntry({ ...entry, comment: e.target.value })} />
             </label>
           )}
-          <button className="primary" onClick={() => void logIt()} title="Loggen zonder te seinen (Ctrl+Enter)">
-            {entry.editId ? "bijwerken" : "log"}
+          <button className="primary" onClick={() => void logIt()} title={T("Loggen zonder te seinen (Ctrl+Enter)")}>
+            {entry.editId ? T("bijwerken") : T("log")}
           </button>
           {entry.editId && (
             <button className="ghost" onClick={() => setEntry(emptyEntry(mode))}>
-              annuleer
+              {T("annuleer")}
             </button>
           )}
         </div>
         <div className="row wrap log-info">
-          {dupe && <span className="warn">DUBBEL op {band}{def.dupeBy === "bandmode" ? ` ${mode}` : ""}</span>}
+          {dupe && <span className="warn">{T("DUBBEL op")}{" "}{band}{def.dupeBy === "bandmode" ? ` ${mode}` : ""}</span>}
           {before.length > 0 && (
             <span className="dim">
-              eerder: {before.map((q) => `${q.band} ${q.mode} ${fmtDate(q.time)}`).join(" · ")}
+              {T("eerder:")}{" "}{before.map((q) => `${q.band} ${q.mode} ${fmtDate(q.time)}`).join(" · ")}
             </span>
           )}
           {msg && <span className={msg.ok ? "ok" : "error"}>{msg.text}</span>}
@@ -653,7 +654,7 @@ export function LogPanel() {
         ) : voice ? (
           <div className="log-fkeys">
             {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-              <button key={i} onClick={() => fkey(i)} disabled={!connected} className={playing?.label === `F${i + 1}` ? "warn" : ""} title="Spraakgeheugen">
+              <button key={i} onClick={() => fkey(i)} disabled={!connected} className={playing?.label === `F${i + 1}` ? "warn" : ""} title={T("Spraakgeheugen")}>
                 <span className="dim">F{i + 1}</span> {dvkNames[i + 1] ?? DVK_DEFAULT_LABELS[i + 1] ?? ""}
               </button>
             ))}
@@ -676,11 +677,11 @@ export function LogPanel() {
         )}
         <div className="row wrap">
           <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
-            {editMacros ? "klaar" : voice ? "spraakgeheugen bewerken" : `macro's bewerken (${run || !contest ? "run" : "S&P"})`}
+            {editMacros ? T("klaar") : voice ? T("spraakgeheugen bewerken") : `macro's bewerken (${run || !contest ? "run" : "S&P"})`}
           </button>
           <span className="dim small">
-            Enter = volgende stap · Ctrl+Enter = alleen loggen · spatie = volgend veld · Esc = stop · Alt+W = wissen
-            {mode === "RTTY" ? " · ontvangen tekst: venster Decoder (dubbelklik op een call zet hem hier)" : ""}
+            {T("Enter = volgende stap · Ctrl+Enter = alleen loggen · spatie = volgend veld · Esc = stop · Alt+W = wissen")}
+            {mode === "RTTY" ? T(" · ontvangen tekst: venster Decoder (dubbelklik op een call zet hem hier)") : ""}
           </span>
         </div>
       </div>
@@ -701,14 +702,14 @@ export function LogPanel() {
       <table className="log-table">
         <thead>
           <tr>
-            <th>datum</th>
-            <th>UTC</th>
+            <th>{T("datum")}</th>
+            <th>{T("UTC")}</th>
             <th>kHz</th>
-            <th>mode</th>
-            <th>call</th>
-            <th>uit</th>
-            <th>in</th>
-            {!contest && <th>opmerking</th>}
+            <th>{T("mode")}</th>
+            <th>{T("call")}</th>
+            <th>{T("uit")}</th>
+            <th>{T("in")}</th>
+            {!contest && <th>{T("opmerking")}</th>}
             <th />
           </tr>
         </thead>
@@ -717,7 +718,7 @@ export function LogPanel() {
             .slice(-300)
             .reverse()
             .map((q) => (
-              <tr key={q.id} className={q.dupe ? "dupe" : ""} onDoubleClick={() => editQso(q)} title="Dubbelklik = bewerken">
+              <tr key={q.id} className={q.dupe ? "dupe" : ""} onDoubleClick={() => editQso(q)} title={T("Dubbelklik = bewerken")}>
                 <td className="dim">{fmtDate(q.time)}</td>
                 <td>{fmtTime(q.time)}</td>
                 <td className="mono">{fmtKHz(q.freqHz)}</td>
@@ -732,7 +733,7 @@ export function LogPanel() {
                 {!contest && <td className="dim">{q.comment}</td>}
                 <td>
                   <button className={armDel === q.id ? "warn" : "ghost"} onClick={() => void removeQso(q)}>
-                    {armDel === q.id ? "zeker?" : "wis"}
+                    {armDel === q.id ? T("zeker?") : T("wis")}
                   </button>
                 </td>
               </tr>

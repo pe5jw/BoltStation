@@ -5,6 +5,7 @@ import { clockState, fmtOffset, ntpSettings, setNtpSettings, syncNow } from "../
 import { useEngine, useSignal } from "../engine/hooks";
 import { getLogSettings, hasLogStorage, type LogSettings, setLogSettings } from "../engine/logbook";
 
+import { T } from "../i18n";
 // Koppelingen met andere programma's op deze pc of in het eigen netwerk (LAN).
 // Niets hiervan gebruikt internet. Alles staat standaard uit.
 //  - CAT (Kenwood TS-2000 via TCP): N1MM+, Log4OM, WSJT-X, MMTTY… frequentie, mode, PTT
@@ -75,18 +76,18 @@ function Server({ kind }: { kind: "cat" | "tci" }) {
     }
   };
 
-  if (!st) return <p className="dim small">{msg || "laden…"}</p>;
+  if (!st) return <p className="dim small">{msg || T("laden…")}</p>;
   const running = st.currentlyEnabled;
   return (
     <div className="agc-custom">
       <div className="row wrap">
         <label className="row">
           <input type="checkbox" checked={st.pendingEnabled} onChange={(e) => void save(e.target.checked)} />
-          aan
+          {T("aan")}
         </label>
-        <span className="dim">poort</span>
+        <span className="dim">{T("poort")}</span>
         <input className="link-port" value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ""))} onBlur={() => void save(st.pendingEnabled)} />
-        <label className="row" title="Uit = alleen programma's op deze pc. Aan = ook andere pc's in je eigen netwerk (bv. een N1MM-node op een tweede pc).">
+        <label className="row" title={T("Uit = alleen programma's op deze pc. Aan = ook andere pc's in je eigen netwerk (bv. een N1MM-node op een tweede pc).")}>
           <input
             type="checkbox"
             checked={lan}
@@ -95,10 +96,10 @@ function Server({ kind }: { kind: "cat" | "tci" }) {
               void save(st.pendingEnabled, { lan: e.target.checked });
             }}
           />
-          ook bereikbaar vanaf het LAN
+          {T("ook bereikbaar vanaf het LAN")}
         </label>
         {kind === "cat" && (
-          <label className="row" title="Stuurt frequentiewijzigingen uit zichzelf (AI1), voor programma's die daarom vragen">
+          <label className="row" title={T("Stuurt frequentiewijzigingen uit zichzelf (AI1), voor programma's die daarom vragen")}>
             <input
               type="checkbox"
               checked={auto}
@@ -107,19 +108,19 @@ function Server({ kind }: { kind: "cat" | "tci" }) {
                 void save(st.pendingEnabled, { auto: e.target.checked });
               }}
             />
-            auto-report
+            {T("auto-report")}
           </label>
         )}
       </div>
       <div className="row wrap small">
         <span className={running ? "ok" : "dim"}>
-          {running ? `actief op ${st.currentBindAddress}:${st.currentPort} · ${st.clientCount} verbonden` : "niet actief"}
+          {running ? `actief op ${st.currentBindAddress}:${st.currentPort} · ${st.clientCount} verbonden` : T("niet actief")}
         </span>
-        {!st.portAvailable && st.pendingEnabled && <span className="error">poort bezet</span>}
+        {!st.portAvailable && st.pendingEnabled && <span className="error">{T("poort bezet")}</span>}
         {st.error && <span className="error">{st.error}</span>}
         {st.requiresRestart && (
-          <button onClick={() => void restart()} title="Engine herstarten om de nieuwe instelling te gebruiken (verbinding met de radio wordt even verbroken)">
-            engine herstarten
+          <button onClick={() => void restart()} title={T("Engine herstarten om de nieuwe instelling te gebruiken (verbinding met de radio wordt even verbroken)")}>
+            {T("engine herstarten")}
           </button>
         )}
         {msg && <span className="dim">{msg}</span>}
@@ -134,8 +135,8 @@ function N1mmUdp() {
   useEffect(() => {
     if (hasLogStorage()) getLogSettings().then(setS).catch((e) => setMsg(String(e)));
   }, []);
-  if (!hasLogStorage()) return <p className="dim small">Alleen in de BoltStation-app.</p>;
-  if (!s) return <p className="dim small">{msg || "laden…"}</p>;
+  if (!hasLogStorage()) return <p className="dim small">{T("Alleen in de BoltStation-app.")}</p>;
+  if (!s) return <p className="dim small">{msg || T("laden…")}</p>;
   const n = s.n1mm ?? { enabled: false, target: "127.0.0.1:12060", station: "" };
   const save = (patch: Partial<typeof n>) => {
     const next = { ...s, n1mm: { ...n, ...patch } };
@@ -149,21 +150,20 @@ function N1mmUdp() {
       <div className="row wrap">
         <label className="row">
           <input type="checkbox" checked={n.enabled} onChange={(e) => save({ enabled: e.target.checked })} />
-          aan
+          {T("aan")}
         </label>
-        <span className="dim">naar</span>
+        <span className="dim">{T("naar")}</span>
         <input
           className="link-target"
           defaultValue={n.target}
-          title="ip:poort. 127.0.0.1:12060 = deze pc. Voor het hele LAN een broadcast-adres, bv. 192.168.2.255:12060"
+          title={T("ip:poort. 127.0.0.1:12060 = deze pc. Voor het hele LAN een broadcast-adres, bv. 192.168.2.255:12060")}
           onBlur={(e) => save({ target: e.target.value.trim() })}
         />
-        <span className="dim">stationsnaam</span>
-        <input className="link-target" defaultValue={n.station ?? ""} placeholder="bv. RUN1" onBlur={(e) => save({ station: e.target.value.trim() })} />
+        <span className="dim">{T("stationsnaam")}</span>
+        <input className="link-target" defaultValue={n.station ?? ""} placeholder={T("bv. RUN1")} onBlur={(e) => save({ station: e.target.value.trim() })} />
       </div>
       <p className="dim small">
-        Stuurt bij elke gelogde QSO een N1MM-&lt;contactinfo&gt;-bericht en elke paar seconden de radiostand (&lt;RadioInfo&gt;). Voor scoreborden,
-        Log4OM, versterker- en antenneschakelaars die N1MM-berichten lezen. {msg}
+        {T("Stuurt bij elke gelogde QSO een N1MM-&lt;contactinfo&gt;-bericht en elke paar seconden de radiostand (&lt;RadioInfo&gt;). Voor scoreborden, Log4OM, versterker- en antenneschakelaars die N1MM-berichten lezen.")}{" "}{msg}
       </p>
     </div>
   );
@@ -198,8 +198,8 @@ function Wsjtx() {
     const t = window.setInterval(() => void tick(), 1500);
     return () => window.clearInterval(t);
   }, []);
-  if (!hasLogStorage()) return <p className="dim small">Alleen in de BoltStation-app.</p>;
-  if (!s) return <p className="dim small">laden…</p>;
+  if (!hasLogStorage()) return <p className="dim small">{T("Alleen in de BoltStation-app.")}</p>;
+  if (!s) return <p className="dim small">{T("laden…")}</p>;
   const w = s.wsjtx ?? { enabled: false, port: 2237 };
   const save = async (patch: Partial<typeof w>) => {
     const next = { ...s, wsjtx: { ...w, ...patch } };
@@ -214,9 +214,9 @@ function Wsjtx() {
       <div className="row wrap">
         <label className="row">
           <input type="checkbox" checked={w.enabled} onChange={(e) => void save({ enabled: e.target.checked })} />
-          aan
+          {T("aan")}
         </label>
-        <span className="dim">UDP-poort</span>
+        <span className="dim">{T("UDP-poort")}</span>
         <input
           className="link-port"
           value={port}
@@ -228,27 +228,23 @@ function Wsjtx() {
         {st?.error ? (
           <span className="error">{st.error}</span>
         ) : st?.listening ? (
-          <span className="ok">luistert op {st.address}</span>
+          <span className="ok">{T("luistert op")}{" "}{st.address}</span>
         ) : (
-          <span className="dim">niet actief</span>
+          <span className="dim">{T("niet actief")}</span>
         )}
         {alive ? (
           <span className="ok">
-            WSJT-X verbonden ({st!.clientId}
+            {T("WSJT-X verbonden (")}{st!.clientId}
             {st!.mode ? ` · ${st!.mode}` : ""}
             {st!.dialHz ? ` · ${(st!.dialHz / 1e6).toFixed(3)} MHz` : ""})
           </span>
         ) : (
-          w.enabled && <span className="dim">nog niets van WSJT-X ontvangen</span>
+          w.enabled && <span className="dim">{T("nog niets van WSJT-X ontvangen")}</span>
         )}
-        {!!st?.qsos && <span className="dim">{st.qsos} QSO's overgenomen</span>}
+        {!!st?.qsos && <span className="dim">{st.qsos} {T("QSO's overgenomen")}</span>}
       </div>
       <p className="dim small">
-        Elke QSO die je in WSJT-X logt (FT8, FT4, JTTY, …) komt vanzelf in het actieve BoltStation-log, ook in contest mode (met dupe-controle).
-        Makkelijkst: start WSJT-X vanuit <b>Decoder → FT8/FT4</b>; BoltStation zet dan zelf TCI (radio én audio), PTT, roepnaam, locator en deze
-        UDP-poort in WSJT-X. Zelf instellen kan ook: <b>Settings → Radio</b> → Rig "TCI Client RX1", TCI-server 127.0.0.1 met de TCI-poort hierboven,
-        PTT via CAT, mode Data/Pkt; <b>Settings → Audio</b> → "TCI audio"; <b>Settings → Reporting → UDP Server</b> 127.0.0.1, poort {w.port}.
-        Luistert er al een ander programma op deze poort (JTAlert, GridTracker), kies dan in WSJT-X een tweede poort of laat dat programma doorsturen.
+        {T("Elke QSO die je in WSJT-X logt (FT8, FT4, JTTY, …) komt vanzelf in het actieve BoltStation-log, ook in contest mode (met dupe-controle). Makkelijkst: start WSJT-X vanuit")}{" "}<b>{T("Decoder → FT8/FT4")}</b>{T("; BoltStation zet dan zelf TCI (radio én audio), PTT, roepnaam, locator en deze UDP-poort in WSJT-X. Zelf instellen kan ook:")}{" "}<b>{T("Settings → Radio")}</b> {T("→ Rig \"TCI Client RX1\", TCI-server 127.0.0.1 met de TCI-poort hierboven, PTT via CAT, mode Data/Pkt;")}{" "}<b>{T("Settings → Audio")}</b> {T("→ \"TCI audio\";")}{" "}<b>{T("Settings → Reporting → UDP Server")}</b> {T("127.0.0.1, poort")}{" "}{w.port}{T(". Luistert er al een ander programma op deze poort (JTAlert, GridTracker), kies dan in WSJT-X een tweede poort of laat dat programma doorsturen.")}
       </p>
     </div>
   );
@@ -269,9 +265,9 @@ function Ntp() {
       <div className="row wrap">
         <label className="row">
           <input type="checkbox" checked={s.enabled} onChange={(e) => setNtpSettings({ enabled: e.target.checked })} />
-          aan
+          {T("aan")}
         </label>
-        <span className="dim">tijdserver</span>
+        <span className="dim">{T("tijdserver")}</span>
         <input
           style={{ width: "14em" }}
           value={server}
@@ -280,27 +276,24 @@ function Ntp() {
           onKeyDown={(e) => e.key === "Enter" && server && setNtpSettings({ server })}
         />
         <button className="ghost" disabled={busy || !s.enabled} onClick={measure}>
-          {busy ? "meten…" : "nu meten"}
+          {busy ? T("meten…") : T("nu meten")}
         </button>
       </div>
       <div className="row wrap small">
         {!s.enabled ? (
-          <span className="dim">uit</span>
+          <span className="dim">{T("uit")}</span>
         ) : !c ? (
-          <span className="dim">nog niet gemeten</span>
+          <span className="dim">{T("nog niet gemeten")}</span>
         ) : c.error ? (
           <span className="error">{c.error}</span>
         ) : (
           <span className={Math.abs(c.offsetMs) > 1000 ? "error" : "ok"}>
-            pc-klok {fmtOffset(c.offsetMs)} (looptijd {Math.round(c.rttMs)} ms, {c.server}) · gemeten {new Date(c.atMs).toLocaleTimeString()}
+            {T("pc-klok")}{" "}{fmtOffset(c.offsetMs)} {T("(looptijd")}{" "}{Math.round(c.rttMs)} {T("ms,")}{" "}{c.server}{T(") · gemeten")}{" "}{new Date(c.atMs).toLocaleTimeString()}
           </span>
         )}
       </div>
       <p className="dim small">
-        <b>Let op: dit is netwerkverkeer.</b> Aan = bij het starten en elke 15 minuten een klein tijdverzoek (NTP, UDP-poort 123) naar
-        deze server; er gaat verder niets mee. Met <b>pool.ntp.org</b> gaat dat over internet; vul je het adres van je eigen router of NAS
-        in (als die NTP aanbiedt), dan blijft het in huis. De klok van de pc wordt niet verzet (daar zijn beheerrechten voor nodig):
-        BoltStation rekent de afwijking zelf door voor WSPR-zenden en de WSPR-decoder.
+        <b>{T("Let op: dit is netwerkverkeer.")}</b> {T("Aan = bij het starten en elke 15 minuten een klein tijdverzoek (NTP, UDP-poort 123) naar deze server; er gaat verder niets mee. Met")}{" "}<b>{T("pool.ntp.org")}</b> {T("gaat dat over internet; vul je het adres van je eigen router of NAS in (als die NTP aanbiedt), dan blijft het in huis. De klok van de pc wordt niet verzet (daar zijn beheerrechten voor nodig): BoltStation rekent de afwijking zelf door voor WSPR-zenden en de WSPR-decoder.")}
       </p>
     </div>
   );
@@ -328,9 +321,9 @@ function Winkey() {
     <div className="agc-custom">
       <div className="row wrap">
         <label className="row">
-          <input type="checkbox" checked={c.enabled} onChange={(e) => save({ enabled: e.target.checked })} /> aan
+          <input type="checkbox" checked={c.enabled} onChange={(e) => save({ enabled: e.target.checked })} /> {T("aan")}
         </label>
-        <span className="dim">TCP-poort</span>
+        <span className="dim">{T("TCP-poort")}</span>
         <input
           style={{ width: "5em" }}
           value={port}
@@ -341,29 +334,27 @@ function Winkey() {
           }}
         />
         <label className="row">
-          <input type="checkbox" checked={c.lan} onChange={(e) => save({ lan: e.target.checked })} /> ook bereikbaar vanaf het LAN
+          <input type="checkbox" checked={c.lan} onChange={(e) => save({ lan: e.target.checked })} /> {T("ook bereikbaar vanaf het LAN")}
         </label>
       </div>
       <div className="row wrap small">
         {!c.enabled ? (
-          <span className="dim">uit</span>
+          <span className="dim">{T("uit")}</span>
         ) : st?.error ? (
           <span className="error">{st.error}</span>
         ) : st?.listening ? (
           <span className="ok">
-            luistert op {st.address}
-            {st.client ? ` · verbonden: ${st.client}${st.hostOpen ? " (host-mode)" : ""} · ${st.wpm} wpm · ${st.sent}× ${st.mode || "gezonden"}` : " · nog geen logger verbonden"}
+            {T("luistert op")}{" "}{st.address}
+            {st.client ? ` · verbonden: ${st.client}${st.hostOpen ? " (host-mode)" : ""} · ${st.wpm} wpm · ${st.sent}× ${st.mode || "gezonden"}` : T(" · nog geen logger verbonden")}
           </span>
         ) : (
-          <span className="dim">starten…</span>
+          <span className="dim">{T("starten…")}</span>
         )}
       </div>
       <p className="dim small">
-        Gedraagt zich als een K1EL Winkeyer 3.1. De logger (N1MM, DXLog, Win-Test …) stel je in op een COM-poort met protocol
-        <b> Winkeyer</b>; die COM-poort koppel je zelf aan deze TCP-poort, bv. met com0com + com2tcp of HW VSP3 (adres 127.0.0.1 of het
-        adres van deze pc). Radio op <b>CW</b>: de tekst gaat als CW via de engine (break-in, sidetone van de engine). Radio op
-        <b>DIGL/DIGU</b>: de tekst gaat als RTTY via de RTTY-zender van BoltStation (instellingen uit het Decoder-venster). Snelheid,
-        &gt;&gt;&gt;/&lt;&lt;&lt; in macro's en Esc (stoppen) werken; PTT regelt de engine zelf, zet PTT via de Winkeyer in de logger uit.
+        {T("Gedraagt zich als een K1EL Winkeyer 3.1. De logger (N1MM, DXLog, Win-Test …) stel je in op een COM-poort met protocol")}
+        <b> {T("Winkeyer")}</b>{T("; die COM-poort koppel je zelf aan deze TCP-poort, bv. met com0com + com2tcp of HW VSP3 (adres 127.0.0.1 of het adres van deze pc). Radio op")}{" "}<b>{T("CW")}</b>{T(": de tekst gaat als CW via de engine (break-in, sidetone van de engine). Radio op")}
+        <b>{T("DIGL/DIGU")}</b>{T(": de tekst gaat als RTTY via de RTTY-zender van BoltStation (instellingen uit het Decoder-venster). Snelheid, &gt;&gt;&gt;/&lt;&lt;&lt; in macro's en Esc (stoppen) werken; PTT regelt de engine zelf, zet PTT via de Winkeyer in de logger uit.")}
       </p>
     </div>
   );
@@ -373,28 +364,27 @@ export function LinksPanel() {
   return (
     <div className="panel-body">
       <p className="dim small">
-        Koppelingen met programma's op deze pc of in je eigen netwerk. Alles staat standaard uit; alleen de tijdcontrole (NTP) kan, als je dat kiest, naar internet.
+        {T("Koppelingen met programma's op deze pc of in je eigen netwerk. Alles staat standaard uit; alleen de tijdcontrole (NTP) kan, als je dat kiest, naar internet.")}
       </p>
-      <h3>CAT (Kenwood TS-2000 via TCP)</h3>
+      <h3>{T("CAT (Kenwood TS-2000 via TCP)")}</h3>
       <p className="dim small">
-        Voor N1MM+, Log4OM, WSJT-X, MMTTY en de meeste loggers: frequentie, mode en zenden/ontvangen. In N1MM+: radio <b>TS-2000</b>, poort{" "}
-        <b>TCP</b>, adres 127.0.0.1 en de poort hieronder.
+        {T("Voor N1MM+, Log4OM, WSJT-X, MMTTY en de meeste loggers: frequentie, mode en zenden/ontvangen. In N1MM+: radio")}{" "}<b>{T("TS-2000")}</b>{T(", poort")}{" "}
+        <b>{T("TCP")}</b>{T(", adres 127.0.0.1 en de poort hieronder.")}
       </p>
       <Server kind="cat" />
       <CatMacros />
-      <h3>TCI</h3>
+      <h3>{T("TCI")}</h3>
       <p className="dim small">
-        Uitgebreidere koppeling (WebSocket): CW-macro's van het programma worden door de HL2 geseind, en audio gaat via TCI van en naar het programma —
-        zo kunnen een spraakgeheugen (DVK) en RTTY/digi-programma's zenden zonder extra geluidskabels. Voor programma's met TCI-ondersteuning.
+        {T("Uitgebreidere koppeling (WebSocket): CW-macro's van het programma worden door de HL2 geseind, en audio gaat via TCI van en naar het programma — zo kunnen een spraakgeheugen (DVK) en RTTY/digi-programma's zenden zonder extra geluidskabels. Voor programma's met TCI-ondersteuning.")}
       </p>
       <Server kind="tci" />
-      <h3>Winkeyer (TCP) · CW en RTTY voor loggers</h3>
+      <h3>{T("Winkeyer (TCP) · CW en RTTY voor loggers")}</h3>
       <Winkey />
-      <h3>WSJT-X (FT8, FT4, JTTY…)</h3>
+      <h3>{T("WSJT-X (FT8, FT4, JTTY…)")}</h3>
       <Wsjtx />
-      <h3>N1MM-berichten (UDP)</h3>
+      <h3>{T("N1MM-berichten (UDP)")}</h3>
       <N1mmUdp />
-      <h3>Tijd (NTP) · netwerk</h3>
+      <h3>{T("Tijd (NTP) · netwerk")}</h3>
       <Ntp />
     </div>
   );
@@ -405,31 +395,30 @@ function CatMacros() {
   const last = useSignal(lastCatMacro);
   return (
     <details className="cat-macros">
-      <summary>Macro's starten via CAT (spraakgeheugen, CW, RTTY)</summary>
+      <summary>{T("Macro's starten via CAT (spraakgeheugen, CW, RTTY)")}</summary>
       <p className="dim small">
-        Externe software kan via deze CAT-poort de macro's van BoltStation starten. In N1MM+ zet je ze in een F-toets met{" "}
-        <code>{"{CAT1ASC PB1;}"}</code>; ook voor Not1MM, scripts of een Stream Deck.
+        {T("Externe software kan via deze CAT-poort de macro's van BoltStation starten. In N1MM+ zet je ze in een F-toets met")}{" "}
+        <code>{T("{CAT1ASC PB1;}")}</code>{T("; ook voor Not1MM, scripts of een Stream Deck.")}
       </p>
       <table className="small cat-table">
         <tbody>
-          <tr><td><code>PB1;</code> … <code>PB8;</code></td><td>spraakgeheugen F1…F8 uitzenden (<code>PB0;</code> = stoppen)</td></tr>
-          <tr><td><code>KY tekst;</code></td><td>tekst in CW seinen (Kenwood-stijl)</td></tr>
-          <tr><td><code>BSDV3;</code></td><td>spraakgeheugen F3 (<code>BSDV0;</code> = stoppen)</td></tr>
-          <tr><td><code>BSCM2;</code></td><td>CW-macro 2 uit het CW-venster (met roepnamen ingevuld)</td></tr>
-          <tr><td><code>BSCWtekst;</code></td><td>tekst in CW</td></tr>
-          <tr><td><code>BSRM1;</code></td><td>RTTY-macro 1 uit het Decoder-venster</td></tr>
-          <tr><td><code>BSRTtekst;</code></td><td>tekst in RTTY</td></tr>
-          <tr><td><code>BSST;</code></td><td>alles stoppen en terug naar ontvangst (ook voor Esc)</td></tr>
+          <tr><td><code>{T("PB1;")}</code> … <code>{T("PB8;")}</code></td><td>{T("spraakgeheugen F1…F8 uitzenden (")}<code>{T("PB0;")}</code> {T("= stoppen)")}</td></tr>
+          <tr><td><code>{T("KY tekst;")}</code></td><td>{T("tekst in CW seinen (Kenwood-stijl)")}</td></tr>
+          <tr><td><code>{T("BSDV3;")}</code></td><td>{T("spraakgeheugen F3 (")}<code>{T("BSDV0;")}</code> {T("= stoppen)")}</td></tr>
+          <tr><td><code>{T("BSCM2;")}</code></td><td>{T("CW-macro 2 uit het CW-venster (met roepnamen ingevuld)")}</td></tr>
+          <tr><td><code>{T("BSCWtekst;")}</code></td><td>{T("tekst in CW")}</td></tr>
+          <tr><td><code>{T("BSRM1;")}</code></td><td>{T("RTTY-macro 1 uit het Decoder-venster")}</td></tr>
+          <tr><td><code>{T("BSRTtekst;")}</code></td><td>{T("tekst in RTTY")}</td></tr>
+          <tr><td><code>{T("BSST;")}</code></td><td>{T("alles stoppen en terug naar ontvangst (ook voor Esc)")}</td></tr>
         </tbody>
       </table>
       <p className="dim small">
-        Zonder CAT kan het ook over HTTP: <code>POST http://127.0.0.1:4040/api/boltstation/macros</code> (4040 = de engine-poort) met{" "}
-        <code>{`{"kind":"dvk","arg":"1"}`}</code> (soorten: dvk, cw, cwmacro, rtty, rttymacro, stop). De macro's worden uitgevoerd zolang
-        BoltStation draait (ook in de tray).
+        {T("Zonder CAT kan het ook over HTTP:")}{" "}<code>{T("POST http://127.0.0.1:4040/api/boltstation/macros")}</code> {T("(4040 = de engine-poort) met")}{" "}
+        <code>{`{"kind":"dvk","arg":"1"}`}</code> {T("(soorten: dvk, cw, cwmacro, rtty, rttymacro, stop). De macro's worden uitgevoerd zolang BoltStation draait (ook in de tray).")}
       </p>
       {last && (
         <p className={last.ok ? "ok small" : "warn small"}>
-          laatste: {last.m.kind} {last.m.arg} om {new Date(last.m.atMs).toLocaleTimeString()} {last.ok ? "✓" : `— ${last.note}`}
+          {T("laatste:")}{" "}{last.m.kind} {last.m.arg} {T("om")}{" "}{new Date(last.m.atMs).toLocaleTimeString()} {last.ok ? "✓" : `— ${last.note}`}
         </p>
       )}
     </details>

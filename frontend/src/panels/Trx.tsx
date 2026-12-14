@@ -33,14 +33,14 @@ const ESSB_FROM = 3600;
 
 /** Zendfilters voor SSB: [laag, hoog] in Hz audio. */
 const TX_FILTERS: { label: string; lo: number; hi: number; title: string }[] = [
-  { label: "1,9k", lo: 200, hi: 2100, title: "Smal (200–2100 Hz): meer punch bij DX en pile-ups" },
-  { label: "2,1k", lo: 200, hi: 2300, title: "Smal (200–2300 Hz)" },
-  { label: "2,4k", lo: 150, hi: 2550, title: "150–2550 Hz" },
-  { label: "2,7k", lo: 150, hi: 2850, title: "Standaard SSB (150–2850 Hz)" },
-  { label: "3k", lo: 100, hi: 3100, title: "Ruim (100–3100 Hz)" },
-  { label: "eSSB 4k", lo: 50, hi: 4050, title: "eSSB 50–4050 Hz. Let op het bandplan en drukke banden." },
-  { label: "eSSB 5k", lo: 50, hi: 5050, title: "eSSB 50–5050 Hz. Let op het bandplan en drukke banden." },
-  { label: "eSSB 6k", lo: 50, hi: 6050, title: "eSSB 50–6050 Hz. Let op het bandplan en drukke banden." },
+  { label: "1,9k", lo: 200, hi: 2100, title: T("Smal (200–2100 Hz): meer punch bij DX en pile-ups") },
+  { label: "2,1k", lo: 200, hi: 2300, title: T("Smal (200–2300 Hz)") },
+  { label: "2,4k", lo: 150, hi: 2550, title: T("150–2550 Hz") },
+  { label: "2,7k", lo: 150, hi: 2850, title: T("Standaard SSB (150–2850 Hz)") },
+  { label: "3k", lo: 100, hi: 3100, title: T("Ruim (100–3100 Hz)") },
+  { label: T("eSSB 4k"), lo: 50, hi: 4050, title: T("eSSB 50–4050 Hz. Let op het bandplan en drukke banden.") },
+  { label: T("eSSB 5k"), lo: 50, hi: 5050, title: T("eSSB 50–5050 Hz. Let op het bandplan en drukke banden.") },
+  { label: T("eSSB 6k"), lo: 50, hi: 6050, title: T("eSSB 50–6050 Hz. Let op het bandplan en drukke banden.") },
 ];
 
 function filterFamily(mode: RxMode) {
@@ -120,7 +120,7 @@ function DigButton({ side }: { side: "DIGL" | "DIGU" }) {
                 }}
               >
                 {d.label}
-                {fixedU && side === "DIGL" && <span className="dim small"> (DIGU)</span>}
+                {fixedU && side === "DIGL" && <span className="dim small"> {T("(DIGU)")}</span>}
               </button>
             );
           })}
@@ -144,6 +144,7 @@ export function Trx() {
       <ConnectBar />
       {!isTauri() && <WebListenBar />}
       <div className="trx-top">
+        <TxKeys disabled={!connected} />
         <div className="trx-vfo">
           <Vfo hz={state?.vfoHz ?? 0} step={step} disabled={!connected} />
           {layout === "full" && <SplitControl />}
@@ -151,6 +152,7 @@ export function Trx() {
         </div>
         <div className="trx-col">
           <Meters />
+          <TxBar disabled={!connected} />
         </div>
       </div>
       {layout === "full" ? (
@@ -170,7 +172,6 @@ export function Trx() {
       ) : (
         null
       )}
-      <TxBar disabled={!connected} />
       <Panadapter
         step={step}
         overlay={
@@ -229,7 +230,7 @@ function ModeButtons({ onPick }: { onPick?: () => void }) {
           title={T("RADE: digitale spraak van FreeDV")}
           onClick={() => void selectRade(engine).catch(() => {})}
         >
-          RADE
+          {T("RADE")}
         </button>
     </>
   );
@@ -274,7 +275,7 @@ function StepSelect() {
   const step = useSignal(tuneStep);
   return (
         <label className="dim">
-          stap
+          {T("stap")}
           <select value={step} onChange={(e) => tuneStep.set(+e.target.value)}>
             {STEPS.map((s) => (
               <option key={s} value={s}>
@@ -450,7 +451,7 @@ function ConnectBar() {
     <>
       <div className="row connect wrap">
         <span className={`led ${link}`} title={`engine: ${link}`} />
-        <span className="dim status">engine {link === "online" ? T("verbonden") : "offline"}</span>
+        <span className="dim status">{T("engine")}{" "}{link === "online" ? T("verbonden") : T("offline")}</span>
         <span className="sep" />
         <span className={`led ${connected ? "online" : state?.status === "Connecting" ? "connecting" : "offline"}`} />
         <span className="dim status">{state?.status ?? "—"}</span>
@@ -478,7 +479,7 @@ function ConnectBar() {
               ))}
             </datalist>
             <button disabled={busy || !ip || link !== "online"} onClick={probe} title={T("Vraag de HL2 direct op dit IP, ook in een ander subnet")}>
-              Probe
+              {T("Probe")}
             </button>
             <select value={rate} onChange={(e) => setRate(+e.target.value)} title={T("Lager = minder data; 48 kHz is aan te raden via VPN/Tailscale")}>
               {RATES.map((r) => (
@@ -496,7 +497,7 @@ function ConnectBar() {
           </>
         )}
         <span className="spacer" />
-        <button className="ghost" onClick={() => setShowLog(true)}>Engine-log</button>
+        <button className="ghost" onClick={() => setShowLog(true)}>{T("Engine-log")}</button>
       </div>
       {info && <div className="dim info">{info}</div>}
       <WisdomBanner />
@@ -592,11 +593,11 @@ function Meters() {
   if (keyed && tx) {
     return (
       <div className="meters">
-        <Bar label="PWR" value={tx.fwdWatts} min={0} max={6} text={`${tx.fwdWatts.toFixed(1)} W`} />
-        <Bar label="SWR" value={tx.swr} min={1} max={3} text={tx.swr.toFixed(2)} warn={2} />
-        <Bar label="ALC" value={tx.alcGr} min={0} max={20} text={`${tx.alcGr.toFixed(0)} dB`} warn={10} />
+        <Bar label={T("PWR")} value={tx.fwdWatts} min={0} max={6} text={`${tx.fwdWatts.toFixed(1)} W`} />
+        <Bar label={T("SWR")} value={tx.swr} min={1} max={3} text={tx.swr.toFixed(2)} warn={2} />
+        <Bar label={T("ALC")} value={tx.alcGr} min={0} max={20} text={`${tx.alcGr.toFixed(0)} dB`} warn={10} />
         <Bar
-          label="MIC"
+          label={T("MIC")}
           value={isBypassed(tx.micPk) ? -60 : tx.micPk}
           min={-60}
           max={0}
@@ -612,7 +613,7 @@ function Meters() {
       <div className="meters">
         <Bar label="S" value={s} min={-127} max={-13} text={rx ? `${sUnits(s)}  ${s.toFixed(0)} dBm` : "—"} />
         <button className="ghost meters-more" onClick={() => setMoreSaved(true)} title={T("ADC- en AGC-balken tonen")}>
-          ADC {rx ? `${rx.adcPk.toFixed(0)} dBFS` : "—"} · AGC {rx ? `${rx.agcGain.toFixed(0)} dB` : "—"} ▾
+          {T("ADC")}{" "}{rx ? `${rx.adcPk.toFixed(0)} dBFS` : "—"} {T("· AGC")}{" "}{rx ? `${rx.agcGain.toFixed(0)} dB` : "—"} ▾
         </button>
       </div>
     );
@@ -625,8 +626,8 @@ function Meters() {
           ▴
         </button>
       )}
-      <Bar label="ADC" value={rx?.adcPk ?? -120} min={-120} max={0} text={rx ? `${rx.adcPk.toFixed(0)} dBFS` : "—"} warn={-6} />
-      <Bar label="AGC" value={rx?.agcGain ?? 0} min={-20} max={100} text={rx ? `${rx.agcGain.toFixed(0)} dB` : "—"} />
+      <Bar label={T("ADC")} value={rx?.adcPk ?? -120} min={-120} max={0} text={rx ? `${rx.adcPk.toFixed(0)} dBFS` : "—"} warn={-6} />
+      <Bar label={T("AGC")} value={rx?.agcGain ?? 0} min={-20} max={100} text={rx ? `${rx.agcGain.toFixed(0)} dB` : "—"} />
     </div>
   );
 }
@@ -653,12 +654,12 @@ function AfControl() {
           const r = await engine.setMute(!muted);
           if (r) setMuted(r.muted);
         }}
-        title={muted ? "Geluid aan" : "Geluid uit"}
+        title={muted ? T("Geluid aan") : T("Geluid uit")}
       >
         {muted ? "🔇" : "🔊"}
       </button>
       <Slider
-        label="AF"
+        label={T("AF")}
         min={AF_MIN}
         max={AF_MAX}
         value={state?.rxAfGainDb ?? 0}
@@ -673,7 +674,7 @@ function AfControl() {
         onClick={() => engine.setRxLeveler(!state?.rxLevelerEnabled)}
         title={T("Leveler: maakt zacht geluid tot +24 dB luider en houdt sterke signalen binnen de perken (limiter)")}
       >
-        Leveler
+        {T("Leveler")}
       </button>
     </div>
   );
@@ -685,22 +686,31 @@ function txFilterLabel(state: { txFilterLowHz?: number; txFilterHighHz?: number 
   return `${(w / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 1 })}k`;
 }
 
-function TxBar({ disabled }: { disabled: boolean }) {
+/** MOX en TUNE onder elkaar, links naast de VFO. */
+function TxKeys({ disabled }: { disabled: boolean }) {
   const engine = useEngine();
   const { mox, tun } = useSignal(engine.mox);
-  const state = useSignal(engine.state);
-  const layout = useLayout();
-  const [txOpen, setTxOpen] = useState(false);
   return (
-    <div className="row">
+    <div className="tx-keys">
       <button disabled={disabled} className={`tx ${mox ? "keyed" : ""}`} onClick={() => engine.setMox(!mox)}>
         MOX
       </button>
       <button disabled={disabled} className={`tx ${tun ? "keyed" : ""}`} onClick={() => engine.setTun(!tun)}>
         TUNE
       </button>
+    </div>
+  );
+}
+
+function TxBar({ disabled }: { disabled: boolean }) {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const layout = useLayout();
+  const [txOpen, setTxOpen] = useState(false);
+  return (
+    <div className="row wrap tx-controls">
       <Slider
-        label="drive"
+        label={T("drive")}
         min={0}
         max={100}
         value={state?.drivePct ?? 0}
@@ -716,7 +726,7 @@ function TxBar({ disabled }: { disabled: boolean }) {
           <span className="spacer" />
           <span className="tx-more">
             <button className={`ghost ${txOpen ? "on" : ""}`} onClick={() => setTxOpen(!txOpen)} title={T("Zendinstellingen die je zelden verandert")}>
-              ⚙ TX-filter {txFilterLabel(state)}
+              {T("⚙ TX-filter")}{" "}{txFilterLabel(state)}
             </button>
             {txOpen && (
               <div className="popover">
@@ -744,7 +754,7 @@ function TxFilterSelect({ disabled }: { disabled: boolean }) {
     <>
       <span className="sep" />
       <label className="dim txfilter" title={T("Zendfilter: de audio-bandbreedte van je eigen signaal. Het ontvangstfilter kies je met de knoppen naast de modes.")}>
-        TX-filter (zenden)
+        {T("TX-filter (zenden)")}
         <select
           disabled={disabled}
           value={cur >= 0 ? String(cur) : curHi > 0 ? "custom" : ""}
@@ -777,10 +787,10 @@ function WebListenBar() {
   return (
     <div className="row web-listen">
       <button className={st.on ? "on" : ""} onClick={() => (st.on ? rxPlayer.stop() : void rxPlayer.start(engine))}>
-        {st.on ? "🔊 luisteren" : "🔇 luisteren"}
+        {st.on ? T("🔊 luisteren") : T("🔇 luisteren")}
       </button>
       <Slider
-        label="volume"
+        label={T("volume")}
         min={0}
         max={100}
         value={vol}
@@ -792,8 +802,8 @@ function WebListenBar() {
       />
       {st.on && (
         <span className="dim" title={T("Buffer in de browser: groeit bij haperingen, krimpt weer als het rustig is")}>
-          {link.codec === "opus" ? `Opus${link.decoder ? ` (${link.decoder})` : ""}` : link.codec === "pcm" ? "PCM" : ""} {link.kbps > 0 ? `${link.kbps} kbit/s · ` : ""}
-          {st.hold ? "zenden: RX in de wacht · " : ""}buffer {Math.round(st.fillMs)} ms · doel {Math.round(st.targetMs)} ms{st.underruns > 0 ? ` · ${st.underruns}× gehaperd` : ""}
+          {link.codec === "opus" ? `Opus${link.decoder ? ` (${link.decoder})` : ""}` : link.codec === "pcm" ? T("PCM") : ""} {link.kbps > 0 ? `${link.kbps} kbit/s · ` : ""}
+          {st.hold ? T("zenden: RX in de wacht · ") : ""}{T("buffer")}{" "}{Math.round(st.fillMs)} {T("ms · doel")}{" "}{Math.round(st.targetMs)} ms{st.underruns > 0 ? ` · ${st.underruns}× gehaperd` : ""}
         </span>
       )}
       {st.error && <span className="err">{st.error}</span>}
@@ -855,14 +865,14 @@ function WebMicControls() {
         title={T("Microfoon van deze browser gebruiken om te zenden")}
         onClick={() => (mic.armed ? webMic.disarm() : void webMic.arm(engine))}
       >
-        🎤 microfoon
+        {T("🎤 microfoon")}
       </button>
       {mic.armed && (
         <>
           <span className="web-miclevel" title={T("Microfoonniveau (piek)")}>
             <span style={{ width: `${Math.min(100, mic.level * 100)}%` }} className={mic.level > 0.95 ? "clip" : ""} />
           </span>
-          <Slider label="mic" min={-20} max={20} value={gain} format={(v) => `${v > 0 ? "+" : ""}${v} dB`} onChange={(v) => { setGain(v); webMic.setGainDb(v); }} />
+          <Slider label={T("mic")} min={-20} max={20} value={gain} format={(v) => `${v > 0 ? "+" : ""}${v} dB`} onChange={(v) => { setGain(v); webMic.setGainDb(v); }} />
           <button
             className={`tx ptt ${mox ? "keyed" : ""}`}
             title={T("Vasthouden om te zenden (of de spatiebalk)")}
@@ -875,9 +885,9 @@ function WebMicControls() {
             onPointerCancel={release}
             onContextMenu={(e) => e.preventDefault()}
           >
-            PTT
+            {T("PTT")}
           </button>
-          <span className="dim">{mic.codec === "opus" ? "Opus" : "PCM"}{mox && mic.sending ? " · zendt" : ""}</span>
+          <span className="dim">{mic.codec === "opus" ? T("Opus") : T("PCM")}{mox && mic.sending ? T(" · zendt") : ""}</span>
         </>
       )}
       {mic.error && <span className="err">{mic.error}</span>}

@@ -9,6 +9,7 @@
 import type { EngineClient } from "./client";
 import { playToAir } from "./txaudio";
 
+import { T } from "../i18n";
 export const PSK_BAUD = 31.25;
 
 /** Varicode per ASCII-teken 0…127. */
@@ -100,7 +101,7 @@ export function pskModulate(text: string, hz: number, rate = 48000): Float32Arra
 
 /** Tekst zenden op de PSK-toon (audio-Hz). */
 export function sendPsk(engine: EngineClient, text: string, toneHz: number) {
-  return playToAir(engine, pskModulate(text, toneHz), { label: "PSK31", tailMs: 60 });
+  return playToAir(engine, pskModulate(text, toneHz), { label: T("PSK31"), tailMs: 60 });
 }
 
 // ── Ontvangen ──────────────────────────────────────────────────────────

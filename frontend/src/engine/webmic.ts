@@ -5,6 +5,7 @@
 import { type EngineClient, Signal } from "./client";
 import { loadCodec, OpusMicEncoder } from "./opus";
 
+import { T } from "../i18n";
 export interface WebMicStatus {
   armed: boolean;
   /** piek van het laatste blok, 0…1 */
@@ -28,7 +29,7 @@ class WebMic {
   async arm(engine: EngineClient) {
     if (this.ctx) return;
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error("microfoon alleen via https (webtoegang) beschikbaar");
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error(T("microfoon alleen via https (webtoegang) beschikbaar"));
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });

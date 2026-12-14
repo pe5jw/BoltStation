@@ -15,6 +15,7 @@ import {
 } from "../midi/actions";
 import { webMidiCall, webMidiListen, webMidiSupported } from "../midi/webmidi";
 
+import { T } from "../i18n";
 // MIDI-instellingen, naar het voorbeeld van BoltCatControl: per actie Leer / Bewerk / Wis.
 // Een knop op de controller doet maar één ding.
 
@@ -85,8 +86,8 @@ export function MidiSettings() {
   }, []);
 
   if (!isTauri() && !webMidiSupported())
-    return <p className="dim">Deze browser heeft geen Web MIDI. Gebruik Chrome of Edge (Safari kan het niet).</p>;
-  if (!config) return <p className="dim">laden…</p>;
+    return <p className="dim">{T("Deze browser heeft geen Web MIDI. Gebruik Chrome of Edge (Safari kan het niet).")}</p>;
+  if (!config) return <p className="dim">{T("laden…")}</p>;
 
   /** Opslaan in de app en teruglezen wat er echt actief is. */
   const save = async (next: MidiConfig, what?: (c: MidiConfig) => string) => {
@@ -118,38 +119,38 @@ export function MidiSettings() {
       <div className="row wrap">
         <label>
           <input type="checkbox" checked={config.enabled} onChange={(e) => void save({ ...config, enabled: e.target.checked })} />
-          MIDI aan
+          {T("MIDI aan")}
         </label>
         <label>
-          <span className="slider-label">apparaat</span>
+          <span className="slider-label">{T("apparaat")}</span>
           <select value={config.device ?? ""} onChange={(e) => void save({ ...config, device: e.target.value || null })}>
-            <option value="">— geen —</option>
+            <option value="">{T("— geen —")}</option>
             {[...new Set([...(config.device ? [config.device] : []), ...devices])].map((d) => (
               <option key={d} value={d}>
                 {d}
-                {devices.includes(d) ? "" : " (niet aangesloten)"}
+                {devices.includes(d) ? "" : T(" (niet aangesloten)")}
               </option>
             ))}
           </select>
         </label>
-        <button className="ghost" onClick={() => void refreshDevices()}>vernieuw</button>
+        <button className="ghost" onClick={() => void refreshDevices()}>{T("vernieuw")}</button>
         <span className={`led ${status?.open ? "online" : "offline"}`} />
-        <span className="dim">{status?.open ? "open" : status?.error ?? "niet open"}</span>
+        <span className="dim">{status?.open ? T("open") : status?.error ?? T("niet open")}</span>
         <label>
-          <span className="slider-label">PTT</span>
+          <span className="slider-label">{T("PTT")}</span>
           <select
             value={config.pttMode}
             onChange={(e) => void save({ ...config, pttMode: e.target.value as MidiConfig["pttMode"] }, pttText)}
           >
-            <option value="hold">PTT — zenden zolang ingedrukt</option>
-            <option value="toggle">MOX — druk aan / druk uit</option>
+            <option value="hold">{T("PTT — zenden zolang ingedrukt")}</option>
+            <option value="toggle">{T("MOX — druk aan / druk uit")}</option>
           </select>
         </label>
       </div>
 
       <div className="midi-monitor mono">
-        <div>{last ? `ontvangen: ${describeMessage(last)}` : "ontvangen: — (druk op of draai aan je controller)"}</div>
-        <div>actie: {lastAction ? describeAction(lastAction) : "—"}</div>
+        <div>{last ? `ontvangen: ${describeMessage(last)}` : T("ontvangen: — (druk op of draai aan je controller)")}</div>
+        <div>{T("actie:")}{" "}{lastAction ? describeAction(lastAction) : "—"}</div>
       </div>
       {saved && <div className={saved.ok ? "ok" : "error"}>{saved.text}</div>}
       {learn && (
@@ -159,8 +160,7 @@ export function MidiSettings() {
       )}
       {notice && <div className="error">{notice}</div>}
       <p className="dim small">
-        Klik op <b>Leer</b> en druk op (of draai aan) de knop van je controller, of vul hem in met <b>Bewerk</b>. Bij een
-        draaiknop: eerst een paar klikjes rechtsom, dan linksom; het type wordt vanzelf herkend. Een knop doet maar één ding.
+        {T("Klik op")}{" "}<b>{T("Leer")}</b> {T("en druk op (of draai aan) de knop van je controller, of vul hem in met")}{" "}<b>{T("Bewerk")}</b>{T(". Bij een draaiknop: eerst een paar klikjes rechtsom, dan linksom; het type wordt vanzelf herkend. Een knop doet maar één ding.")}
       </p>
 
       <div className="midi-list">
@@ -210,12 +210,12 @@ function ActionRow(p: {
       <div className="midi-row">
         <span className="midi-label">{p.def.label}</span>
         {p.learning ? (
-          <button className="on" onClick={p.onCancel}>stop</button>
+          <button className="on" onClick={p.onCancel}>{T("stop")}</button>
         ) : (
-          <button onClick={p.onLearn} title={p.def.turn ? "Draai rechtsom, dan linksom" : "Druk op de knop"}>Leer</button>
+          <button onClick={p.onLearn} title={p.def.turn ? T("Draai rechtsom, dan linksom") : T("Druk op de knop")}>{T("Leer")}</button>
         )}
-        <button className="ghost" onClick={p.onEdit}>Bewerk</button>
-        <button className="ghost" disabled={!p.binding} onClick={p.onClear}>Wis</button>
+        <button className="ghost" onClick={p.onEdit}>{T("Bewerk")}</button>
+        <button className="ghost" disabled={!p.binding} onClick={p.onClear}>{T("Wis")}</button>
         <span className="mono midi-binding">{p.binding ? describeControl(p.binding.control, p.binding.encoder) : "—"}</span>
       </div>
       {p.editing && <Editor def={p.def} binding={p.binding} onSave={p.onSave} />}
@@ -234,19 +234,19 @@ function Editor({ def, binding, onSave }: { def: MidiActionDef; binding?: MidiBi
   return (
     <div className="midi-editor row wrap">
       <select value={kind} onChange={(e) => setKind(e.target.value as "noteOn" | "controlChange")}>
-        <option value="controlChange">CC</option>
-        <option value="noteOn">Noot</option>
+        <option value="controlChange">{T("CC")}</option>
+        <option value="noteOn">{T("Noot")}</option>
       </select>
       <label>
-        nr <input type="number" min={0} max={127} value={number} onChange={(e) => setNumber(Math.max(0, Math.min(127, +e.target.value)))} style={{ width: "4em" }} />
+        {T("nr")}{" "}<input type="number" min={0} max={127} value={number} onChange={(e) => setNumber(Math.max(0, Math.min(127, +e.target.value)))} style={{ width: "4em" }} />
       </label>
       <label>
-        kanaal <input type="number" min={1} max={16} value={channel} onChange={(e) => setChannel(Math.max(1, Math.min(16, +e.target.value)))} style={{ width: "3.5em" }} />
+        {T("kanaal")}{" "}<input type="number" min={1} max={16} value={channel} onChange={(e) => setChannel(Math.max(1, Math.min(16, +e.target.value)))} style={{ width: "3.5em" }} />
       </label>
       <select value={type} onChange={(e) => setType(e.target.value as ControlType)}>
-        <option value="button">knop</option>
-        <option value="encoder">encoder (eindeloos)</option>
-        <option value="knob">draaiknop/schuif (0–127)</option>
+        <option value="button">{T("knop")}</option>
+        <option value="encoder">{T("encoder (eindeloos)")}</option>
+        <option value="knob">{T("draaiknop/schuif (0–127)")}</option>
       </select>
       {type === "encoder" && (
         <select value={choice} onChange={(e) => setEnc({ ...ENCODER_CHOICES[+e.target.value].enc, invert: enc.invert })}>
@@ -258,7 +258,7 @@ function Editor({ def, binding, onSave }: { def: MidiActionDef; binding?: MidiBi
       {type !== "button" && (
         <label>
           <input type="checkbox" checked={enc.invert} onChange={(e) => setEnc({ ...enc, invert: e.target.checked })} />
-          richting omdraaien
+          {T("richting omdraaien")}
         </label>
       )}
       <button
@@ -271,7 +271,7 @@ function Editor({ def, binding, onSave }: { def: MidiActionDef; binding?: MidiBi
           })
         }
       >
-        opslaan
+        {T("opslaan")}
       </button>
     </div>
   );

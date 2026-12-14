@@ -7,6 +7,7 @@ import type { PaBand, PaSettings, PaThermal, SupplyVolts } from "../engine/clien
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
 
+import { T } from "../i18n";
 // Hardware-instellingen voor de Hermes-Lite 2:
 //   ontvangst (LNA-versterking, auto-ATT), zenden (drive-max, tune-vermogen),
 //   per band uitgangsvermogen + open-collector-uitgangen (filterbord/versterker),
@@ -78,7 +79,7 @@ export function HardwarePanel() {
         .setPaSettings(next)
         .then((r) => {
           setPa(r);
-          setPaMsg("opgeslagen");
+          setPaMsg(T("opgeslagen"));
         })
         .catch((e) => setPaMsg("niet opgeslagen: " + (e.message ?? e)));
     }, 400);
@@ -106,92 +107,92 @@ export function HardwarePanel() {
 
   return (
     <div className="panel-body hw">
-      <h3>Status</h3>
+      <h3>{T("Status")}</h3>
       <div className="row wrap hw-status">
         <span>
-          <span className="dim">voeding </span>
+          <span className="dim">{T("voeding")}{" "}</span>
           <span className="mono">{volts?.available && volts.volts != null ? `${volts.volts.toFixed(1)} V` : "—"}</span>
         </span>
         <span className={tempWarn ? "warn" : ""}>
-          <span className="dim">PA-temperatuur </span>
+          <span className="dim">{T("PA-temperatuur")}{" "}</span>
           <span className="mono">{thermal?.temperatureAvailable && thermal.tempC != null ? `${thermal.tempC.toFixed(0)} °C` : "—"}</span>
         </span>
-        <span className={state?.adcOverloadWarning ? "warn" : "dim"}>{state?.adcOverloadWarning ? "ADC overstuurd!" : "ADC ok"}</span>
+        <span className={state?.adcOverloadWarning ? "warn" : "dim"}>{state?.adcOverloadWarning ? T("ADC overstuurd!") : T("ADC ok")}</span>
       </div>
 
-      <h3>Ontvangst</h3>
+      <h3>{T("Ontvangst")}</h3>
       <div className="agc-custom">
         <div className="row">
           <Slider
-            label="LNA"
+            label={T("LNA")}
             min={-12}
             max={HL2_GAIN_TOP}
             value={HL2_GAIN_TOP - atten}
             reset={HL2_GAIN_TOP}
             disabled={off}
             format={(v) => `${v > 0 ? "+" : ""}${v} dB`}
-            title="Versterking van de HL2-ontvanger (AD9866). Lager bij sterke signalen of overstuurde ADC. Dubbelklik = +19 dB"
+            title={T("Versterking van de HL2-ontvanger (AD9866). Lager bij sterke signalen of overstuurde ADC. Dubbelklik = +19 dB")}
             onChange={(v) => engine.setAtten(HL2_GAIN_TOP - v)}
           />
           <button
             disabled={off}
             className={state?.autoAttEnabled ? "on" : ""}
-            title="Verlaagt de versterking automatisch als de ADC overstuurd raakt, en zet hem daarna terug"
+            title={T("Verlaagt de versterking automatisch als de ADC overstuurd raakt, en zet hem daarna terug")}
             onClick={() => engine.setAutoAtt(!state?.autoAttEnabled)}
           >
-            auto
+            {T("auto")}
           </button>
-          {!!state?.attOffsetDb && <span className="dim small">auto −{state.attOffsetDb} dB</span>}
+          {!!state?.attOffsetDb && <span className="dim small">{T("auto −")}{state.attOffsetDb} dB</span>}
         </div>
       </div>
 
-      <h3>Zenden</h3>
+      <h3>{T("Zenden")}</h3>
       <div className="agc-custom">
         <Slider
-          label="drive max"
+          label={T("drive max")}
           min={1}
           max={100}
           value={state?.driveMaxPct ?? 100}
           reset={100}
           disabled={off}
           format={(v) => `${v} %`}
-          title="Bovengrens van de drive-schuif. Beschermt een eindtrap of filter. Dubbelklik = 100 %"
+          title={T("Bovengrens van de drive-schuif. Beschermt een eindtrap of filter. Dubbelklik = 100 %")}
           onChange={(v) => engine.setDriveMax(v)}
         />
         <Slider
-          label="tune-vermogen"
+          label={T("tune-vermogen")}
           min={0}
           max={100}
           value={state?.tunePct ?? 10}
           reset={10}
           disabled={off}
           format={(v) => `${v} %`}
-          title="Drive tijdens TUNE. Dubbelklik = 10 %"
+          title={T("Drive tijdens TUNE. Dubbelklik = 10 %")}
           onChange={(v) => engine.setTuneDrive(v)}
         />
         {pa && (
-          <label className="row" title="Uit = de HL2 stuurt geen vermogen naar de PA (alleen laag niveau op de uitgang)">
+          <label className="row" title={T("Uit = de HL2 stuurt geen vermogen naar de PA (alleen laag niveau op de uitgang)")}>
             <input type="checkbox" checked={pa.global.paEnabled} onChange={(e) => editPa({ ...pa, global: { ...pa.global, paEnabled: e.target.checked } })} />
-            PA ingeschakeld
+            {T("PA ingeschakeld")}
           </label>
         )}
       </div>
 
-      <h3>HL2-opties</h3>
+      <h3>{T("HL2-opties")}</h3>
       <div className="agc-custom">
         {bandVolts != null && (
-          <label className="row" title="Bandspanning (PWM) op de FAN-connector, zodat een externe versterker (bv. Xiegu XPA125B) automatisch van band wisselt">
+          <label className="row" title={T("Bandspanning (PWM) op de FAN-connector, zodat een externe versterker (bv. Xiegu XPA125B) automatisch van band wisselt")}>
             <input
               type="checkbox"
               checked={bandVolts}
               onChange={(e) => engine.setHl2Options(e.target.checked).then((o) => setBandVolts(o.bandVolts)).catch((er) => setPaMsg(er.message))}
             />
-            Band Volts op de FAN-connector
+            {T("Band Volts op de FAN-connector")}
           </label>
         )}
         {gpio?.supported ? (
-          <div className="row" title="User-GPIO op de I/O-connector van de HL2 (vier digitale uitgangen)">
-            <span className="dim">user-GPIO</span>
+          <div className="row" title={T("User-GPIO op de I/O-connector van de HL2 (vier digitale uitgangen)")}>
+            <span className="dim">{T("user-GPIO")}</span>
             {[0, 1, 2, 3].map((b) => (
               <label key={b} className="row">
                 <input
@@ -207,27 +208,26 @@ export function HardwarePanel() {
             ))}
           </div>
         ) : (
-          <p className="dim small">User-GPIO: alleen beschikbaar als de HL2 verbonden is.</p>
+          <p className="dim small">{T("User-GPIO: alleen beschikbaar als de HL2 verbonden is.")}</p>
         )}
       </div>
 
       <h3>
-        Per band <span className="dim small">{paMsg}</span>
+        {T("Per band")}{" "}<span className="dim small">{paMsg}</span>
       </h3>
       <p className="dim small">
-        Uitgang = vermogen op die band in % (HL2). OC = open-collector-uitgangen pin 1…7 tijdens ontvangen en zenden, voor een filterbord of
-        versterker. Omrande vakjes zet het N2ADR-filterbord al automatisch.
+        {T("Uitgang = vermogen op die band in % (HL2). OC = open-collector-uitgangen pin 1…7 tijdens ontvangen en zenden, voor een filterbord of versterker. Omrande vakjes zet het N2ADR-filterbord al automatisch.")}
       </p>
       {pa ? (
         <>
           <table className="hw-bands">
             <thead>
               <tr>
-                <th>band</th>
-                <th>uitgang</th>
-                <th>PA uit</th>
-                <th>OC ontvangen 1…7</th>
-                <th>OC zenden 1…7</th>
+                <th>{T("band")}</th>
+                <th>{T("uitgang")}</th>
+                <th>{T("PA uit")}</th>
+                <th>{T("OC ontvangen 1…7")}</th>
+                <th>{T("OC zenden 1…7")}</th>
               </tr>
             </thead>
             <tbody>
@@ -241,18 +241,18 @@ export function HardwarePanel() {
                         max={100}
                         value={Math.round(b.paGainDb)}
                         format={(v) => `${v} %`}
-                        title="Uitgangsvermogen op deze band (HL2: % van maximaal). Muiswiel = 1 %"
+                        title={T("Uitgangsvermogen op deze band (HL2: % van maximaal). Muiswiel = 1 %")}
                         onChange={(v) => editBand(i, { paGainDb: v })}
                       />
                     </td>
                     <td>
-                      <input type="checkbox" checked={b.disablePa} title="PA uitschakelen op deze band" onChange={(e) => editBand(i, { disablePa: e.target.checked })} />
+                      <input type="checkbox" checked={b.disablePa} title={T("PA uitschakelen op deze band")} onChange={(e) => editBand(i, { disablePa: e.target.checked })} />
                     </td>
                     <td>
-                      <OcBits value={b.ocRx} auto={b.autoOcMask} title="OC-uitgangen tijdens ontvangen" onChange={(v) => editBand(i, { ocRx: v })} />
+                      <OcBits value={b.ocRx} auto={b.autoOcMask} title={T("OC-uitgangen tijdens ontvangen")} onChange={(v) => editBand(i, { ocRx: v })} />
                     </td>
                     <td>
-                      <OcBits value={b.ocTx} auto={b.autoOcMask} title="OC-uitgangen tijdens zenden" onChange={(v) => editBand(i, { ocTx: v })} />
+                      <OcBits value={b.ocTx} auto={b.autoOcMask} title={T("OC-uitgangen tijdens zenden")} onChange={(v) => editBand(i, { ocTx: v })} />
                     </td>
                   </tr>
                 ),
@@ -260,22 +260,22 @@ export function HardwarePanel() {
             </tbody>
           </table>
           <div className="row">
-            <button className={armReset ? "warn" : ""} onClick={resetPa} title="Alle instellingen per band terugzetten naar de standaard voor de HL2">
-              {armReset ? "klik nogmaals om te bevestigen" : "standaardwaarden"}
+            <button className={armReset ? "warn" : ""} onClick={resetPa} title={T("Alle instellingen per band terugzetten naar de standaard voor de HL2")}>
+              {armReset ? T("klik nogmaals om te bevestigen") : T("standaardwaarden")}
             </button>
           </div>
         </>
       ) : (
-        <p className="dim small">PA-instellingen laden…</p>
+        <p className="dim small">{T("PA-instellingen laden…")}</p>
       )}
 
-      <h3>Bandplan (zendcontrole)</h3>
+      <h3>{T("Bandplan (zendcontrole)")}</h3>
       <BandPlanPanel />
-      <h3>Frequentiekalibratie</h3>
+      <h3>{T("Frequentiekalibratie")}</h3>
       <FreqCalPanel />
-      <h3>HL2 IO-board</h3>
+      <h3>{T("HL2 IO-board")}</h3>
       <IoBoardPanel />
-      <h3>Pc-klok</h3>
+      <h3>{T("Pc-klok")}</h3>
       <PcClockPanel />
     </div>
   );

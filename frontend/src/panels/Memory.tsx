@@ -14,6 +14,7 @@ import {
   updateMemory,
 } from "../engine/memories";
 
+import { T } from "../i18n";
 // Geheugenkanalen: huidige frequentie/mode/filter opslaan, oproepen, hernoemen,
 // overschrijven, in groepen ordenen. Opslag in de engine-database (<install>/data).
 
@@ -107,21 +108,21 @@ export function MemoryPanel() {
 
   return (
     <div className="panel-body memory">
-      <h3>Huidige frequentie opslaan</h3>
+      <h3>{T("Huidige frequentie opslaan")}</h3>
       <div className="row wrap">
         <input
           className="mem-name"
-          placeholder={suggestion || "naam"}
+          placeholder={suggestion || T("naam")}
           value={name}
           disabled={off}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && void save()}
-          title="Naam van het kanaal (leeg = frequentie en mode)"
+          title={T("Naam van het kanaal (leeg = frequentie en mode)")}
         />
         <input
           className="mem-group"
           list="mem-groups"
-          placeholder="groep (optioneel)"
+          placeholder={T("groep (optioneel)")}
           value={group}
           disabled={off}
           onChange={(e) => setGroup(e.target.value)}
@@ -132,38 +133,38 @@ export function MemoryPanel() {
             <option key={g} value={g} />
           ))}
         </datalist>
-        <button className="primary" disabled={off} onClick={() => void save()} title="Frequentie, mode en filter van nu opslaan">
-          opslaan
+        <button className="primary" disabled={off} onClick={() => void save()} title={T("Frequentie, mode en filter van nu opslaan")}>
+          {T("opslaan")}
         </button>
         {msg && <span className={msg.ok ? "ok small" : "error small"}>{msg.text}</span>}
       </div>
 
-      <h3>Kanalen</h3>
+      <h3>{T("Kanalen")}</h3>
       <div className="row wrap">
-        <input className="mem-search" placeholder="zoeken…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <input className="mem-search" placeholder={T("zoeken…")} value={search} onChange={(e) => setSearch(e.target.value)} />
         <select value={filterGroup} onChange={(e) => setFilterGroup(e.target.value)}>
-          <option value={ALL}>alle groepen</option>
-          <option value="">zonder groep</option>
+          <option value={ALL}>{T("alle groepen")}</option>
+          <option value="">{T("zonder groep")}</option>
           {groupOptions.map((g) => (
             <option key={g} value={g}>
               {g}
             </option>
           ))}
         </select>
-        <span className="dim small">{list.length} kanalen · dubbelklik = oproepen</span>
+        <span className="dim small">{list.length} {T("kanalen · dubbelklik = oproepen")}</span>
       </div>
 
       {list.length === 0 ? (
-        <p className="dim small">Nog geen kanalen. Stem af en klik op opslaan.</p>
+        <p className="dim small">{T("Nog geen kanalen. Stem af en klik op opslaan.")}</p>
       ) : (
         <table className="mem-table">
           <thead>
             <tr>
-              <th>naam</th>
-              <th>frequentie</th>
-              <th>mode</th>
-              <th>filter</th>
-              <th>groep</th>
+              <th>{T("naam")}</th>
+              <th>{T("frequentie")}</th>
+              <th>{T("mode")}</th>
+              <th>{T("filter")}</th>
+              <th>{T("groep")}</th>
               <th />
             </tr>
           </thead>
@@ -192,10 +193,10 @@ export function MemoryPanel() {
                   </td>
                   <td className="mem-actions">
                     <button className="primary" onClick={() => commitEdit(m)}>
-                      ok
+                      {T("ok")}
                     </button>
                     <button className="ghost" onClick={() => setEditing(null)}>
-                      annuleer
+                      {T("annuleer")}
                     </button>
                   </td>
                 </tr>
@@ -207,22 +208,22 @@ export function MemoryPanel() {
                   <td className="mono">{bw(m)}</td>
                   <td className="dim">{m.group ?? ""}</td>
                   <td className="mem-actions">
-                    <button disabled={off} onClick={() => void recall(m)} title="Frequentie, mode en filter instellen">
-                      oproepen
+                    <button disabled={off} onClick={() => void recall(m)} title={T("Frequentie, mode en filter instellen")}>
+                      {T("oproepen")}
                     </button>
                     <button
                       className="ghost"
                       disabled={off}
                       onClick={() => void run(() => overwriteWithCurrent(engine, m), `${m.name} bijgewerkt met de huidige frequentie.`)}
-                      title="Dit kanaal overschrijven met de frequentie, mode en filter van nu (naam en groep blijven)"
+                      title={T("Dit kanaal overschrijven met de frequentie, mode en filter van nu (naam en groep blijven)")}
                     >
-                      bijwerken
+                      {T("bijwerken")}
                     </button>
-                    <button className="ghost" onClick={() => setEditing({ id: m.id, name: m.name, group: m.group ?? "" })} title="Naam of groep wijzigen">
-                      hernoem
+                    <button className="ghost" onClick={() => setEditing({ id: m.id, name: m.name, group: m.group ?? "" })} title={T("Naam of groep wijzigen")}>
+                      {T("hernoem")}
                     </button>
-                    <button className={armDelete === m.id ? "warn" : "ghost"} onClick={() => del(m)} title="Kanaal verwijderen">
-                      {armDelete === m.id ? "zeker?" : "wis"}
+                    <button className={armDelete === m.id ? "warn" : "ghost"} onClick={() => del(m)} title={T("Kanaal verwijderen")}>
+                      {armDelete === m.id ? T("zeker?") : T("wis")}
                     </button>
                   </td>
                 </tr>
@@ -231,7 +232,7 @@ export function MemoryPanel() {
           </tbody>
         </table>
       )}
-      {off && <p className="dim small">Verbind met de radio om kanalen op te slaan of op te roepen.</p>}
+      {off && <p className="dim small">{T("Verbind met de radio om kanalen op te slaan of op te roepen.")}</p>}
     </div>
   );
 }

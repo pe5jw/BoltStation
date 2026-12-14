@@ -55,7 +55,7 @@ function CodeGate({ baseUrl }: { baseUrl: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <div className="splash">
-      <span className="brand">⚡ BoltStation <span className="version">v{APP_VERSION}</span></span>
+      <span className="brand">{T("⚡ BoltStation")}{" "}<span className="version">v{APP_VERSION}</span></span>
       <form
         className="code-gate"
         onSubmit={async (e) => {
@@ -168,8 +168,8 @@ function App() {
   if (starting && !engine) {
     return (
       <div className="splash">
-        <span className="brand">⚡ BoltStation <span className="version">v{APP_VERSION}</span></span>
-        <span className="dim">engine starten…</span>
+        <span className="brand">{T("⚡ BoltStation")}{" "}<span className="version">v{APP_VERSION}</span></span>
+        <span className="dim">{T("engine starten…")}</span>
       </div>
     );
   }
@@ -179,7 +179,7 @@ function App() {
     <EngineContext.Provider value={engine}>
       <Zoom panel={panel} base={[meta.w, meta.h]}>
         <header className="bar">
-          <span className="brand">⚡ BoltStation <span className="version">v{APP_VERSION}</span></span>
+          <span className="brand">{T("⚡ BoltStation")}{" "}<span className="version">v{APP_VERSION}</span></span>
           <span className="dim">{T(meta.title)}</span>
           <span className="spacer" />
           <MenuButtons panel={panel} />
@@ -251,7 +251,7 @@ async function runMidiSelftest(engineUrl: string) {
   await wait(9000);
   await mark("actions");
   await wait(6000);
-  await invoke("selftest_done", { note: "midi" });
+  await invoke("selftest_done", { note: T("midi") });
 }
 
 /** PTT-zelftest (BOLTSTATION_SELFTEST=ptt): modus wisselen terwijl de app draait. */
@@ -267,7 +267,7 @@ async function runPttSelftest(engineUrl: string) {
   await invoke("midi_set_config", { config: { ...cfg, pttMode: cfg.pttMode === "hold" ? "toggle" : "hold" } });
   await mark("hold-phase");
   await wait(4000);
-  await invoke("selftest_done", { note: "ptt" });
+  await invoke("selftest_done", { note: T("ptt") });
 }
 
 createRoot(document.getElementById("root")!).render(

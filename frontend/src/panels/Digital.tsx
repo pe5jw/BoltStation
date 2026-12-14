@@ -16,6 +16,7 @@ import { CwPanel } from "./Cw";
 import { FtPanel } from "./Ft";
 import { AnalysePanel } from "./Analyse";
 
+import { T } from "../i18n";
 const LAST_TAB_KEY = "boltstation.decoderTab";
 
 // Decoder-venster (Analyse, CW, RTTY, PSK31, WSPR, FT8/FT4). Hier: RTTY ontvangen en zenden (PSK31 en WSPR in eigen bestanden).
@@ -199,36 +200,36 @@ function RttyPanel() {
   return (
     <div className="panel-body digital">
       <div className="row wrap">
-        <span className="on-label">RTTY</span>
-        <span className="dim small">FT8/FT4: WSJT-X via Koppelingen (CAT of TCI)</span>
+        <span className="on-label">{T("RTTY")}</span>
+        <span className="dim small">{T("FT8/FT4: WSJT-X via Koppelingen (CAT of TCI)")}</span>
         <span className="spacer" />
         <StationHint />
       </div>
 
       {!isDigi && (
         <div className="row warn-row">
-          <span className="warn">De radio staat op {state?.mode ?? "?"}. RTTY gaat via DIGL (of LSB).</span>
+          <span className="warn">{T("De radio staat op")}{" "}{state?.mode ?? "?"}{T(". RTTY gaat via DIGL (of LSB).")}</span>
           <button disabled={!connected} onClick={() => engine.setMode("DIGL")}>
-            DIGL
+            {T("DIGL")}
           </button>
         </div>
       )}
 
       {connected && isDigi && state && !tonesInFilter && (
         <div className="row warn-row">
-          <span className="warn">De RTTY-tonen ({t.mark}/{t.space} Hz) vallen buiten het filter.</span>
-          <button onClick={() => engine.setFilter(...filterEdges(state.mode, 500, 600, "rtty"))}>filter 500 Hz op RTTY</button>
+          <span className="warn">{T("De RTTY-tonen (")}{t.mark}/{t.space} {T("Hz) vallen buiten het filter.")}</span>
+          <button onClick={() => engine.setFilter(...filterEdges(state.mode, 500, 600, "rtty"))}>{T("filter 500 Hz op RTTY")}</button>
         </div>
       )}
 
       <div className="row wrap rtty-settings">
         <label className="row">
-          <span className="dim">toon</span>
+          <span className="dim">{T("toon")}</span>
           <input className="num" value={s.lowHz} onChange={(e) => set({ lowHz: Number(e.target.value.replace(/\D/g, "")) || 2125 })} />
           <span className="dim">Hz</span>
         </label>
         <label className="row">
-          <span className="dim">shift</span>
+          <span className="dim">{T("shift")}</span>
           <select value={s.shiftHz} onChange={(e) => set({ shiftHz: Number(e.target.value) })}>
             {[170, 200, 425, 850].map((v) => (
               <option key={v} value={v}>
@@ -238,7 +239,7 @@ function RttyPanel() {
           </select>
         </label>
         <label className="row">
-          <span className="dim">baud</span>
+          <span className="dim">{T("baud")}</span>
           <select value={s.baud} onChange={(e) => set({ baud: Number(e.target.value) })}>
             {[45.45, 50, 75, 100].map((v) => (
               <option key={v} value={v}>
@@ -247,41 +248,41 @@ function RttyPanel() {
             ))}
           </select>
         </label>
-        <label className="row" title="Mark en space omdraaien (als de tekst onleesbaar is maar wel 'klinkt' als RTTY)">
+        <label className="row" title={T("Mark en space omdraaien (als de tekst onleesbaar is maar wel 'klinkt' als RTTY)")}>
           <input type="checkbox" checked={s.reverse} onChange={(e) => set({ reverse: e.target.checked })} />
-          omdraaien
+          {T("omdraaien")}
         </label>
         <span className="dim small mono">
-          mark {t.mark} · space {t.space}
+          {T("mark")}{" "}{t.mark} {T("· space")}{" "}{t.space}
         </span>
       </div>
 
-      <div className="row rtty-tune" title="Afstemmen: beide balken ongeveer even hoog en zo hoog mogelijk tijdens een signaal">
-        <span className="dim">mark</span>
+      <div className="row rtty-tune" title={T("Afstemmen: beide balken ongeveer even hoog en zo hoog mogelijk tijdens een signaal")}>
+        <span className="dim">{T("mark")}</span>
         <div className="lvl">
           <div style={{ width: `${(level.mark / max) * 100}%` }} />
         </div>
-        <span className="dim">space</span>
+        <span className="dim">{T("space")}</span>
         <div className="lvl">
           <div style={{ width: `${(level.space / max) * 100}%` }} />
         </div>
-        <Slider label="squelch" min={0} max={80} value={Math.round(s.squelch * 100)} reset={12} format={(v) => `${v}`}
-          title="Hoger = minder rommel bij ruis, maar zwakke signalen vallen weg" onChange={(v) => set({ squelch: v / 100 })} />
+        <Slider label={T("squelch")} min={0} max={80} value={Math.round(s.squelch * 100)} reset={12} format={(v) => `${v}`}
+          title={T("Hoger = minder rommel bij ruis, maar zwakke signalen vallen weg")} onChange={(v) => set({ squelch: v / 100 })} />
         <label className="row">
           <input type="checkbox" checked={rxOn} onChange={(e) => setRxOn(e.target.checked)} />
-          ontvangen
+          {T("ontvangen")}
         </label>
         <select
           value={kind}
           onChange={(e) => chooseKind(e.target.value as "klassiek" | "slim")}
-          title="Klassiek: start op elke flank. Slim: zoekt hele tekens, meet de energie over elk bit, houdt het ritme vast en corrigeert selectieve fading; twijfelachtige tekens grijs."
+          title={T("Klassiek: start op elke flank. Slim: zoekt hele tekens, meet de energie over elk bit, houdt het ritme vast en corrigeert selectieve fading; twijfelachtige tekens grijs.")}
         >
-          <option value="klassiek">klassiek</option>
-          <option value="slim">slim</option>
+          <option value="klassiek">{T("klassiek")}</option>
+          <option value="slim">{T("slim")}</option>
         </select>
-        <label className="row" title="AFC: de VFO volgt het RTTY-signaal binnen de filterbandbreedte, zodat je ook precies op zijn frequentie zendt">
+        <label className="row" title={T("AFC: de VFO volgt het RTTY-signaal binnen de filterbandbreedte, zodat je ook precies op zijn frequentie zendt")}>
           <input type="checkbox" checked={afc} onChange={(e) => setAfc(e.target.checked)} />
-          AFC
+          {T("AFC")}
         </label>
         <button
           className="ghost"
@@ -290,18 +291,18 @@ function RttyPanel() {
             const d = rttyAfcStep(engine, afcRef.current, s, true);
             if (d == null) setAfcOff(null);
           }}
-          title="Eenmalig nuldraaien op het RTTY-signaal in het filter"
+          title={T("Eenmalig nuldraaien op het RTTY-signaal in het filter")}
         >
-          nuldraaien
+          {T("nuldraaien")}
         </button>
         <span className="dim small mono">{afcOff != null ? `${afcOff > 0 ? "+" : ""}${afcOff} Hz` : ""}</span>
         <button className="ghost" onClick={() => setRx("")}>
-          wis
+          {T("wis")}
         </button>
       </div>
 
-      <div className="rtty-rx mono" ref={rxRef} onDoubleClick={onDouble} title="Dubbelklik op een call = in het Log-venster zetten">
-        {rx ? renderWeak(rx) : <span className="dim">Ontvangen tekst verschijnt hier.</span>}
+      <div className="rtty-rx mono" ref={rxRef} onDoubleClick={onDouble} title={T("Dubbelklik op een call = in het Log-venster zetten")}>
+        {rx ? renderWeak(rx) : <span className="dim">{T("Ontvangen tekst verschijnt hier.")}</span>}
       </div>
 
       <div className="log-fkeys">
@@ -321,7 +322,7 @@ function RttyPanel() {
             </label>
           ) : (
             <button key={i} disabled={!connected || !m.trim() || !!playing} onClick={() => void send(m)} title={expand(m)}>
-              <span className="dim">F{i + 1}</span> {m.slice(0, 14) || "(leeg)"}
+              <span className="dim">F{i + 1}</span> {m.slice(0, 14) || T("(leeg)")}
             </button>
           ),
         )}
@@ -329,7 +330,7 @@ function RttyPanel() {
       <div className="row cw-send">
         <input
           className="cw-text"
-          placeholder="tekst om te zenden, Enter = zenden"
+          placeholder={T("tekst om te zenden, Enter = zenden")}
           value={text}
           disabled={!connected}
           onChange={(e) => setText(e.target.value)}
@@ -341,18 +342,17 @@ function RttyPanel() {
           }}
         />
         <button className="primary" disabled={!connected || !text.trim() || !!playing} onClick={() => (void send(text), setText(""))}>
-          zend
+          {T("zend")}
         </button>
-        <button className="warn" disabled={!playing} onClick={() => stopTxAudio()} title="Stoppen (Esc)">
-          stop
+        <button className="warn" disabled={!playing} onClick={() => stopTxAudio()} title={T("Stoppen (Esc)")}>
+          {T("stop")}
         </button>
         <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
-          {editMacros ? "klaar" : "macro's"}
+          {editMacros ? T("klaar") : T("macro's")}
         </button>
       </div>
       <p className="dim small">
-        {"{MYCALL} {NAME} {QTH} {LOC}"} komen uit Instellingen → Station, {"{CALL}"} is het tegenstation (uit Log/CW). Zet de TX-EQ en CFC uit tijdens RTTY voor een schoon
-        signaal, en houd de ALC laag.
+        {T("{MYCALL} {NAME} {QTH} {LOC}")} {T("komen uit Instellingen → Station,")}{" "}{T("{CALL}")} {T("is het tegenstation (uit Log/CW). Zet de TX-EQ en CFC uit tijdens RTTY voor een schoon signaal, en houd de ALC laag.")}
       </p>
     </div>
   );
@@ -461,26 +461,26 @@ export function RttyMini() {
   return (
     <div className="cwdec compact rtty-mini">
       <div className="row wrap cwdec-head rtty-tune">
-        <span className="dim small">RTTY</span>
-        <span className="dim small">mark</span>
+        <span className="dim small">{T("RTTY")}</span>
+        <span className="dim small">{T("mark")}</span>
         <div className="lvl">
           <div style={{ width: `${(level.mark / max) * 100}%` }} />
         </div>
-        <span className="dim small">space</span>
+        <span className="dim small">{T("space")}</span>
         <div className="lvl">
           <div style={{ width: `${(level.space / max) * 100}%` }} />
         </div>
-        <label className="row" title="AFC: de VFO volgt het RTTY-signaal binnen het filter">
+        <label className="row" title={T("AFC: de VFO volgt het RTTY-signaal binnen het filter")}>
           <input type="checkbox" checked={afc} onChange={(e) => setAfc(e.target.checked)} />
-          AFC
+          {T("AFC")}
         </label>
         <span className="dim small mono">{afcOff != null ? `${afcOff > 0 ? "+" : ""}${afcOff} Hz` : ""}</span>
         <button className="ghost" onClick={() => setRx("")}>
-          wis
+          {T("wis")}
         </button>
       </div>
-      <div className="cwdec-text mono" ref={boxRef} onDoubleClick={onDouble} title="Dubbelklik op een call = in het call-veld">
-        {rx || <span className="dim">Ontvangen RTTY verschijnt hier.</span>}
+      <div className="cwdec-text mono" ref={boxRef} onDoubleClick={onDouble} title={T("Dubbelklik op een call = in het call-veld")}>
+        {rx || <span className="dim">{T("Ontvangen RTTY verschijnt hier.")}</span>}
       </div>
     </div>
   );
@@ -532,12 +532,12 @@ export function DigitalPanel() {
     else setDigSub(t);
   };
   const tabs: { id: "cw" | "ana" | DigSub; label: string }[] = [
-    { id: "ana", label: "Analyse" },
-    { id: "cw", label: "CW" },
-    { id: "rtty", label: "RTTY" },
-    { id: "psk", label: "PSK31" },
-    { id: "wspr", label: "WSPR" },
-    { id: "ft8", label: "FT8/FT4" },
+    { id: "ana", label: T("Analyse") },
+    { id: "cw", label: T("CW") },
+    { id: "rtty", label: T("RTTY") },
+    { id: "psk", label: T("PSK31") },
+    { id: "wspr", label: T("WSPR") },
+    { id: "ft8", label: T("FT8/FT4") },
   ];
   return (
     <>

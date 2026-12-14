@@ -3,6 +3,7 @@ import { DEFAULT_NR, type FilterPhase, passbandHz, type NbMode, type NrConfig, t
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
 
+import { T } from "../i18n";
 // Ruisonderdrukking (NR1/NR2/NR3/NR4), noise blanker (NB1/NB2), auto-notch (ANF)
 // en spectrale noise blanker (SNB). Standaardwaarden volgens de engine (Thetis).
 
@@ -40,7 +41,7 @@ export function DspControls() {
   return (
     <div className="agc-full">
       <div className="row wrap">
-        <span className="dim">NR</span>
+        <span className="dim">{T("NR")}</span>
         {modes.map((m) => (
           <button key={m} disabled={off} title={NR_TITLE[m]} className={nr.nrMode === m ? "on" : ""} onClick={() => set({ nrMode: m })}>
             {NR_LABEL[m]}
@@ -51,25 +52,25 @@ export function DspControls() {
       {nr.nrMode === "Emnr" && (
         <div className="agc-custom">
           <div className="row">
-            <label className="row" title="Voegt een beetje zachte ruis toe die de 'tjirpende' bijgeluiden van NR2 maskeert">
+            <label className="row" title={T("Voegt een beetje zachte ruis toe die de 'tjirpende' bijgeluiden van NR2 maskeert")}>
               <input type="checkbox" disabled={off} checked={nr.emnrPost2Run ?? POST2.run} onChange={(e) => set({ emnrPost2Run: e.target.checked })} />
-              comfort-ruis
+              {T("comfort-ruis")}
             </label>
           </div>
-          <Slider label="sterkte" min={0} max={100} value={nr.emnrPost2Factor ?? POST2.factor} reset={POST2.factor} disabled={off}
-            title="Hoeveel comfort-ruis wordt bijgemengd. Dubbelklik = 15"
+          <Slider label={T("sterkte")} min={0} max={100} value={nr.emnrPost2Factor ?? POST2.factor} reset={POST2.factor} disabled={off}
+            title={T("Hoeveel comfort-ruis wordt bijgemengd. Dubbelklik = 15")}
             onChange={(v) => set({ emnrPost2Factor: v })} />
-          <Slider label="niveau" min={0} max={100} value={nr.emnrPost2Nlevel ?? POST2.nlevel} reset={POST2.nlevel} disabled={off}
-            title="Niveau van de comfort-ruis. Dubbelklik = 15"
+          <Slider label={T("niveau")} min={0} max={100} value={nr.emnrPost2Nlevel ?? POST2.nlevel} reset={POST2.nlevel} disabled={off}
+            title={T("Niveau van de comfort-ruis. Dubbelklik = 15")}
             onChange={(v) => set({ emnrPost2Nlevel: v })} />
-          <Slider label="snelheid" min={1} max={30} value={nr.emnrPost2Rate ?? POST2.rate} reset={POST2.rate} disabled={off}
-            format={(v) => `${v} s`} title="Tijdconstante. Dubbelklik = 5 s"
+          <Slider label={T("snelheid")} min={1} max={30} value={nr.emnrPost2Rate ?? POST2.rate} reset={POST2.rate} disabled={off}
+            format={(v) => `${v} s`} title={T("Tijdconstante. Dubbelklik = 5 s")}
             onChange={(v) => set({ emnrPost2Rate: v })} />
-          <Slider label="taper" min={0} max={100} value={nr.emnrPost2Taper ?? POST2.taper} reset={POST2.taper} disabled={off}
-            title="Overgang aan de randen van de doorlaat (bins). Dubbelklik = 12"
+          <Slider label={T("taper")} min={0} max={100} value={nr.emnrPost2Taper ?? POST2.taper} reset={POST2.taper} disabled={off}
+            title={T("Overgang aan de randen van de doorlaat (bins). Dubbelklik = 12")}
             onChange={(v) => set({ emnrPost2Taper: v })} />
           <div className="row wrap">
-            <span className="dim">versterkingsfunctie</span>
+            <span className="dim">{T("versterkingsfunctie")}</span>
             {["lineair", "log", "gamma", "getraind"].map((l, i) => (
               <button key={l} disabled={off} className={(nr.emnrGainMethod ?? 2) === i ? "on" : ""} onClick={() => set({ emnrGainMethod: i })}>
                 {l}
@@ -81,47 +82,47 @@ export function DspControls() {
 
       {nr.nrMode === "Sbnr" && (
         <div className="agc-custom">
-          <Slider label="reductie" min={0} max={40} value={nr.nr4ReductionAmount ?? NR4.reduction} reset={NR4.reduction} disabled={off}
-            format={(v) => `${v} dB`} title="Hoeveel de ruis wordt verlaagd. Dubbelklik = 10 dB"
+          <Slider label={T("reductie")} min={0} max={40} value={nr.nr4ReductionAmount ?? NR4.reduction} reset={NR4.reduction} disabled={off}
+            format={(v) => `${v} dB`} title={T("Hoeveel de ruis wordt verlaagd. Dubbelklik = 10 dB")}
             onChange={(v) => set({ nr4ReductionAmount: v })} />
-          <Slider label="smoothing" min={0} max={100} value={nr.nr4SmoothingFactor ?? NR4.smoothing} reset={NR4.smoothing} disabled={off}
-            format={(v) => `${v} %`} title="Afvlakking tegen 'muzikale' ruis. Dubbelklik = 0"
+          <Slider label={T("smoothing")} min={0} max={100} value={nr.nr4SmoothingFactor ?? NR4.smoothing} reset={NR4.smoothing} disabled={off}
+            format={(v) => `${v} %`} title={T("Afvlakking tegen 'muzikale' ruis. Dubbelklik = 0")}
             onChange={(v) => set({ nr4SmoothingFactor: v })} />
-          <Slider label="whitening" min={0} max={100} value={nr.nr4WhiteningFactor ?? NR4.whitening} reset={NR4.whitening} disabled={off}
-            format={(v) => `${v} %`} title="Maakt de restruis vlakker. Dubbelklik = 0"
+          <Slider label={T("whitening")} min={0} max={100} value={nr.nr4WhiteningFactor ?? NR4.whitening} reset={NR4.whitening} disabled={off}
+            format={(v) => `${v} %`} title={T("Maakt de restruis vlakker. Dubbelklik = 0")}
             onChange={(v) => set({ nr4WhiteningFactor: v })} />
-          <Slider label="ruisschaal" min={0} max={12} value={nr.nr4NoiseRescale ?? NR4.rescale} reset={NR4.rescale} disabled={off}
-            format={(v) => `${v} dB`} title="Schaal van de ruisschatting. Dubbelklik = 2 dB"
+          <Slider label={T("ruisschaal")} min={0} max={12} value={nr.nr4NoiseRescale ?? NR4.rescale} reset={NR4.rescale} disabled={off}
+            format={(v) => `${v} dB`} title={T("Schaal van de ruisschatting. Dubbelklik = 2 dB")}
             onChange={(v) => set({ nr4NoiseRescale: v })} />
-          <Slider label="SNR-drempel" min={-20} max={20} value={nr.nr4PostFilterThreshold ?? NR4.postThr} reset={NR4.postThr} disabled={off}
-            format={(v) => `${v} dB`} title="Drempel van het nafilter. Dubbelklik = −10 dB"
+          <Slider label={T("SNR-drempel")} min={-20} max={20} value={nr.nr4PostFilterThreshold ?? NR4.postThr} reset={NR4.postThr} disabled={off}
+            format={(v) => `${v} dB`} title={T("Drempel van het nafilter. Dubbelklik = −10 dB")}
             onChange={(v) => set({ nr4PostFilterThreshold: v })} />
         </div>
       )}
 
       <div className="row wrap">
-        <span className="dim">NB</span>
+        <span className="dim">{T("NB")}</span>
         {(["Off", "Nb1", "Nb2"] as NbMode[]).map((m) => (
           <button key={m} disabled={off} title={NB_TITLE[m]} className={nr.nbMode === m ? "on" : ""} onClick={() => set({ nbMode: m })}>
             {NB_LABEL[m]}
           </button>
         ))}
       </div>
-      <Slider label="NB-drempel" min={0} max={100} value={Math.round(nr.nbThreshold)} reset={20} disabled={off || nr.nbMode === "Off"}
-        title="Lager = gevoeliger (pakt meer pulsen, maar kan het signaal vervormen). Dubbelklik = 20"
+      <Slider label={T("NB-drempel")} min={0} max={100} value={Math.round(nr.nbThreshold)} reset={20} disabled={off || nr.nbMode === "Off"}
+        title={T("Lager = gevoeliger (pakt meer pulsen, maar kan het signaal vervormen). Dubbelklik = 20")}
         onChange={(v) => set({ nbThreshold: v })} />
 
       <div className="row wrap">
-        <button disabled={off} className={nr.anfEnabled ? "on" : ""} title="Automatische notch: onderdrukt vaste tonen (draaggolven, fluittonen)"
+        <button disabled={off} className={nr.anfEnabled ? "on" : ""} title={T("Automatische notch: onderdrukt vaste tonen (draaggolven, fluittonen)")}
           onClick={() => set({ anfEnabled: !nr.anfEnabled })}>
-          ANF
+          {T("ANF")}
         </button>
-        <button disabled={off} className={nr.snbEnabled ? "on" : ""} title="Spectrale noise blanker: onderdrukt pulsstoring in het frequentiedomein"
+        <button disabled={off} className={nr.snbEnabled ? "on" : ""} title={T("Spectrale noise blanker: onderdrukt pulsstoring in het frequentiedomein")}
           onClick={() => set({ snbEnabled: !nr.snbEnabled })}>
-          SNB
+          {T("SNB")}
         </button>
       </div>
-      {off && <p className="dim small">Verbind eerst met de radio.</p>}
+      {off && <p className="dim small">{T("Verbind eerst met de radio.")}</p>}
     </div>
   );
 }
@@ -148,17 +149,16 @@ export function NotchList() {
   return (
     <div className="agc-full">
       <p className="dim small">
-        Rechtsklik in het spectrum plaatst een notch op die plek; rechtsklik op een notch verwijdert hem. Alt+muiswiel op een notch
-        maakt hem breder of smaller. Notches liggen vast op de frequentie, ook als je verder afstemt.
+        {T("Rechtsklik in het spectrum plaatst een notch op die plek; rechtsklik op een notch verwijdert hem. Alt+muiswiel op een notch maakt hem breder of smaller. Notches liggen vast op de frequentie, ook als je verder afstemt.")}
       </p>
-      {notches.length === 0 && <p className="dim small">Nog geen notches.</p>}
+      {notches.length === 0 && <p className="dim small">{T("Nog geen notches.")}</p>}
       {notches.map((n, i) => (
         <div key={i} className="row wrap notch-row">
-          <input type="checkbox" disabled={off} checked={n.active} title="Notch aan/uit" onChange={(e) => engine.updateNotch(i, { active: e.target.checked })} />
+          <input type="checkbox" disabled={off} checked={n.active} title={T("Notch aan/uit")} onChange={(e) => engine.updateNotch(i, { active: e.target.checked })} />
           <span className="mono">{fmtMHz(n.centerHz)}</span>
-          <span className="dim small">({Math.round(n.centerHz - (state?.vfoHz ?? 0)) >= 0 ? "+" : ""}{Math.round(n.centerHz - (state?.vfoHz ?? 0))} Hz)</span>
+          <span className="dim small">({Math.round(n.centerHz - (state?.vfoHz ?? 0)) >= 0 ? "+" : ""}{Math.round(n.centerHz - (state?.vfoHz ?? 0))} {T("Hz)")}</span>
           <Slider
-            label="breedte"
+            label={T("breedte")}
             min={10}
             max={1000}
             step={10}
@@ -166,21 +166,21 @@ export function NotchList() {
             reset={100}
             disabled={off}
             format={(v) => `${v} Hz`}
-            title="Breedte van de notch. Muiswiel = 10 Hz, Shift = 100 Hz, dubbelklik = 100 Hz"
+            title={T("Breedte van de notch. Muiswiel = 10 Hz, Shift = 100 Hz, dubbelklik = 100 Hz")}
             onChange={(v) => engine.updateNotch(i, { widthHz: v })}
           />
-          <button disabled={off} title="Notch verwijderen" onClick={() => engine.removeNotch(i)}>
+          <button disabled={off} title={T("Notch verwijderen")} onClick={() => engine.removeNotch(i)}>
             ✕
           </button>
         </div>
       ))}
       <div className="row wrap">
-        <button disabled={off} onClick={addInPassband} title="Notch in het midden van de doorlaatband plaatsen">
-          + notch in doorlaat
+        <button disabled={off} onClick={addInPassband} title={T("Notch in het midden van de doorlaatband plaatsen")}>
+          {T("+ notch in doorlaat")}
         </button>
         {notches.length > 0 && (
           <button disabled={off} onClick={() => engine.setNotches([])}>
-            alle verwijderen
+            {T("alle verwijderen")}
           </button>
         )}
       </div>
@@ -189,8 +189,8 @@ export function NotchList() {
 }
 
 const PHASES: { id: FilterPhase; label: string }[] = [
-  { id: "Linear", label: "lineair" },
-  { id: "Minimum", label: "minimaal" },
+  { id: "Linear", label: T("lineair") },
+  { id: "Minimum", label: T("minimaal") },
 ];
 
 /** Filterfase voor ontvangen en zenden (FIR-filters van de engine). */
@@ -213,9 +213,7 @@ export function FilterPhaseControls() {
       {row("rx", "ontvangen", state?.rxFilterPhase ?? "Linear")}
       {row("tx", "zenden", state?.txFilterPhase ?? "Linear")}
       <p className="dim small">
-        <b>Lineair</b>: alle frequenties krijgen precies dezelfde vertraging; de golfvorm blijft intact. Het beste voor digimodes, RTTY en
-        CW (geen naslingeren vóór de puls). <b>Minimaal</b>: zelfde filtervorm, maar met veel minder vertraging; prettiger bij luisteren
-        tijdens het afstemmen en bij spreken met meeluisteren. Bij twijfel: lineair.
+        <b>{T("Lineair")}</b>{T(": alle frequenties krijgen precies dezelfde vertraging; de golfvorm blijft intact. Het beste voor digimodes, RTTY en CW (geen naslingeren vóór de puls).")}{" "}<b>{T("Minimaal")}</b>{T(": zelfde filtervorm, maar met veel minder vertraging; prettiger bij luisteren tijdens het afstemmen en bij spreken met meeluisteren. Bij twijfel: lineair.")}
       </p>
     </div>
   );
@@ -228,11 +226,10 @@ export function DigCenterToggle() {
     <div>
       <label className="row">
         <input type="checkbox" checked={on} onChange={(e) => setDigCenter(e.target.checked)} />
-        digimodes (DIGU/DIGL): filter in het midden van de panadapter
+        {T("digimodes (DIGU/DIGL): filter in het midden van de panadapter")}
       </label>
       <p className="dim small">
-        Bij RTTY, PSK31 en FT8 ligt het filter een paar kHz naast de VFO; zonder dit valt het bij inzoomen aan de rand. BoltStation zet de
-        ontvanger van de radio dan op het midden van het filter (CTUN); de VFO, de tonen en het zenden veranderen niet.
+        {T("Bij RTTY, PSK31 en FT8 ligt het filter een paar kHz naast de VFO; zonder dit valt het bij inzoomen aan de rand. BoltStation zet de ontvanger van de radio dan op het midden van het filter (CTUN); de VFO, de tonen en het zenden veranderen niet.")}
       </p>
     </div>
   );

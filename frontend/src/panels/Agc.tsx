@@ -2,6 +2,7 @@ import { AGC_MODES, type AgcConfig, type AgcMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
 
+import { T } from "../i18n";
 // AGC-bediening. Compact (TRX-venster) of volledig (DSP-venster).
 // Bereiken volgens de engine: AGC-T 30…120 dB (Fixed: −20…120), slope 0…20,
 // decay/hang 1…5000 ms, hang-drempel 0…100 %.
@@ -42,7 +43,7 @@ export function AgcControls({ full = false }: { full?: boolean }) {
   return (
     <div className={full ? "agc-full" : "row wrap"}>
       <div className="row wrap">
-        <span className="dim">AGC</span>
+        <span className="dim">{T("AGC")}</span>
         {AGC_MODES.map((m) => (
           <button key={m} disabled={!connected} className={agc.mode === m ? "on" : ""} onClick={() => selectMode(m)}>
             {m}
@@ -51,44 +52,44 @@ export function AgcControls({ full = false }: { full?: boolean }) {
       </div>
       {fixed ? (
         <Slider
-          label="versterking"
+          label={T("versterking")}
           min={-20}
           max={120}
           value={agc.fixedGainDb ?? 20}
           reset={20}
           disabled={!connected}
           format={(v) => `${v} dB`}
-          title="Vaste versterking (geen AGC). Muiswiel = 1 dB, dubbelklik = 20 dB"
+          title={T("Vaste versterking (geen AGC). Muiswiel = 1 dB, dubbelklik = 20 dB")}
           onChange={(v) => update({ fixedGainDb: v })}
         />
       ) : (
         <div className="row">
           <Slider
-            label="AGC-T"
+            label={T("AGC-T")}
             min={30}
             max={120}
             value={state?.agcTopDb ?? 90}
             reset={90}
             disabled={!connected || state?.autoAgcEnabled}
             format={(v) => `${v} dB`}
-            title="Maximale AGC-versterking. Hoger = zwakke signalen luider (en meer ruis). Muiswiel = 1 dB, dubbelklik = 90 dB"
+            title={T("Maximale AGC-versterking. Hoger = zwakke signalen luider (en meer ruis). Muiswiel = 1 dB, dubbelklik = 90 dB")}
             onChange={(v) => engine.setAgcTop(v)}
           />
           <button
             disabled={!connected}
             className={state?.autoAgcEnabled ? "on" : ""}
-            title="AGC-T automatisch net boven de ruisvloer houden"
+            title={T("AGC-T automatisch net boven de ruisvloer houden")}
             onClick={() => engine.setAutoAgc(!state?.autoAgcEnabled)}
           >
-            auto
+            {T("auto")}
           </button>
         </div>
       )}
       {full && !fixed && (
         <div className="agc-custom">
-          {!custom && <p className="dim small">Profiel {agc.mode}. Kies Custom om deze waarden zelf in te stellen.</p>}
+          {!custom && <p className="dim small">{T("Profiel")}{" "}{agc.mode}{T(". Kies Custom om deze waarden zelf in te stellen.")}</p>}
           <Slider
-            label="decay"
+            label={T("decay")}
             min={10}
             max={5000}
             step={10}
@@ -98,7 +99,7 @@ export function AgcControls({ full = false }: { full?: boolean }) {
             onChange={(v) => update({ decayMs: v })}
           />
           <Slider
-            label="hang"
+            label={T("hang")}
             min={10}
             max={5000}
             step={10}
@@ -108,7 +109,7 @@ export function AgcControls({ full = false }: { full?: boolean }) {
             onChange={(v) => update({ hangMs: v })}
           />
           <Slider
-            label="hang-drempel"
+            label={T("hang-drempel")}
             min={0}
             max={100}
             value={agc.hangThreshold ?? 0}
@@ -117,7 +118,7 @@ export function AgcControls({ full = false }: { full?: boolean }) {
             onChange={(v) => update({ hangThreshold: v })}
           />
           <Slider
-            label="slope"
+            label={T("slope")}
             min={0}
             max={20}
             value={agc.slope ?? 0}

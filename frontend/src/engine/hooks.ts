@@ -2,11 +2,12 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 import type { EngineClient, Signal } from "./client";
 import { startStationSync, station } from "./station";
 
+import { T } from "../i18n";
 export const EngineContext = createContext<EngineClient | null>(null);
 
 export function useEngine(): EngineClient {
   const e = useContext(EngineContext);
-  if (!e) throw new Error("EngineContext ontbreekt");
+  if (!e) throw new Error(T("EngineContext ontbreekt"));
   return e;
 }
 

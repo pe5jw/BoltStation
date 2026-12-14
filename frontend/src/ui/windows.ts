@@ -8,15 +8,15 @@ export type PanelId = "trx" | "audio" | "dsp" | "cw" | "digital" | "memory" | "h
 export const MENU: PanelId[] = ["trx", "digital", "log", "settings"];
 
 export const PANELS: { id: PanelId; title: string; w: number; h: number }[] = [
-  { id: "trx", title: "TRX", w: 1280, h: 800 },
-  { id: "audio", title: "Audio", w: 980, h: 760 },
-  { id: "dsp", title: "DSP", w: 520, h: 640 },
-  { id: "cw", title: "CW", w: 660, h: 520 },
-  { id: "digital", title: "Decoder", w: 820, h: 760 },
-  { id: "memory", title: "Geheugen", w: 640, h: 560 },
-  { id: "hardware", title: "Hardware", w: 820, h: 820 },
-  { id: "log", title: "Log", w: 1000, h: 820 },
-  { id: "settings", title: "Instellingen", w: 960, h: 860 },
+  { id: "trx", title: T("TRX"), w: 1280, h: 800 },
+  { id: "audio", title: T("Audio"), w: 980, h: 760 },
+  { id: "dsp", title: T("DSP"), w: 520, h: 640 },
+  { id: "cw", title: T("CW"), w: 660, h: 520 },
+  { id: "digital", title: T("Decoder"), w: 820, h: 760 },
+  { id: "memory", title: T("Geheugen"), w: 640, h: 560 },
+  { id: "hardware", title: T("Hardware"), w: 820, h: 820 },
+  { id: "log", title: T("Log"), w: 1000, h: 820 },
+  { id: "settings", title: T("Instellingen"), w: 960, h: 860 },
 ];
 
 const isTauri = () => "__TAURI_INTERNALS__" in window;

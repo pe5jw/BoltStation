@@ -4,6 +4,7 @@ import { RX_EQ_KEY } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
 
+import { T } from "../i18n";
 // Audio-venster: apparaten, ontvangen (AF, leveler, RX-EQ) en zenden
 // (mic-gain, TX-EQ, CFC). Alle schuiven met muiswiel, dubbelklik = 0.
 
@@ -13,15 +14,15 @@ const hz = (f: number) => (f >= 1000 ? `${f / 1000}k` : `${f}`);
 export function AudioPanel() {
   return (
     <div className="panel-body audio">
-      <h3>Apparaten</h3>
+      <h3>{T("Apparaten")}</h3>
       <Devices />
       <div className="audio-cols">
         <section>
-          <h3>Ontvangen</h3>
+          <h3>{T("Ontvangen")}</h3>
           <RxSection />
         </section>
         <section>
-          <h3>Zenden</h3>
+          <h3>{T("Zenden")}</h3>
           <TxSection />
         </section>
       </div>
@@ -51,8 +52,8 @@ function Devices() {
     if (link === "online") load();
   }, [link]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!dev) return <p className="dim">{error ?? "laden…"}</p>;
-  if (!dev.supported) return <p className="dim">Deze engine heeft geen eigen audio-uitgang ({dev.error ?? "niet ondersteund"}).</p>;
+  if (!dev) return <p className="dim">{error ?? T("laden…")}</p>;
+  if (!dev.supported) return <p className="dim">{T("Deze engine heeft geen eigen audio-uitgang (")}{dev.error ?? T("niet ondersteund")}).</p>;
 
   const asio = dev.backend === "asio";
   const apply = async (u: Partial<AudioDevicesUpdate>) => {
@@ -80,11 +81,11 @@ function Devices() {
     <div className="devices">
       {(dev.availableBackends?.length ?? 0) > 1 && (
         <label>
-          <span className="slider-label">systeem</span>
+          <span className="slider-label">{T("systeem")}</span>
           <select value={dev.backend} disabled={busy} onChange={(e) => apply({ backend: e.target.value })}>
             {dev.availableBackends!.map((b) => (
               <option key={b} value={b}>
-                {b === "system" ? "Windows-audio (WASAPI)" : b.toUpperCase()}
+                {b === "system" ? T("Windows-audio (WASAPI)") : b.toUpperCase()}
               </option>
             ))}
           </select>
@@ -93,16 +94,16 @@ function Devices() {
       {asio ? (
         <>
           <label>
-            <span className="slider-label">ASIO-driver</span>
+            <span className="slider-label">{T("ASIO-driver")}</span>
             <select value={dev.asioDriverId ?? ""} disabled={busy} onChange={(e) => apply({ backend: "asio", asioDriverId: e.target.value })}>
-              <option value="">— kies —</option>
+              <option value="">{T("— kies —")}</option>
               {dev.asioDrivers?.map((d) => (
                 <option key={d.id} value={d.id}>{d.name}</option>
               ))}
             </select>
           </label>
           <label>
-            <span className="slider-label">uitgang</span>
+            <span className="slider-label">{T("uitgang")}</span>
             <select value={dev.asioOutputChannel} disabled={busy} onChange={(e) => apply({ backend: "asio", asioOutputChannel: +e.target.value })}>
               {dev.asioOutputs?.map((c) => (
                 <option key={c.index} value={c.index}>{c.name}</option>
@@ -110,7 +111,7 @@ function Devices() {
             </select>
           </label>
           <label>
-            <span className="slider-label">ingang</span>
+            <span className="slider-label">{T("ingang")}</span>
             <select value={dev.asioInputChannel} disabled={busy} onChange={(e) => apply({ backend: "asio", asioInputChannel: +e.target.value })}>
               {dev.asioInputs?.map((c) => (
                 <option key={c.index} value={c.index}>{c.name}</option>
@@ -122,18 +123,18 @@ function Devices() {
       ) : (
         <>
           <label>
-            <span className="slider-label">luidspreker</span>
+            <span className="slider-label">{T("luidspreker")}</span>
             <select value={dev.outputDeviceId ?? ""} disabled={busy} onChange={(e) => apply({ outputDeviceId: e.target.value || null })}>
-              <option value="">Standaard{defaultName(dev.outputs) ? ` (${defaultName(dev.outputs)})` : ""}</option>
+              <option value="">{T("Standaard")}{defaultName(dev.outputs) ? ` (${defaultName(dev.outputs)})` : ""}</option>
               {dev.outputs.map((d) => (
                 <option key={d.id} value={d.id}>{d.name}</option>
               ))}
             </select>
           </label>
           <label>
-            <span className="slider-label">microfoon</span>
+            <span className="slider-label">{T("microfoon")}</span>
             <select value={dev.inputDeviceId ?? ""} disabled={busy} onChange={(e) => apply({ inputDeviceId: e.target.value || null })}>
-              <option value="">Standaard{defaultName(dev.inputs) ? ` (${defaultName(dev.inputs)})` : ""}</option>
+              <option value="">{T("Standaard")}{defaultName(dev.inputs) ? ` (${defaultName(dev.inputs)})` : ""}</option>
               {dev.inputs.map((d) => (
                 <option key={d.id} value={d.id}>{d.name}</option>
               ))}
@@ -141,19 +142,19 @@ function Devices() {
           </label>
           {(dev.inputChannels ?? 0) > 1 && (
             <label>
-              <span className="slider-label">mic-kanaal</span>
+              <span className="slider-label">{T("mic-kanaal")}</span>
               <select value={dev.inputChannel ?? -1} disabled={busy} onChange={(e) => apply({ inputChannel: +e.target.value })}>
-                <option value={-1}>alle kanalen gemengd</option>
+                <option value={-1}>{T("alle kanalen gemengd")}</option>
                 {Array.from({ length: dev.inputChannels! }, (_, i) => (
-                  <option key={i} value={i}>kanaal {i + 1}</option>
+                  <option key={i} value={i}>{T("kanaal")}{" "}{i + 1}</option>
                 ))}
               </select>
             </label>
           )}
         </>
       )}
-      <button className="ghost" onClick={load} title="Apparaten opnieuw opvragen (bijv. na het aansluiten van een headset)">
-        vernieuw
+      <button className="ghost" onClick={load} title={T("Apparaten opnieuw opvragen (bijv. na het aansluiten van een headset)")}>
+        {T("vernieuw")}
       </button>
       {(error || dev.error) && <div className="error">{error ?? dev.error}</div>}
     </div>
@@ -190,21 +191,21 @@ function RxSection() {
 
   return (
     <div className="col">
-      <Slider label="AF" min={-20} max={50} value={state?.rxAfGainDb ?? 0} reset={0} warnAbove={30} format={dB}
+      <Slider label={T("AF")} min={-20} max={50} value={state?.rxAfGainDb ?? 0} reset={0} warnAbove={30} format={dB}
         onChange={(v) => engine.setAfGain(v)} />
       <LevelerSettings />
       <div className="row">
-        <strong className="dim">Equalizer</strong>
+        <strong className="dim">{T("Equalizer")}</strong>
         {eq && (
           <button className={eq.enabled ? "on" : ""} onClick={() => updateEq({ enabled: !eq.enabled })}>
-            {eq.enabled ? "aan" : "uit"}
+            {eq.enabled ? T("aan") : T("uit")}
           </button>
         )}
         {eq && (
-          <button className="ghost" onClick={() => updateEq({ preampDb: 0, lowDb: 0, midDb: 0, highDb: 0 })}>vlak</button>
+          <button className="ghost" onClick={() => updateEq({ preampDb: 0, lowDb: 0, midDb: 0, highDb: 0 })}>{T("vlak")}</button>
         )}
       </div>
-      {eqMissing && <p className="dim small">De RX-EQ vraagt engine-patch 07; draai install.ps1 opnieuw.</p>}
+      {eqMissing && <p className="dim small">{T("De RX-EQ vraagt engine-patch 07; draai install.ps1 opnieuw.")}</p>}
       {eq && (
         <div className="eq-bands">
           {(
@@ -253,28 +254,28 @@ function TxSection() {
 
   return (
     <div className="col">
-      <Slider label="mic" min={-40} max={40} value={state?.micGainDb ?? 0} reset={0} format={dB}
-        title="Microfoonversterking. Muiswiel = 1 dB, dubbelklik = 0 dB" onChange={(v) => engine.setMicGain(v)} />
+      <Slider label={T("mic")} min={-40} max={40} value={state?.micGainDb ?? 0} reset={0} format={dB}
+        title={T("Microfoonversterking. Muiswiel = 1 dB, dubbelklik = 0 dB")} onChange={(v) => engine.setMicGain(v)} />
       <div className="row">
         {cfc && (
           <button className={cfc.enabled ? "on" : ""} onClick={() => engine.setCfc({ ...cfc, enabled: !cfc.enabled })}
-            title="CFC: 10-bands compressor; maakt je stem voller en gelijkmatiger">
-            CFC
+            title={T("CFC: 10-bands compressor; maakt je stem voller en gelijkmatiger")}>
+            {T("CFC")}
           </button>
         )}
-        <strong className="dim">Equalizer</strong>
+        <strong className="dim">{T("Equalizer")}</strong>
         {eq && (
           <button className={eq.enabled ? "on" : ""} onClick={() => updateEq({ enabled: !eq.enabled })}>
-            {eq.enabled ? "aan" : "uit"}
+            {eq.enabled ? T("aan") : T("uit")}
           </button>
         )}
         {eq && (
-          <button className="ghost" onClick={() => updateEq({ preampDb: 0, gainsDb: eq.gainsDb.map(() => 0) })}>vlak</button>
+          <button className="ghost" onClick={() => updateEq({ preampDb: 0, gainsDb: eq.gainsDb.map(() => 0) })}>{T("vlak")}</button>
         )}
       </div>
       {eq && (
         <div className="eq-bands">
-          <Slider vertical label="pre" min={-24} max={24} value={Math.round(eq.preampDb)} reset={0} disabled={!eq.enabled}
+          <Slider vertical label={T("pre")} min={-24} max={24} value={Math.round(eq.preampDb)} reset={0} disabled={!eq.enabled}
             format={dB} onChange={(v) => updateEq({ preampDb: v })} />
           {eq.frequenciesHz.map((f, i) => (
             <Slider key={i} vertical label={hz(f)} min={-24} max={24} value={Math.round(eq.gainsDb[i])} reset={0}
@@ -318,37 +319,36 @@ function LevelerSettings() {
   return (
     <div className="col leveler">
       <div className="row wrap">
-        <button className={on ? "on" : ""} onClick={() => engine.setRxLeveler(!on)} title="Maakt zacht geluid luider (tot de max. ophoging), met limiter">
-          Leveler
+        <button className={on ? "on" : ""} onClick={() => engine.setRxLeveler(!on)} title={T("Maakt zacht geluid luider (tot de max. ophoging), met limiter")}>
+          {T("Leveler")}
         </button>
         <button className={auto ? "on" : "ghost"} onClick={() => set(LEVELER_DEFAULT)}
-          title="Instelling van de engine: tot +24 dB en komt snel terug na een signaal (kan pompen)">
-          Auto
+          title={T("Instelling van de engine: tot +24 dB en komt snel terug na een signaal (kan pompen)")}>
+          {T("Auto")}
         </button>
-        <button className={!auto ? "on" : "ghost"} onClick={() => auto && set(fromRust(7))} title="Zelf instellen met de knop rust">
-          Instelbaar
+        <button className={!auto ? "on" : "ghost"} onClick={() => auto && set(fromRust(7))} title={T("Zelf instellen met de knop rust")}>
+          {T("Instelbaar")}
         </button>
       </div>
       {!auto && (
         <>
-          <Slider label="rust" min={0} max={10} step={1} value={rust ?? 7} reset={7}
+          <Slider label={T("rust")} min={0} max={10} step={1} value={rust ?? 7} reset={7}
             format={(v) => (rust === null ? "eigen" : v === 0 ? "0 (snel)" : v === 10 ? "10 (rustigst)" : String(v))}
-            title="Hoger = rustiger: minder ophoging en na een signaal langzamer terug, dus geen ruis die opspringt. Lager = sneller en luider."
+            title={T("Hoger = rustiger: minder ophoging en na een signaal langzamer terug, dus geen ruis die opspringt. Lager = sneller en luider.")}
             onChange={(v) => set(fromRust(v, cfg.targetRmsDb))} />
           <div className="dim small">
-            nu: max. +{cfg.maxBoostDb} dB · omhoog in {cfg.attackMs} ms · vasthouden {cfg.hangMs} ms{" "}
-            <button className="ghost" onClick={() => setDetails(!details)}>{details ? "minder" : "details…"}</button>
+            {T("nu: max. +")}{cfg.maxBoostDb} {T("dB · omhoog in")}{" "}{cfg.attackMs} {T("ms · vasthouden")}{" "}{cfg.hangMs} ms{" "}
+            <button className="ghost" onClick={() => setDetails(!details)}>{details ? T("minder") : T("details…")}</button>
           </div>
           {details && (
             <>
-              <Slider label="max. ophoging" min={0} max={24} step={1} value={cfg.maxBoostDb} reset={12} format={dB} onChange={(v) => num("maxBoostDb", v)} />
-              <Slider label="doelniveau" min={-30} max={-6} step={1} value={cfg.targetRmsDb} reset={-18} format={dB} onChange={(v) => num("targetRmsDb", v)} />
-              <Slider label="omhoog in" min={20} max={2000} step={10} value={cfg.attackMs} reset={1500} format={(v) => `${v} ms`} onChange={(v) => num("attackMs", v)} />
-              <Slider label="omlaag in" min={20} max={5000} step={10} value={cfg.releaseMs} reset={150} format={(v) => `${v} ms`} onChange={(v) => num("releaseMs", v)} />
-              <Slider label="vasthouden" min={0} max={2000} step={10} value={cfg.hangMs} reset={1500} format={(v) => `${v} ms`} onChange={(v) => num("hangMs", v)} />
+              <Slider label={T("max. ophoging")} min={0} max={24} step={1} value={cfg.maxBoostDb} reset={12} format={dB} onChange={(v) => num("maxBoostDb", v)} />
+              <Slider label={T("doelniveau")} min={-30} max={-6} step={1} value={cfg.targetRmsDb} reset={-18} format={dB} onChange={(v) => num("targetRmsDb", v)} />
+              <Slider label={T("omhoog in")} min={20} max={2000} step={10} value={cfg.attackMs} reset={1500} format={(v) => `${v} ms`} onChange={(v) => num("attackMs", v)} />
+              <Slider label={T("omlaag in")} min={20} max={5000} step={10} value={cfg.releaseMs} reset={150} format={(v) => `${v} ms`} onChange={(v) => num("releaseMs", v)} />
+              <Slider label={T("vasthouden")} min={0} max={2000} step={10} value={cfg.hangMs} reset={1500} format={(v) => `${v} ms`} onChange={(v) => num("hangMs", v)} />
               <p className="dim small">
-                "omhoog in": hoe snel het geluid na een signaal weer wordt opgetild (langzamer = minder pompen). "vasthouden": hoe lang de
-                stand blijft staan in spraakpauzes. "omlaag in": hoe snel hij terugregelt als er een sterk signaal komt.
+                {T("\"omhoog in\": hoe snel het geluid na een signaal weer wordt opgetild (langzamer = minder pompen). \"vasthouden\": hoe lang de stand blijft staan in spraakpauzes. \"omlaag in\": hoe snel hij terugregelt als er een sterk signaal komt.")}
               </p>
             </>
           )}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useEngine, useSignal } from "../engine/hooks";
 import { tuneStep } from "../engine/tuning";
 
+import { T } from "../i18n";
 // Split: ontvangen op de VFO, zenden op een andere frequentie.
 
 // Offsets per mode: CW (en RTTY/digi) 1…10 kHz, SSB/spraak 8…20 kHz. Keuze per mode onthouden.
@@ -55,12 +56,12 @@ export function SplitControl({ compact = false }: { compact?: boolean }) {
         className={on ? "on split-btn" : "split-btn"}
         disabled={!connected || tx}
         onClick={toggle}
-        title="Split: ontvangen op de VFO, zenden op de TX-frequentie (niet tijdens zenden te wisselen)"
+        title={T("Split: ontvangen op de VFO, zenden op de TX-frequentie (niet tijdens zenden te wisselen)")}
       >
-        SPLIT
+        {T("SPLIT")}
       </button>
       {(!compact || on) && (
-        <select value={off} onChange={(e) => chooseOff(Number(e.target.value))} title="Afstand van de TX-frequentie bij het aanzetten van split">
+        <select value={off} onChange={(e) => chooseOff(Number(e.target.value))} title={T("Afstand van de TX-frequentie bij het aanzetten van split")}>
           {offsets.map((v) => (
             <option key={v} value={v}>
               {fmtOff(v)}
@@ -78,12 +79,12 @@ export function SplitControl({ compact = false }: { compact?: boolean }) {
               setEditing(false);
             }}
           >
-            <input name="f" className="split-input" autoFocus placeholder="MHz of kHz" onBlur={() => setEditing(false)} />
+            <input name="f" className="split-input" autoFocus placeholder={T("MHz of kHz")} onBlur={() => setEditing(false)} />
           </form>
         ) : (
           <span
             className={`split-tx mono ${tx ? "warn" : ""}`}
-            title="TX-frequentie. Muiswiel = verstellen met de stap · dubbelklik = typen · Shift+klik of Shift+slepen in het spectrum = split aan en hier zenden · rode TX-streep verslepen = zendfrequentie schuiven"
+            title={T("TX-frequentie. Muiswiel = verstellen met de stap · dubbelklik = typen · Shift+klik of Shift+slepen in het spectrum = split aan en hier zenden · rode TX-streep verslepen = zendfrequentie schuiven")}
             onWheel={(e) => {
               if (e.ctrlKey || tx) return;
               e.stopPropagation();
@@ -91,12 +92,12 @@ export function SplitControl({ compact = false }: { compact?: boolean }) {
             }}
             onDoubleClick={() => !tx && setEditing(true)}
           >
-            TX {fmt(txHz)} <span className="dim">({delta >= 0 ? "+" : ""}{(delta / 1000).toFixed(2)} kHz)</span>
+            {T("TX")}{" "}{fmt(txHz)} <span className="dim">({delta >= 0 ? "+" : ""}{(delta / 1000).toFixed(2)} {T("kHz)")}</span>
           </span>
         ))}
       {on && (
         <>
-          <button className="ghost" disabled={tx} onClick={() => void engine.setSplitTx(state.vfoHz)} title="TX-frequentie gelijk aan de VFO (A=B)">
+          <button className="ghost" disabled={tx} onClick={() => void engine.setSplitTx(state.vfoHz)} title={T("TX-frequentie gelijk aan de VFO (A=B)")}>
             A=B
           </button>
           <button
@@ -107,7 +108,7 @@ export function SplitControl({ compact = false }: { compact?: boolean }) {
               void engine.setVfo(txHz);
               void engine.setSplitTx(rx);
             }}
-            title="Ontvangst- en zendfrequentie omwisselen (A↔B), bv. om even op de TX-frequentie te luisteren"
+            title={T("Ontvangst- en zendfrequentie omwisselen (A↔B), bv. om even op de TX-frequentie te luisteren")}
           >
             A↔B
           </button>

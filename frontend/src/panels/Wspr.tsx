@@ -22,6 +22,7 @@ import {
 import { pickCall } from "./Digital";
 import { filterEdges } from "./Trx";
 
+import { T } from "../i18n";
 // WSPR: ontvangen via de decoder van de engine (alles lokaal, er wordt niets
 // naar WSPRnet gestuurd) en zelf WSPR zenden op de even minuut.
 
@@ -168,19 +169,19 @@ export function WsprPanel() {
   return (
     <div className="panel-body wspr">
       <div className="row wrap">
-        <span className="on-label">WSPR</span>
-        <span className="dim small">ontvangen en zenden; alles lokaal, er gaat niets naar WSPRnet</span>
+        <span className="on-label">{T("WSPR")}</span>
+        <span className="dim small">{T("ontvangen en zenden; alles lokaal, er gaat niets naar WSPRnet")}</span>
       </div>
       <div className="row wrap small">
-        <span className="dim">klok</span>
+        <span className="dim">{T("klok")}</span>
         {!ntp.enabled ? (
-          <span className="dim">pc-klok zonder controle (moet op ±1 s goed staan) · NTP aanzetten: Instellingen → Koppelingen</span>
+          <span className="dim">{T("pc-klok zonder controle (moet op ±1 s goed staan) · NTP aanzetten: Instellingen → Koppelingen")}</span>
         ) : clock && !clock.error ? (
           <span className={Math.abs(clock.offsetMs) > 1000 ? "warn" : "ok"}>
-            {fmtOffset(clock.offsetMs)} t.o.v. {ntp.server}, gecorrigeerd · gemeten {utc(clock.atMs)} UTC
+            {fmtOffset(clock.offsetMs)} t.o.v. {ntp.server}{T(", gecorrigeerd · gemeten")}{" "}{utc(clock.atMs)} {T("UTC")}
           </span>
         ) : (
-          <span className="warn">NTP: {clock?.error ?? "nog niet gemeten"}</span>
+          <span className="warn">{T("NTP:")}{" "}{clock?.error ?? T("nog niet gemeten")}</span>
         )}
         {ntp.enabled && (
           <button
@@ -192,38 +193,38 @@ export function WsprPanel() {
               setSyncing(false);
             }}
           >
-            {syncing ? "meten…" : "nu meten"}
+            {syncing ? T("meten…") : T("nu meten")}
           </button>
         )}
       </div>
 
-      {status && !status.available && <div className="warn">De WSPR-decoder ontbreekt in deze engine-installatie.</div>}
+      {status && !status.available && <div className="warn">{T("De WSPR-decoder ontbreekt in deze engine-installatie.")}</div>}
       {err && <div className="warn">{err}</div>}
 
       {connected && state && !usbish && (
         <div className="row warn-row">
-          <span className="warn">WSPR werkt in DIGU (de radio staat op {state.mode}).</span>
-          <button onClick={() => engine.setMode("DIGU")}>naar DIGU</button>
+          <span className="warn">{T("WSPR werkt in DIGU (de radio staat op")}{" "}{state.mode}).</span>
+          <button onClick={() => engine.setMode("DIGU")}>{T("naar DIGU")}</button>
         </div>
       )}
       {connected && state && state.mode === "USB" && (
         <div className="row warn-row">
-          <span className="warn">Ontvangen gaat in USB, maar zenden mag volgens het bandplan alleen in DIGU.</span>
-          <button onClick={() => engine.setMode("DIGU")}>naar DIGU</button>
+          <span className="warn">{T("Ontvangen gaat in USB, maar zenden mag volgens het bandplan alleen in DIGU.")}</span>
+          <button onClick={() => engine.setMode("DIGU")}>{T("naar DIGU")}</button>
         </div>
       )}
       {connected && state && dial?.band === "60" && (
-        <div className="warn small">60 m: WSPR-zenden valt niet binnen het bandplan van de engine (IARU Regio 1); ontvangen kan wel.</div>
+        <div className="warn small">{T("60 m: WSPR-zenden valt niet binnen het bandplan van de engine (IARU Regio 1); ontvangen kan wel.")}</div>
       )}
       {connected && state && usbish && !filtOk && (
         <div className="row warn-row">
-          <span className="warn">Het filter dekt 1400–1600 Hz niet af.</span>
-          <button onClick={() => engine.setFilter(...filterEdges(state.mode, 3000, 600, "wspr"))}>filter 3 kHz</button>
+          <span className="warn">{T("Het filter dekt 1400–1600 Hz niet af.")}</span>
+          <button onClick={() => engine.setFilter(...filterEdges(state.mode, 3000, 600, "wspr"))}>{T("filter 3 kHz")}</button>
         </div>
       )}
 
       <div className="row wrap">
-        <span className="dim">band</span>
+        <span className="dim">{T("band")}</span>
         {WSPR_DIALS.map((d) => (
           <button
             key={d.band}
@@ -237,54 +238,54 @@ export function WsprPanel() {
             {d.band}
           </button>
         ))}
-        {state && !dial && <span className="dim small">niet op een WSPR-frequentie</span>}
+        {state && !dial && <span className="dim small">{T("niet op een WSPR-frequentie")}</span>}
       </div>
 
       <fieldset className="box">
-        <legend>Ontvangen</legend>
+        <legend>{T("Ontvangen")}</legend>
         <div className="row wrap">
           <label className="row">
-            <input type="checkbox" checked={rxOn} onChange={(e) => setRxOn(e.target.checked)} /> decoder aan
+            <input type="checkbox" checked={rxOn} onChange={(e) => setRxOn(e.target.checked)} /> {T("decoder aan")}
           </label>
           <label className="row">
-            <input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} /> diep zoeken (trager)
+            <input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} /> {T("diep zoeken (trager)")}
           </label>
           <span className="dim small">
             {!rxOn
-              ? "uit"
+              ? T("uit")
               : rx0 && !rx0.usable
                 ? `wacht: ${rx0.reason ?? "ontvanger niet bruikbaar"}`
                 : rx0?.capturingSlotStartUnixMs
                   ? `luistert naar periode ${utc(rx0.capturingSlotStartUnixMs)} UTC`
-                  : "wacht op de volgende even minuut"}
+                  : T("wacht op de volgende even minuut")}
             {lastSlot &&
               ` · laatste ${utc(lastSlot.slotStartUnixMs)}: ${
                 lastSlot.outcome === "decoded" ? `${lastSlot.spots.length} stations` : `overgeslagen (${skipText(lastSlot.skipReason)})`
               }`}
           </span>
           <button className="ghost" onClick={() => setRows([])}>
-            lijst leeg
+            {T("lijst leeg")}
           </button>
         </div>
         <div className="wspr-list">
           <table className="log-table">
             <thead>
               <tr>
-                <th>UTC</th>
-                <th>call</th>
-                <th>loc</th>
+                <th>{T("UTC")}</th>
+                <th>{T("call")}</th>
+                <th>{T("loc")}</th>
                 <th>dBm</th>
-                <th>SNR</th>
-                <th>dt</th>
-                <th>frequentie</th>
-                <th>drift</th>
-                <th>km</th>
-                <th>richting</th>
+                <th>{T("SNR")}</th>
+                <th>{T("dt")}</th>
+                <th>{T("frequentie")}</th>
+                <th>{T("drift")}</th>
+                <th>{T("km")}</th>
+                <th>{T("richting")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.key} onDoubleClick={() => r.call && pickCall(r.call)} title="dubbelklik: call naar het log">
+                <tr key={r.key} onDoubleClick={() => r.call && pickCall(r.call)} title={T("dubbelklik: call naar het log")}>
                   <td>{utc(r.t)}</td>
                   <td className="strong">{r.call}</td>
                   <td>{r.grid}</td>
@@ -300,7 +301,7 @@ export function WsprPanel() {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={10} className="dim">
-                    nog niets gehoord — een periode duurt 2 minuten
+                    {T("nog niets gehoord — een periode duurt 2 minuten")}
                   </td>
                 </tr>
               )}
@@ -310,21 +311,21 @@ export function WsprPanel() {
       </fieldset>
 
       <fieldset className="box">
-        <legend>Zenden</legend>
+        <legend>{T("Zenden")}</legend>
         <div className="row wrap">
           <StationHint need="call+grid" />
           <label className="row">
-            <span className="dim">vermogen</span>
+            <span className="dim">{T("vermogen")}</span>
             <select value={tx.dbm} onChange={(e) => updTx({ dbm: Number(e.target.value) })}>
               {WSPR_POWERS.map((p) => (
                 <option key={p} value={p}>
-                  {p} dBm ({fmtW(p)})
+                  {p} {T("dBm (")}{fmtW(p)})
                 </option>
               ))}
             </select>
           </label>
           <label className="row">
-            <span className="dim">toon</span>
+            <span className="dim">{T("toon")}</span>
             <input
               className="num"
               style={{ width: "4.5em" }}
@@ -334,11 +335,11 @@ export function WsprPanel() {
             <span className="dim">Hz</span>
           </label>
           <label className="row">
-            <span className="dim">zenden</span>
+            <span className="dim">{T("zenden")}</span>
             <select value={tx.percent} onChange={(e) => updTx({ percent: Number(e.target.value) })}>
               {[10, 20, 25, 33, 50, 100].map((p) => (
                 <option key={p} value={p}>
-                  {p}% van de periodes
+                  {p}{T("% van de periodes")}
                 </option>
               ))}
             </select>
@@ -347,8 +348,8 @@ export function WsprPanel() {
         {txErr && <div className="warn small">{txErr}</div>}
         {state && dial && (
           <div className="dim small">
-            zendfrequentie {((state.vfoHz + tx.audioHz) / 1e6).toFixed(6)} MHz (WSPR-venster {((dial.hz + 1400) / 1e6).toFixed(6)}–
-            {((dial.hz + 1600) / 1e6).toFixed(6)}) · het vermogen is wat je meldt; stel het zendvermogen zelf in met drive
+            {T("zendfrequentie")}{" "}{((state.vfoHz + tx.audioHz) / 1e6).toFixed(6)} {T("MHz (WSPR-venster")}{" "}{((dial.hz + 1400) / 1e6).toFixed(6)}–
+            {((dial.hz + 1600) / 1e6).toFixed(6)}{T(") · het vermogen is wat je meldt; stel het zendvermogen zelf in met drive")}
           </div>
         )}
         <div className="row wrap" style={{ marginTop: "0.4em" }}>
@@ -360,30 +361,30 @@ export function WsprPanel() {
                 wsprTxStart(engine);
               }}
             >
-              zenden aan
+              {T("zenden aan")}
             </button>
           ) : (
             <button className="on" onClick={stopTx}>
-              zenden uit
+              {T("zenden uit")}
             </button>
           )}
           {txNow ? (
-            <span className="warn">zendt nu · nog {txLeft} s</span>
+            <span className="warn">{T("zendt nu · nog")}{" "}{txLeft} s</span>
           ) : nextTx ? (
             <span className="dim">
-              volgende periode {utc(nextTx.at - 1000)} UTC over {Math.max(0, Math.round((nextTx.at - now) / 1000))} s:{" "}
-              {nextTx.tx ? "zenden" : "luisteren"}
+              {T("volgende periode")}{" "}{utc(nextTx.at - 1000)} {T("UTC over")}{" "}{Math.max(0, Math.round((nextTx.at - now) / 1000))} s:{" "}
+              {nextTx.tx ? T("zenden") : T("luisteren")}
             </span>
           ) : null}
           {txOn && nextTx && !nextTx.tx && !txNow && (
-            <button className="ghost" onClick={wsprTxForceNext} title="De volgende periode zeker zenden, los van het percentage (om te testen)">
-              volgende periode zenden
+            <button className="ghost" onClick={wsprTxForceNext} title={T("De volgende periode zeker zenden, los van het percentage (om te testen)")}>
+              {T("volgende periode zenden")}
             </button>
           )}
-          {txCount > 0 && <span className="dim small">{txCount}× gezonden</span>}
+          {txCount > 0 && <span className="dim small">{txCount}{T("× gezonden")}</span>}
         </div>
         {txNote && <div className={txNote.includes(": gezonden") ? "ok small" : "warn small"}>{txNote}</div>}
-        {txOn && <div className="dim small">Zenden loopt door als je een ander tabblad kiest, zolang het Decoder-venster open is.</div>}
+        {txOn && <div className="dim small">{T("Zenden loopt door als je een ander tabblad kiest, zolang het Decoder-venster open is.")}</div>}
         <div>
         </div>
       </fieldset>

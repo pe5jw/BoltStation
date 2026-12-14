@@ -5,6 +5,7 @@
 import type { EngineClient } from "./client";
 import { playToAir } from "./txaudio";
 
+import { T } from "../i18n";
 export interface RttySettings {
   /** laagste toon in Hz (standaard 2125) */
   lowHz: number;
@@ -144,7 +145,7 @@ export function modulate(text: string, s: RttySettings, engineMode: string | und
 
 export function sendRtty(engine: EngineClient, text: string, s = loadRtty()) {
   const mode = engine.state.get()?.mode;
-  return playToAir(engine, modulate(text, s, mode), { label: "RTTY", tailMs: 60 });
+  return playToAir(engine, modulate(text, s, mode), { label: T("RTTY"), tailMs: 60 });
 }
 
 // ── Ontvangen ───────────────────────────────────────────────────────────

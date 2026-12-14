@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { shellEngineInfo, type EngineLog, type FirewallStatus, type ShellEngineInfo } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 
+import { T } from "../i18n";
 /**
  * Windows Firewall blokkeert vaak de UDP-pakketten van de HL2 naar de engine,
  * zeker met Tailscale of een andere VPN (die zet het netwerk op "Openbaar").
@@ -25,8 +26,7 @@ export function FirewallBanner() {
   return (
     <div className="banner row">
       <span>
-        Windows Firewall heeft (nog) geen regel voor de engine. Zonder die regel komen de pakketten van de HL2
-        niet binnen, vooral via Tailscale/VPN.
+        {T("Windows Firewall heeft (nog) geen regel voor de engine. Zonder die regel komen de pakketten van de HL2 niet binnen, vooral via Tailscale/VPN.")}
       </span>
       <span className="spacer" />
       {fw.canApply && (
@@ -38,7 +38,7 @@ export function FirewallBanner() {
             refresh();
           }}
         >
-          Regel toevoegen
+          {T("Regel toevoegen")}
         </button>
       )}
       {msg && <span className="dim">{msg}</span>}
@@ -77,19 +77,19 @@ export function LogDialog({ onClose }: { onClose: () => void }) {
     <div className="modal" onClick={onClose}>
       <div className="modal-box" onClick={(e) => e.stopPropagation()}>
         <div className="row">
-          <strong>Engine-log</strong>
+          <strong>{T("Engine-log")}</strong>
           <span className="dim">{log?.logPath}</span>
           <span className="spacer" />
-          <button onClick={load}>Vernieuw</button>
-          <button onClick={() => navigator.clipboard?.writeText(lines.join("\n"))}>Kopieer</button>
-          <button onClick={onClose}>Sluit</button>
+          <button onClick={load}>{T("Vernieuw")}</button>
+          <button onClick={() => navigator.clipboard?.writeText(lines.join("\n"))}>{T("Kopieer")}</button>
+          <button onClick={onClose}>{T("Sluit")}</button>
         </div>
         <label className="dim">
-          filter
+          {T("filter")}
           <input value={filter} onChange={(e) => setFilter(e.target.value)} size={40} />
         </label>
         {error && <div className="error">{error}</div>}
-        <pre className="log">{lines.join("\n") || "(geen regels)"}</pre>
+        <pre className="log">{lines.join("\n") || T("(geen regels)")}</pre>
       </div>
     </div>
   );
@@ -141,13 +141,13 @@ export function EngineDownBanner() {
   return (
     <div className="banner col">
       <div className="row">
-        <strong>Engine niet bereikbaar.</strong>
+        <strong>{T("Engine niet bereikbaar.")}</strong>
         <span>{reason}</span>
         <span className="spacer" />
         {info && (
-          <button onClick={() => shellEngineInfo(true).then(setInfo)}>Engine herstarten</button>
+          <button onClick={() => shellEngineInfo(true).then(setInfo)}>{T("Engine herstarten")}</button>
         )}
-        <button onClick={() => setOpen(!open)}>{open ? "Minder" : "Details"}</button>
+        <button onClick={() => setOpen(!open)}>{open ? T("Minder") : T("Details")}</button>
       </div>
       {open && (
         <pre className="log small">

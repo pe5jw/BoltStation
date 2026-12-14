@@ -9,6 +9,7 @@ import { pskTone, selectDigSub } from "../engine/digmode";
 import { useEngine, useSignal } from "../engine/hooks";
 import { loadRtty, rttyRfOffsets, saveRtty } from "../engine/rtty";
 
+import { T } from "../i18n";
 const WF_ROWS = 90;
 /** Hoe lang de S-meter-grafiek terugkijkt (s). */
 const SM_SECONDS = 60;
@@ -372,55 +373,55 @@ export function AnalysePanel() {
 
   return (
     <div className="analyse">
-      {!connected && <p className="dim">Niet verbonden met de radio.</p>}
+      {!connected && <p className="dim">{T("Niet verbonden met de radio.")}</p>}
       <div className="an-specwrap">
         <canvas ref={specRef} className="an-spec" />
         <canvas ref={wfRef} className="an-wf" style={{ height: WF_ROWS }} />
       </div>
 
       <div className="row wrap an-meters">
-        <span title="Signaal tegenover de ruis, gemeten binnen je ontvangstfilter">
-          SNR <b>{frame ? `${frame.snrDb > -20 ? frame.snrDb.toFixed(0) : "–"} dB` : "–"}</b>
+        <span title={T("Signaal tegenover de ruis, gemeten binnen je ontvangstfilter")}>
+          {T("SNR")}{" "}<b>{frame ? `${frame.snrDb > -20 ? frame.snrDb.toFixed(0) : "–"} dB` : "–"}</b>
         </span>
-        <span className="dim" title="Ruisvloer van de audio (dB t.o.v. volle schaal per bin)">
-          ruis {frame ? `${frame.noiseDb.toFixed(0)} dB` : "–"}
+        <span className="dim" title={T("Ruisvloer van de audio (dB t.o.v. volle schaal per bin)")}>
+          {T("ruis")}{" "}{frame ? `${frame.noiseDb.toFixed(0)} dB` : "–"}
         </span>
-        <span title="Audioniveau van de demodulator">
-          audio{" "}
+        <span title={T("Audioniveau van de demodulator")}>
+          {T("audio")}{" "}
           <span className="an-bar">
             <span style={{ width: `${frame ? Math.max(0, Math.min(100, (frame.peakDb + 40) * 2.5)) : 0}%` }} className={frame?.clipping ? "clip" : ""} />
           </span>
-          {frame?.clipping && <b className="an-clip"> overstuurd</b>}
+          {frame?.clipping && <b className="an-clip"> {T("overstuurd")}</b>}
         </span>
         <span className="an-sample">
           {recSec === null ? (
             <button className="ghost" disabled={!connected || playing} onClick={startRec} title={`De ontvangen audio opnemen (max. ${MAX_REC_S} s)`}>
-              ● opnemen
+              {T("● opnemen")}
             </button>
           ) : (
-            <button className="on" onClick={stopRec} title="Opname stoppen">
-              ■ stop ({recSec} s)
+            <button className="on" onClick={stopRec} title={T("Opname stoppen")}>
+              {T("■ stop (")}{recSec} s)
             </button>
           )}
           {!playing ? (
-            <button className="ghost" disabled={!sample || recSec !== null} onClick={startPlay} title="Opname afspelen; de analyse toont dan de opname">
-              ▶ afspelen{sample ? ` (${(sample.data.length / sample.rate).toFixed(1)} s)` : ""}
+            <button className="ghost" disabled={!sample || recSec !== null} onClick={startPlay} title={T("Opname afspelen; de analyse toont dan de opname")}>
+              {T("▶ afspelen")}{sample ? ` (${(sample.data.length / sample.rate).toFixed(1)} s)` : ""}
             </button>
           ) : (
-            <button className="on" onClick={stopPlay} title="Afspelen stoppen, terug naar live">
-              ■ stop ({playSec?.toFixed(0)} s)
+            <button className="on" onClick={stopPlay} title={T("Afspelen stoppen, terug naar live")}>
+              {T("■ stop (")}{playSec?.toFixed(0)} s)
             </button>
           )}
-          {playing && <b className="warn"> opname</b>}
+          {playing && <b className="warn"> {T("opname")}</b>}
         </span>
-        <span title="S-meter (gemiddeld)">{rx ? `${sUnits(rx.signalAv)} (${rx.signalAv.toFixed(0)} dBm)` : ""}</span>
+        <span title={T("S-meter (gemiddeld)")}>{rx ? `${sUnits(rx.signalAv)} (${rx.signalAv.toFixed(0)} dBm)` : ""}</span>
         <canvas ref={smRef} className="an-sm" title={`S-meter, laatste ${SM_SECONDS} s`} />
       </div>
 
       <div className="an-section">
-        <div className="dim an-head">In de doorlaatband</div>
+        <div className="dim an-head">{T("In de doorlaatband")}</div>
         {!res || res.components.length === 0 ? (
-          <span className="dim">{res ? "niets herkend (alleen ruis?)" : "meten…"}</span>
+          <span className="dim">{res ? T("niets herkend (alleen ruis?)") : T("meten…")}</span>
         ) : (
           <div className="row wrap">
             {res.components.map((c, i) => {
@@ -431,7 +432,7 @@ export function AnalysePanel() {
                   key={`${c.kind}${i}`}
                   className={`an-chip ${ok ? "" : "ghost"}`}
                   disabled={!ok || !state}
-                  title={ok ? "Naar de decoder voor dit signaal, met het signaal op de juiste plek" : c.kind === "psk63" ? "PSK63 wordt (nog) niet gedecodeerd" : undefined}
+                  title={ok ? T("Naar de decoder voor dit signaal, met het signaal op de juiste plek") : c.kind === "psk63" ? T("PSK63 wordt (nog) niet gedecodeerd") : undefined}
                   onClick={() => state && void openDecoder(engine, state, c).catch(() => {})}
                 >
                   <b>{kindLabel(c)}</b> <span className="dim">{range} · {Math.round(c.snrDb)} dB</span>
@@ -444,27 +445,27 @@ export function AnalysePanel() {
 
       {sideband && (
         <div className="an-section">
-          <div className="dim an-head">SSB-afstemhulp</div>
+          <div className="dim an-head">{T("SSB-afstemhulp")}</div>
           {!tune ? (
-            <span className="dim">wacht op duidelijke spraak…</span>
+            <span className="dim">{T("wacht op duidelijke spraak…")}</span>
           ) : Math.abs(tune.offsetHz) <= 15 ? (
             <span>
-              <b className="an-good">goed afgestemd</b> <span className="dim">({tune.offsetHz > 0 ? "+" : ""}{tune.offsetHz} Hz)</span>
+              <b className="an-good">{T("goed afgestemd")}</b> <span className="dim">({tune.offsetHz > 0 ? "+" : ""}{tune.offsetHz} {T("Hz)")}</span>
             </span>
           ) : (
             <span className="row">
               <span>
-                stem zit ongeveer <b>{Math.abs(tune.offsetHz)} Hz te {tune.offsetHz > 0 ? "hoog" : "laag"}</b>
+                {T("stem zit ongeveer")}{" "}<b>{Math.abs(tune.offsetHz)} {T("Hz te")}{" "}{tune.offsetHz > 0 ? T("hoog") : T("laag")}</b>
               </span>
               <span className={`dim ${tune.confidence < 0.3 ? "an-unsure" : ""}`}>
-                {tune.confidence < 0.3 ? "onzeker" : `zekerheid ${Math.round(tune.confidence * 100)} %`}
+                {tune.confidence < 0.3 ? T("onzeker") : `zekerheid ${Math.round(tune.confidence * 100)} %`}
               </span>
               <button
                 disabled={!connected || !state}
                 title={`VFO ${correction > 0 ? "+" : ""}${correction} Hz`}
                 onClick={() => state && void engine.setVfo(state.vfoHz + correction)}
               >
-                corrigeer {correction > 0 ? "+" : ""}
+                {T("corrigeer")}{" "}{correction > 0 ? "+" : ""}
                 {correction} Hz
               </button>
             </span>
@@ -474,20 +475,20 @@ export function AnalysePanel() {
 
       {sideband && (
         <div className="an-section">
-          <div className="dim an-head">Audio van het tegenstation</div>
+          <div className="dim an-head">{T("Audio van het tegenstation")}</div>
           {!bw ? (
-            <span className="dim">wacht op spraak…</span>
+            <span className="dim">{T("wacht op spraak…")}</span>
           ) : (
             <span>
               <b>
                 {bw.lowHz}–{bw.highHz} Hz
               </b>{" "}
-              <span className="dim">({((bw.highHz - bw.lowHz) / 1000).toFixed(2).replace(".", ",")} kHz breed)</span>
+              <span className="dim">({((bw.highHz - bw.lowHz) / 1000).toFixed(2).replace(".", ",")} {T("kHz breed)")}</span>
               {bw.limitedByFilter && filt && (
-                <span className="dim"> · je filter stopt bij {filt[1]} Hz, het signaal kan breder zijn</span>
+                <span className="dim"> {T("· je filter stopt bij")}{" "}{filt[1]} {T("Hz, het signaal kan breder zijn")}</span>
               )}
-              {bw.highHz > 3500 && <span className="dim"> · eSSB</span>}
-              {bw.lowHz < 120 && <span className="dim"> · veel laag</span>}
+              {bw.highHz > 3500 && <span className="dim"> {T("· eSSB")}</span>}
+              {bw.lowHz < 120 && <span className="dim"> {T("· veel laag")}</span>}
             </span>
           )}
         </div>

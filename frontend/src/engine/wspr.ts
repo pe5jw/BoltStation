@@ -5,6 +5,7 @@
 
 import type { EngineClient } from "./client";
 
+import { T } from "../i18n";
 const SYNC = [
   1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0,
   1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0,
@@ -42,9 +43,9 @@ export function wsprValidate(call: string, grid: string, dbm: number): string | 
 function normCall(c: string): string {
   let s = c;
   if (/^[A-Z0-9][0-9]/.test(s)) s = " " + s; // bv. G4ABC → " G4ABC"
-  if (!/^.{2}[0-9]/.test(s)) throw new Error("Call: het cijfer moet op de 2e of 3e plaats staan (bv. PE5JW, G4ABC).");
+  if (!/^.{2}[0-9]/.test(s)) throw new Error(T("Call: het cijfer moet op de 2e of 3e plaats staan (bv. PE5JW, G4ABC)."));
   s = s.padEnd(6, " ");
-  if (!/^.{3}[A-Z ]{3}$/.test(s)) throw new Error("Call: na het cijfer alleen letters.");
+  if (!/^.{3}[A-Z ]{3}$/.test(s)) throw new Error(T("Call: na het cijfer alleen letters."));
   return s;
 }
 

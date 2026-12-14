@@ -5,6 +5,7 @@ import type { EngineClient } from "./client";
 import { getLogSettings, hasLogStorage, setLogSettings } from "./logbook";
 import { loadStation, station } from "./station";
 
+import { T } from "../i18n";
 export interface WsjtxDecode {
   id: string;
   new: boolean;
@@ -102,16 +103,16 @@ export async function enableTci(engine: EngineClient, tci: TciStatus | null): Pr
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ enabled: true, bindAddress: tci?.pendingBindAddress || "127.0.0.1", port: tci?.pendingPort || 40001 }),
   });
-  if (!r.ok) throw new Error("TCI aanzetten lukte niet; doe het via Instellingen → Koppelingen.");
+  if (!r.ok) throw new Error(T("TCI aanzetten lukte niet; doe het via Instellingen → Koppelingen."));
   await inv("engine_restart");
 }
 
 /** WSJT-X starten met de instellingen van BoltStation. */
 export async function wsjtxStart(engine: EngineClient): Promise<number> {
   const tci = await tciStatus(engine);
-  if (!tci?.currentlyEnabled) throw new Error("TCI staat uit. Zet TCI aan (knop hiernaast of Instellingen → Koppelingen).");
+  if (!tci?.currentlyEnabled) throw new Error(T("TCI staat uit. Zet TCI aan (knop hiernaast of Instellingen → Koppelingen)."));
   const st = station.get().callsign ? station.get() : await loadStation(engine);
-  if (!st.callsign) throw new Error("Vul eerst je roepnaam en locator in (Instellingen → Station).");
+  if (!st.callsign) throw new Error(T("Vul eerst je roepnaam en locator in (Instellingen → Station)."));
   const udpPort = await ensureUdp();
   return inv<number>("wsjtx_start", { args: { call: st.callsign, grid: st.grid, tciPort: tci.currentPort, udpPort } });
 }

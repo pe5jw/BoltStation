@@ -21,33 +21,33 @@ import { StationPanel } from "./Station";
 export function DspPanel() {
   return (
     <div className="panel-body">
-      <h3>Ruisonderdrukking</h3>
+      <h3>{T("Ruisonderdrukking")}</h3>
       <DspControls />
-      <h3>Notches</h3>
+      <h3>{T("Notches")}</h3>
       <NotchList />
-      <h3>AGC</h3>
+      <h3>{T("AGC")}</h3>
       <AgcControls full />
-      <h3>Filterfase</h3>
+      <h3>{T("Filterfase")}</h3>
       <FilterPhaseControls />
-      <h3>Panadapter</h3>
+      <h3>{T("Panadapter")}</h3>
       <DigCenterToggle />
     </div>
   );
 }
 
 const TABS = [
-  { id: "station", title: "Station" },
-  { id: "audio", title: "Audio" },
-  { id: "dsp", title: "DSP" },
-  { id: "hardware", title: "Hardware" },
-  { id: "memory", title: "Geheugen" },
-  { id: "midi", title: "MIDI" },
-  { id: "links", title: "Koppelingen" },
-  { id: "web", title: "Web" },
-  { id: "dvk", title: "DVK" },
-  { id: "cw", title: "CW" },
-  { id: "look", title: "Weergave" },
-  { id: "about", title: "Over" },
+  { id: "station", title: T("Station") },
+  { id: "audio", title: T("Audio") },
+  { id: "dsp", title: T("DSP") },
+  { id: "hardware", title: T("Hardware") },
+  { id: "memory", title: T("Geheugen") },
+  { id: "midi", title: T("MIDI") },
+  { id: "links", title: T("Koppelingen") },
+  { id: "web", title: T("Web") },
+  { id: "dvk", title: T("DVK") },
+  { id: "cw", title: T("CW") },
+  { id: "look", title: T("Weergave") },
+  { id: "about", title: T("Over") },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -102,11 +102,11 @@ export function SettingsPanel() {
           <div>
             <AudioPanel />
             <div className="panel-body">
-              <h3>Ruispoort microfoon (DEXP)</h3>
+              <h3>{T("Ruispoort microfoon (DEXP)")}</h3>
               <DexpControls />
-              <h3>Extra audio in/uit (andere programma's)</h3>
+              <h3>{T("Extra audio in/uit (andere programma's)")}</h3>
               <AudioBridge />
-              <h3>RADE-microfoon</h3>
+              <h3>{T("RADE-microfoon")}</h3>
               <RadeMicSettings />
             </div>
           </div>
@@ -118,7 +118,7 @@ export function SettingsPanel() {
           <CwSettingsPanel />
         ) : tab === "dvk" ? (
           <div className="panel-body">
-            <h3>Spraakgeheugen (DVK)</h3>
+            <h3>{T("Spraakgeheugen (DVK)")}</h3>
             <DvkEditor />
           </div>
         ) : tab === "look" ? (
@@ -133,7 +133,7 @@ export function SettingsPanel() {
           <MemoryPanel />
         ) : (
           <div className="panel-body midi-page">
-            <h3>MIDI</h3>
+            <h3>{T("MIDI")}</h3>
             <MidiSettings />
           </div>
         )}

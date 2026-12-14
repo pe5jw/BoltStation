@@ -16,13 +16,14 @@ import { StationHint } from "./Station";
 import { Slider } from "../ui/Slider";
 import { CwDecoderView } from "./CwDecoder";
 
+import { T } from "../i18n";
 // CW-venster: tekst en macro's zenden (F1…F6, Esc = stop), keyer en sidetone.
 // Instellingen worden in de engine bewaard (<install>/data).
 
 const KEYER: { id: KeyerMode; label: string; title: string }[] = [
-  { id: "Straight", label: "seinsleutel", title: "Rechte sleutel, bug of externe keyer: de HL2 volgt de sleutel" },
-  { id: "IambicA", label: "iambic A", title: "Iambic-keyer mode A" },
-  { id: "IambicB", label: "iambic B", title: "Iambic-keyer mode B (stuurt na loslaten nog één element)" },
+  { id: "Straight", label: T("seinsleutel"), title: T("Rechte sleutel, bug of externe keyer: de HL2 volgt de sleutel") },
+  { id: "IambicA", label: T("iambic A"), title: T("Iambic-keyer mode A") },
+  { id: "IambicB", label: T("iambic B"), title: T("Iambic-keyer mode B (stuurt na loslaten nog één element)") },
 ];
 
 export function CwPanel() {
@@ -132,18 +133,18 @@ export function CwPanel() {
     return () => window.removeEventListener("keydown", h);
   });
 
-  if (!s) return <div className="panel-body cw">{msg ? <p className="error">{msg}</p> : <p className="dim">CW-instellingen laden…</p>}</div>;
+  if (!s) return <div className="panel-body cw">{msg ? <p className="error">{msg}</p> : <p className="dim">{T("CW-instellingen laden…")}</p>}</div>;
 
   return (
     <div className="panel-body cw">
       {!isCw && (
         <div className="row cw-hint">
-          <span className="warn">De radio staat op {state?.mode ?? "?"}, niet op CW.</span>
+          <span className="warn">{T("De radio staat op")}{" "}{state?.mode ?? "?"}{T(", niet op CW.")}</span>
           <button disabled={off} onClick={() => engine.setMode("CWU")}>
-            CWU
+            {T("CWU")}
           </button>
           <button disabled={off} onClick={() => engine.setMode("CWL")}>
-            CWL
+            {T("CWL")}
           </button>
         </div>
       )}
@@ -151,7 +152,7 @@ export function CwPanel() {
       <div className="row wrap">
         <StationHint />
         <label className="row">
-          <span className="dim">tegenstation</span>
+          <span className="dim">{T("tegenstation")}</span>
           <input
             className="cw-call"
             value={call}
@@ -159,12 +160,12 @@ export function CwPanel() {
               setCall(e.target.value.toUpperCase());
               setDxCall(e.target.value.toUpperCase());
             }}
-            title="Roepnaam van het tegenstation, voor {CALL} in de macro's"
+            title={T("Roepnaam van het tegenstation, voor {CALL} in de macro's")}
           />
         </label>
         <label className="row">
-          <span className="dim">RST</span>
-          <input className="cw-rst" value={s.rstToSend ?? "599"} onChange={(e) => set({ rstToSend: e.target.value.toUpperCase() })} title="Rapport voor {RST}" />
+          <span className="dim">{T("RST")}</span>
+          <input className="cw-rst" value={s.rstToSend ?? "599"} onChange={(e) => set({ rstToSend: e.target.value.toUpperCase() })} title={T("Rapport voor {RST}")} />
         </label>
       </div>
 
@@ -183,23 +184,23 @@ export function CwPanel() {
               />
             </label>
           ) : (
-            <button key={i} disabled={off || !m.trim()} onClick={() => macro(i)} title={m ? expandMacro(m, vars) : "leeg — klik op 'macro's bewerken'"}>
-              <span className="dim">F{i + 1}</span> {m ? m.slice(0, 22) : "(leeg)"}
+            <button key={i} disabled={off || !m.trim()} onClick={() => macro(i)} title={m ? expandMacro(m, vars) : T("leeg — klik op 'macro's bewerken'")}>
+              <span className="dim">F{i + 1}</span> {m ? m.slice(0, 22) : T("(leeg)")}
             </button>
           ),
         )}
       </div>
       <div className="row">
         <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
-          {editMacros ? "klaar" : "macro's bewerken"}
+          {editMacros ? T("klaar") : T("macro's bewerken")}
         </button>
-        {editMacros && <span className="dim small">{"{MYCALL} {NAME} {QTH} {LOC} {CALL} {RST}"} worden ingevuld. Prosigns: &lt;AR&gt; &lt;SK&gt; &lt;KN&gt; &lt;BT&gt; &lt;BK&gt;</span>}
+        {editMacros && <span className="dim small">{T("{MYCALL} {NAME} {QTH} {LOC} {CALL} {RST}")} {T("worden ingevuld. Prosigns: &lt;AR&gt; &lt;SK&gt; &lt;KN&gt; &lt;BT&gt; &lt;BK&gt;")}</span>}
       </div>
 
       <div className="row cw-send">
         <input
           className="cw-text"
-          placeholder="tekst om te seinen, Enter = zenden"
+          placeholder={T("tekst om te seinen, Enter = zenden")}
           value={text}
           disabled={off}
           onChange={(e) => setText(e.target.value)}
@@ -211,22 +212,22 @@ export function CwPanel() {
           }}
         />
         <button className="primary" disabled={off || !text.trim()} onClick={() => (void send(text), setText(""))}>
-          zend
+          {T("zend")}
         </button>
-        <button className="warn" disabled={off} onClick={() => void stop()} title="Direct stoppen en de wachtrij legen (Esc)">
-          stop
+        <button className="warn" disabled={off} onClick={() => void stop()} title={T("Direct stoppen en de wachtrij legen (Esc)")}>
+          {T("stop")}
         </button>
       </div>
       {msg && <p className="error small">{msg}</p>}
       {sent.length > 0 && <div className="cw-sent mono">{sent.slice(-6).map((t, i) => <div key={i}>{t}</div>)}</div>}
 
-      <h3>Ontvangen (decoder)</h3>
+      <h3>{T("Ontvangen (decoder)")}</h3>
       <CwDecoderView />
 
       <div className="agc-custom">
-        <Slider label="snelheid" min={5} max={50} value={s.wpm} reset={20} format={(v) => `${v} wpm`} title="Seinsnelheid. Dubbelklik = 20 wpm" onChange={(v) => set({ wpm: v })} />
+        <Slider label={T("snelheid")} min={5} max={50} value={s.wpm} reset={20} format={(v) => `${v} wpm`} title={T("Seinsnelheid. Dubbelklik = 20 wpm")} onChange={(v) => set({ wpm: v })} />
       </div>
-      <p className="dim small">Keyer, break-in en meeluistertoon: Instellingen → CW.</p>
+      <p className="dim small">{T("Keyer, break-in en meeluistertoon: Instellingen → CW.")}</p>
     </div>
   );
 }
@@ -253,20 +254,20 @@ export function CwSettingsPanel() {
         .catch((e) => setMsg(e.message));
     }, 300);
   };
-  if (!s) return <div className="panel-body">{msg ? <p className="error">{msg}</p> : <p className="dim">laden…</p>}</div>;
+  if (!s) return <div className="panel-body">{msg ? <p className="error">{msg}</p> : <p className="dim">{T("laden…")}</p>}</div>;
   return (
     <div className="panel-body cw">
-      <h3>Keyer</h3>
+      <h3>{T("Keyer")}</h3>
       <div className="agc-custom">
-        <Slider label="snelheid" min={5} max={50} value={s.wpm} reset={20} format={(v) => `${v} wpm`} title="Seinsnelheid. Dubbelklik = 20 wpm" onChange={(v) => set({ wpm: v })} />
+        <Slider label={T("snelheid")} min={5} max={50} value={s.wpm} reset={20} format={(v) => `${v} wpm`} title={T("Seinsnelheid. Dubbelklik = 20 wpm")} onChange={(v) => set({ wpm: v })} />
         <Slider
-          label="Farnsworth"
+          label={T("Farnsworth")}
           min={0}
           max={50}
           value={s.farnsworthWpm ?? 0}
           reset={0}
           format={(v) => (v === 0 ? "uit" : `${v} wpm`)}
-          title="Tekens op deze snelheid, met extra ruimte ertussen (leerhulp). 0 = uit"
+          title={T("Tekens op deze snelheid, met extra ruimte ertussen (leerhulp). 0 = uit")}
           onChange={(v) => set({ farnsworthWpm: v === 0 ? 0 : Math.max(5, v) })}
         />
         <div className="row wrap">
@@ -275,44 +276,41 @@ export function CwSettingsPanel() {
               {k.label}
             </button>
           ))}
-          <label className="row" title="Punt en streep van de paddle omwisselen">
+          <label className="row" title={T("Punt en streep van de paddle omwisselen")}>
             <input type="checkbox" checked={s.paddleReverse} onChange={(e) => set({ paddleReverse: e.target.checked })} />
-            paddle omgekeerd
+            {T("paddle omgekeerd")}
           </label>
         </div>
-        <Slider label="gewicht" min={33} max={66} value={s.weight} reset={50} title="Verhouding punt/ruimte. 50 = normaal" onChange={(v) => set({ weight: v })} />
+        <Slider label={T("gewicht")} min={33} max={66} value={s.weight} reset={50} title={T("Verhouding punt/ruimte. 50 = normaal")} onChange={(v) => set({ weight: v })} />
         <p className="dim small">
-          Sleutel op de HL2: KEY/PTT-jack (3,5 mm; punt = seinlijn, ring = PTT, huls = massa). Handsleutel, bug of de uitgang van een
-          externe keyer (K3NG, Winkeyer) → <i>seinsleutel</i>: de HL2 zendt direct, snelheid doet dan niets. De standaard HL2-firmware heeft
-          géén eigen keyer: een paddle direct op de HL2 werkt niet en iambic A/B hierboven doet dan niets. Paddle: via een externe keyer, of
-          via MIDI met de keyer van BoltStation (hieronder).
+          {T("Sleutel op de HL2: KEY/PTT-jack (3,5 mm; punt = seinlijn, ring = PTT, huls = massa). Handsleutel, bug of de uitgang van een externe keyer (K3NG, Winkeyer) →")}{" "}<i>{T("seinsleutel")}</i>{T(": de HL2 zendt direct, snelheid doet dan niets. De standaard HL2-firmware heeft géén eigen keyer: een paddle direct op de HL2 werkt niet en iambic A/B hierboven doet dan niets. Paddle: via een externe keyer, of via MIDI met de keyer van BoltStation (hieronder).")}
         </p>
       </div>
 
-      <h3>Break-in</h3>
+      <h3>{T("Break-in")}</h3>
       <div className="agc-custom">
-        <label className="row" title="De radio gaat vanzelf zenden zodra je seint">
+        <label className="row" title={T("De radio gaat vanzelf zenden zodra je seint")}>
           <input type="checkbox" checked={s.breakIn} onChange={(e) => set({ breakIn: e.target.checked })} />
-          break-in (QSK / semi)
+          {T("break-in (QSK / semi)")}
         </label>
-        <Slider label="naloop" min={0} max={1000} step={10} value={s.hangMs} reset={300} disabled={!s.breakIn} format={(v) => `${v} ms`}
-          title="Hoe lang de zender aan blijft na het laatste teken. Dubbelklik = 300 ms" onChange={(v) => set({ hangMs: v })} />
-        <Slider label="RF-vertraging" min={-1} max={255} value={s.rfDelayMs} reset={-1} format={(v) => (v < 0 ? "standaard" : `${v} ms`)}
-          title="Wachttijd tussen zender aan en het eerste teken, voor een versterker met relais. Dubbelklik = standaard" onChange={(v) => set({ rfDelayMs: v })} />
+        <Slider label={T("naloop")} min={0} max={1000} step={10} value={s.hangMs} reset={300} disabled={!s.breakIn} format={(v) => `${v} ms`}
+          title={T("Hoe lang de zender aan blijft na het laatste teken. Dubbelklik = 300 ms")} onChange={(v) => set({ hangMs: v })} />
+        <Slider label={T("RF-vertraging")} min={-1} max={255} value={s.rfDelayMs} reset={-1} format={(v) => (v < 0 ? "standaard" : `${v} ms`)}
+          title={T("Wachttijd tussen zender aan en het eerste teken, voor een versterker met relais. Dubbelklik = standaard")} onChange={(v) => set({ rfDelayMs: v })} />
       </div>
 
-      <h3>Meeluistertoon</h3>
+      <h3>{T("Meeluistertoon")}</h3>
       <div className="agc-custom">
         <label className="row">
           <input type="checkbox" checked={s.sidetoneEnabled} onChange={(e) => set({ sidetoneEnabled: e.target.checked })} />
-          meeluistertoon
+          {T("meeluistertoon")}
         </label>
-        <Slider label="toonhoogte" min={200} max={1200} step={10} value={s.sidetoneHz} reset={600} format={(v) => `${v} Hz`}
-          title="Toonhoogte van de meeluistertoon. Dubbelklik = 600 Hz" onChange={(v) => set({ sidetoneHz: v })} />
-        <Slider label="volume" min={-60} max={0} value={Math.round(s.sidetoneGainDb)} reset={-12} format={(v) => `${v} dB`}
-          title="Volume van de meeluistertoon" onChange={(v) => set({ sidetoneGainDb: v })} />
+        <Slider label={T("toonhoogte")} min={200} max={1200} step={10} value={s.sidetoneHz} reset={600} format={(v) => `${v} Hz`}
+          title={T("Toonhoogte van de meeluistertoon. Dubbelklik = 600 Hz")} onChange={(v) => set({ sidetoneHz: v })} />
+        <Slider label={T("volume")} min={-60} max={0} value={Math.round(s.sidetoneGainDb)} reset={-12} format={(v) => `${v} dB`}
+          title={T("Volume van de meeluistertoon")} onChange={(v) => set({ sidetoneGainDb: v })} />
       </div>
-      <h3>MIDI-seinsleutel</h3>
+      <h3>{T("MIDI-seinsleutel")}</h3>
       <MidiKeySettings engineSidetone={s.sidetoneEnabled} />
       {msg && <p className="error small">{msg}</p>}
     </div>
@@ -373,51 +371,50 @@ function MidiKeySettings({ engineSidetone }: { engineSidetone: boolean }) {
   return (
     <div className="agc-custom">
       <div className="row wrap">
-        <span className="dim">paddle</span>
+        <span className="dim">{T("paddle")}</span>
         {(["A", "B"] as const).map((m) => (
           <button
             key={m}
             className={l.iambic === m ? "on" : ""}
-            title={m === "A" ? "Iambic A: na loslaten stopt de keyer direct" : "Iambic B: na loslaten van een kneep volgt nog één element"}
+            title={m === "A" ? T("Iambic A: na loslaten stopt de keyer direct") : T("Iambic B: na loslaten van een kneep volgt nog één element")}
             onClick={() => upd({ iambic: m })}
           >
-            iambic {m}
+            {T("iambic")}{" "}{m}
           </button>
         ))}
-        <span className="dim small">snelheid, gewicht en omwisselen: zie Keyer hierboven</span>
+        <span className="dim small">{T("snelheid, gewicht en omwisselen: zie Keyer hierboven")}</span>
       </div>
       <label className="row">
         <input type="checkbox" checked={l.sidetone} onChange={(e) => upd({ sidetone: e.target.checked })} />
-        meeluistertoon op de pc (zonder vertraging)
+        {T("meeluistertoon op de pc (zonder vertraging)")}
       </label>
       {l.sidetone && (
-        <Slider label="volume" min={0} max={100} value={l.sidetoneVolume} reset={40} format={(v) => `${v}%`}
-          title="Volume van de eigen meeluistertoon. Dubbelklik = 40%" onChange={(v) => upd({ sidetoneVolume: v })} />
+        <Slider label={T("volume")} min={0} max={100} value={l.sidetoneVolume} reset={40} format={(v) => `${v}%`}
+          title={T("Volume van de eigen meeluistertoon. Dubbelklik = 40%")} onChange={(v) => upd({ sidetoneVolume: v })} />
       )}
       {l.sidetone && engineSidetone && (
-        <p className="dim small">Hoor je de toon dubbel (met een echo)? Zet dan de meeluistertoon van de engine hierboven uit.</p>
+        <p className="dim small">{T("Hoor je de toon dubbel (met een echo)? Zet dan de meeluistertoon van de engine hierboven uit.")}</p>
       )}
       <div className="row wrap small">
         {!tci ? (
           <span className="dim">…</span>
         ) : !tci.currentlyEnabled ? (
           <>
-            <span className="warn">TCI staat uit; de MIDI-sleutel seint via TCI.</span>
-            <button onClick={enableTci} title="Herstart de engine even; LAN of alleen deze pc stel je in bij Koppelingen → TCI">TCI aanzetten</button>
+            <span className="warn">{T("TCI staat uit; de MIDI-sleutel seint via TCI.")}</span>
+            <button onClick={enableTci} title={T("Herstart de engine even; LAN of alleen deze pc stel je in bij Koppelingen → TCI")}>{T("TCI aanzetten")}</button>
           </>
         ) : st?.error ? (
           <span className="warn">{st.error}</span>
         ) : st?.connected ? (
-          <span className="ok">verbonden met TCI-poort {tci.currentPort} ({tci.currentBindAddress === "127.0.0.1" ? "alleen deze pc" : "ook via het LAN"}) · {st.elements} keer geseind</span>
+          <span className="ok">{T("verbonden met TCI-poort")}{" "}{tci.currentPort} ({tci.currentBindAddress === "127.0.0.1" ? T("alleen deze pc") : T("ook via het LAN")}) · {st.elements} {T("keer geseind")}</span>
         ) : (
-          <span className="dim">klaar (TCI-poort {tci.currentPort}, {tci.currentBindAddress === "127.0.0.1" ? "alleen deze pc" : "ook via het LAN"}); verbindt bij de eerste keer seinen</span>
+          <span className="dim">{T("klaar (TCI-poort")}{" "}{tci.currentPort}, {tci.currentBindAddress === "127.0.0.1" ? T("alleen deze pc") : T("ook via het LAN")}{T("); verbindt bij de eerste keer seinen")}</span>
         )}
         {msg && <span className="dim">{msg}</span>}
       </div>
       <p className="dim small">
-        Sleutel of paddle koppelen: Instellingen → MIDI → groep <b>Seinsleutel (MIDI)</b> → <i>Handsleutel</i>, <i>Paddle punt</i> en{" "}
-        <i>Paddle streep</i> leren. Elk MIDI-apparaat dat noten of knoppen stuurt werkt. De keyer draait in BoltStation; de engine zet de
-        zender aan en uit (break-in). Een sleutel rechtstreeks op de KEY-aansluiting van de HL2 is altijd sneller dan via de pc.
+        {T("Sleutel of paddle koppelen: Instellingen → MIDI → groep")}{" "}<b>{T("Seinsleutel (MIDI)")}</b> → <i>{T("Handsleutel")}</i>, <i>{T("Paddle punt")}</i> {T("en")}{" "}
+        <i>{T("Paddle streep")}</i> {T("leren. Elk MIDI-apparaat dat noten of knoppen stuurt werkt. De keyer draait in BoltStation; de engine zet de zender aan en uit (break-in). Een sleutel rechtstreeks op de KEY-aansluiting van de HL2 is altijd sneller dan via de pc.")}
       </p>
     </div>
   );

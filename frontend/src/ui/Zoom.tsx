@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { T } from "../i18n";
 // Schaal binnen een venster.
 //  - Auto: de basis-lettergrootte volgt de venstergrootte, dus alles (tekst,
 //    knoppen, meters) groeit en krimpt mee als je het venster sleept.
@@ -64,7 +65,7 @@ export function Zoom({ panel, base, children }: { panel: string; base: [number, 
   return (
     <div ref={ref} className="zoom-root" style={{ fontSize: `${fontPx}px` }}>
       {children}
-      <div className="zoom-badge" title="Ctrl + muiswiel / Ctrl +/− / Ctrl 0">
+      <div className="zoom-badge" title={T("Ctrl + muiswiel / Ctrl +/− / Ctrl 0")}>
         {Math.round(factor * 100)}%
       </div>
     </div>

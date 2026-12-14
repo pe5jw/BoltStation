@@ -10,6 +10,7 @@ import { Slider } from "../ui/Slider";
 import { pickCall } from "./Digital";
 import { filterEdges } from "./Trx";
 
+import { T } from "../i18n";
 // PSK31 (BPSK 31,25 Bd): audiowaterval om een station te kiezen, ontvanger met
 // AFC en squelch, zenden met macro's en F-toetsen. Zelfde opzet als RTTY.
 
@@ -207,25 +208,25 @@ export function PskPanel() {
   return (
     <div className="panel-body digital">
       <div className="row wrap">
-        <span className="on-label">PSK31</span>
-        <span className="dim small">klik in de waterval op een station (of in de panadapter van het TRX-venster)</span>
+        <span className="on-label">{T("PSK31")}</span>
+        <span className="dim small">{T("klik in de waterval op een station (of in de panadapter van het TRX-venster)")}</span>
         <span className="spacer" />
         <StationHint />
       </div>
 
       {!isDigi && (
         <div className="row warn-row">
-          <span className="warn">De radio staat op {state?.mode ?? "?"}. PSK31 gaat via DIGU (of DIGL).</span>
+          <span className="warn">{T("De radio staat op")}{" "}{state?.mode ?? "?"}{T(". PSK31 gaat via DIGU (of DIGL).")}</span>
           <button disabled={!connected} onClick={() => engine.setMode("DIGU")}>
-            DIGU
+            {T("DIGU")}
           </button>
         </div>
       )}
       {connected && isDigi && state && !toneInFilter && (
         <div className="row warn-row">
-          <span className="warn">De PSK-toon ({tone} Hz) valt buiten het filter.</span>
-          <button onClick={() => engine.setFilter(...filterEdges(state.mode, 3000, 600, "psk"))}>filter 3 kHz</button>
-          <button onClick={() => engine.setFilter(...filterEdges(state.mode, 500, 600, "psk"))}>500 Hz rond de toon</button>
+          <span className="warn">{T("De PSK-toon (")}{tone} {T("Hz) valt buiten het filter.")}</span>
+          <button onClick={() => engine.setFilter(...filterEdges(state.mode, 3000, 600, "psk"))}>{T("filter 3 kHz")}</button>
+          <button onClick={() => engine.setFilter(...filterEdges(state.mode, 500, 600, "psk"))}>{T("500 Hz rond de toon")}</button>
         </div>
       )}
 
@@ -236,7 +237,7 @@ export function PskPanel() {
           const hz = WF_LO + ((e.clientX - r.left) / r.width) * (WF_HI - WF_LO);
           setPskTone(hz);
         }}
-        title="Klik op een PSK-signaal om het te kiezen"
+        title={T("Klik op een PSK-signaal om het te kiezen")}
       >
         <canvas ref={wfRef} width={700} height={90} />
         <div className="psk-wf-mark" style={{ left: xOf(stat.hz) }} />
@@ -250,7 +251,7 @@ export function PskPanel() {
       </div>
 
       <div className="row wrap rtty-tune">
-        <span className="dim">toon</span>
+        <span className="dim">{T("toon")}</span>
         <input
           className="num"
           value={tone}
@@ -260,27 +261,27 @@ export function PskPanel() {
           }}
         />
         <span className="dim small mono">
-          ontvangt op {stat.hz.toFixed(1)} Hz{s.afc && Math.abs(stat.hz - tone) > 0.5 ? ` (AFC ${stat.hz - tone > 0 ? "+" : ""}${(stat.hz - tone).toFixed(1)})` : ""}
+          {T("ontvangt op")}{" "}{stat.hz.toFixed(1)} Hz{s.afc && Math.abs(stat.hz - tone) > 0.5 ? ` (AFC ${stat.hz - tone > 0 ? "+" : ""}${(stat.hz - tone).toFixed(1)})` : ""}
         </span>
-        <span className="dim">kwaliteit</span>
-        <div className="lvl" title="Hoe zuiver het PSK-signaal is (0 = ruis)">
+        <span className="dim">{T("kwaliteit")}</span>
+        <div className="lvl" title={T("Hoe zuiver het PSK-signaal is (0 = ruis)")}>
           <div style={{ width: `${Math.max(0, stat.quality) * 100}%`, background: stat.quality >= s.squelch ? undefined : "#888" }} />
         </div>
-        <Slider label="squelch" min={0} max={90} value={Math.round(s.squelch * 100)} reset={35} format={(v) => `${v}`}
-          title="Alleen tekst tonen boven deze kwaliteit" onChange={(v) => set({ squelch: v / 100 })} />
-        <label className="row" title="De ontvanger volgt het signaal (±30 Hz rond je klik); zenden gebeurt op dezelfde toon">
-          <input type="checkbox" checked={s.afc} onChange={(e) => set({ afc: e.target.checked })} /> AFC
+        <Slider label={T("squelch")} min={0} max={90} value={Math.round(s.squelch * 100)} reset={35} format={(v) => `${v}`}
+          title={T("Alleen tekst tonen boven deze kwaliteit")} onChange={(v) => set({ squelch: v / 100 })} />
+        <label className="row" title={T("De ontvanger volgt het signaal (±30 Hz rond je klik); zenden gebeurt op dezelfde toon")}>
+          <input type="checkbox" checked={s.afc} onChange={(e) => set({ afc: e.target.checked })} /> {T("AFC")}
         </label>
         <label className="row">
-          <input type="checkbox" checked={rxOn} onChange={(e) => setRxOn(e.target.checked)} /> ontvangen
+          <input type="checkbox" checked={rxOn} onChange={(e) => setRxOn(e.target.checked)} /> {T("ontvangen")}
         </label>
         <button className="ghost" onClick={() => setRx("")}>
-          wis
+          {T("wis")}
         </button>
       </div>
 
-      <div className="rtty-rx mono" ref={rxRef} onDoubleClick={onDouble} title="Dubbelklik op een call = in het Log-venster zetten">
-        {rx || <span className="dim">Ontvangen tekst verschijnt hier.</span>}
+      <div className="rtty-rx mono" ref={rxRef} onDoubleClick={onDouble} title={T("Dubbelklik op een call = in het Log-venster zetten")}>
+        {rx || <span className="dim">{T("Ontvangen tekst verschijnt hier.")}</span>}
       </div>
 
       <div className="log-fkeys">
@@ -300,7 +301,7 @@ export function PskPanel() {
             </label>
           ) : (
             <button key={i} disabled={!connected || !m.trim() || !!playing} onClick={() => void send(m)} title={expand(m)}>
-              <span className="dim">F{i + 1}</span> {m.slice(0, 14) || "(leeg)"}
+              <span className="dim">F{i + 1}</span> {m.slice(0, 14) || T("(leeg)")}
             </button>
           ),
         )}
@@ -308,7 +309,7 @@ export function PskPanel() {
       <div className="row cw-send">
         <input
           className="cw-text"
-          placeholder="tekst om te zenden, Enter = zenden"
+          placeholder={T("tekst om te zenden, Enter = zenden")}
           value={text}
           disabled={!connected}
           onChange={(e) => setText(e.target.value)}
@@ -320,18 +321,17 @@ export function PskPanel() {
           }}
         />
         <button className="primary" disabled={!connected || !text.trim() || !!playing} onClick={() => (void send(text), setText(""))}>
-          zend
+          {T("zend")}
         </button>
-        <button className="warn" disabled={!playing} onClick={() => stopTxAudio()} title="Stoppen (Esc)">
-          stop
+        <button className="warn" disabled={!playing} onClick={() => stopTxAudio()} title={T("Stoppen (Esc)")}>
+          {T("stop")}
         </button>
         <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
-          {editMacros ? "klaar" : "macro's"}
+          {editMacros ? T("klaar") : T("macro's")}
         </button>
       </div>
       <p className="dim small">
-        PSK31 kent hoofd- en kleine letters: tekst gaat zoals je hem typt. {"{MYCALL} {NAME} {QTH} {LOC}"} komen uit Instellingen → Station, {"{CALL}"} is het tegenstation. Houd de ALC laag en de
-        TX-EQ/CFC uit voor een schoon signaal; PSK31 is maar 60 Hz breed.
+        {T("PSK31 kent hoofd- en kleine letters: tekst gaat zoals je hem typt.")}{" "}{T("{MYCALL} {NAME} {QTH} {LOC}")} {T("komen uit Instellingen → Station,")}{" "}{T("{CALL}")} {T("is het tegenstation. Houd de ALC laag en de TX-EQ/CFC uit voor een schoon signaal; PSK31 is maar 60 Hz breed.")}
       </p>
     </div>
   );

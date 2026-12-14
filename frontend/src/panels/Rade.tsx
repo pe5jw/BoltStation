@@ -4,6 +4,7 @@ import { loadRade, radeMic, radeSelect, radeStatus, type RadeProtocol, type Rade
 import { useEngine, useSignal } from "../engine/hooks";
 import { Slider } from "../ui/Slider";
 
+import { T } from "../i18n";
 // RADE: de digitale spraakmode van FreeDV (neuraal netwerk). In de engine is
 // het de mode "FreeDv" met de RADE-modem actief. De engine onthoudt de
 // microfooninstellingen niet, dus BoltStation stuurt ze bij elke activering mee.
@@ -82,42 +83,42 @@ export function RadeStrip() {
 
   return (
     <div className="row wrap rade-strip">
-      <span className="on-label">RADE</span>
+      <span className="on-label">{T("RADE")}</span>
       {err ? (
         <span className="warn">{err}</span>
       ) : !st ? (
         <span className="dim">…</span>
       ) : !st.available ? (
         <span className="warn" title={`De engine (${st.rid}) kon de RADE-bibliotheek niet laden. De reden staat in data\\logs\\engine-console.log bij "RADE native".`}>
-          RADE niet geladen door de engine ({st.rid}) — reden in data/logs/engine-console.log, zoek op "RADE native"
+          {T("RADE niet geladen door de engine (")}{st.rid}{T(") — reden in data/logs/engine-console.log, zoek op \"RADE native\"")}
         </span>
       ) : !st.active ? (
         <>
-          <span className="warn">modem uit</span>
-          <button onClick={() => selectRade(engine).then(setSt).catch((e) => setErr(String(e.message ?? e)))}>aanzetten</button>
+          <span className="warn">{T("modem uit")}</span>
+          <button onClick={() => selectRade(engine).then(setSt).catch((e) => setErr(String(e.message ?? e)))}>{T("aanzetten")}</button>
         </>
       ) : (
         <>
-          <span className={`rade-sync ${st.synced ? "ok" : "dim"}`}>{st.synced ? "● sync" : "○ geen sync"}</span>
-          <span className="dim">SNR</span>
+          <span className={`rade-sync ${st.synced ? "ok" : "dim"}`}>{st.synced ? T("● sync") : T("○ geen sync")}</span>
+          <span className="dim">{T("SNR")}</span>
           <span>{st.synced ? `${st.snrDb.toFixed(0)} dB` : "–"}</span>
           {lastCall && (
-            <span title="Laatst ontvangen callsign (einde-uitzending)">
-              <span className="dim">gehoord</span> <b>{lastCall.call}</b>
+            <span title={T("Laatst ontvangen callsign (einde-uitzending)")}>
+              <span className="dim">{T("gehoord")}</span> <b>{lastCall.call}</b>
             </span>
           )}
           {st.transmitting && (
-            <span className="row" title="Microfoonniveau naar de RADE-encoder">
-              <span className="dim">mic</span>
+            <span className="row" title={T("Microfoonniveau naar de RADE-encoder")}>
+              <span className="dim">{T("mic")}</span>
               <div className="lvl">
                 <div style={{ width: `${micPct}%`, background: st.txMicClip ? "#ff6b4a" : undefined }} />
               </div>
-              {st.txMicClip && <span className="warn">te hard</span>}
+              {st.txMicClip && <span className="warn">{T("te hard")}</span>}
             </span>
           )}
           <span className="dim small">
             {st.protocol ?? ""}
-            {st.bandConventionLsb ? " · LSB" : " · USB"}
+            {st.bandConventionLsb ? T(" · LSB") : T(" · USB")}
           </span>
         </>
       )}
@@ -129,16 +130,16 @@ export function RadeStrip() {
           disabled={p === "V2" && st !== null && !st.v2Available}
           title={
             p === "Auto"
-              ? "Volgt wat er ontvangen wordt (zenden: V1 tot er iets gehoord is)"
+              ? T("Volgt wat er ontvangen wordt (zenden: V1 tot er iets gehoord is)")
               : p === "V2"
                 ? st && !st.v2Available
-                  ? "RADE V2 zit niet in deze engine-build"
-                  : "RADE V2 (altijd USB)"
-                : "RADE V1 (de gangbare FreeDV-RADE)"
+                  ? T("RADE V2 zit niet in deze engine-build")
+                  : T("RADE V2 (altijd USB)")
+                : T("RADE V1 (de gangbare FreeDV-RADE)")
           }
           onClick={() => chooseProto(p)}
         >
-          {p === "Auto" ? "auto" : p}
+          {p === "Auto" ? T("auto") : p}
         </button>
       ))}
     </div>
@@ -161,26 +162,25 @@ export function RadeMicSettings() {
     <div className="agc-full">
       <div className="row wrap">
         <label className="row">
-          <input type="checkbox" checked={m.agcEnabled} onChange={(e) => set({ agcEnabled: e.target.checked })} /> AGC
+          <input type="checkbox" checked={m.agcEnabled} onChange={(e) => set({ agcEnabled: e.target.checked })} /> {T("AGC")}
         </label>
         <label className="row">
-          <input type="checkbox" checked={m.eqEnabled} onChange={(e) => set({ eqEnabled: e.target.checked })} /> EQ
+          <input type="checkbox" checked={m.eqEnabled} onChange={(e) => set({ eqEnabled: e.target.checked })} /> {T("EQ")}
         </label>
       </div>
       {m.agcEnabled && (
-        <Slider label="AGC-doel" min={-30} max={-6} value={m.agcTargetDb} reset={-18} format={(v) => `${v} dB`}
-          title="Gemiddeld microfoonniveau waar de AGC naartoe regelt. Dubbelklik = −18 dB" onChange={(v) => set({ agcTargetDb: v })} />
+        <Slider label={T("AGC-doel")} min={-30} max={-6} value={m.agcTargetDb} reset={-18} format={(v) => `${v} dB`}
+          title={T("Gemiddeld microfoonniveau waar de AGC naartoe regelt. Dubbelklik = −18 dB")} onChange={(v) => set({ agcTargetDb: v })} />
       )}
       {m.eqEnabled && (
         <>
-          <Slider label="laag" min={-12} max={12} value={m.eqBassDb} reset={0} format={(v) => `${v} dB`} onChange={(v) => set({ eqBassDb: v })} />
-          <Slider label="midden" min={-12} max={12} value={m.eqMidDb} reset={0} format={(v) => `${v} dB`} onChange={(v) => set({ eqMidDb: v })} />
-          <Slider label="hoog" min={-12} max={12} value={m.eqTrebleDb} reset={0} format={(v) => `${v} dB`} onChange={(v) => set({ eqTrebleDb: v })} />
+          <Slider label={T("laag")} min={-12} max={12} value={m.eqBassDb} reset={0} format={(v) => `${v} dB`} onChange={(v) => set({ eqBassDb: v })} />
+          <Slider label={T("midden")} min={-12} max={12} value={m.eqMidDb} reset={0} format={(v) => `${v} dB`} onChange={(v) => set({ eqMidDb: v })} />
+          <Slider label={T("hoog")} min={-12} max={12} value={m.eqTrebleDb} reset={0} format={(v) => `${v} dB`} onChange={(v) => set({ eqTrebleDb: v })} />
         </>
       )}
       <p className="dim small">
-        Werkt alleen in RADE, vóór de encoder. De microfoon zelf kies je hierboven bij Audio. Uit = de microfoon gaat onbewerkt naar de
-        encoder. Het niveau zie je tijdens het zenden in de RADE-regel onder de VFO; "te hard" betekent dat de microfoon oversteurt.
+        {T("Werkt alleen in RADE, vóór de encoder. De microfoon zelf kies je hierboven bij Audio. Uit = de microfoon gaat onbewerkt naar de encoder. Het niveau zie je tijdens het zenden in de RADE-regel onder de VFO; \"te hard\" betekent dat de microfoon oversteurt.")}
       </p>
     </div>
   );

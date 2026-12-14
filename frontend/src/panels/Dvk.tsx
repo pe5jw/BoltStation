@@ -19,6 +19,7 @@ import {
   type TtsStatus,
 } from "../engine/tts";
 
+import { T } from "../i18n";
 // Spraakgeheugen beheren: per F-toets opnemen (via de microfoon in Audio),
 // een bestand inladen, beluisteren, uitzenden of wissen.
 
@@ -127,8 +128,7 @@ export function DvkEditor() {
   return (
     <div className="dvk">
       <p className="dim small">
-        Klik op ● opnemen, spreek je bericht in en klik op ■ stop. {"__TAURI_INTERNALS__" in window ? "De microfoon uit Audio wordt gebruikt" : "De microfoon van deze browser wordt gebruikt; de opname wordt op de pc met de radio bewaard"} (max. 60 s). Stilte aan begin en eind
-        wordt weggeknipt en het niveau gelijkgetrokken.
+        {T("Klik op ● opnemen, spreek je bericht in en klik op ■ stop.")}{" "}{"__TAURI_INTERNALS__" in window ? T("De microfoon uit Audio wordt gebruikt") : T("De microfoon van deze browser wordt gebruikt; de opname wordt op de pc met de radio bewaard")} {T("(max. 60 s). Stilte aan begin en eind wordt weggeknipt en het niveau gelijkgetrokken.")}
       </p>
       {rec && (
         <div className="row dvk-meter">
@@ -136,7 +136,7 @@ export function DvkEditor() {
           <div className="lvl">
             <div style={{ width: `${Math.min(100, rec.peak * 100)}%`, background: rec.peak > 0.95 ? "#ff6b4a" : undefined }} />
           </div>
-          <span className="dim small">{rec.peak > 0.95 ? "te hard" : rec.peak < 0.05 ? "te zacht?" : ""}</span>
+          <span className="dim small">{rec.peak > 0.95 ? T("te hard") : rec.peak < 0.05 ? T("te zacht?") : ""}</span>
         </div>
       )}
       <table className="dvk-table">
@@ -146,17 +146,17 @@ export function DvkEditor() {
             <tr>
               <td className="dim">F{slot}</td>
               <td>
-                <input className="dvk-label" value={label(slot)} placeholder="naam" onChange={(e) => setLabel(slot, e.target.value)} />
+                <input className="dvk-label" value={label(slot)} placeholder={T("naam")} onChange={(e) => setLabel(slot, e.target.value)} />
               </td>
-              <td className="dim small mono">{have[slot] ? `${(Math.max(0, have[slot] - 44) / 96000).toFixed(1)} s` : "leeg"}</td>
+              <td className="dim small mono">{have[slot] ? `${(Math.max(0, have[slot] - 44) / 96000).toFixed(1)} s` : T("leeg")}</td>
               <td className="dvk-actions">
                 <button
                   className={rec?.slot === slot ? "warn" : ""}
                   disabled={(!!rec && rec.slot !== slot) || !!playing}
                   onClick={() => void record(slot)}
-                  title="Klik = opname starten, nog eens = stoppen (zender blijft uit)"
+                  title={T("Klik = opname starten, nog eens = stoppen (zender blijft uit)")}
                 >
-                  {rec?.slot === slot ? "■ stop" : "● opnemen"}
+                  {rec?.slot === slot ? T("■ stop") : T("● opnemen")}
                 </button>
                 <button
                   className="ghost"
@@ -165,36 +165,36 @@ export function DvkEditor() {
                     fileFor.current = slot;
                     fileInput.current?.click();
                   }}
-                  title="WAV- of MP3-bestand inladen"
+                  title={T("WAV- of MP3-bestand inladen")}
                 >
-                  bestand…
+                  {T("bestand…")}
                 </button>
-                <button className="ghost" disabled={!have[slot]} onClick={() => void preview(slot)} title="Beluisteren op de pc (niet uitzenden)">
-                  ▶ luister
+                <button className="ghost" disabled={!have[slot]} onClick={() => void preview(slot)} title={T("Beluisteren op de pc (niet uitzenden)")}>
+                  {T("▶ luister")}
                 </button>
                 <button
                   className={playing?.label === `F${slot}` ? "warn" : ""}
                   disabled={!have[slot] || !connected || !!rec}
                   onClick={() => (playing ? stopTxAudio() : void dvkPlay(engine, slot))}
-                  title="Uitzenden (zender gaat aan)"
+                  title={T("Uitzenden (zender gaat aan)")}
                 >
-                  {playing?.label === `F${slot}` ? "■ stop" : "zend"}
+                  {playing?.label === `F${slot}` ? T("■ stop") : T("zend")}
                 </button>
                 <button
                   className="ghost"
                   disabled={!have[slot]}
                   onClick={() => void dvkDelete(slot).then(reload)}
-                  title="Opname wissen"
+                  title={T("Opname wissen")}
                 >
-                  wis
+                  {T("wis")}
                 </button>
                 {tts && (
                   <button
                     className={textOpen === slot ? "on" : "ghost"}
                     onClick={() => setTextOpen(textOpen === slot ? null : slot)}
-                    title="Dit geheugen laten maken uit tekst (tekst → spraak)"
+                    title={T("Dit geheugen laten maken uit tekst (tekst → spraak)")}
                   >
-                    tekst…
+                    {T("tekst…")}
                   </button>
                 )}
               </td>
@@ -206,25 +206,25 @@ export function DvkEditor() {
                   <textarea
                     rows={2}
                     value={slotTts(slot).text}
-                    placeholder="bv. CQ contest, CQ contest, this is PE5JW, PE5JW, contest"
+                    placeholder={T("bv. CQ contest, CQ contest, this is PE5JW, PE5JW, contest")}
                     onChange={(e) => setSlotTts(slot, { text: e.target.value })}
                   />
                   <div className="row wrap">
                     <select value={slotTts(slot).lang} onChange={(e) => setSlotTts(slot, { lang: e.target.value as TtsLang })}>
-                      <option value="en">Engels</option>
-                      <option value="nl">Nederlands</option>
+                      <option value="en">{T("Engels")}</option>
+                      <option value="nl">{T("Nederlands")}</option>
                     </select>
                     <select value={slotTts(slot).gender} onChange={(e) => setSlotTts(slot, { gender: e.target.value as TtsGender })}>
-                      <option value="man">man ({tset.voices[slotTts(slot).lang].man})</option>
-                      <option value="vrouw">vrouw ({tset.voices[slotTts(slot).lang].vrouw})</option>
+                      <option value="man">{T("man (")}{tset.voices[slotTts(slot).lang].man})</option>
+                      <option value="vrouw">{T("vrouw (")}{tset.voices[slotTts(slot).lang].vrouw})</option>
                     </select>
-                    <label className="row" title="Snelheid voor dit geheugen; vinkje uit = de algemene snelheid hieronder">
+                    <label className="row" title={T("Snelheid voor dit geheugen; vinkje uit = de algemene snelheid hieronder")}>
                       <input
                         type="checkbox"
                         checked={slotTts(slot).speed !== undefined}
                         onChange={(e) => setSlotTts(slot, { speed: e.target.checked ? tset.speed : undefined })}
                       />
-                      eigen snelheid
+                      {T("eigen snelheid")}
                     </label>
                     {slotTts(slot).speed !== undefined ? (
                       <>
@@ -239,13 +239,13 @@ export function DvkEditor() {
                         <span className="mono small">{slotTts(slot).speed!.toFixed(2)}</span>
                       </>
                     ) : (
-                      <span className="dim small">standaard ({tset.speed.toFixed(2)})</span>
+                      <span className="dim small">{T("standaard (")}{tset.speed.toFixed(2)})</span>
                     )}
-                    <button className="ghost" disabled={!!busy || !slotTts(slot).text.trim()} onClick={() => void generate(slot, false)} title="Maken en beluisteren, niet bewaren">
-                      ▶ voorbeeld
+                    <button className="ghost" disabled={!!busy || !slotTts(slot).text.trim()} onClick={() => void generate(slot, false)} title={T("Maken en beluisteren, niet bewaren")}>
+                      {T("▶ voorbeeld")}
                     </button>
                     <button disabled={!!busy || !slotTts(slot).text.trim() || !!rec} onClick={() => void generate(slot, true)} title={`Maken en bewaren als F${slot}`}>
-                      {busy === `F${slot}` ? "bezig…" : `maak F${slot}`}
+                      {busy === `F${slot}` ? T("bezig…") : `maak F${slot}`}
                     </button>
                   </div>
                 </td>
@@ -311,7 +311,7 @@ function TtsSetup({
       value={set.voices[lang][g]}
       onChange={(e) => update({ ...set, voices: { ...set.voices, [lang]: { ...set.voices[lang], [g]: e.target.value } } })}
     >
-      {!installed(lang).some((v) => v.id === set.voices[lang][g]) && <option value={set.voices[lang][g]}>{set.voices[lang][g]} (niet geïnstalleerd)</option>}
+      {!installed(lang).some((v) => v.id === set.voices[lang][g]) && <option value={set.voices[lang][g]}>{set.voices[lang][g]} {T("(niet geïnstalleerd)")}</option>}
       {installed(lang).map((v) => (
         <option key={v.id} value={v.id}>
           {v.id}
@@ -321,21 +321,20 @@ function TtsSetup({
   );
   return (
     <details className="dvk-tts" open={!status?.piper}>
-      <summary>Tekst → spraak (Piper)</summary>
+      <summary>{T("Tekst → spraak (Piper)")}</summary>
       <p className="dim small">
-        Maakt spraakgeheugens uit tekst, volledig op deze pc. Piper en de stemmen worden alleen gedownload als je hieronder op
-        downloaden drukt (eenmalig, via internet); daarna werkt het offline. Opslag: <code>{status?.dir ?? "data/tts"}</code>.
+        {T("Maakt spraakgeheugens uit tekst, volledig op deze pc. Piper en de stemmen worden alleen gedownload als je hieronder op downloaden drukt (eenmalig, via internet); daarna werkt het offline. Opslag:")}{" "}<code>{status?.dir ?? T("data/tts")}</code>.
       </p>
       <div className="row wrap">
         {status?.piper ? (
-          <span className="ok small">Piper geïnstalleerd</span>
+          <span className="ok small">{T("Piper geïnstalleerd")}</span>
         ) : (
-          <button disabled={!!busy} onClick={() => void act("piper", ttsInstallPiper)} title="Piper 2023.11.14-2 (MIT) van GitHub, ±25 MB">
-            {busy === "piper" ? "downloaden…" : "Piper downloaden"}
+          <button disabled={!!busy} onClick={() => void act("piper", ttsInstallPiper)} title={T("Piper 2023.11.14-2 (MIT) van GitHub, ±25 MB")}>
+            {busy === "piper" ? T("downloaden…") : T("Piper downloaden")}
           </button>
         )}
-        <button className="ghost" onClick={() => void ttsOpenDir()} title="Map openen (zelf een stem neerzetten, MODEL_CARD lezen)">
-          map openen
+        <button className="ghost" onClick={() => void ttsOpenDir()} title={T("Map openen (zelf een stem neerzetten, MODEL_CARD lezen)")}>
+          {T("map openen")}
         </button>
       </div>
       <table className="dvk-voices">
@@ -344,17 +343,17 @@ function TtsSetup({
             <tr key={v.id}>
               <td className="mono small">{v.id}</td>
               <td className="dim small">{v.note}</td>
-              <td className={`small ${v.custom || v.license.includes("NC") ? "warn" : "dim"}`} title={v.custom ? "Niet uit de lijst met vrije stemmen: controleer de licentie in de MODEL_CARD" : "Licentie van de stem"}>
+              <td className={`small ${v.custom || v.license.includes("NC") ? "warn" : "dim"}`} title={v.custom ? T("Niet uit de lijst met vrije stemmen: controleer de licentie in de MODEL_CARD") : T("Licentie van de stem")}>
                 {v.license}
               </td>
               <td>
                 {v.installed ? (
                   <button className="ghost" disabled={!!busy} onClick={() => void act(v.id, () => ttsRemoveVoice(v.id))}>
-                    verwijderen
+                    {T("verwijderen")}
                   </button>
                 ) : (
-                  <button disabled={!!busy} onClick={() => void act(v.id, () => ttsInstallVoice(v.id))} title="Downloaden van Hugging Face (rhasspy/piper-voices), ±60 MB">
-                    {busy === v.id ? "downloaden…" : "downloaden"}
+                  <button disabled={!!busy} onClick={() => void act(v.id, () => ttsInstallVoice(v.id))} title={T("Downloaden van Hugging Face (rhasspy/piper-voices), ±60 MB")}>
+                    {busy === v.id ? T("downloaden…") : T("downloaden")}
                   </button>
                 )}
               </td>
@@ -363,28 +362,26 @@ function TtsSetup({
         </tbody>
       </table>
       <p className="dim small">
-        De stemmen zijn vrij te gebruiken (public domain, CC0, CC BY), behalve die met "CC BY-NC": die alleen
-        niet-commercieel, zoals amateurradio. Een andere stem kun je zelf in{" "}
-        <code>voices</code> zetten (<code>.onnx</code> + <code>.onnx.json</code>); controleer dan zelf de licentie: veel
-        Piper-stemmen zijn alleen voor onderzoek of niet-commercieel gebruik.
+        {T("De stemmen zijn vrij te gebruiken (public domain, CC0, CC BY), behalve die met \"CC BY-NC\": die alleen niet-commercieel, zoals amateurradio. Een andere stem kun je zelf in")}{" "}
+        <code>{T("voices")}</code> {T("zetten (")}<code>{T(".onnx")}</code> + <code>{T(".onnx.json")}</code>{T("); controleer dan zelf de licentie: veel Piper-stemmen zijn alleen voor onderzoek of niet-commercieel gebruik.")}
       </p>
       <div className="dvk-tts-voices">
-        <span>Engels</span>
-        <label>man {voiceSelect("en", "man")}</label>
-        <label>vrouw {voiceSelect("en", "vrouw")}</label>
-        <span>Nederlands</span>
-        <label>man {voiceSelect("nl", "man")}</label>
-        <label>vrouw {voiceSelect("nl", "vrouw")}</label>
+        <span>{T("Engels")}</span>
+        <label>{T("man")}{" "}{voiceSelect("en", "man")}</label>
+        <label>{T("vrouw")}{" "}{voiceSelect("en", "vrouw")}</label>
+        <span>{T("Nederlands")}</span>
+        <label>{T("man")}{" "}{voiceSelect("nl", "man")}</label>
+        <label>{T("vrouw")}{" "}{voiceSelect("nl", "vrouw")}</label>
       </div>
-      <label className="row" title="1,00 = normaal; iets langzamer is beter verstaanbaar bij DX">
-        snelheid
+      <label className="row" title={T("1,00 = normaal; iets langzamer is beter verstaanbaar bij DX")}>
+        {T("snelheid")}
         <input type="range" min={0.7} max={1.6} step={0.01} value={set.speed} onChange={(e) => update({ ...set, speed: Number(e.target.value) })} />
         <span className="mono small">{set.speed.toFixed(2)}</span>
       </label>
       <div className="dvk-tts-replace">
         {(["en", "nl"] as const).map((lang) => (
           <label key={lang}>
-            Uitspraak {lang === "en" ? "Engels" : "Nederlands"} <span className="dim small">(per regel: zoek=vervang)</span>
+            {T("Uitspraak")}{" "}{lang === "en" ? T("Engels") : T("Nederlands")} <span className="dim small">{T("(per regel: zoek=vervang)")}</span>
             <textarea
               rows={5}
               value={set.replace[lang]}

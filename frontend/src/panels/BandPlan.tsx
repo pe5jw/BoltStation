@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { getLevel, getRegions, type PlanLevel, type Region, setLevel, setRegion } from "../engine/bandplan";
 import { useEngine, useSignal } from "../engine/hooks";
 
+import { T } from "../i18n";
 // Instellingen → Hardware → Bandplan: hoe streng de engine het zenden toetst.
 
 const LEVELS: { id: PlanLevel; label: string; uitleg: string }[] = [
-  { id: "standaard", label: "standaard bandplan", uitleg: "Per bandstuk alleen de modes uit het bandplan (bv. 7,000–7,040 alleen CW)." },
-  { id: "vrij", label: "modes vrij", uitleg: "Alle modes overal binnen de amateurbanden; buiten de banden zenden blijft geblokkeerd." },
-  { id: "geen", label: "geen controle", uitleg: "De engine toetst helemaal niets meer, ook niet de bandgrenzen. Je bent zelf verantwoordelijk." },
+  { id: "standaard", label: T("standaard bandplan"), uitleg: T("Per bandstuk alleen de modes uit het bandplan (bv. 7,000–7,040 alleen CW).") },
+  { id: "vrij", label: T("modes vrij"), uitleg: T("Alle modes overal binnen de amateurbanden; buiten de banden zenden blijft geblokkeerd.") },
+  { id: "geen", label: T("geen controle"), uitleg: T("De engine toetst helemaal niets meer, ook niet de bandgrenzen. Je bent zelf verantwoordelijk.") },
 ];
 
 export function BandPlanPanel() {
@@ -63,11 +64,11 @@ export function BandPlanPanel() {
               void apply(l.id);
             }}
           >
-            {l.id === "geen" && arm ? "klik nogmaals: alle controle uit" : l.label}
+            {l.id === "geen" && arm ? T("klik nogmaals: alle controle uit") : l.label}
           </button>
         ))}
         <span className="sep" />
-        <span className="dim">regio</span>
+        <span className="dim">{T("regio")}</span>
         <select
           disabled={busy || !cur}
           value={cur?.regionId ?? ""}

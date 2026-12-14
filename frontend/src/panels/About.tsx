@@ -49,10 +49,10 @@ export function AboutPanel() {
     <div className="about">
       <KoFi />
       <p className="about-version">
-        <b>BoltStation v{APP_VERSION}</b>
+        <b>{T("BoltStation v")}{APP_VERSION}</b>
         {ENGINE_VERSION && (
           <span className="dim">
-            {" "}· {T("engine")} station-engine {ENGINE_VERSION} {T("met BoltStation-patches")} ({ENGINE_COMMIT})
+            {" "}· {T("engine")} {T("station-engine")}{" "}{ENGINE_VERSION} {T("met BoltStation-patches")} ({ENGINE_COMMIT})
           </span>
         )}
       </p>
@@ -83,7 +83,7 @@ function KoFi() {
         <p>
           {T("Heb je plezier van BoltStation en wil je de koffiepot vol houden? Trakteer me dan op een kopje via Ko-fi. Elke kop wordt dankbaar opgedronken, en meestal komt er een nieuwe functie uit.")}{" "}
           <a href={KOFI} onClick={(e) => void open(e)}>
-            ko-fi.com/pe5jw
+            {T("ko-fi.com/pe5jw")}
           </a>
         </p>
         <p className="dim">{T("Geen koffie? Ook goed: een QSO, een bugmelding of een idee op GitHub is net zo welkom. 73, Joeri (PE5JW)")}</p>

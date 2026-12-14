@@ -7,13 +7,14 @@ import { BANDS } from "./tuning";
 import { filterEdges } from "../panels/Trx";
 import { loadRtty } from "./rtty";
 
+import { T } from "../i18n";
 export type DigSub = "rtty" | "psk" | "wspr" | "ft8" | "ft4";
 export const DIG_SUBS: { id: DigSub; label: string; uitleg: string }[] = [
-  { id: "rtty", label: "RTTY", uitleg: "RTTY 45 Bd in BoltStation (Decoder-venster)" },
-  { id: "psk", label: "PSK31", uitleg: "BPSK31 in BoltStation (Decoder-venster)" },
-  { id: "wspr", label: "WSPR", uitleg: "WSPR ontvangen/zenden (Decoder-venster), altijd DIGU" },
-  { id: "ft8", label: "FT8", uitleg: "FT8 via WSJT-X; BoltStation zet frequentie, DIGU en filter" },
-  { id: "ft4", label: "FT4", uitleg: "FT4 via WSJT-X; BoltStation zet frequentie, DIGU en filter" },
+  { id: "rtty", label: T("RTTY"), uitleg: T("RTTY 45 Bd in BoltStation (Decoder-venster)") },
+  { id: "psk", label: T("PSK31"), uitleg: T("BPSK31 in BoltStation (Decoder-venster)") },
+  { id: "wspr", label: T("WSPR"), uitleg: T("WSPR ontvangen/zenden (Decoder-venster), altijd DIGU") },
+  { id: "ft8", label: T("FT8"), uitleg: T("FT8 via WSJT-X; BoltStation zet frequentie, DIGU en filter") },
+  { id: "ft4", label: T("FT4"), uitleg: T("FT4 via WSJT-X; BoltStation zet frequentie, DIGU en filter") },
 ];
 
 const KEY = "boltstation.digSub";

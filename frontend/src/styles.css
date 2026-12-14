@@ -422,7 +422,7 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .group-body .pin { font-size: 0.8em; white-space: nowrap; }
 .meters-more { align-self: flex-start; font-size: 0.8em; padding: 0.05em 0.4em; color: var(--dim); }
 .tx-more { position: relative; }
-.popover { position: absolute; right: 0; bottom: 120%; z-index: 20; padding: 0.5em; background: var(--panel); border: 1px solid var(--line); border-radius: 0.3em; }
+.popover { position: absolute; right: 0; top: 120%; z-index: 20; padding: 0.5em; background: var(--panel); border: 1px solid var(--line); border-radius: 0.3em; }
 .spacer { flex: 1; }
 .pan { position: relative; }
 .pan-gear { position: absolute; top: 0.3em; right: 0.4em; z-index: 6; font-size: 0.8em; padding: 0.1em 0.5em; opacity: 0.75; }
@@ -445,3 +445,8 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .kofi a { color: var(--accent); font-weight: 600; }
 .brand .version { font-size: 0.7em; font-weight: 400; color: var(--dim); margin-left: 0.3em; }
 .about-version { margin: 0 0 0.3em; }
+
+/* MOX/TUNE links naast de VFO; zendregel onder de S-meter */
+.tx-keys { display: flex; flex-direction: column; gap: 0.3em; align-self: center; }
+.tx-keys button.tx { min-width: 5.5em; }
+.trx-col .tx-controls { margin-top: 0.3em; }

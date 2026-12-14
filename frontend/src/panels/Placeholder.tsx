@@ -1,3 +1,4 @@
+import { T } from "../i18n";
 // Tijdelijk paneel: laat zien wat er in dit venster komt.
 const PLANNED: Record<string, string[]> = {
   dsp: ["NR1–NR4, NB, ANF", "Squelch"],
@@ -12,7 +13,7 @@ const PLANNED: Record<string, string[]> = {
 export function Placeholder({ panel }: { panel: string }) {
   return (
     <div className="placeholder">
-      <p className="dim">Dit venster is nog in aanbouw. Hier komt:</p>
+      <p className="dim">{T("Dit venster is nog in aanbouw. Hier komt:")}</p>
       <ul>
         {(PLANNED[panel] ?? []).map((x) => (
           <li key={x}>{x}</li>

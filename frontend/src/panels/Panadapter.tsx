@@ -7,6 +7,7 @@ import { useLayout } from "../ui/layout";
 import { Slider } from "../ui/Slider";
 import type { DisplayFrame } from "../engine/wire";
 
+import { T } from "../i18n";
 // Panadapter (spectrum) + waterval op één canvas-paar.
 //  - klik = afstemmen, muiswiel = afstemmen met stapgrootte, Shift+wiel = grove stap
 //  - zoom-knoppen sturen de spectrale zoom van de engine (/api/rx/zoom)
@@ -557,53 +558,53 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
     <div className={`pan ${layout === "compact" ? "pan-compact" : ""}`}>
       {overlay && <div className="pan-overlay">{overlay}</div>}
       {layout === "compact" && (
-        <button className={`pan-gear ${toolsOpen ? "on" : ""}`} onClick={() => setToolsOpen(!toolsOpen)} title="Spectrum: zoom, vloer en top">
+        <button className={`pan-gear ${toolsOpen ? "on" : ""}`} onClick={() => setToolsOpen(!toolsOpen)} title={T("Spectrum: zoom, vloer en top")}>
           ⚙ ×{zoom}
         </button>
       )}
       <div className={`pan-tools ${layout === "compact" ? (toolsOpen ? "pan-pop" : "pan-hidden") : ""}`}>
-        <button onClick={() => engine.setZoom(Math.max(1, zoom - 1), state?.vfoHz)}>− zoom</button>
+        <button onClick={() => engine.setZoom(Math.max(1, zoom - 1), state?.vfoHz)}>{T("− zoom")}</button>
         <span className="dim">×{zoom}</span>
-        <button onClick={() => engine.setZoom(zoom + 1, state?.vfoHz)}>+ zoom</button>
+        <button onClick={() => engine.setZoom(zoom + 1, state?.vfoHz)}>{T("+ zoom")}</button>
         {notches.length > 0 && (
           <button
             className={notches.some((n) => n.active) ? "on" : ""}
-            title="Alle notches aan/uit (rechtsklik in het spectrum = notch plaatsen/verwijderen)"
+            title={T("Alle notches aan/uit (rechtsklik in het spectrum = notch plaatsen/verwijderen)")}
             onClick={() => {
               const on = !notches.some((n) => n.active);
               engine.setNotches(notches.map((n) => ({ ...n, active: on })));
             }}
           >
-            notch {notches.length}
+            {T("notch")}{" "}{notches.length}
           </button>
         )}
         <span className="spacer" />
-        <button onClick={() => autoFloor(false)} title="Vloer net onder de gemeten ruisvloer zetten">
-          Auto
+        <button onClick={() => autoFloor(false)} title={T("Vloer net onder de gemeten ruisvloer zetten")}>
+          {T("Auto")}
         </button>
-        <label title="Vloer elke seconde bijwerken">
+        <label title={T("Vloer elke seconde bijwerken")}>
           <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
-          volg
+          {T("volg")}
         </label>
         <Slider
-          label="vloer"
+          label={T("vloer")}
           min={-170}
           max={-40}
           value={range.floor}
           format={(v) => `${v}`}
-          title="Onderkant van spectrum en waterval (dB). Muiswiel = 1 dB, Shift = 10 dB."
+          title={T("Onderkant van spectrum en waterval (dB). Muiswiel = 1 dB, Shift = 10 dB.")}
           onChange={(v) => {
             setFollow(false); // handmatig = niet meer automatisch volgen
             setRange((r) => ({ ...r, floor: Math.min(v, r.ceil - 10) }));
           }}
         />
         <Slider
-          label="top"
+          label={T("top")}
           min={-130}
           max={0}
           value={range.ceil}
           format={(v) => `${v}`}
-          title="Bovenkant van spectrum en waterval (dB). Muiswiel = 1 dB, Shift = 10 dB."
+          title={T("Bovenkant van spectrum en waterval (dB). Muiswiel = 1 dB, Shift = 10 dB.")}
           onChange={(v) => setRange((r) => ({ ...r, ceil: Math.max(v, r.floor + 10) }))}
         />
       </div>
@@ -615,12 +616,12 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
         onPointerMove={onAreaPointerMove}
         onWheel={onWheel}
         onContextMenu={onContextMenu}
-        title="Klik = afstemmen · filterrand slepen = filter breder/smaller · rechtsklik = notch plaatsen/verwijderen · Alt+wiel op notch = breedte"
+        title={T("Klik = afstemmen · filterrand slepen = filter breder/smaller · rechtsklik = notch plaatsen/verwijderen · Alt+wiel op notch = breedte")}
       >
         <canvas ref={specRef} className="pan-spec" style={{ flex: split }} />
         <div
           className="pan-split"
-          title="Slepen = verdeling spectrum/waterval · dubbelklik = standaard"
+          title={T("Slepen = verdeling spectrum/waterval · dubbelklik = standaard")}
           onClick={(e) => e.stopPropagation()}
           onContextMenu={(e) => e.stopPropagation()}
           onWheel={(e) => e.stopPropagation()}

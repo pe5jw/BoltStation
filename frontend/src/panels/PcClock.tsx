@@ -2,6 +2,7 @@ import { useState } from "react";
 import { fmtOffset, ntpSettings } from "../engine/clock";
 import { useSignal } from "../engine/hooks";
 
+import { T } from "../i18n";
 // Instellingen → Hardware → Pc-klok.
 // Status (afwijking via NTP + w32tm/timedatectl) zonder beheerrechten; instellen
 // en bijzetten (Windows) via een script dat Windows eerst om toestemming laat vragen.
@@ -27,7 +28,7 @@ export function PcClockPanel() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const server = ntp.server || "pool.ntp.org";
 
-  if (!isTauri()) return <p className="dim small">Alleen in de BoltStation-app.</p>;
+  if (!isTauri()) return <p className="dim small">{T("Alleen in de BoltStation-app.")}</p>;
 
   const check = async () => {
     setBusy("status");
@@ -65,7 +66,7 @@ export function PcClockPanel() {
     <div className="pc-clock">
       <div className="row wrap">
         <button disabled={!!busy} onClick={() => void check()}>
-          {busy === "status" ? "meten…" : "status controleren"}
+          {busy === "status" ? T("meten…") : T("status controleren")}
         </button>
         {st && (
           <span className={`${level} small`}>
@@ -77,11 +78,11 @@ export function PcClockPanel() {
       {win ? (
         <div className="row wrap">
           <label className="row">
-            <span className="dim">synchroniseren</span>
+            <span className="dim">{T("synchroniseren")}</span>
             <select value={interval} onChange={(e) => setIntervalS(Number(e.target.value))}>
-              <option value={900}>elke 15 minuten</option>
-              <option value={3600}>elk uur</option>
-              <option value={21600}>elke 6 uur</option>
+              <option value={900}>{T("elke 15 minuten")}</option>
+              <option value={3600}>{T("elk uur")}</option>
+              <option value={21600}>{T("elke 6 uur")}</option>
             </select>
           </label>
           <button
@@ -89,40 +90,39 @@ export function PcClockPanel() {
             onClick={() => void elevated("setup")}
             title={`Eenmalig: tijdservice automatisch laten starten, server ${server}, interval instellen en de klok meteen bijzetten. Windows vraagt om toestemming.`}
           >
-            {busy === "setup" ? "bezig…" : "Windows-tijd instellen"}
+            {busy === "setup" ? T("bezig…") : T("Windows-tijd instellen")}
           </button>
-          <button disabled={!!busy} onClick={() => void elevated("resync")} title="w32tm /resync /force (Windows vraagt om toestemming)">
-            {busy === "resync" ? "bezig…" : "nu synchroniseren"}
+          <button disabled={!!busy} onClick={() => void elevated("resync")} title={T("w32tm /resync /force (Windows vraagt om toestemming)")}>
+            {busy === "resync" ? T("bezig…") : T("nu synchroniseren")}
           </button>
         </div>
       ) : (
         <p className="dim small">
-          Linux: zet de tijdsynchronisatie aan met <code>sudo timedatectl set-ntp true</code>; systemd-timesyncd houdt de klok daarna zelf bij.
+          {T("Linux: zet de tijdsynchronisatie aan met")}{" "}<code>{T("sudo timedatectl set-ntp true")}</code>{T("; systemd-timesyncd houdt de klok daarna zelf bij.")}
         </p>
       )}
 
       {msg && <p className={msg.ok ? "ok small" : "warn small"}>{msg.text}</p>}
       {st?.status && (
         <details open>
-          <summary className="small">{win ? "w32tm /query /status" : "timedatectl"}</summary>
+          <summary className="small">{win ? T("w32tm /query /status") : T("timedatectl")}</summary>
           <pre className="clock-out">{st.status}</pre>
         </details>
       )}
       {st?.stripchart && (
         <details>
-          <summary className="small">w32tm /stripchart</summary>
+          <summary className="small">{T("w32tm /stripchart")}</summary>
           <pre className="clock-out">{st.stripchart}</pre>
         </details>
       )}
       {log && (
         <details>
-          <summary className="small">uitvoer van het script</summary>
+          <summary className="small">{T("uitvoer van het script")}</summary>
           <pre className="clock-out">{log}</pre>
         </details>
       )}
       <p className="dim small">
-        Server: {server} (Instellingen → Koppelingen → NTP). Windows vraagt bij instellen en synchroniseren om beheerderstoestemming; zonder
-        klik gebeurt er niets. Een paar honderdsten tot tienden van een seconde is goed; WSPR en FT8 hebben ongeveer 1 seconde nodig.
+        {T("Server:")}{" "}{server} {T("(Instellingen → Koppelingen → NTP). Windows vraagt bij instellen en synchroniseren om beheerderstoestemming; zonder klik gebeurt er niets. Een paar honderdsten tot tienden van een seconde is goed; WSPR en FT8 hebben ongeveer 1 seconde nodig.")}
       </p>
     </div>
   );

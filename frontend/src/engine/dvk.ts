@@ -4,6 +4,7 @@
 import type { EngineClient } from "./client";
 import { decodeToMono48k, encodeWav, normalize, playToAir, resampleTo48k, trimSilence } from "./txaudio";
 
+import { T } from "../i18n";
 const tauri = () => import("@tauri-apps/api/core");
 
 // Webtoegang (browser): dezelfde bestanden via de engine (patch 10).
@@ -90,8 +91,8 @@ export async function dvkDelete(slot: number) {
 /** Bestaand audiobestand (WAV/MP3/…) in een geheugen zetten. */
 export async function dvkImport(slot: number, file: File) {
   const s = normalize(trimSilence(await decodeToMono48k(await file.arrayBuffer())));
-  if (s.length === 0) throw new Error("Het bestand bevat alleen stilte.");
-  if (s.length > 48000 * 30) throw new Error("Maximaal 30 seconden.");
+  if (s.length === 0) throw new Error(T("Het bestand bevat alleen stilte."));
+  if (s.length > 48000 * 30) throw new Error(T("Maximaal 30 seconden."));
   await dvkSave(slot, s);
   return s;
 }
@@ -101,7 +102,7 @@ export async function dvkImport(slot: number, file: File) {
 let rec: { ctx: AudioContext; stream: MediaStream; chunks: Float32Array[]; peak: number; t0: number } | null = null;
 
 async function browserRecStart(): Promise<string> {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error("microfoon alleen via https (webtoegang) beschikbaar");
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error(T("microfoon alleen via https (webtoegang) beschikbaar"));
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   const ctx = new AudioContext({ sampleRate: 48_000 });
   await ctx.audioWorklet.addModule(new URL("mic-worklet.js", document.baseURI).href);
@@ -144,7 +145,7 @@ export async function dvkRecStop(): Promise<Float32Array> {
   if (!inApp()) {
     const r = rec;
     rec = null;
-    if (!r) throw new Error("er loopt geen opname");
+    if (!r) throw new Error(T("er loopt geen opname"));
     r.stream.getTracks().forEach((t) => t.stop());
     void r.ctx.close().catch(() => {});
     raw = new Float32Array(r.chunks.reduce((a, c) => a + c.length, 0));
@@ -160,7 +161,7 @@ export async function dvkRecStop(): Promise<Float32Array> {
     raw = new Float32Array(buf.slice(4));
   }
   const s = normalize(trimSilence(await resampleTo48k(raw, rate)));
-  if (s.length === 0) throw new Error("Alleen stilte opgenomen. Te zacht, of verkeerde microfoon?");
+  if (s.length === 0) throw new Error(T("Alleen stilte opgenomen. Te zacht, of verkeerde microfoon?"));
   return s;
 }
 
