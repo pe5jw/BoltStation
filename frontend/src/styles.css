@@ -369,3 +369,6 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .close-ask h3 { margin: 0; }
 .close-ask p { margin: 0; }
 .modal:has(.close-ask) { z-index: 1000; }
+.wisdom-banner { border: 1px solid var(--accent, #f5b400); border-radius: 0.4em; padding: 0.5em 0.8em; margin: 0.4em 0; display: flex; flex-direction: column; gap: 0.3em; }
+.wisdom-bar { height: 0.5em; background: rgba(255,255,255,0.08); border-radius: 0.25em; overflow: hidden; }
+.wisdom-bar span { display: block; height: 100%; background: var(--accent, #f5b400); transition: width 0.5s; }

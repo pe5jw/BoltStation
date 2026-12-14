@@ -1,3 +1,4 @@
+import { wisdomStep } from "../engine/wisdom";
 import { SplitControl } from "./Split";
 import { DIG_FILTERS, DIG_SUBS, digCenter, digSub, type DigSub, pskTone, selectDigSub } from "../engine/digmode";
 import { RadeStrip, selectRade } from "./Rade";
@@ -232,6 +233,7 @@ function ConnectBar() {
   const link = useSignal(engine.link);
   const state = useSignal(engine.state);
   const err = useSignal(engine.lastError);
+  const wisdomBusy = useSignal(engine.wisdom)?.phase === 1;
   const [radios, setRadios] = useState<DiscoveredRadio[]>([]);
   const [ip, setIp] = useState(() => localStorage.getItem("boltstation.radioIp") ?? "");
   const [rate, setRate] = useState(() => Number(localStorage.getItem("boltstation.sampleRate")) || 48_000);
@@ -341,7 +343,8 @@ function ConnectBar() {
         <button className="ghost" onClick={() => setShowLog(true)}>Engine-log</button>
       </div>
       {info && <div className="dim info">{info}</div>}
-      {err && <div className="error">{err}</div>}
+      <WisdomBanner />
+      {err && !(wisdomBusy && /FFTW/.test(err)) && <div className="error">{err}</div>}
       <EngineDownBanner />
       <FirewallBanner />
       {showLog && <LogDialog onClose={() => setShowLog(false)} />}
@@ -679,5 +682,42 @@ function WebMicControls() {
       )}
       {mic.error && <span className="err">{mic.error}</span>}
     </>
+  );
+}
+
+/** Voortgang van de FFTW-plannen (eerste start of na een DSP-update). */
+function WisdomBanner() {
+  const engine = useEngine();
+  const w = useSignal(engine.wisdom);
+  const t0 = useRef<number | null>(null);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (w?.phase !== 1) {
+      t0.current = null;
+      return;
+    }
+    t0.current ??= Date.now();
+    const t = window.setInterval(() => tick((n) => n + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [w?.phase]);
+  if (!w || (w.phase !== 1 && w.phase !== 3)) return null;
+  if (w.phase === 3) return <div className="error">DSP-voorbereiding (FFTW) mislukt: {w.status}</div>;
+  const pct = Math.round(w.progress * 100);
+  const sec = t0.current ? (Date.now() - t0.current) / 1000 : 0;
+  // resterende tijd pas schatten als er genoeg voortgang is
+  const left = w.progress > 0.05 && sec > 10 ? Math.round((sec / w.progress) * (1 - w.progress)) : null;
+  return (
+    <div className="wisdom-banner" title={w.status}>
+      <div>
+        <b>DSP wordt voorbereid</b> <span className="dim">— eenmalig na de eerste start of een update; de radio is daarna direct te gebruiken.</span>
+      </div>
+      <div className="wisdom-bar">
+        <span style={{ width: `${pct}%` }} />
+      </div>
+      <div className="dim small">
+        ongeveer {pct}% · {wisdomStep(w.status)}
+        {left !== null && ` · nog ca. ${left >= 90 ? `${Math.round(left / 60)} min` : `${left} s`}`}
+      </div>
+    </div>
   );
 }

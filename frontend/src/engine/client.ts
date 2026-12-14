@@ -1,6 +1,7 @@
 // Verbinding met de lokale station-engine: REST (JSON) + WebSocket (binair).
 // Uitsluitend 127.0.0.1 — er gaat niets naar buiten.
 
+import { parseWisdomFrame, type WisdomState } from "./wisdom";
 import { loadCodec, opusRequestFrame, OpusRxDecoder } from "./opus";
 import { parseFrame, audioStreamRequest, displayStreamRequest, type CwDecoded, type DisplayFrame, type RxMeters, type TxMeters } from "./wire";
 
@@ -295,6 +296,8 @@ export class EngineClient {
   readonly rxMeters = new Signal<RxMeters | null>(null);
   readonly txMeters = new Signal<TxMeters | null>(null);
   readonly mox = new Signal({ mox: false, tun: false });
+  /** FFTW-wisdom van de engine (voortgang bij de eerste start) */
+  readonly wisdom = new Signal<WisdomState | null>(null);
   private cwListeners = new Set<(f: CwDecoded) => void>();
   private cwTarget: { locked: boolean; hz: number } = { locked: false, hz: 0 };
   private cwRequestFrame() {
@@ -436,6 +439,11 @@ export class EngineClient {
           this.opusRx ??= new OpusRxDecoder((s) => this.audioListeners.forEach((l) => l(s, 48_000)));
           this.opusRx.push(new Uint8Array(ev.data, 6));
         }
+        return;
+      }
+      if (b0 === 0x15) {
+        const w = parseWisdomFrame(ev.data);
+        if (w) this.wisdom.set(w);
         return;
       }
       const fr = parseFrame(ev.data);
