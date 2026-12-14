@@ -87,6 +87,77 @@ export function AnalysePanel() {
   stateRef.current = state;
   const smHist = useRef<{ t: number; dbm: number }[]>([]);
 
+  // ---- sample opnemen en afspelen (de ontvangen audio, alleen lokaal) ----
+  const MAX_REC_S = 60;
+  const rec = useRef<{ chunks: Float32Array[]; len: number; rate: number } | null>(null);
+  const [sample, setSample] = useState<{ data: Float32Array; rate: number } | null>(null);
+  const [recSec, setRecSec] = useState<number | null>(null); // seconden tijdens opnemen
+  const play = useRef<{ ctx: AudioContext; timer: number } | null>(null);
+  const [playSec, setPlaySec] = useState<number | null>(null);
+  const playing = playSec !== null;
+  const stopRec = () => {
+    const r = rec.current;
+    rec.current = null;
+    setRecSec(null);
+    if (!r || !r.len) return;
+    const data = new Float32Array(r.len);
+    let o = 0;
+    for (const c of r.chunks) {
+      data.set(c, o);
+      o += c.length;
+    }
+    setSample({ data, rate: r.rate });
+  };
+  const startRec = () => {
+    stopPlay();
+    rec.current = { chunks: [], len: 0, rate: 0 };
+    setRecSec(0);
+  };
+  const stopPlay = () => {
+    const p = play.current;
+    play.current = null;
+    setPlaySec(null);
+    if (!p) return;
+    window.clearInterval(p.timer);
+    void p.ctx.close();
+    anRef.current?.reset();
+  };
+  const startPlay = () => {
+    if (!sample) return;
+    stopPlay();
+    const ctx = new AudioContext();
+    const buf = ctx.createBuffer(1, sample.data.length, sample.rate);
+    buf.copyToChannel(new Float32Array(sample.data), 0);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    anRef.current?.reset();
+    // de analyse volgt het afspelen: de opname wordt opnieuw geanalyseerd
+    let fed = 0;
+    const t0 = ctx.currentTime + 0.05;
+    src.start(t0);
+    const timer = window.setInterval(() => {
+      const upto = Math.min(sample.data.length, Math.floor((ctx.currentTime - t0) * sample.rate));
+      if (upto > fed) {
+        anRef.current?.push(sample.data.subarray(fed, upto), sample.rate);
+        fed = upto;
+      }
+      setPlaySec(Math.max(0, fed / sample.rate));
+      if (fed >= sample.data.length) stopPlay();
+    }, 20);
+    play.current = { ctx, timer };
+    setPlaySec(0);
+  };
+  const recRef = useRef(stopRec);
+  recRef.current = stopRec;
+  useEffect(() => () => {
+    rec.current = null;
+    if (play.current) {
+      window.clearInterval(play.current.timer);
+      void play.current.ctx.close();
+    }
+  }, []);
+
   // analyse draait alleen zolang dit tabblad open is
   useEffect(() => {
     const an = new AudioAnalyser();
@@ -101,7 +172,25 @@ export function AnalysePanel() {
       }
     };
     an.onResult = (r) => setRes(r);
-    const off = engine.onRxAudio((s, rate) => an.push(s, rate));
+    let lastSec = -1;
+    const off = engine.onRxAudio((s, rate) => {
+      const r = rec.current;
+      if (r) {
+        if (!r.rate) r.rate = rate;
+        if (r.rate === rate) {
+          r.chunks.push(s.slice());
+          r.len += s.length;
+        }
+        const sec = Math.floor(r.len / r.rate);
+        if (sec !== lastSec) {
+          lastSec = sec;
+          setRecSec(sec);
+        }
+        if (r.len >= MAX_REC_S * r.rate) recRef.current();
+      }
+      // tijdens het afspelen van een opname analyseren we die, niet de live audio
+      if (!play.current) an.push(s, rate);
+    });
     return () => {
       off();
       anRef.current = null;
@@ -302,6 +391,27 @@ export function AnalysePanel() {
             <span style={{ width: `${frame ? Math.max(0, Math.min(100, (frame.peakDb + 40) * 2.5)) : 0}%` }} className={frame?.clipping ? "clip" : ""} />
           </span>
           {frame?.clipping && <b className="an-clip"> overstuurd</b>}
+        </span>
+        <span className="an-sample">
+          {recSec === null ? (
+            <button className="ghost" disabled={!connected || playing} onClick={startRec} title={`De ontvangen audio opnemen (max. ${MAX_REC_S} s)`}>
+              ● opnemen
+            </button>
+          ) : (
+            <button className="on" onClick={stopRec} title="Opname stoppen">
+              ■ stop ({recSec} s)
+            </button>
+          )}
+          {!playing ? (
+            <button className="ghost" disabled={!sample || recSec !== null} onClick={startPlay} title="Opname afspelen; de analyse toont dan de opname">
+              ▶ afspelen{sample ? ` (${(sample.data.length / sample.rate).toFixed(1)} s)` : ""}
+            </button>
+          ) : (
+            <button className="on" onClick={stopPlay} title="Afspelen stoppen, terug naar live">
+              ■ stop ({playSec?.toFixed(0)} s)
+            </button>
+          )}
+          {playing && <b className="warn"> opname</b>}
         </span>
         <span title="S-meter (gemiddeld)">{rx ? `${sUnits(rx.signalAv)} (${rx.signalAv.toFixed(0)} dBm)` : ""}</span>
         <canvas ref={smRef} className="an-sm" title={`S-meter, laatste ${SM_SECONDS} s`} />
