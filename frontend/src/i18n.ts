@@ -123,5 +123,43 @@ const EN: Record<string, string> = {
   "Het thema geldt meteen voor alle vensters. Nacht is rood en gedimd, zodat je ogen in het donker gewend blijven.":
     "The theme applies to all windows at once. Night is red and dimmed so your eyes stay adapted to the dark.",
   "Toegangscode": "Access code",
+  "Hoofdscherm": "Main screen",
+  "Compact": "Compact",
+  "Uitgebreid": "Full",
+  "Compact: band, mode, filter, AGC en stap als één regel die je openklapt (met vastzetten), één meter en de spectrum-instellingen onder het tandwiel. Uitgebreid: alle knoppen zichtbaar, zoals vroeger.":
+    "Compact: band, mode, filter, AGC and step as one row that opens on click (can be pinned), a single meter and the spectrum settings under the gear. Full: all buttons visible, as before.",
+  "stap": "step",
+  "Vastgezet; klik om los te maken": "Pinned; click to unpin",
+  "Klik om te kiezen": "Click to choose",
+  "Losmaken": "Unpin",
+  "Vastzetten: blijft open": "Pin: stays open",
+  "losmaken": "unpin",
+  "vastzetten": "pin",
+  "ADC- en AGC-balken tonen": "Show ADC and AGC bars",
+  "Alleen de S-meter tonen": "Show only the S-meter",
+  "Zendinstellingen die je zelden verandert": "Transmit settings you rarely change",
   "verder": "continue",
 };
+
+// ---- schermindeling van het TRX-venster: compact (standaard) of uitgebreid ----
+export type TrxLayout = "compact" | "full";
+const LAYOUT_KEY = "boltstation.trxLayout";
+export function getTrxLayout(): TrxLayout {
+  return read(LAYOUT_KEY) === "full" ? "full" : "compact";
+}
+const layoutListeners = new Set<(l: TrxLayout) => void>();
+export function onTrxLayout(f: (l: TrxLayout) => void) {
+  layoutListeners.add(f);
+  return () => void layoutListeners.delete(f);
+}
+export function setTrxLayout(l: TrxLayout) {
+  try {
+    localStorage.setItem(LAYOUT_KEY, l);
+  } catch {
+    /* niet erg */
+  }
+  layoutListeners.forEach((f) => f(l));
+}
+window.addEventListener("storage", (e) => {
+  if (e.key === LAYOUT_KEY) layoutListeners.forEach((f) => f(getTrxLayout()));
+});

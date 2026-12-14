@@ -3,6 +3,7 @@ import { rttyRfOffsets } from "../engine/rtty";
 import { digSub, pskTone, setPskTone } from "../engine/digmode";
 import { useEffect, useRef, useState } from "react";
 import { useEngine, useSignal } from "../engine/hooks";
+import { useLayout } from "../ui/layout";
 import { Slider } from "../ui/Slider";
 import type { DisplayFrame } from "../engine/wire";
 
@@ -549,10 +550,17 @@ export function Panadapter({ step }: { step: number }) {
   };
 
   const zoom = state?.zoomLevel ?? 1;
+  const layout = useLayout();
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   return (
-    <div className="pan">
-      <div className="pan-tools">
+    <div className={`pan ${layout === "compact" ? "pan-compact" : ""}`}>
+      {layout === "compact" && (
+        <button className={`pan-gear ${toolsOpen ? "on" : ""}`} onClick={() => setToolsOpen(!toolsOpen)} title="Spectrum: zoom, vloer en top">
+          ⚙ ×{zoom}
+        </button>
+      )}
+      <div className={`pan-tools ${layout === "compact" ? (toolsOpen ? "pan-pop" : "pan-hidden") : ""}`}>
         <button onClick={() => engine.setZoom(Math.max(1, zoom - 1), state?.vfoHz)}>− zoom</button>
         <span className="dim">×{zoom}</span>
         <button onClick={() => engine.setZoom(zoom + 1, state?.vfoHz)}>+ zoom</button>

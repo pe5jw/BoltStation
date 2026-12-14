@@ -1,6 +1,6 @@
 // Instellingen → Weergave: taal en kleurthema.
 import { useState } from "react";
-import { getTheme, lang, setLang, setTheme, T, type Lang, type Theme } from "../i18n";
+import { getTheme, getTrxLayout, lang, setLang, setTheme, setTrxLayout, T, type Lang, type Theme, type TrxLayout } from "../i18n";
 
 const THEMES: { id: Theme; label: string; sw: [string, string, string] }[] = [
   { id: "dark", label: "Donker (standaard)", sw: ["#0d1117", "#151b23", "#ffc400"] },
@@ -12,8 +12,21 @@ const THEMES: { id: Theme; label: string; sw: [string, string, string] }[] = [
 
 export function AppearancePanel() {
   const [theme, setT] = useState<Theme>(getTheme);
+  const [layout, setL] = useState<TrxLayout>(getTrxLayout);
   return (
     <div className="panel-body appearance">
+      <h3>{T("Hoofdscherm")}</h3>
+      <div className="row">
+        {(["compact", "full"] as TrxLayout[]).map((l) => (
+          <button key={l} className={layout === l ? "on" : ""} onClick={() => { setTrxLayout(l); setL(l); }}>
+            {l === "compact" ? T("Compact") : T("Uitgebreid")}
+          </button>
+        ))}
+      </div>
+      <p className="dim small">
+        {T("Compact: band, mode, filter, AGC en stap als één regel die je openklapt (met vastzetten), één meter en de spectrum-instellingen onder het tandwiel. Uitgebreid: alle knoppen zichtbaar, zoals vroeger.")}
+      </p>
+
       <h3>{T("Taal")}</h3>
       <div className="row">
         {(["nl", "en"] as Lang[]).map((l) => (

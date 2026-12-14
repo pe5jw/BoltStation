@@ -1,4 +1,5 @@
 import { T } from "../i18n";
+import { useLayout } from "../ui/layout";
 import { wisdomStep } from "../engine/wisdom";
 import { SplitControl } from "./Split";
 import { DIG_FILTERS, DIG_SUBS, digCenter, digSub, type DigSub, pskTone, selectDigSub } from "../engine/digmode";
@@ -135,8 +136,8 @@ export function Trx() {
   const state = useSignal(engine.state);
   const step = useSignal(tuneStep);
   const connected = state?.status === "Connected";
-  const sub = useSignal(digSub);
   useSignal(pskTone); // filterknoppen volgen de PSK-toon
+  const layout = useLayout();
 
   return (
     <div className="trx">
@@ -152,26 +153,65 @@ export function Trx() {
           <Meters />
         </div>
       </div>
-      <div className="row wrap">
+      {layout === "full" ? (
+        <>
+          <div className="row wrap">
+            <BandButtons />
+          </div>
+          <div className="row wrap">
+            <ModeButtons />
+            <span className="sep" />
+            <FilterButtons />
+            <span className="sep" />
+            <StepSelect />
+          </div>
+          <AgcControls />
+        </>
+      ) : (
+        <CompactGroups />
+      )}
+      <TxBar disabled={!connected} />
+      <Panadapter step={step} />
+    </div>
+  );
+}
+
+
+function BandButtons({ onPick }: { onPick?: () => void }) {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const connected = state?.status === "Connected";
+  return (
+    <>
         {BANDS.map((b) => (
           <button
             key={b.name}
             disabled={!connected}
+            className={state && bandOf(state.vfoHz) === b.name ? "on" : ""}
             onClick={async () => {
               await engine.setMode(b.mode);
               await engine.setVfo(b.hz);
+              onPick?.();
             }}
           >
             {b.name}m
           </button>
         ))}
-      </div>
-      <div className="row wrap">
+    </>
+  );
+}
+
+function ModeButtons({ onPick }: { onPick?: () => void }) {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const connected = state?.status === "Connected";
+  return (
+    <>
         {MODES.map((m) =>
           m === "DIGL" || m === "DIGU" ? (
             <DigButton key={m} side={m} />
           ) : (
-            <button key={m} disabled={!connected} className={state?.mode === m ? "on" : ""} onClick={() => engine.setMode(m)}>
+            <button key={m} disabled={!connected} className={state?.mode === m ? "on" : ""} onClick={() => { void engine.setMode(m); onPick?.(); }}>
               {m}
             </button>
           ),
@@ -184,7 +224,18 @@ export function Trx() {
         >
           RADE
         </button>
-        <span className="sep" />
+    </>
+  );
+}
+
+function FilterButtons({ onPick }: { onPick?: () => void }) {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const connected = state?.status === "Connected";
+  const sub = useSignal(digSub);
+  useSignal(pskTone);
+  return (
+    <>
         {state &&
           (filterFamily(state.mode) === "dig" ? DIG_FILTERS[sub] : FILTERS[filterFamily(state.mode)]).map((bw) => {
             const [lo, hi] = filterEdges(state.mode, bw, state.cwPitchHz ?? 600);
@@ -195,7 +246,7 @@ export function Trx() {
                 key={bw}
                 disabled={!connected}
                 className={`${on ? "on" : ""} ${essb ? "essb" : ""}`}
-                onClick={() => engine.setFilter(lo, hi)}
+                onClick={() => { void engine.setFilter(lo, hi); onPick?.(); }}
                 title={
                   filterFamily(state.mode) === "dig" && bw <= 1000
                     ? `Smal filter rond ${sub === "psk" ? `de PSK-toon (${digCenter(sub)} Hz)` : sub === "wspr" ? "het WSPR-venster" : "de RTTY-tonen"}`
@@ -208,7 +259,13 @@ export function Trx() {
               </button>
             );
           })}
-        <span className="sep" />
+    </>
+  );
+}
+
+function StepSelect() {
+  const step = useSignal(tuneStep);
+  return (
         <label className="dim">
           stap
           <select value={step} onChange={(e) => tuneStep.set(+e.target.value)}>
@@ -219,10 +276,100 @@ export function Trx() {
             ))}
           </select>
         </label>
+  );
+}
+
+/** Band uit de VFO-frequentie (voor de knop in de compacte indeling). */
+function bandOf(hz: number): string | null {
+  const b = BANDS.find((x) => hz >= x.low && hz <= x.high);
+  return b ? b.name : null;
+}
+
+type Group = "band" | "mode" | "filter" | "agc" | "step";
+const PIN_KEY = "boltstation.trxPinned";
+const loadPins = (): Group[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(PIN_KEY) ?? "[]");
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Compacte indeling: één regel met de huidige keuzes; klik = keuzes eronder openklappen. */
+function CompactGroups() {
+  const engine = useEngine();
+  const state = useSignal(engine.state);
+  const step = useSignal(tuneStep);
+  const [open, setOpen] = useState<Group | null>(null);
+  const [pins, setPins] = useState<Group[]>(loadPins);
+  const ref = useRef<HTMLDivElement>(null);
+  // klik buiten het deel = dichtklappen
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(null);
+    };
+    window.addEventListener("mousedown", close);
+    return () => window.removeEventListener("mousedown", close);
+  }, [open]);
+  const togglePin = (g: Group) => {
+    const next = pins.includes(g) ? pins.filter((x) => x !== g) : [...pins, g];
+    setPins(next);
+    localStorage.setItem(PIN_KEY, JSON.stringify(next));
+    if (open === g) setOpen(null);
+  };
+  const agc = state?.agc?.mode ?? "Med";
+  const bw = state ? Math.abs(state.filterHighHz - state.filterLowHz) : 0;
+  const label: Record<Group, string> = {
+    band: state ? (bandOf(state.vfoHz) ?? "–") + (bandOf(state.vfoHz) ? "m" : "") : "band",
+    mode: state?.mode === "FreeDv" ? "RADE" : (state?.mode ?? "mode"),
+    filter: bw ? (bw >= 1000 ? `${(bw / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 2 })}k` : `${bw}`) : "filter",
+    agc:
+      agc === "Fixed"
+        ? `AGC Fixed · ${state?.agc?.fixedGainDb ?? 20} dB`
+        : `AGC ${agc} · ${state?.agcTopDb ?? 90} dB${state?.autoAgcEnabled ? " auto" : ""}`,
+    step: `${T("stap")} ${step >= 1000 ? `${step / 1000} kHz` : `${step} Hz`}`,
+  };
+  const body = (g: Group) => {
+    const pick = pins.includes(g) ? undefined : () => setOpen(null);
+    switch (g) {
+      case "band":
+        return <BandButtons onPick={pick} />;
+      case "mode":
+        return <ModeButtons onPick={pick} />;
+      case "filter":
+        return <FilterButtons onPick={pick} />;
+      case "agc":
+        return <AgcControls />;
+      case "step":
+        return <StepSelect />;
+    }
+  };
+  const groups: Group[] = ["band", "mode", "filter", "agc", "step"];
+  const shown = groups.filter((g) => pins.includes(g) || g === open);
+  return (
+    <div className="compact-groups" ref={ref}>
+      <div className="row wrap">
+        {groups.map((g) => (
+          <button
+            key={g}
+            className={`chip ${open === g ? "open" : ""} ${pins.includes(g) ? "pinned" : ""}`}
+            onClick={() => (pins.includes(g) ? togglePin(g) : setOpen(open === g ? null : g))}
+            title={pins.includes(g) ? T("Vastgezet; klik om los te maken") : T("Klik om te kiezen")}
+          >
+            {label[g]} <span className="chev">{pins.includes(g) ? "📌" : open === g ? "▴" : "▾"}</span>
+          </button>
+        ))}
       </div>
-      <AgcControls />
-      <TxBar disabled={!connected} />
-      <Panadapter step={step} />
+      {shown.map((g) => (
+        <div key={g} className={`group-body ${pins.includes(g) ? "pinned" : ""}`}>
+          <div className="row wrap">{body(g)}</div>
+          <button className="ghost pin" onClick={() => togglePin(g)} title={pins.includes(g) ? T("Losmaken") : T("Vastzetten: blijft open")}>
+            {pins.includes(g) ? T("losmaken") : T("vastzetten")}
+          </button>
+        </div>
+      ))}
     </div>
   );
 }
@@ -427,6 +574,12 @@ function Meters() {
   const tx = useSignal(engine.txMeters);
   const { mox, tun } = useSignal(engine.mox);
   const keyed = mox || tun;
+  const layout = useLayout();
+  const [more, setMore] = useState(() => localStorage.getItem("boltstation.metersMore") === "1");
+  const setMoreSaved = (v: boolean) => {
+    setMore(v);
+    localStorage.setItem("boltstation.metersMore", v ? "1" : "0");
+  };
 
   if (keyed && tx) {
     return (
@@ -446,9 +599,24 @@ function Meters() {
     );
   }
   const s = rx?.signalAv ?? -140;
+  if (layout === "compact" && !more) {
+    return (
+      <div className="meters">
+        <Bar label="S" value={s} min={-127} max={-13} text={rx ? `${sUnits(s)}  ${s.toFixed(0)} dBm` : "—"} />
+        <button className="ghost meters-more" onClick={() => setMoreSaved(true)} title={T("ADC- en AGC-balken tonen")}>
+          ADC {rx ? `${rx.adcPk.toFixed(0)} dBFS` : "—"} · AGC {rx ? `${rx.agcGain.toFixed(0)} dB` : "—"} ▾
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="meters">
       <Bar label="S" value={s} min={-127} max={-13} text={rx ? `${sUnits(s)}  ${s.toFixed(0)} dBm` : "—"} />
+      {layout === "compact" && (
+        <button className="ghost meters-more" onClick={() => setMoreSaved(false)} title={T("Alleen de S-meter tonen")}>
+          ▴
+        </button>
+      )}
       <Bar label="ADC" value={rx?.adcPk ?? -120} min={-120} max={0} text={rx ? `${rx.adcPk.toFixed(0)} dBFS` : "—"} warn={-6} />
       <Bar label="AGC" value={rx?.agcGain ?? 0} min={-20} max={100} text={rx ? `${rx.agcGain.toFixed(0)} dB` : "—"} />
     </div>
@@ -503,10 +671,18 @@ function AfControl() {
   );
 }
 
+function txFilterLabel(state: { txFilterLowHz?: number; txFilterHighHz?: number } | null | undefined) {
+  if (!state?.txFilterLowHz || !state?.txFilterHighHz) return "";
+  const w = Math.abs(state.txFilterHighHz - state.txFilterLowHz);
+  return `${(w / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 1 })}k`;
+}
+
 function TxBar({ disabled }: { disabled: boolean }) {
   const engine = useEngine();
   const { mox, tun } = useSignal(engine.mox);
   const state = useSignal(engine.state);
+  const layout = useLayout();
+  const [txOpen, setTxOpen] = useState(false);
   return (
     <div className="row">
       <button disabled={disabled} className={`tx ${mox ? "keyed" : ""}`} onClick={() => engine.setMox(!mox)}>
@@ -524,9 +700,24 @@ function TxBar({ disabled }: { disabled: boolean }) {
         format={(v) => `${v} %`}
         onChange={(v) => engine.setDrive(v)}
       />
-      <TxFilterSelect disabled={disabled} />
+      {layout === "full" && <TxFilterSelect disabled={disabled} />}
       <span className="sep" />
       <AfControl />
+      {layout === "compact" && (
+        <>
+          <span className="spacer" />
+          <span className="tx-more">
+            <button className={`ghost ${txOpen ? "on" : ""}`} onClick={() => setTxOpen(!txOpen)} title={T("Zendinstellingen die je zelden verandert")}>
+              ⚙ TX-filter {txFilterLabel(state)}
+            </button>
+            {txOpen && (
+              <div className="popover">
+                <TxFilterSelect disabled={disabled} />
+              </div>
+            )}
+          </span>
+        </>
+      )}
     </div>
   );
 }
