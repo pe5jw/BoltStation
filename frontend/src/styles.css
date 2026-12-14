@@ -407,3 +407,6 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .theme-choice { display: inline-flex; align-items: center; gap: 0.5em; }
 .theme-sw { display: inline-flex; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
 .theme-sw span { width: 0.9em; height: 1.1em; }
+.cat-macros { margin: 0.4em 0 0.8em; }
+.cat-macros summary { cursor: pointer; }
+.cat-table td { padding: 0.1em 0.8em 0.1em 0; vertical-align: top; }

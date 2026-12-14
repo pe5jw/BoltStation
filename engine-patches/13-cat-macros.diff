@@ -1,0 +1,182 @@
+diff --git a/Station.Engine.Hosting/Cat/BoltStationMacros.cs b/Station.Engine.Hosting/Cat/BoltStationMacros.cs
+new file mode 100644
+index 0000000..8ad38fb
+--- /dev/null
++++ b/Station.Engine.Hosting/Cat/BoltStationMacros.cs
+@@ -0,0 +1,110 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// BoltStation: macro's (spraakgeheugen, CW, RTTY) starten vanuit externe software.
++//
++// De CAT-server (Kenwood TS-2000 via TCP) kent daarvoor deze extra commando's:
++//
++//   PB1; … PB8;     spraakgeheugen F1…F8 afspelen (zoals de TS-590 "PB")   PB0; = stoppen
++//   KY tekst;       tekst in CW zenden (Kenwood "KY"); KY; antwoordt KY0; (buffer vrij)
++//   BSDVn;          spraakgeheugen n afspelen (0 = stoppen)
++//   BSCMn;          CW-macro n van BoltStation zenden
++//   BSCWtekst;      tekst in CW zenden
++//   BSRMn;          RTTY-macro n van BoltStation zenden
++//   BSRTtekst;      tekst in RTTY zenden
++//   BSST;           alles stoppen (spraak, CW, RTTY) en terug naar ontvangst
++//
++// De engine voert die niet zelf uit: hij zet ze in een wachtrij die BoltStation
++// (het TRX-venster) leest via GET /api/boltstation/macros?after=<seq>. Andere
++// programma's kunnen ook POST /api/boltstation/macros { "kind": "dvk", "arg": "1" }
++// gebruiken.
++
++using System.Text.Json.Serialization;
++
++namespace Zeus.Server.Cat;
++
++public sealed record BoltStationMacro(
++    [property: JsonPropertyName("seq")] long Seq,
++    [property: JsonPropertyName("kind")] string Kind,
++    [property: JsonPropertyName("arg")] string Arg,
++    [property: JsonPropertyName("atMs")] long AtMs);
++
++public static class BoltStationMacros
++{
++    public static readonly string[] Kinds = { "dvk", "cw", "cwmacro", "rtty", "rttymacro", "stop" };
++    private const int Keep = 64;
++    private const int MaxArg = 240;
++    private static readonly object Sync = new();
++    private static readonly LinkedList<BoltStationMacro> Items = new();
++    private static long _seq;
++
++    public static long LastSeq { get { lock (Sync) return _seq; } }
++
++    /// <summary>Zet een macro in de wachtrij. False bij een onbekende soort of te lange tekst.</summary>
++    public static bool Enqueue(string kind, string arg)
++    {
++        if (Array.IndexOf(Kinds, kind) < 0 || arg.Length > MaxArg) return false;
++        lock (Sync)
++        {
++            Items.AddLast(new BoltStationMacro(++_seq, kind, arg, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
++            while (Items.Count > Keep) Items.RemoveFirst();
++        }
++        return true;
++    }
++
++    public static BoltStationMacro[] After(long seq)
++    {
++        lock (Sync) return Items.Where(m => m.Seq > seq).ToArray();
++    }
++
++    /// <summary>Geldig geheugen-/macronummer 0…12 (0 = stoppen bij spraak).</summary>
++    private static bool Slot(string s, int max, out int n) =>
++        int.TryParse(s.Trim(), out n) && n >= 0 && n <= max;
++
++    /// <summary>
++    /// Afhandeling van PB / KY / BSxx in de CAT-server. Geeft null als het
++    /// commando hier niet bij hoort; anders het antwoord ("" = geen antwoord).
++    /// </summary>
++    public static string? HandleCat(string cmd, string token)
++    {
++        string args = token.Length > 2 ? token[2..] : "";
++        switch (cmd)
++        {
++            case "PB":
++                if (args.Length == 0) return "PB0;";
++                if (!Slot(args, 8, out var pb)) return "?;";
++                return Enqueue(pb == 0 ? "stop" : "dvk", pb.ToString()) ? "" : "?;";
++            case "KY":
++                if (args.Length == 0) return "KY0;";
++                // Kenwood: "KY" + één spatie + tekst
++                var text = args.StartsWith(' ') ? args[1..] : args;
++                text = text.TrimEnd();
++                if (text.Length == 0) return "";
++                return Enqueue("cw", text) ? "" : "?;";
++            case "BS":
++                if (token.Length < 4) return "?;";
++                string sub = token.Substring(2, 2).ToUpperInvariant();
++                string rest = token.Length > 4 ? token[4..] : "";
++                switch (sub)
++                {
++                    case "DV":
++                        if (!Slot(rest, 8, out var dv)) return "?;";
++                        return Enqueue(dv == 0 ? "stop" : "dvk", dv.ToString()) ? "" : "?;";
++                    case "CM":
++                        if (!Slot(rest, 12, out var cm) || cm == 0) return "?;";
++                        return Enqueue("cwmacro", cm.ToString()) ? "" : "?;";
++                    case "RM":
++                        if (!Slot(rest, 12, out var rm) || rm == 0) return "?;";
++                        return Enqueue("rttymacro", rm.ToString()) ? "" : "?;";
++                    case "CW":
++                        return rest.Length > 0 && Enqueue("cw", rest) ? "" : "?;";
++                    case "RT":
++                        return rest.Length > 0 && Enqueue("rtty", rest) ? "" : "?;";
++                    case "ST":
++                        return Enqueue("stop", "") ? "" : "?;";
++                    default:
++                        return "?;";
++                }
++            default:
++                return null;
++        }
++    }
++}
+diff --git a/Station.Engine.Hosting/Cat/CatCommandHandler.cs b/Station.Engine.Hosting/Cat/CatCommandHandler.cs
+index 36a05b3..32d4352 100644
+--- a/Station.Engine.Hosting/Cat/CatCommandHandler.cs
++++ b/Station.Engine.Hosting/Cat/CatCommandHandler.cs
+@@ -106,6 +106,13 @@ internal sealed class CatCommandHandler
+                 // selects the ZZ handler.
+                 await DispatchZzAsync(token, cancellationToken);
+                 break;
++            case "PB":
++            case "KY":
++            case "BS":
++                // BoltStation: macro's starten (spraakgeheugen, CW, RTTY)
++                var reply = BoltStationMacros.HandleCat(cmd, token);
++                if (!string.IsNullOrEmpty(reply)) _send(reply);
++                break;
+             default: _send(CatProtocol.Error); break;                     // "?;" — Kenwood unknown/unsupported
+         }
+     }
+diff --git a/StationEngine/BoltStationMacrosEndpoints.cs b/StationEngine/BoltStationMacrosEndpoints.cs
+new file mode 100644
+index 0000000..0ca750f
+--- /dev/null
++++ b/StationEngine/BoltStationMacrosEndpoints.cs
+@@ -0,0 +1,30 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// BoltStation: wachtrij met macro's (spraakgeheugen, CW, RTTY) uit de CAT-server
++// of van andere programma's. Zie Station.Engine.Hosting/Cat/BoltStationMacros.cs.
++//
++//   GET  /api/boltstation/macros?after=<seq>  → { "seq": 12, "items": [ { seq, kind, arg, atMs }, … ] }
++//   POST /api/boltstation/macros              ← { "kind": "dvk" | "cw" | "cwmacro" | "rtty" | "rttymacro" | "stop", "arg": "…" }
++
++using Zeus.Server.Cat;
++
++namespace Zeus.StationEngine;
++
++internal static class BoltStationMacrosEndpoints
++{
++    public sealed record MacroRequest(string? Kind, string? Arg);
++
++    public static void MapBoltStationMacros(this WebApplication app)
++    {
++        app.MapGet("/api/boltstation/macros", (long? after) =>
++            Results.Ok(new { seq = BoltStationMacros.LastSeq, items = BoltStationMacros.After(after ?? 0) }));
++
++        app.MapPost("/api/boltstation/macros", (MacroRequest req) =>
++        {
++            var kind = (req.Kind ?? "").Trim().ToLowerInvariant();
++            var arg = (req.Arg ?? "").Trim();
++            return BoltStationMacros.Enqueue(kind, arg)
++                ? Results.Ok(new { seq = BoltStationMacros.LastSeq })
++                : Results.BadRequest(new { error = $"onbekende macro (soort: {string.Join(", ", BoltStationMacros.Kinds)}; tekst max. 240 tekens)" });
++        });
++    }
++}
+diff --git a/StationEngine/Program.cs b/StationEngine/Program.cs
+index 6b32560..28b4b2f 100644
+--- a/StationEngine/Program.cs
++++ b/StationEngine/Program.cs
+@@ -324,6 +324,7 @@ public partial class Program
+                 options.LanHttpsPort),
+             allowLanHttpsSameHost: options.LanHttpsPort is not null);
+         app.MapBoltStationDvk();
++        app.MapBoltStationMacros();
+         app.MapBoltStationHostAudio();
+         app.MapBoltStationCert();
+         var pluginManager = app.Services.GetRequiredService<PluginManager>();

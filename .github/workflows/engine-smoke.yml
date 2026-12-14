@@ -135,6 +135,25 @@ jobs:
           $c = Code "http://127.0.0.1:4041/api/boltstation/host-audio" "POST" '{"muted":true}'; Write-Host "host-audio dempen: $c"; if ($c -ne 200) { $fail = $true }
           # patch 10: DVK via HTTP
           $c = Code "http://127.0.0.1:4041/api/boltstation/dvk"; Write-Host "dvk-lijst: $c"; if ($c -ne 200) { $fail = $true }
+          # patch 13: macro's via HTTP en via de CAT-server
+          $c = Code "http://127.0.0.1:4041/api/boltstation/macros" "POST" '{"kind":"dvk","arg":"2"}'; Write-Host "macro via HTTP: $c"; if ($c -ne 200) { $fail = $true }
+          $c = Code "http://127.0.0.1:4041/api/boltstation/macros" "POST" '{"kind":"rm","arg":"x"}'; Write-Host "onbekende macro: $c"; if ($c -ne 400) { $fail = $true }
+          $c = Code "http://127.0.0.1:4041/api/cat/config" "POST" '{"enabled":true,"bindAddress":"127.0.0.1","port":19091}'; Write-Host "CAT aan: $c"
+          Start-Sleep 1
+          try {
+            $tcp = [System.Net.Sockets.TcpClient]::new("127.0.0.1", 19091)
+            $st = $tcp.GetStream(); $st.ReadTimeout = 1500
+            $b = [Text.Encoding]::ASCII.GetBytes("PB3;KY TEST DE PE5JW;BSCM2;BSRTcq test;BSST;BSXX;KY;PB;")
+            $st.Write($b, 0, $b.Length); Start-Sleep 1
+            $buf = New-Object byte[] 256; $n = 0; try { $n = $st.Read($buf, 0, 256) } catch {}
+            $ans = [Text.Encoding]::ASCII.GetString($buf, 0, $n); $tcp.Close()
+            Write-Host "CAT-antwoord: '$ans'"
+            if ($ans -ne "?;KY0;PB0;") { $fail = $true }
+          } catch { Write-Host "CAT-verbinding mislukt: $_"; $fail = $true }
+          $q = (Invoke-WebRequest "http://127.0.0.1:4041/api/boltstation/macros?after=0" -UseBasicParsing).Content | ConvertFrom-Json
+          $got = ($q.items | ForEach-Object { "$($_.kind)=$($_.arg)" }) -join "|"
+          Write-Host "macro-wachtrij: $got"
+          if ($got -ne "dvk=2|dvk=3|cw=TEST DE PE5JW|cwmacro=2|rtty=cq test|stop=") { $fail = $true }
           Start-Sleep 2
           Write-Host "WS na Opus-frames: $($ws.State); engine actief: $(-not $p.HasExited)"
           if ($ws.State -ne 'Open' -or $p.HasExited) { $fail = $true }

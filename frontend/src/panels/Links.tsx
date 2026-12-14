@@ -1,3 +1,4 @@
+import { lastCatMacro } from "../engine/catmacros";
 import { useEffect, useState } from "react";
 import { winkeyGet, winkeySet, winkeyStatus, type WinkeyConfig, type WinkeyStatus } from "../engine/winkey";
 import { clockState, fmtOffset, ntpSettings, setNtpSettings, syncNow } from "../engine/clock";
@@ -380,6 +381,7 @@ export function LinksPanel() {
         <b>TCP</b>, adres 127.0.0.1 en de poort hieronder.
       </p>
       <Server kind="cat" />
+      <CatMacros />
       <h3>TCI</h3>
       <p className="dim small">
         Uitgebreidere koppeling (WebSocket): CW-macro's van het programma worden door de HL2 geseind, en audio gaat via TCI van en naar het programma —
@@ -395,5 +397,41 @@ export function LinksPanel() {
       <h3>Tijd (NTP) · netwerk</h3>
       <Ntp />
     </div>
+  );
+}
+
+/** Uitleg en stand van de macro-commando's via CAT (engine-patch 13). */
+function CatMacros() {
+  const last = useSignal(lastCatMacro);
+  return (
+    <details className="cat-macros">
+      <summary>Macro's starten via CAT (spraakgeheugen, CW, RTTY)</summary>
+      <p className="dim small">
+        Externe software kan via deze CAT-poort de macro's van BoltStation starten. In N1MM+ zet je ze in een F-toets met{" "}
+        <code>{"{CAT1ASC PB1;}"}</code>; ook voor Not1MM, scripts of een Stream Deck.
+      </p>
+      <table className="small cat-table">
+        <tbody>
+          <tr><td><code>PB1;</code> … <code>PB8;</code></td><td>spraakgeheugen F1…F8 uitzenden (<code>PB0;</code> = stoppen)</td></tr>
+          <tr><td><code>KY tekst;</code></td><td>tekst in CW seinen (Kenwood-stijl)</td></tr>
+          <tr><td><code>BSDV3;</code></td><td>spraakgeheugen F3 (<code>BSDV0;</code> = stoppen)</td></tr>
+          <tr><td><code>BSCM2;</code></td><td>CW-macro 2 uit het CW-venster (met roepnamen ingevuld)</td></tr>
+          <tr><td><code>BSCWtekst;</code></td><td>tekst in CW</td></tr>
+          <tr><td><code>BSRM1;</code></td><td>RTTY-macro 1 uit het Decoder-venster</td></tr>
+          <tr><td><code>BSRTtekst;</code></td><td>tekst in RTTY</td></tr>
+          <tr><td><code>BSST;</code></td><td>alles stoppen en terug naar ontvangst (ook voor Esc)</td></tr>
+        </tbody>
+      </table>
+      <p className="dim small">
+        Zonder CAT kan het ook over HTTP: <code>POST http://127.0.0.1:4040/api/boltstation/macros</code> (4040 = de engine-poort) met{" "}
+        <code>{`{"kind":"dvk","arg":"1"}`}</code> (soorten: dvk, cw, cwmacro, rtty, rttymacro, stop). De macro's worden uitgevoerd zolang
+        BoltStation draait (ook in de tray).
+      </p>
+      {last && (
+        <p className={last.ok ? "ok small" : "warn small"}>
+          laatste: {last.m.kind} {last.m.arg} om {new Date(last.m.atMs).toLocaleTimeString()} {last.ok ? "✓" : `— ${last.note}`}
+        </p>
+      )}
+    </details>
   );
 }
