@@ -203,10 +203,13 @@ BoltStation/
 - [x] Voortgang tonen bij de eerste start en bij het opnieuw opbouwen van de FFTW-wisdom
 - [ ] PureSignal
 - [x] Kleurthema's (donker, nacht, blauw, licht, hoog contrast)
-- [ ] Taalkeuze: Engels voor het hoofdscherm en de menu's klaar; overige vensters volgen
+- [x] Taalkeuze: Nederlands, Engels en Duits (hele interface)
 - [x] CAT-commando's om de macro's (DVK, CW, RTTY) vanuit andere software te starten (`PB1;`, `KY tekst;`, `BSxx`)
 - [x] Split met de muis in het spectrum
 - [x] Audio-analyse: sample opnemen en afspelen
+- [ ] VOX onderzoeken (zenden op de stem; vraagt een engine-aanpassing)
+- [ ] SSTV
+- [ ] Signalen herkennen in de audio-analyse
 - [ ] Not1MM-koppeling (spraak via de DVK, spots op de waterval)
 - [ ] Feld Hell en andere Hell-modes
 
