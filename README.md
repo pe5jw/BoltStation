@@ -6,6 +6,8 @@
 
 Windows x64 · Linux x64 · geen account · geen cloud · geen telemetrie
 
+[![Trakteer me op een kop koffie](https://img.shields.io/badge/Ko--fi-trakteer%20op%20koffie-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/pe5jw)
+
 </div>
 
 ---
@@ -246,6 +248,18 @@ pakketten en zet ze met de notities uit `docs/release-notes/<tag>.md` op de rele
 
 BoltStation bouwt op het werk van velen: de Hermes-Lite 2, station-engine van het Zeus-project, Thetis/OpenHPSDR,
 WDSP, WSJT-X, DeepCW, Opus en nog veel meer. Zie [CREDITS.md](CREDITS.md) (ook in de app: Instellingen → Over).
+
+
+## ☕ Koffie
+
+BoltStation wordt gemaakt met veel liefde voor de radio, en nog meer koffie. Een flink deel van de code is
+geschreven met een dampende mok naast het toetsenbord en een S9+ signaal in de koptelefoon.
+
+Heb je plezier van BoltStation en wil je de koffiepot vol houden? Trakteer me dan op een kopje via
+**[ko-fi.com/pe5jw](https://ko-fi.com/pe5jw)**. Elke kop wordt dankbaar opgedronken, en meestal komt er een
+nieuwe functie uit. Geen koffie? Ook goed: een QSO, een bugmelding of een idee via een issue is net zo welkom.
+
+73, Joeri (PE5JW)
 
 ## Licentie
 
