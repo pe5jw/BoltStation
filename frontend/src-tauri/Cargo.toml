@@ -1,6 +1,6 @@
 [package]
 name = "boltstation"
-version = "0.1.0"
+version = "0.2.0"
 description = "BoltStation — desktop frontend for the Hermes-Lite 2"
 authors = ["PE5JW"]
 license = "MIT"
