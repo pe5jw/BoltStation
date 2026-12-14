@@ -1,5 +1,7 @@
 import { WebPanel } from "./Web";
 import { AboutPanel } from "./About";
+import { AppearancePanel } from "./Appearance";
+import { T } from "../i18n";
 import { RadeMicSettings } from "./Rade";
 import { useEffect, useState } from "react";
 import { AgcControls } from "./Agc";
@@ -44,6 +46,7 @@ const TABS = [
   { id: "web", title: "Web" },
   { id: "dvk", title: "DVK" },
   { id: "cw", title: "CW" },
+  { id: "look", title: "Weergave" },
   { id: "about", title: "Over" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -88,7 +91,7 @@ export function SettingsPanel() {
       <nav className="settings-tabs">
         {TABS.map((t) => (
           <button key={t.id} className={tab === t.id ? "on" : "ghost"} onClick={() => choose(t.id)}>
-            {t.title}
+            {T(t.title)}
           </button>
         ))}
       </nav>
@@ -118,6 +121,8 @@ export function SettingsPanel() {
             <h3>Spraakgeheugen (DVK)</h3>
             <DvkEditor />
           </div>
+        ) : tab === "look" ? (
+          <AppearancePanel />
         ) : tab === "about" ? (
           <AboutPanel />
         ) : tab === "web" ? (

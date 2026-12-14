@@ -1,3 +1,4 @@
+import { lang } from "../i18n";
 // FFTW-wisdom van de engine: bij de eerste start (of na een update van de DSP)
 // rekent de engine een paar minuten FFT-plannen voor. De engine meldt de stap
 // via frame 0x15 [fase][status-tekst]; hier maken we er een voortgang van.
@@ -62,6 +63,7 @@ export function parseWisdomFrame(buf: ArrayBuffer): WisdomState | null {
 export function wisdomStep(status: string): string {
   const m = /Planning\s+(COMPLEX|REAL)\s+(FORWARD|BACKWARD|INVERSE)\s+FFT size\s+(\d+)/i.exec(status);
   if (!m) return status;
+  if (lang === "en") return `${m[1].toLowerCase()} ${m[2].toLowerCase()} FFT, ${Number(m[3]).toLocaleString("en-GB")} points`;
   const kind = m[1].toUpperCase() === "COMPLEX" ? "complexe" : "reële";
   const dir = { FORWARD: "voorwaartse", BACKWARD: "achterwaartse", INVERSE: "inverse" }[m[2].toUpperCase()] ?? "";
   return `${kind} ${dir} FFT, ${Number(m[3]).toLocaleString("nl-NL")} punten`;

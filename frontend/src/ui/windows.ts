@@ -1,3 +1,4 @@
+import { T } from "../i18n";
 // Losse vensters per paneel. In Tauri: echte native vensters (vrij over alle
 // monitoren, positie/grootte onthouden in <data>/windows.json). In een browser: popup.
 
@@ -36,7 +37,7 @@ export async function openPanel(id: PanelId) {
   // De desktop-shell maakt het venster: webview-opslag en positie in de data-map.
   const { invoke } = await import("@tauri-apps/api/core");
   try {
-    await invoke("open_panel", { label: id, url, title: `BoltStation — ${p.title}`, width: p.w, height: p.h });
+    await invoke("open_panel", { label: id, url, title: `BoltStation — ${T(p.title)}`, width: p.w, height: p.h });
   } catch (e) {
     // Niet stil falen: laat zien waarom het venster niet openging.
     alertLater(`Venster "${p.title}" kon niet openen: ${e}`);

@@ -1,3 +1,4 @@
+import { T } from "../i18n";
 import { wisdomStep } from "../engine/wisdom";
 import { SplitControl } from "./Split";
 import { DIG_FILTERS, DIG_SUBS, digCenter, digSub, type DigSub, pskTone, selectDigSub } from "../engine/digmode";
@@ -97,7 +98,7 @@ function DigButton({ side }: { side: "DIGL" | "DIGU" }) {
   const label = DIG_SUBS.find((d) => d.id === sub)?.label ?? "";
   return (
     <span className="dig-btn" ref={ref}>
-      <button disabled={!connected} className={on ? "on" : ""} onClick={() => setOpen((o) => !o)} title="Klik: digimode kiezen">
+      <button disabled={!connected} className={on ? "on" : ""} onClick={() => setOpen((o) => !o)} title={T("Klik: digimode kiezen")}>
         {side}
         {on && <span className="dig-sub"> · {label}</span>} ▾
       </button>
@@ -178,7 +179,7 @@ export function Trx() {
         <button
           disabled={!connected}
           className={state?.mode === "FreeDv" ? "on" : ""}
-          title="RADE: digitale spraak van FreeDV"
+          title={T("RADE: digitale spraak van FreeDV")}
           onClick={() => void selectRade(engine).catch(() => {})}
         >
           RADE
@@ -294,7 +295,7 @@ function ConnectBar() {
     <>
       <div className="row connect wrap">
         <span className={`led ${link}`} title={`engine: ${link}`} />
-        <span className="dim status">engine {link === "online" ? "verbonden" : "offline"}</span>
+        <span className="dim status">engine {link === "online" ? T("verbonden") : "offline"}</span>
         <span className="sep" />
         <span className={`led ${connected ? "online" : state?.status === "Connecting" ? "connecting" : "offline"}`} />
         <span className="dim status">{state?.status ?? "—"}</span>
@@ -302,14 +303,14 @@ function ConnectBar() {
           <>
             <span>{state?.endpoint}</span>
             <span className="dim">{(state?.sampleRate ?? 0) / 1000} kHz</span>
-            <button onClick={() => engine.disconnect()}>Verbreek</button>
+            <button onClick={() => engine.disconnect()}>{T("Verbreek")}</button>
           </>
         ) : (
           <>
-            <button disabled={busy || link !== "online"} onClick={discover}>Zoek HL2</button>
+            <button disabled={busy || link !== "online"} onClick={discover}>{T("Zoek HL2")}</button>
             <input
               list="radios"
-              placeholder="IP-adres HL2"
+              placeholder={T("IP-adres HL2")}
               value={ip}
               onChange={(e) => setIp(e.target.value.trim())}
               size={15}
@@ -321,20 +322,20 @@ function ConnectBar() {
                 </option>
               ))}
             </datalist>
-            <button disabled={busy || !ip || link !== "online"} onClick={probe} title="Vraag de HL2 direct op dit IP, ook in een ander subnet">
+            <button disabled={busy || !ip || link !== "online"} onClick={probe} title={T("Vraag de HL2 direct op dit IP, ook in een ander subnet")}>
               Probe
             </button>
-            <select value={rate} onChange={(e) => setRate(+e.target.value)} title="Lager = minder data; 48 kHz is aan te raden via VPN/Tailscale">
+            <select value={rate} onChange={(e) => setRate(+e.target.value)} title={T("Lager = minder data; 48 kHz is aan te raden via VPN/Tailscale")}>
               {RATES.map((r) => (
                 <option key={r} value={r}>{r / 1000} kHz</option>
               ))}
             </select>
             <button disabled={busy || !ip || link !== "online"} onClick={() => connect()} className="primary">
-              Verbind
+              {T("Verbind")}
             </button>
             {radioBusy && (
-              <button disabled={busy} onClick={() => connect(true)} title="Stopt het andere programma dat de radio vasthoudt">
-                Overnemen
+              <button disabled={busy} onClick={() => connect(true)} title={T("Stopt het andere programma dat de radio vasthoudt")}>
+                {T("Overnemen")}
               </button>
             )}
           </>
@@ -376,7 +377,7 @@ function Vfo({ hz, step, disabled }: { hz: number; step: number; disabled: boole
           setEditing(false);
         }}
       >
-        <input name="f" autoFocus placeholder="MHz of kHz" onBlur={() => setEditing(false)} />
+        <input name="f" autoFocus placeholder={T("MHz of kHz")} onBlur={() => setEditing(false)} />
       </form>
     );
   }
@@ -488,13 +489,13 @@ function AfControl() {
         reset={0}
         warnAbove={30}
         format={(v) => `${v > 0 ? "+" : ""}${v} dB`}
-        title="Volume. Muiswiel = 1 dB, Shift = 10 dB, dubbelklik = 0 dB. Boven +30 dB kunnen sterke signalen vervormen."
+        title={T("Volume. Muiswiel = 1 dB, Shift = 10 dB, dubbelklik = 0 dB. Boven +30 dB kunnen sterke signalen vervormen.")}
         onChange={(v) => engine.setAfGain(v)}
       />
       <button
         className={state?.rxLevelerEnabled ? "on" : ""}
         onClick={() => engine.setRxLeveler(!state?.rxLevelerEnabled)}
-        title="Leveler: maakt zacht geluid tot +24 dB luider en houdt sterke signalen binnen de perken (limiter)"
+        title={T("Leveler: maakt zacht geluid tot +24 dB luider en houdt sterke signalen binnen de perken (limiter)")}
       >
         Leveler
       </button>
@@ -543,7 +544,7 @@ function TxFilterSelect({ disabled }: { disabled: boolean }) {
   return (
     <>
       <span className="sep" />
-      <label className="dim txfilter" title="Zendfilter: de audio-bandbreedte van je eigen signaal. Het ontvangstfilter kies je met de knoppen naast de modes.">
+      <label className="dim txfilter" title={T("Zendfilter: de audio-bandbreedte van je eigen signaal. Het ontvangstfilter kies je met de knoppen naast de modes.")}>
         TX-filter (zenden)
         <select
           disabled={disabled}
@@ -591,7 +592,7 @@ function WebListenBar() {
         }}
       />
       {st.on && (
-        <span className="dim" title="Buffer in de browser: groeit bij haperingen, krimpt weer als het rustig is">
+        <span className="dim" title={T("Buffer in de browser: groeit bij haperingen, krimpt weer als het rustig is")}>
           {link.codec === "opus" ? `Opus${link.decoder ? ` (${link.decoder})` : ""}` : link.codec === "pcm" ? "PCM" : ""} {link.kbps > 0 ? `${link.kbps} kbit/s · ` : ""}
           {st.hold ? "zenden: RX in de wacht · " : ""}buffer {Math.round(st.fillMs)} ms · doel {Math.round(st.targetMs)} ms{st.underruns > 0 ? ` · ${st.underruns}× gehaperd` : ""}
         </span>
@@ -652,20 +653,20 @@ function WebMicControls() {
       <span className="sep" />
       <button
         className={mic.armed ? "on" : ""}
-        title="Microfoon van deze browser gebruiken om te zenden"
+        title={T("Microfoon van deze browser gebruiken om te zenden")}
         onClick={() => (mic.armed ? webMic.disarm() : void webMic.arm(engine))}
       >
         🎤 microfoon
       </button>
       {mic.armed && (
         <>
-          <span className="web-miclevel" title="Microfoonniveau (piek)">
+          <span className="web-miclevel" title={T("Microfoonniveau (piek)")}>
             <span style={{ width: `${Math.min(100, mic.level * 100)}%` }} className={mic.level > 0.95 ? "clip" : ""} />
           </span>
           <Slider label="mic" min={-20} max={20} value={gain} format={(v) => `${v > 0 ? "+" : ""}${v} dB`} onChange={(v) => { setGain(v); webMic.setGainDb(v); }} />
           <button
             className={`tx ptt ${mox ? "keyed" : ""}`}
-            title="Vasthouden om te zenden (of de spatiebalk)"
+            title={T("Vasthouden om te zenden (of de spatiebalk)")}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               held.current = true;
@@ -701,7 +702,7 @@ function WisdomBanner() {
     return () => window.clearInterval(t);
   }, [w?.phase]);
   if (!w || (w.phase !== 1 && w.phase !== 3)) return null;
-  if (w.phase === 3) return <div className="error">DSP-voorbereiding (FFTW) mislukt: {w.status}</div>;
+  if (w.phase === 3) return <div className="error">{T("DSP-voorbereiding (FFTW) mislukt: {0}", w.status)}</div>;
   const pct = Math.round(w.progress * 100);
   const sec = t0.current ? (Date.now() - t0.current) / 1000 : 0;
   // resterende tijd pas schatten als er genoeg voortgang is
@@ -709,14 +710,14 @@ function WisdomBanner() {
   return (
     <div className="wisdom-banner" title={w.status}>
       <div>
-        <b>DSP wordt voorbereid</b> <span className="dim">— eenmalig na de eerste start of een update; de radio is daarna direct te gebruiken.</span>
+        <b>{T("DSP wordt voorbereid")}</b> <span className="dim">{T("— eenmalig na de eerste start of een update; de radio is daarna direct te gebruiken.")}</span>
       </div>
       <div className="wisdom-bar">
         <span style={{ width: `${pct}%` }} />
       </div>
       <div className="dim small">
-        ongeveer {pct}% · {wisdomStep(w.status)}
-        {left !== null && ` · nog ca. ${left >= 90 ? `${Math.round(left / 60)} min` : `${left} s`}`}
+        {T("ongeveer {0}%", pct)} · {wisdomStep(w.status)}
+        {left !== null && ` · ${T("nog ca. {0}", left >= 90 ? `${Math.round(left / 60)} min` : `${left} s`)}`}
       </div>
     </div>
   );

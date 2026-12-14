@@ -25,10 +25,12 @@ import { wsjtxAutoStart } from "./engine/wsjtx";
 import { bandplanFirstRun } from "./engine/bandplan";
 import { installGlobalFkeys } from "./engine/fkeys";
 import { installCloseAsk } from "./ui/CloseAsk";
+import { installAppearanceSync, T } from "./i18n";
 import "./styles.css";
 
 const panel = (new URLSearchParams(location.search).get("panel") ?? "trx") as PanelId;
 const meta = PANELS.find((p) => p.id === panel) ?? PANELS[0];
+installAppearanceSync();
 if (panel === "trx") installCloseAsk();
 
 /** Menubalk. */
@@ -37,7 +39,7 @@ function MenuButtons({ panel }: { panel: PanelId }) {
     <>
       {PANELS.filter((p) => p.id !== panel && MENU.includes(p.id)).map((p) => (
         <button key={p.id} className="ghost" onClick={() => openPanel(p.id)}>
-          {p.title}
+          {T(p.title)}
         </button>
       ))}
     </>
@@ -64,11 +66,11 @@ function CodeGate({ baseUrl }: { baseUrl: string }) {
         }}
       >
         <label>
-          Toegangscode
+          {T("Toegangscode")}
           <input type="password" autoFocus value={code} onChange={(e) => setCode(e.target.value)} autoComplete="current-password" />
         </label>
         <button type="submit" disabled={busy || !code}>
-          verder
+          {T("verder")}
         </button>
         {err && <span className="err">{err}</span>}
       </form>
@@ -175,7 +177,7 @@ function App() {
       <Zoom panel={panel} base={[meta.w, meta.h]}>
         <header className="bar">
           <span className="brand">⚡ BoltStation</span>
-          <span className="dim">{meta.title}</span>
+          <span className="dim">{T(meta.title)}</span>
           <span className="spacer" />
           <MenuButtons panel={panel} />
         </header>

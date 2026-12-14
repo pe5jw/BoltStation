@@ -1,3 +1,4 @@
+import { T } from "../i18n";
 // Vraag bij het sluiten van het TRX-venster (X): naar de tray of afsluiten.
 // De desktop-app stuurt "close-ask"; het antwoord gaat terug met close_choice.
 import { useEffect, useState } from "react";
@@ -33,22 +34,22 @@ function CloseAsk() {
   return (
     <div className="modal" onClick={() => void choose("cancel")}>
       <div className="close-ask" onClick={(e) => e.stopPropagation()}>
-        <h3>BoltStation sluiten</h3>
+        <h3>{T("BoltStation sluiten")}</h3>
         <p className="dim">
-          In de tray lopen de engine en de webtoegang door; je opent BoltStation weer via het tray-icoon.
+          {T("In de tray lopen de engine en de webtoegang door; je opent BoltStation weer via het tray-icoon.")}
         </p>
         <div className="row">
           <button autoFocus onClick={() => void choose("tray")}>
-            Naar de tray
+            {T("Naar de tray")}
           </button>
-          <button onClick={() => void choose("quit")}>Afsluiten</button>
+          <button onClick={() => void choose("quit")}>{T("Afsluiten")}</button>
           <button className="ghost" onClick={() => void choose("cancel")}>
-            Annuleren
+            {T("Annuleren")}
           </button>
         </div>
         <label className="row small">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-          Keuze onthouden (aan te passen in Instellingen → Web)
+          {T("Keuze onthouden (aan te passen in Instellingen → Web)")}
         </label>
       </div>
     </div>
