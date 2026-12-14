@@ -165,6 +165,9 @@ export function Trx() {
             <span className="sep" />
             <FilterButtons />
             <span className="sep" />
+            <span className="dim" title={T("Zendfilter: de audio-bandbreedte van je eigen signaal")}>TX</span>
+            <TxFilterButtons />
+            <span className="sep" />
             <StepSelect />
           </div>
           <AgcControls />
@@ -293,7 +296,7 @@ function bandOf(hz: number): string | null {
   return b ? b.name : null;
 }
 
-type Group = "band" | "mode" | "filter" | "agc" | "step";
+type Group = "band" | "mode" | "filter" | "txfilter" | "agc" | "step";
 const PIN_KEY = "boltstation.trxPinned";
 const loadPins = (): Group[] => {
   try {
@@ -332,7 +335,8 @@ function CompactGroups({ lead }: { lead?: ReactNode }) {
   const label: Record<Group, string> = {
     band: state ? (bandOf(state.vfoHz) ?? "–") + (bandOf(state.vfoHz) ? "m" : "") : "band",
     mode: state?.mode === "FreeDv" ? "RADE" : (state?.mode ?? "mode"),
-    filter: bw ? (bw >= 1000 ? `${(bw / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 2 })}k` : `${bw}`) : "filter",
+    filter: "RX " + (bw ? (bw >= 1000 ? `${(bw / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 2 })}k` : `${bw}`) : ""),
+    txfilter: "TX " + (txFilterLabel(state) || "–"),
     agc:
       agc === "Fixed"
         ? `AGC Fixed · ${state?.agc?.fixedGainDb ?? 20} dB`
@@ -348,13 +352,16 @@ function CompactGroups({ lead }: { lead?: ReactNode }) {
         return <ModeButtons onPick={pick} />;
       case "filter":
         return <FilterButtons onPick={pick} />;
+      case "txfilter":
+        return <TxFilterButtons onPick={pick} />;
       case "agc":
         return <AgcControls />;
       case "step":
         return <StepSelect />;
     }
   };
-  const groups: Group[] = ["band", "mode", "filter", "agc", "step"];
+  const ssb = state?.mode === "USB" || state?.mode === "LSB";
+  const groups: Group[] = ssb ? ["band", "mode", "filter", "txfilter", "agc", "step"] : ["band", "mode", "filter", "agc", "step"];
   const shown = groups.filter((g) => pins.includes(g) || g === open);
   return (
     <div className="compact-groups" ref={ref}>
@@ -705,8 +712,6 @@ function TxKeys({ disabled }: { disabled: boolean }) {
 function TxBar({ disabled }: { disabled: boolean }) {
   const engine = useEngine();
   const state = useSignal(engine.state);
-  const layout = useLayout();
-  const [txOpen, setTxOpen] = useState(false);
   return (
     <div className="row wrap tx-controls">
       <Slider
@@ -718,64 +723,43 @@ function TxBar({ disabled }: { disabled: boolean }) {
         format={(v) => `${v} %`}
         onChange={(v) => engine.setDrive(v)}
       />
-      {layout === "full" && <TxFilterSelect disabled={disabled} />}
       <span className="sep" />
       <AfControl />
-      {layout === "compact" && (
-        <>
-          <span className="spacer" />
-          <span className="tx-more">
-            <button className={`ghost ${txOpen ? "on" : ""}`} onClick={() => setTxOpen(!txOpen)} title={T("Zendinstellingen die je zelden verandert")}>
-              {T("⚙ TX-filter")}{" "}{txFilterLabel(state)}
-            </button>
-            {txOpen && (
-              <div className="popover">
-                <TxFilterSelect disabled={disabled} />
-              </div>
-            )}
-          </span>
-        </>
-      )}
     </div>
   );
 }
 
 /** Zendfilter voor spraak (USB/LSB), inclusief eSSB tot 6 kHz. */
-function TxFilterSelect({ disabled }: { disabled: boolean }) {
+/** TX-filter als knoppen (SSB), naast het RX-filter. */
+function TxFilterButtons({ onPick }: { onPick?: () => void }) {
   const engine = useEngine();
   const state = useSignal(engine.state);
+  const connected = state?.status === "Connected";
   const mode = state?.mode;
-  if (mode !== "USB" && mode !== "LSB") return null;
+  if (mode !== "USB" && mode !== "LSB") return <span className="dim small">{T("Het TX-filter geldt voor USB en LSB.")}</span>;
   const lsb = mode === "LSB";
   const curLo = Math.min(Math.abs(state?.txFilterLowHz ?? 0), Math.abs(state?.txFilterHighHz ?? 0));
   const curHi = Math.max(Math.abs(state?.txFilterLowHz ?? 0), Math.abs(state?.txFilterHighHz ?? 0));
-  const cur = TX_FILTERS.findIndex((f) => f.lo === curLo && f.hi === curHi);
   return (
     <>
-      <span className="sep" />
-      <label className="dim txfilter" title={T("Zendfilter: de audio-bandbreedte van je eigen signaal. Het ontvangstfilter kies je met de knoppen naast de modes.")}>
-        {T("TX-filter (zenden)")}
-        <select
-          disabled={disabled}
-          value={cur >= 0 ? String(cur) : curHi > 0 ? "custom" : ""}
-          onChange={(e) => {
-            const f = TX_FILTERS[+e.target.value];
-            if (!f) return;
+      {TX_FILTERS.map((f) => (
+        <button
+          key={f.label}
+          disabled={!connected}
+          className={`${f.lo === curLo && f.hi === curHi ? "on" : ""} ${f.lo < 100 ? "essb" : ""}`}
+          title={f.title}
+          onClick={() => {
             void (lsb ? engine.setTxFilter(-f.hi, -f.lo) : engine.setTxFilter(f.lo, f.hi));
+            onPick?.();
           }}
         >
-          {cur < 0 && curHi > 0 && <option value="custom">{T("{0}–{1} Hz", curLo, curHi)}</option>}
-          {cur < 0 && curHi <= 0 && <option value="">–</option>}
-          {TX_FILTERS.map((f, i) => (
-            <option key={f.label} value={String(i)} title={f.title}>
-              {f.label}
-            </option>
-          ))}
-        </select>
-      </label>
+          {f.label}
+        </button>
+      ))}
     </>
   );
 }
+
 
 /** Webtoegang (browser): RX-audio hier afspelen. */
 function WebListenBar() {
