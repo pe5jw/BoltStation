@@ -294,3 +294,21 @@ mod tests {
         assert!(s.contains(r#""closeAction":"tray""#) && !s.contains("closeToTray"));
     }
 }
+
+/// Een vaste webpagina openen in de standaardbrowser (Over-pagina: Ko-fi, GitHub).
+/// Alleen https-adressen van een paar bekende sites; niets anders wordt geopend.
+#[tauri::command]
+pub fn open_url(url: String) -> Result<(), String> {
+    const ALLOWED: [&str; 2] = ["https://ko-fi.com/", "https://github.com/"];
+    if !ALLOWED.iter().any(|p| url.starts_with(p)) || url.chars().any(|c| c.is_whitespace() || c == '"') {
+        return Err("adres niet toegestaan".into());
+    }
+    #[cfg(windows)]
+    let r = {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url]).creation_flags(0x0800_0000).spawn()
+    };
+    #[cfg(not(windows))]
+    let r = std::process::Command::new("xdg-open").arg(&url).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
+}

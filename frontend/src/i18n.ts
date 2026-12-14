@@ -141,6 +141,12 @@ const EN: Record<string, string> = {
   "Alleen de S-meter tonen": "Show only the S-meter",
   "Zendinstellingen die je zelden verandert": "Transmit settings you rarely change",
   "verder": "continue",
+  "BoltStation wordt gemaakt met veel liefde voor de radio, en nog meer koffie. Een flink deel van de code is geschreven met een dampende mok naast het toetsenbord en een S9+ signaal in de koptelefoon.":
+    "BoltStation is made with a lot of love for radio, and even more coffee. A good part of the code was written with a steaming mug next to the keyboard and an S9+ signal in the headphones.",
+  "Heb je plezier van BoltStation en wil je de koffiepot vol houden? Trakteer me dan op een kopje via Ko-fi. Elke kop wordt dankbaar opgedronken, en meestal komt er een nieuwe functie uit.":
+    "Enjoying BoltStation and want to keep the coffee pot full? Treat me to a cup on Ko-fi. Every cup is gratefully drunk, and usually a new feature comes out of it.",
+  "Geen koffie? Ook goed: een QSO, een bugmelding of een idee op GitHub is net zo welkom. 73, Joeri (PE5JW)":
+    "No coffee? That's fine too: a QSO, a bug report or an idea on GitHub is just as welcome. 73, Joeri (PE5JW)",
   "BoltStation · MIT-licentie · de engine valt onder de GPL (zie NOTICE.md en de releasepagina voor de broncode).":
     "BoltStation · MIT licence · the engine is under the GPL (see NOTICE.md and the release page for the source code).",
 };
@@ -241,6 +247,12 @@ const DE: Record<string, string> = {
   "Alleen de S-meter tonen": "Nur das S-Meter zeigen",
   "Zendinstellingen die je zelden verandert": "Sendeeinstellungen, die du selten änderst",
   "verder": "weiter",
+  "BoltStation wordt gemaakt met veel liefde voor de radio, en nog meer koffie. Een flink deel van de code is geschreven met een dampende mok naast het toetsenbord en een S9+ signaal in de koptelefoon.":
+    "BoltStation entsteht mit viel Liebe zum Funk, und noch mehr Kaffee. Ein guter Teil des Codes wurde mit einer dampfenden Tasse neben der Tastatur und einem S9+-Signal im Kopfhörer geschrieben.",
+  "Heb je plezier van BoltStation en wil je de koffiepot vol houden? Trakteer me dan op een kopje via Ko-fi. Elke kop wordt dankbaar opgedronken, en meestal komt er een nieuwe functie uit.":
+    "Gefällt dir BoltStation und möchtest du die Kaffeekanne voll halten? Spendier mir eine Tasse über Ko-fi. Jede Tasse wird dankbar getrunken, und meistens entsteht daraus eine neue Funktion.",
+  "Geen koffie? Ook goed: een QSO, een bugmelding of een idee op GitHub is net zo welkom. 73, Joeri (PE5JW)":
+    "Kein Kaffee? Auch gut: ein QSO, eine Fehlermeldung oder eine Idee auf GitHub ist genauso willkommen. 73, Joeri (PE5JW)",
   "BoltStation · MIT-licentie · de engine valt onder de GPL (zie NOTICE.md en de releasepagina voor de broncode).":
     "BoltStation · MIT-Lizenz · die Engine steht unter der GPL (siehe NOTICE.md und die Release-Seite für den Quellcode).",
 };

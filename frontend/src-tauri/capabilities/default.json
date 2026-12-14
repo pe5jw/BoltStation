@@ -20,6 +20,7 @@
     "allow-app-config",
     "allow-app-config-set",
     "allow-close-choice",
+    "allow-open-url",
     "allow-tts-status",
     "allow-tts-install-piper",
     "allow-tts-install-voice",

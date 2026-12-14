@@ -1,5 +1,6 @@
 // Instellingen → Over: versie, licentie en het dankwoord (CREDITS.md, CREDITS.en.md of CREDITS.de.md uit de repo, naar de gekozen taal).
 
+import type React from "react";
 import type { ReactElement } from "react";
 import creditsNl from "../../../CREDITS.md?raw";
 import creditsEn from "../../../CREDITS.en.md?raw";
@@ -45,10 +46,39 @@ export function AboutPanel() {
   flush();
   return (
     <div className="about">
+      <KoFi />
       <p className="dim">
         {T("BoltStation · MIT-licentie · de engine valt onder de GPL (zie NOTICE.md en de releasepagina voor de broncode).")}
       </p>
       {blocks}
+    </div>
+  );
+}
+
+const KOFI = "https://ko-fi.com/pe5jw";
+
+/** Bovenaan de Over-pagina: een kop koffie voor de maker. */
+function KoFi() {
+  const open = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if ("__TAURI_INTERNALS__" in window) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("open_url", { url: KOFI }).catch(() => window.open(KOFI, "_blank"));
+    } else window.open(KOFI, "_blank", "noopener");
+  };
+  return (
+    <div className="kofi">
+      <span className="kofi-cup" aria-hidden="true">☕</span>
+      <div>
+        <p>{T("BoltStation wordt gemaakt met veel liefde voor de radio, en nog meer koffie. Een flink deel van de code is geschreven met een dampende mok naast het toetsenbord en een S9+ signaal in de koptelefoon.")}</p>
+        <p>
+          {T("Heb je plezier van BoltStation en wil je de koffiepot vol houden? Trakteer me dan op een kopje via Ko-fi. Elke kop wordt dankbaar opgedronken, en meestal komt er een nieuwe functie uit.")}{" "}
+          <a href={KOFI} onClick={(e) => void open(e)}>
+            ko-fi.com/pe5jw
+          </a>
+        </p>
+        <p className="dim">{T("Geen koffie? Ook goed: een QSO, een bugmelding of een idee op GitHub is net zo welkom. 73, Joeri (PE5JW)")}</p>
+      </div>
     </div>
   );
 }

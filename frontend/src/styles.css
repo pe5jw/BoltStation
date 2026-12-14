@@ -439,3 +439,7 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .pan-overlay button:not(.on):not(.keyed), .pan-overlay select { background: color-mix(in srgb, var(--panel) 85%, transparent); }
 .pan-overlay .group-body { background: color-mix(in srgb, var(--inset) 94%, transparent); }
 .split-compact { display: inline-flex; gap: 0.3em; }
+.kofi { display: flex; gap: 0.8em; align-items: flex-start; padding: 0.7em 0.9em; margin-bottom: 1em; border: 1px solid var(--accent); border-radius: 0.4em; background: var(--inset); }
+.kofi-cup { font-size: 2em; line-height: 1; }
+.kofi p { margin: 0 0 0.4em; }
+.kofi a { color: var(--accent); font-weight: 600; }
