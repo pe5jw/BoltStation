@@ -131,17 +131,17 @@ export function CwDecoderView({ compact = false }: { compact?: boolean }) {
         {kind === "deepcw" && on && (
           <span className={`small ${deepState.error ? "warn" : "dim"}`}>
             {deepState.error
-              ? `DeepCW: ${deepState.error}`
+              ? T("DeepCW: {0}", deepState.error)
               : !deepState.ready
                 ? T("model laden…")
                 : deepTone
-                  ? `${deepTone.locked ? "volgt" : "zoekt rond"} ${deepTone.hz} Hz`
+                  ? T("{0} {1} Hz", deepTone.locked ? "volgt" : T("zoekt rond"), deepTone.hz)
                   : ""}
           </span>
         )}
         <span className="mono small">
-          {info && info.wpm > 0 ? `${info.wpm} wpm` : T("— wpm")} · {info ? `${info.snrDb.toFixed(0)} dB` : "—"}
-          {info?.pitchHz ? ` · ${info.pitchHz} Hz` : ""}
+          {info && info.wpm > 0 ? T("{0} wpm", info.wpm) : T("— wpm")} · {info ? T("{0} dB", info.snrDb.toFixed(0)) : "—"}
+          {info?.pitchHz ? T(" · {0} Hz", info.pitchHz) : ""}
         </span>
         {!compact && (
           <>

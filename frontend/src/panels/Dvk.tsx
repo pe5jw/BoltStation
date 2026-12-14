@@ -244,8 +244,8 @@ export function DvkEditor() {
                     <button className="ghost" disabled={!!busy || !slotTts(slot).text.trim()} onClick={() => void generate(slot, false)} title={T("Maken en beluisteren, niet bewaren")}>
                       {T("▶ voorbeeld")}
                     </button>
-                    <button disabled={!!busy || !slotTts(slot).text.trim() || !!rec} onClick={() => void generate(slot, true)} title={`Maken en bewaren als F${slot}`}>
-                      {busy === `F${slot}` ? T("bezig…") : `maak F${slot}`}
+                    <button disabled={!!busy || !slotTts(slot).text.trim() || !!rec} onClick={() => void generate(slot, true)} title={T("Maken en bewaren als F{0}", slot)}>
+                      {busy === `F${slot}` ? T("bezig…") : T("maak F{0}", slot)}
                     </button>
                   </div>
                 </td>

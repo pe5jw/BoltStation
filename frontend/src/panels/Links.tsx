@@ -54,23 +54,23 @@ function Server({ kind }: { kind: "cat" | "tci" }) {
 
   const save = async (enabled: boolean, o: { lan?: boolean; auto?: boolean } = {}) => {
     const p = Number(port);
-    if (!(p > 0 && p < 65536)) return setMsg("Ongeldige poort.");
+    if (!(p > 0 && p < 65536)) return setMsg(T("Ongeldige poort."));
     const useLan = o.lan ?? lan;
     const body: Record<string, unknown> = { enabled, bindAddress: useLan ? "0.0.0.0" : "127.0.0.1", port: p };
     if (kind === "cat") body.autoReport = o.auto ?? auto;
     const r = await fetch(`${engine.baseUrl}/api/${kind}/config`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const s = (await r.json().catch(() => null)) as SrvStatus | null;
-    if (!r.ok || !s) return setMsg("Niet opgeslagen.");
+    if (!r.ok || !s) return setMsg(T("Niet opgeslagen."));
     setSt(s);
-    setMsg(s.requiresRestart ? "Opgeslagen. Wordt actief na herstart van de engine." : "Opgeslagen en actief.");
+    setMsg(s.requiresRestart ? T("Opgeslagen. Wordt actief na herstart van de engine.") : T("Opgeslagen en actief."));
   };
 
   const restart = async () => {
-    setMsg("Engine herstart…");
+    setMsg(T("Engine herstart…"));
     try {
       const { invoke } = await import("@tauri-apps/api/core");
       await invoke("engine_restart");
-      setMsg("Engine herstart.");
+      setMsg(T("Engine herstart."));
     } catch (e) {
       setMsg(String(e));
     }
@@ -114,7 +114,7 @@ function Server({ kind }: { kind: "cat" | "tci" }) {
       </div>
       <div className="row wrap small">
         <span className={running ? "ok" : "dim"}>
-          {running ? `actief op ${st.currentBindAddress}:${st.currentPort} · ${st.clientCount} verbonden` : T("niet actief")}
+          {running ? T("actief op {0}:{1} · {2} verbonden", st.currentBindAddress, st.currentPort, st.clientCount) : T("niet actief")}
         </span>
         {!st.portAvailable && st.pendingEnabled && <span className="error">{T("poort bezet")}</span>}
         {st.error && <span className="error">{st.error}</span>}
@@ -163,7 +163,7 @@ function N1mmUdp() {
         <input className="link-target" defaultValue={n.station ?? ""} placeholder={T("bv. RUN1")} onBlur={(e) => save({ station: e.target.value.trim() })} />
       </div>
       <p className="dim small">
-        {T("Stuurt bij elke gelogde QSO een N1MM-&lt;contactinfo&gt;-bericht en elke paar seconden de radiostand (&lt;RadioInfo&gt;). Voor scoreborden, Log4OM, versterker- en antenneschakelaars die N1MM-berichten lezen.")}{" "}{msg}
+        {T("Stuurt bij elke gelogde QSO een N1MM-<contactinfo>-bericht en elke paar seconden de radiostand (<RadioInfo>). Voor scoreborden, Log4OM, versterker- en antenneschakelaars die N1MM-berichten lezen.")}{" "}{msg}
       </p>
     </div>
   );
@@ -236,7 +236,7 @@ function Wsjtx() {
           <span className="ok">
             {T("WSJT-X verbonden (")}{st!.clientId}
             {st!.mode ? ` · ${st!.mode}` : ""}
-            {st!.dialHz ? ` · ${(st!.dialHz / 1e6).toFixed(3)} MHz` : ""})
+            {st!.dialHz ? T(" · {0} MHz", (st!.dialHz / 1e6).toFixed(3)) : ""})
           </span>
         ) : (
           w.enabled && <span className="dim">{T("nog niets van WSJT-X ontvangen")}</span>
@@ -345,7 +345,7 @@ function Winkey() {
         ) : st?.listening ? (
           <span className="ok">
             {T("luistert op")}{" "}{st.address}
-            {st.client ? ` · verbonden: ${st.client}${st.hostOpen ? " (host-mode)" : ""} · ${st.wpm} wpm · ${st.sent}× ${st.mode || "gezonden"}` : T(" · nog geen logger verbonden")}
+            {st.client ? T(" · verbonden: {0}{1} · {2} wpm · {3}× {4}", st.client, st.hostOpen ? " (host-mode)" : "", st.wpm, st.sent, st.mode || "gezonden") : T(" · nog geen logger verbonden")}
           </span>
         ) : (
           <span className="dim">{T("starten…")}</span>
@@ -354,7 +354,7 @@ function Winkey() {
       <p className="dim small">
         {T("Gedraagt zich als een K1EL Winkeyer 3.1. De logger (N1MM, DXLog, Win-Test …) stel je in op een COM-poort met protocol")}
         <b> {T("Winkeyer")}</b>{T("; die COM-poort koppel je zelf aan deze TCP-poort, bv. met com0com + com2tcp of HW VSP3 (adres 127.0.0.1 of het adres van deze pc). Radio op")}{" "}<b>{T("CW")}</b>{T(": de tekst gaat als CW via de engine (break-in, sidetone van de engine). Radio op")}
-        <b>{T("DIGL/DIGU")}</b>{T(": de tekst gaat als RTTY via de RTTY-zender van BoltStation (instellingen uit het Decoder-venster). Snelheid, &gt;&gt;&gt;/&lt;&lt;&lt; in macro's en Esc (stoppen) werken; PTT regelt de engine zelf, zet PTT via de Winkeyer in de logger uit.")}
+        <b>{T("DIGL/DIGU")}</b>{T(": de tekst gaat als RTTY via de RTTY-zender van BoltStation (instellingen uit het Decoder-venster). Snelheid, >>>/<<< in macro's en Esc (stoppen) werken; PTT regelt de engine zelf, zet PTT via de Winkeyer in de logger uit.")}
       </p>
     </div>
   );

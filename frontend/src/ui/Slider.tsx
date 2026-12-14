@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { T } from "../i18n";
 // Eén schuif voor de hele app:
 //  - muiswiel boven de schuif = één stap (Shift = 10 stappen); Ctrl+wiel blijft venster-zoom
 //  - dubbelklik = terug naar de standaardwaarde (als die er is)
@@ -72,7 +73,7 @@ export function Slider({
   return (
     <label
       className={`slider ${vertical ? "vertical" : ""} ${disabled ? "disabled" : ""}`}
-      title={title ?? "Muiswiel = stap, Shift+wiel = 10 stappen" + (reset !== undefined ? ", dubbelklik = standaard" : "")}
+      title={title ?? T("Muiswiel = stap, Shift+wiel = 10 stappen") + (reset !== undefined ? T(", dubbelklik = standaard") : "")}
       onWheel={(e) => {
         if (disabled || e.ctrlKey) return; // Ctrl+wiel = venster-zoom
         e.stopPropagation();

@@ -101,7 +101,7 @@ export function CwPanel() {
   const send = async (t: string) => {
     const full = expandMacro(t, vars).trim();
     if (!full) return;
-    if (!mycall && /\{MYCALL\}/i.test(t)) setMsg("Vul eerst je roepnaam in bij Instellingen → Station.");
+    if (!mycall && /\{MYCALL\}/i.test(t)) setMsg(T("Vul eerst je roepnaam in bij Instellingen → Station."));
     try {
       await sendCw(engine, full, s?.wpm);
       setSent((x) => [...x.slice(-30), full.toUpperCase().replace(/[^A-Z0-9 <>!%(*+,\-./:;=?@\\]/g, "").trim()]);
@@ -194,7 +194,7 @@ export function CwPanel() {
         <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
           {editMacros ? T("klaar") : T("macro's bewerken")}
         </button>
-        {editMacros && <span className="dim small">{T("{MYCALL} {NAME} {QTH} {LOC} {CALL} {RST}")} {T("worden ingevuld. Prosigns: &lt;AR&gt; &lt;SK&gt; &lt;KN&gt; &lt;BT&gt; &lt;BK&gt;")}</span>}
+        {editMacros && <span className="dim small">{T("{MYCALL} {NAME} {QTH} {LOC} {CALL} {RST}")} {T("worden ingevuld. Prosigns: <AR> <SK> <KN> <BT> <BK>")}</span>}
       </div>
 
       <div className="row cw-send">
@@ -266,7 +266,7 @@ export function CwSettingsPanel() {
           max={50}
           value={s.farnsworthWpm ?? 0}
           reset={0}
-          format={(v) => (v === 0 ? "uit" : `${v} wpm`)}
+          format={(v) => (v === 0 ? T("uit") : `${v} wpm`)}
           title={T("Tekens op deze snelheid, met extra ruimte ertussen (leerhulp). 0 = uit")}
           onChange={(v) => set({ farnsworthWpm: v === 0 ? 0 : Math.max(5, v) })}
         />
@@ -356,12 +356,12 @@ function MidiKeySettings({ engineSidetone }: { engineSidetone: boolean }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled: true, bindAddress, port }),
     }).catch(() => null);
-    if (!r?.ok) return setMsg("TCI aanzetten lukte niet; doe het via Instellingen → Koppelingen.");
-    setMsg("TCI aangezet; engine herstart…");
+    if (!r?.ok) return setMsg(T("TCI aanzetten lukte niet; doe het via Instellingen → Koppelingen."));
+    setMsg(T("TCI aangezet; engine herstart…"));
     try {
       const { invoke } = await import("@tauri-apps/api/core");
       await invoke("engine_restart");
-      setMsg("TCI staat aan.");
+      setMsg(T("TCI staat aan."));
     } catch (e) {
       setMsg(`TCI staat klaar, maar de engine moet nog herstarten (Instellingen → Koppelingen): ${String(e)}`);
     }

@@ -89,7 +89,7 @@ export function RadeStrip() {
       ) : !st ? (
         <span className="dim">…</span>
       ) : !st.available ? (
-        <span className="warn" title={`De engine (${st.rid}) kon de RADE-bibliotheek niet laden. De reden staat in data\\logs\\engine-console.log bij "RADE native".`}>
+        <span className="warn" title={T("De engine ({0}) kon de RADE-bibliotheek niet laden. De reden staat in data\\logs\\engine-console.log bij \"RADE native\".", st.rid)}>
           {T("RADE niet geladen door de engine (")}{st.rid}{T(") — reden in data/logs/engine-console.log, zoek op \"RADE native\"")}
         </span>
       ) : !st.active ? (
@@ -101,7 +101,7 @@ export function RadeStrip() {
         <>
           <span className={`rade-sync ${st.synced ? "ok" : "dim"}`}>{st.synced ? T("● sync") : T("○ geen sync")}</span>
           <span className="dim">{T("SNR")}</span>
-          <span>{st.synced ? `${st.snrDb.toFixed(0)} dB` : "–"}</span>
+          <span>{st.synced ? T("{0} dB", st.snrDb.toFixed(0)) : "–"}</span>
           {lastCall && (
             <span title={T("Laatst ontvangen callsign (einde-uitzending)")}>
               <span className="dim">{T("gehoord")}</span> <b>{lastCall.call}</b>

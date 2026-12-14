@@ -295,7 +295,7 @@ function RttyPanel() {
         >
           {T("nuldraaien")}
         </button>
-        <span className="dim small mono">{afcOff != null ? `${afcOff > 0 ? "+" : ""}${afcOff} Hz` : ""}</span>
+        <span className="dim small mono">{afcOff != null ? T("{0}{1} Hz", afcOff > 0 ? "+" : "", afcOff) : ""}</span>
         <button className="ghost" onClick={() => setRx("")}>
           {T("wis")}
         </button>
@@ -474,7 +474,7 @@ export function RttyMini() {
           <input type="checkbox" checked={afc} onChange={(e) => setAfc(e.target.checked)} />
           {T("AFC")}
         </label>
-        <span className="dim small mono">{afcOff != null ? `${afcOff > 0 ? "+" : ""}${afcOff} Hz` : ""}</span>
+        <span className="dim small mono">{afcOff != null ? T("{0}{1} Hz", afcOff > 0 ? "+" : "", afcOff) : ""}</span>
         <button className="ghost" onClick={() => setRx("")}>
           {T("wis")}
         </button>

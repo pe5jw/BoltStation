@@ -28,7 +28,7 @@ function OcBits({ value, auto, disabled, onChange, title }: { value: number; aut
             type="checkbox"
             disabled={disabled}
             className={isAuto ? "oc-auto" : ""}
-            title={`pin ${p}${isAuto ? " (automatisch door het N2ADR-filterbord)" : ""}`}
+            title={T("pin {0}{1}", p, isAuto ? T(" (automatisch door het N2ADR-filterbord)") : "")}
             checked={(value & bit) !== 0}
             onChange={(e) => onChange(e.target.checked ? value | bit : value & ~bit)}
           />
@@ -81,7 +81,7 @@ export function HardwarePanel() {
           setPa(r);
           setPaMsg(T("opgeslagen"));
         })
-        .catch((e) => setPaMsg("niet opgeslagen: " + (e.message ?? e)));
+        .catch((e) => setPaMsg(T("niet opgeslagen: ") + (e.message ?? e)));
     }, 400);
   };
   const editBand = (i: number, patch: Partial<PaBand>) =>

@@ -20,11 +20,11 @@ const REFS = [
 
 const OUTCOME: Record<CalResult["outcome"], string> = {
   Success: "gelukt",
-  Busy: "kan nu niet",
-  NotConnected: "radio niet verbonden",
-  CaptureFailed: "meten mislukt",
-  NoSignal: "geen draaggolf gevonden",
-  OffsetOutOfRange: "afwijking groter dan 100 ppm",
+  Busy: T("kan nu niet"),
+  NotConnected: T("radio niet verbonden"),
+  CaptureFailed: T("meten mislukt"),
+  NoSignal: T("geen draaggolf gevonden"),
+  OffsetOutOfRange: T("afwijking groter dan 100 ppm"),
 };
 
 const ppmTxt = (p: number) => `${p >= 0 ? "+" : "−"}${Math.abs(p).toFixed(3).replace(".", ",")} ppm`;
@@ -96,7 +96,7 @@ export function FreqCalPanel() {
             <tr>
               <td className="dim">{T("externe 10 MHz")}</td>
               <td>{ext ? ppmTxt(ext.ppm) : ""}</td>
-              <td className="dim">{ext ? `= ${hzTxt(ext.offsetHzAt10MHz)} op 10 MHz` : ""}</td>
+              <td className="dim">{ext ? T("= {0} op 10 MHz", hzTxt(ext.offsetHzAt10MHz)) : ""}</td>
               <td>{ext?.enabled && <span className="ok">{T("in gebruik")}</span>}</td>
             </tr>
           </tbody>
@@ -132,7 +132,7 @@ export function FreqCalPanel() {
           }}
         />
         <button disabled={off || busy || !!ext?.enabled} onClick={run} title={ext?.enabled ? T("Niet met de externe referentie aan") : undefined}>
-          {busy ? T("meten…") : `kalibreren op ${(refHz / 1e6).toFixed(3)} MHz`}
+          {busy ? T("meten…") : T("kalibreren op {0} MHz", (refHz / 1e6).toFixed(3))}
         </button>
       </div>
 
@@ -140,7 +140,7 @@ export function FreqCalPanel() {
         <span className="dim">{T("met de hand")}</span>
         <input style={{ width: "6em" }} placeholder={T("ppm")} value={ppm} onChange={(e) => setPpm(e.target.value)} />
         <span className="dim">{T("ppm")}</span>
-        <button disabled={off || !Number.isFinite(num(ppm)) || ppm.trim() === ""} onClick={() => wrap(() => setFreqCalPpm(engine, num(ppm)), "correctie ingesteld")}>
+        <button disabled={off || !Number.isFinite(num(ppm)) || ppm.trim() === ""} onClick={() => wrap(() => setFreqCalPpm(engine, num(ppm)), T("correctie ingesteld"))}>
           {T("instellen")}
         </button>
         <button
@@ -153,7 +153,7 @@ export function FreqCalPanel() {
               return;
             }
             setArmReset(false);
-            void wrap(() => resetFreqCal(engine), "correctie teruggezet naar 0");
+            void wrap(() => resetFreqCal(engine), T("correctie teruggezet naar 0"));
           }}
         >
           {armReset ? T("klik nogmaals: terug naar 0") : T("terugzetten")}
@@ -166,14 +166,14 @@ export function FreqCalPanel() {
             type="checkbox"
             disabled={off}
             checked={!!ext?.enabled}
-            onChange={(e) => wrap(() => setExtRef(engine, { enabled: e.target.checked }), e.target.checked ? "externe referentie aan" : "externe referentie uit")}
+            onChange={(e) => wrap(() => setExtRef(engine, { enabled: e.target.checked }), e.target.checked ? T("externe referentie aan") : T("externe referentie uit"))}
           />
           {T("externe 10 MHz-referentie")}
         </label>
         <span className="dim">{T("correctie")}</span>
         <input style={{ width: "6em" }} value={extPpm} onChange={(e) => setExtPpm(e.target.value)} />
         <span className="dim">{T("ppm")}</span>
-        <button disabled={off || !Number.isFinite(num(extPpm))} onClick={() => wrap(() => setExtRef(engine, { ppm: num(extPpm) }), "correctie externe referentie ingesteld")}>
+        <button disabled={off || !Number.isFinite(num(extPpm))} onClick={() => wrap(() => setExtRef(engine, { ppm: num(extPpm) }), T("correctie externe referentie ingesteld"))}>
           {T("instellen")}
         </button>
       </div>

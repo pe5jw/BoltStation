@@ -4,6 +4,7 @@
 
 import { type EngineClient, Signal } from "./client";
 
+import { T } from "../i18n";
 const RATE = 48000;
 const BLOCK = 960;
 const LEAD_BLOCKS = 3; // ~60 ms voorsprong tegen haperingen
@@ -72,7 +73,7 @@ export function playToAir(
       while (sent < due && sent < blocks + silenceBlocks) {
         block.fill(0);
         if (sent < blocks) block.set(samples.subarray(sent * BLOCK, Math.min(samples.length, (sent + 1) * BLOCK)));
-        if (!engine.sendMicPcm(block)) return finish(false, "geen verbinding met de engine (audio)");
+        if (!engine.sendMicPcm(block)) return finish(false, T("geen verbinding met de engine (audio)"));
         sent++;
       }
       if (sent >= blocks + silenceBlocks && performance.now() - t0 >= (sent - LEAD_BLOCKS) * 20) finish(true);
@@ -88,7 +89,7 @@ export function playToAir(
       // eerst zeker weten dat de engine de zender aanzet; weigert hij, dan de reden tonen
       void engine.setMox(true).then((r) => {
         if (stopped) return;
-        if (r === null) return finish(false, `de engine weigerde de zender: ${engine.lastError.get() ?? "onbekende reden"}`);
+        if (r === null) return finish(false, `de engine weigerde de zender: ${engine.lastError.get() ?? T("onbekende reden")}`);
         // vanaf nu bewaken we de MOX-meldingen van de engine
         window.setTimeout(() => (watchMox = true), 400);
         window.setTimeout(start, preMs);

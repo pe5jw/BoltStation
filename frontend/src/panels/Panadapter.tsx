@@ -406,7 +406,7 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
     if (e.buttons) return;
     const el = e.currentTarget;
     el.style.cursor = txAt(e.clientX, el) || edgeAt(e.clientX, el) ? "ew-resize" : "";
-    el.title = txAt(e.clientX, el) ? "TX (split): slepen om de zendfrequentie te verplaatsen" : "";
+    el.title = txAt(e.clientX, el) ? T("TX (split): slepen om de zendfrequentie te verplaatsen") : "";
   };
 
   /** Split met de muis: de TX-streep verslepen, of Shift + slepen om split te zetten en te schuiven. */

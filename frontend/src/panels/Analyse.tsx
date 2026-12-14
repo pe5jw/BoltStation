@@ -381,10 +381,10 @@ export function AnalysePanel() {
 
       <div className="row wrap an-meters">
         <span title={T("Signaal tegenover de ruis, gemeten binnen je ontvangstfilter")}>
-          {T("SNR")}{" "}<b>{frame ? `${frame.snrDb > -20 ? frame.snrDb.toFixed(0) : "–"} dB` : "–"}</b>
+          {T("SNR")}{" "}<b>{frame ? T("{0} dB", frame.snrDb > -20 ? frame.snrDb.toFixed(0) : "–") : "–"}</b>
         </span>
         <span className="dim" title={T("Ruisvloer van de audio (dB t.o.v. volle schaal per bin)")}>
-          {T("ruis")}{" "}{frame ? `${frame.noiseDb.toFixed(0)} dB` : "–"}
+          {T("ruis")}{" "}{frame ? T("{0} dB", frame.noiseDb.toFixed(0)) : "–"}
         </span>
         <span title={T("Audioniveau van de demodulator")}>
           {T("audio")}{" "}
@@ -395,7 +395,7 @@ export function AnalysePanel() {
         </span>
         <span className="an-sample">
           {recSec === null ? (
-            <button className="ghost" disabled={!connected || playing} onClick={startRec} title={`De ontvangen audio opnemen (max. ${MAX_REC_S} s)`}>
+            <button className="ghost" disabled={!connected || playing} onClick={startRec} title={T("De ontvangen audio opnemen (max. {0} s)", MAX_REC_S)}>
               {T("● opnemen")}
             </button>
           ) : (
@@ -414,8 +414,8 @@ export function AnalysePanel() {
           )}
           {playing && <b className="warn"> {T("opname")}</b>}
         </span>
-        <span title={T("S-meter (gemiddeld)")}>{rx ? `${sUnits(rx.signalAv)} (${rx.signalAv.toFixed(0)} dBm)` : ""}</span>
-        <canvas ref={smRef} className="an-sm" title={`S-meter, laatste ${SM_SECONDS} s`} />
+        <span title={T("S-meter (gemiddeld)")}>{rx ? T("{0} ({1} dBm)", sUnits(rx.signalAv), rx.signalAv.toFixed(0)) : ""}</span>
+        <canvas ref={smRef} className="an-sm" title={T("S-meter, laatste {0} s", SM_SECONDS)} />
       </div>
 
       <div className="an-section">
@@ -458,11 +458,11 @@ export function AnalysePanel() {
                 {T("stem zit ongeveer")}{" "}<b>{Math.abs(tune.offsetHz)} {T("Hz te")}{" "}{tune.offsetHz > 0 ? T("hoog") : T("laag")}</b>
               </span>
               <span className={`dim ${tune.confidence < 0.3 ? "an-unsure" : ""}`}>
-                {tune.confidence < 0.3 ? T("onzeker") : `zekerheid ${Math.round(tune.confidence * 100)} %`}
+                {tune.confidence < 0.3 ? T("onzeker") : T("zekerheid {0} %", Math.round(tune.confidence * 100))}
               </span>
               <button
                 disabled={!connected || !state}
-                title={`VFO ${correction > 0 ? "+" : ""}${correction} Hz`}
+                title={T("VFO {0}{1} Hz", correction > 0 ? "+" : "", correction)}
                 onClick={() => state && void engine.setVfo(state.vfoHz + correction)}
               >
                 {T("corrigeer")}{" "}{correction > 0 ? "+" : ""}

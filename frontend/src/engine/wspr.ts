@@ -27,15 +27,15 @@ const charVal = (c: string) => {
 /** Controleert en normaliseert; geeft een foutmelding of null. */
 export function wsprValidate(call: string, grid: string, dbm: number): string | null {
   const c = call.trim().toUpperCase();
-  if (c.includes("/")) return "Calls met / (bv. PE5JW/P) vragen een ander WSPR-berichttype; nog niet ondersteund.";
-  if (!/^[A-Z0-9]{3,6}$/.test(c)) return "Call: 3 tot 6 letters/cijfers.";
+  if (c.includes("/")) return T("Calls met / (bv. PE5JW/P) vragen een ander WSPR-berichttype; nog niet ondersteund.");
+  if (!/^[A-Z0-9]{3,6}$/.test(c)) return T("Call: 3 tot 6 letters/cijfers.");
   try {
     normCall(c);
   } catch (e) {
     return (e as Error).message;
   }
-  if (!/^[A-R]{2}[0-9]{2}$/i.test(grid.trim().slice(0, 4))) return "Locator: 4 tekens, bv. JO22.";
-  if (!WSPR_POWERS.includes(dbm)) return "Vermogen moet een WSPR-waarde zijn (0, 3, 7, 10 … 60 dBm).";
+  if (!/^[A-R]{2}[0-9]{2}$/i.test(grid.trim().slice(0, 4))) return T("Locator: 4 tekens, bv. JO22.");
+  if (!WSPR_POWERS.includes(dbm)) return T("Vermogen moet een WSPR-waarde zijn (0, 3, 7, 10 … 60 dBm).");
   return null;
 }
 

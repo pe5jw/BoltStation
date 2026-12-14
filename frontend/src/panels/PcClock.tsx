@@ -49,7 +49,7 @@ export function PcClockPanel() {
     try {
       const out = kind === "setup" ? await inv<string>("clock_setup", { server, intervalS: interval }) : await inv<string>("clock_resync");
       setLog(out);
-      setMsg({ ok: true, text: kind === "setup" ? "Windows-tijdservice ingesteld en de klok bijgezet." : "Klok bijgezet." });
+      setMsg({ ok: true, text: kind === "setup" ? T("Windows-tijdservice ingesteld en de klok bijgezet.") : T("Klok bijgezet.") });
       setBusy("");
       await check();
     } catch (e) {
@@ -70,7 +70,7 @@ export function PcClockPanel() {
         </button>
         {st && (
           <span className={`${level} small`}>
-            {off != null ? `pc-klok wijkt ${fmtOffset(off)} af (+ = pc loopt achter; gemeten bij ${st.server})` : `meten mislukt: ${st.offsetError}`}
+            {off != null ? T("pc-klok wijkt {0} af (+ = pc loopt achter; gemeten bij {1})", fmtOffset(off), st.server) : T("meten mislukt: {0}", st.offsetError)}
           </span>
         )}
       </div>
@@ -88,7 +88,7 @@ export function PcClockPanel() {
           <button
             disabled={!!busy}
             onClick={() => void elevated("setup")}
-            title={`Eenmalig: tijdservice automatisch laten starten, server ${server}, interval instellen en de klok meteen bijzetten. Windows vraagt om toestemming.`}
+            title={T("Eenmalig: tijdservice automatisch laten starten, server {0}, interval instellen en de klok meteen bijzetten. Windows vraagt om toestemming.", server)}
           >
             {busy === "setup" ? T("bezig…") : T("Windows-tijd instellen")}
           </button>

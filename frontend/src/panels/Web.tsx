@@ -58,7 +58,7 @@ export function WebPanel() {
       const s = await call<WebStatus>("web_config_set", { config: { ...c, extraNames: (c.extraNames ?? []).filter((x) => x) } });
       setSt(s);
       setDraft(s.config);
-      setMsg("Opgeslagen. De engine is opnieuw gestart.");
+      setMsg(T("Opgeslagen. De engine is opnieuw gestart."));
     } catch (e) {
       setMsg(`Mislukt: ${e}`);
     } finally {
@@ -308,7 +308,7 @@ function CertSection({ urls, desktop }: { urls: string[]; desktop: boolean }) {
         <>
           <p className="dim">
             {T("Installeer de BoltStation-CA één keer per apparaat. Daarna vertrouwt de browser de webtoegang zonder waarschuwing, ook als het IP-adres of de poort verandert.")}
-            {info?.names?.length ? ` Het certificaat geldt voor: ${info.names.join(", ")}.` : ""}
+            {info?.names?.length ? T(" Het certificaat geldt voor: {0}.", info.names.join(", ")) : ""}
           </p>
           {desktop && (
             <div className="row wrap">

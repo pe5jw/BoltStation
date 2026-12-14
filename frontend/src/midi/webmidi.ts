@@ -8,6 +8,7 @@
 import type { EngineClient } from "../engine/client";
 import type { ControlType, EncoderSettings, MidiActionEvent, MidiBinding, MidiConfig, MidiControl, MidiMessage } from "./actions";
 
+import { T } from "../i18n";
 const KEY = "boltstation.webMidi";
 const DEFAULT: MidiConfig = { enabled: true, device: null, pttMode: "hold", bindings: [] };
 
@@ -64,7 +65,7 @@ export function decodeEncoder(e: EncoderSettings, value: number): number {
 }
 
 export function inferEncoder(right: number[], left: number[]): EncoderSettings | string {
-  if (!right.length || !left.length) return "Te weinig gegevens: draai de knop een paar klikjes rechtsom én linksom.";
+  if (!right.length || !left.length) return T("Te weinig gegevens: draai de knop een paar klikjes rechtsom én linksom.");
   const near = (v: number[]) => v.every((x) => Math.abs(x - 64) <= 24);
   const rmin = Math.min(...right), rmax = Math.max(...right);
   const lmin = Math.min(...left), lmax = Math.max(...left);
@@ -137,7 +138,7 @@ function saveConfig() {
 async function ensureAccess(): Promise<MIDIAccess | null> {
   if (access) return access;
   if (!webMidiSupported()) {
-    error = "Deze browser heeft geen Web MIDI (gebruik Chrome of Edge).";
+    error = T("Deze browser heeft geen Web MIDI (gebruik Chrome of Edge).");
     return null;
   }
   try {
@@ -181,7 +182,7 @@ async function reopen() {
   }
   const found = [...a.inputs.values()].find((i) => (i.name ?? i.id) === want && i.state !== "disconnected");
   if (!found) {
-    error = "apparaat niet gevonden";
+    error = T("apparaat niet gevonden");
     emit("midi-status");
     return;
   }
@@ -214,10 +215,10 @@ function safetyOff(why: string) {
 }
 
 function lost() {
-  safetyOff("MOX/TUNE uit: MIDI-apparaat weg");
+  safetyOff(T("MOX/TUNE uit: MIDI-apparaat weg"));
   if (input) input.onmidimessage = null;
   input = null;
-  error = "MIDI-apparaat losgekoppeld";
+  error = T("MIDI-apparaat losgekoppeld");
   emit("midi-status");
 }
 
@@ -277,14 +278,14 @@ function learnTick() {
   const l = learn;
   if (!l) return;
   if (performance.now() - l.started > 20_000) {
-    finish(null, l.phase === "button" ? "Geen knop ontvangen." : "Te weinig ontvangen van de knop.");
+    finish(null, l.phase === "button" ? T("Geen knop ontvangen.") : T("Te weinig ontvangen van de knop."));
     return;
   }
   if (!l.lastMsg || performance.now() - l.lastMsg < 700) return;
   if (l.phase === "right" && l.right.length >= 3) {
     l.phase = "left";
     l.lastMsg = null;
-    emit("midi-learn", { state: "progress", action: l.action, message: "Goed. Draai nu een paar klikjes LINKSOM…" });
+    emit("midi-learn", { state: "progress", action: l.action, message: T("Goed. Draai nu een paar klikjes LINKSOM…") });
   } else if (l.phase === "left" && l.left.length >= 3 && l.control) {
     const enc = inferEncoder(l.right, l.left);
     if (typeof enc !== "string") finish({ action: l.action, control: { ...l.control, type: "encoder" }, encoder: enc }, null);
@@ -307,7 +308,7 @@ function finish(b: MidiBinding | null, failure: string | null) {
     setBinding(b);
     emit("midi-learn", { state: "done", action: l.action, message: `Gekoppeld: ${addr} ${b.control.number} · kanaal ${b.control.channel} · ${what}` });
     emit("midi-config");
-  } else emit("midi-learn", { state: "failed", action: l.action, message: failure ?? "Leren mislukt." });
+  } else emit("midi-learn", { state: "failed", action: l.action, message: failure ?? T("Leren mislukt.") });
 }
 
 function setBinding(b: MidiBinding) {
@@ -335,7 +336,7 @@ export async function webMidiCall<T>(cmd: string, args?: Record<string, unknown>
       const deviceChanged = next.device !== config.device || next.enabled !== config.enabled;
       config = { ...DEFAULT, ...next };
       saveConfig();
-      if (deviceChanged) safetyOff("MOX/TUNE uit: ander MIDI-apparaat");
+      if (deviceChanged) safetyOff(T("MOX/TUNE uit: ander MIDI-apparaat"));
       await reopen();
       emit("midi-config");
       return status() as T;
@@ -344,13 +345,13 @@ export async function webMidiCall<T>(cmd: string, args?: Record<string, unknown>
       const action = String(args?.action ?? "");
       const turn = !!args?.turn;
       if (!input) {
-        emit("midi-learn", { state: "failed", action, message: "Kies eerst een MIDI-apparaat." });
+        emit("midi-learn", { state: "failed", action, message: T("Kies eerst een MIDI-apparaat.") });
         return undefined as T;
       }
       learn = { action, phase: turn ? "right" : "button", control: null, right: [], left: [], started: performance.now(), lastMsg: null };
       window.clearInterval(ticker);
       ticker = window.setInterval(learnTick, 200);
-      emit("midi-learn", { state: "progress", action, message: turn ? "Draai de knop een paar klikjes RECHTSOM…" : "Druk op de knop van je controller…" });
+      emit("midi-learn", { state: "progress", action, message: turn ? T("Draai de knop een paar klikjes RECHTSOM…") : T("Druk op de knop van je controller…") });
       return undefined as T;
     }
     case "midi_cancel_learn":

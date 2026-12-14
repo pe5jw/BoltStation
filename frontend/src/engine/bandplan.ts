@@ -5,6 +5,7 @@
 
 import type { EngineClient } from "./client";
 
+import { T } from "../i18n";
 export interface Region {
   id: string;
   displayName: string;
@@ -64,7 +65,7 @@ export function freeModes(plan: Segment[], regionId: string): Segment[] {
     }
     if (isAmateur(s)) {
       const band = s.label.split(/\s+/)[0] || s.label;
-      out.push({ ...s, regionId, label: `${band} (alle modes)`, modeRestriction: anyVal, notes: "BoltStation: modes vrij" });
+      out.push({ ...s, regionId, label: `${band} (alle modes)`, modeRestriction: anyVal, notes: T("BoltStation: modes vrij") });
     } else out.push({ ...s, regionId });
   }
   return out;

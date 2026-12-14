@@ -1,4 +1,5 @@
-// Logboek en contest-definities. Opslag gaat via de app (<install>/data/log), niet via internet.
+
+import { T } from "../i18n";// Logboek en contest-definities. Opslag gaat via de app (<install>/data/log), niet via internet.
 
 const tauri = () => import("@tauri-apps/api/core");
 export const hasLogStorage = () => "__TAURI_INTERNALS__" in window;
@@ -73,36 +74,36 @@ export interface ContestDef {
 }
 
 export const CONTESTS: ContestDef[] = [
-  { id: "log", name: "Logboek (geen contest)", cabrillo: "", modes: ["CW", "SSB", "RTTY"], sent: "myexch", rcvLabel: "naam", rcvHint: "naam van de operator", dupeBy: "none" },
+  { id: "log", name: "Logboek (geen contest)", cabrillo: "", modes: ["CW", "SSB", "RTTY"], sent: "myexch", rcvLabel: "naam", rcvHint: T("naam van de operator"), dupeBy: "none" },
   {
     id: "pacc", name: "PACC", cabrillo: "PACC", modes: ["CW", "SSB"], sent: "pacc",
-    rcvLabel: "prov/nr", rcvHint: "PA-station: provincie (GR FR DR OV GD UT NH ZH ZL NB LB FL), anderen: volgnummer",
-    myExchLabel: "provincie", myExchHint: "Je eigen provincie, bv. ZH", dupeBy: "bandmode",
+    rcvLabel: "prov/nr", rcvHint: T("PA-station: provincie (GR FR DR OV GD UT NH ZH ZL NB LB FL), anderen: volgnummer"),
+    myExchLabel: "provincie", myExchHint: T("Je eigen provincie, bv. ZH"), dupeBy: "bandmode",
   },
-  { id: "cqww-cw", name: "CQ WW DX CW", cabrillo: "CQ-WW-CW", modes: ["CW"], sent: "myexch", rcvLabel: "zone", rcvHint: "CQ-zone (1…40)", myExchLabel: "CQ-zone", myExchHint: "Nederland = 14", dupeBy: "band" },
-  { id: "cqww-ssb", name: "CQ WW DX SSB", cabrillo: "CQ-WW-SSB", modes: ["SSB"], sent: "myexch", rcvLabel: "zone", rcvHint: "CQ-zone (1…40)", myExchLabel: "CQ-zone", myExchHint: "Nederland = 14", dupeBy: "band" },
+  { id: "cqww-cw", name: "CQ WW DX CW", cabrillo: "CQ-WW-CW", modes: ["CW"], sent: "myexch", rcvLabel: "zone", rcvHint: T("CQ-zone (1…40)"), myExchLabel: "CQ-zone", myExchHint: T("Nederland = 14"), dupeBy: "band" },
+  { id: "cqww-ssb", name: "CQ WW DX SSB", cabrillo: "CQ-WW-SSB", modes: ["SSB"], sent: "myexch", rcvLabel: "zone", rcvHint: T("CQ-zone (1…40)"), myExchLabel: "CQ-zone", myExchHint: T("Nederland = 14"), dupeBy: "band" },
   {
     id: "cqww-rtty", name: "CQ WW RTTY", cabrillo: "CQ-WW-RTTY", modes: ["RTTY"], sent: "myexch",
-    rcvLabel: "zone (staat)", rcvHint: "CQ-zone; W/VE ook staat/provincie, bv. 5 TX", myExchLabel: "CQ-zone", myExchHint: "Nederland = 14", dupeBy: "band",
+    rcvLabel: T("zone (staat)"), rcvHint: T("CQ-zone; W/VE ook staat/provincie, bv. 5 TX"), myExchLabel: "CQ-zone", myExchHint: T("Nederland = 14"), dupeBy: "band",
   },
   { id: "wpx-cw", name: "CQ WPX CW", cabrillo: "CQ-WPX-CW", modes: ["CW"], sent: "nr", rcvLabel: "nr", rcvHint: "volgnummer", dupeBy: "band" },
   { id: "wpx-ssb", name: "CQ WPX SSB", cabrillo: "CQ-WPX-SSB", modes: ["SSB"], sent: "nr", rcvLabel: "nr", rcvHint: "volgnummer", dupeBy: "band" },
   { id: "wpx-rtty", name: "CQ WPX RTTY", cabrillo: "CQ-WPX-RTTY", modes: ["RTTY"], sent: "nr", rcvLabel: "nr", rcvHint: "volgnummer", dupeBy: "band" },
   {
     id: "iaru", name: "IARU HF Championship", cabrillo: "IARU-HF", modes: ["CW", "SSB"], sent: "myexch",
-    rcvLabel: "ITU/HQ", rcvHint: "ITU-zone, of HQ-afkorting (bv. VERON, IARU)", myExchLabel: "ITU-zone", myExchHint: "Nederland = 27", dupeBy: "bandmode",
+    rcvLabel: "ITU/HQ", rcvHint: T("ITU-zone, of HQ-afkorting (bv. VERON, IARU)"), myExchLabel: "ITU-zone", myExchHint: T("Nederland = 27"), dupeBy: "bandmode",
   },
   {
     id: "arrldx-cw", name: "ARRL DX CW", cabrillo: "ARRL-DX-CW", modes: ["CW"], sent: "myexch",
-    rcvLabel: "staat/prov", rcvHint: "W/VE: staat of provincie, bv. CT, ON", myExchLabel: "vermogen", myExchHint: "Vermogen, bv. 100 of KW", dupeBy: "band",
+    rcvLabel: "staat/prov", rcvHint: T("W/VE: staat of provincie, bv. CT, ON"), myExchLabel: "vermogen", myExchHint: T("Vermogen, bv. 100 of KW"), dupeBy: "band",
   },
   {
     id: "arrldx-ssb", name: "ARRL DX SSB", cabrillo: "ARRL-DX-SSB", modes: ["SSB"], sent: "myexch",
-    rcvLabel: "staat/prov", rcvHint: "W/VE: staat of provincie", myExchLabel: "vermogen", myExchHint: "Vermogen, bv. 100", dupeBy: "band",
+    rcvLabel: "staat/prov", rcvHint: T("W/VE: staat of provincie"), myExchLabel: "vermogen", myExchHint: T("Vermogen, bv. 100"), dupeBy: "band",
   },
-  { id: "arrl-rtty", name: "ARRL RTTY Roundup", cabrillo: "ARRL-RTTY", modes: ["RTTY"], sent: "nr", rcvLabel: "staat/nr", rcvHint: "W/VE: staat of provincie, anderen: volgnummer", dupeBy: "band" },
+  { id: "arrl-rtty", name: "ARRL RTTY Roundup", cabrillo: "ARRL-RTTY", modes: ["RTTY"], sent: "nr", rcvLabel: "staat/nr", rcvHint: T("W/VE: staat of provincie, anderen: volgnummer"), dupeBy: "band" },
   { id: "serial", name: "Algemeen (RST + nummer)", cabrillo: "", modes: ["CW", "SSB", "RTTY"], sent: "nr", rcvLabel: "nr", rcvHint: "volgnummer", dupeBy: "bandmode" },
-  { id: "free", name: "Vrije uitwisseling", cabrillo: "", modes: ["CW", "SSB", "RTTY"], sent: "myexch", rcvLabel: "uitwisseling", rcvHint: "wat het tegenstation geeft", myExchLabel: "mijn uitwisseling", dupeBy: "bandmode" },
+  { id: "free", name: "Vrije uitwisseling", cabrillo: "", modes: ["CW", "SSB", "RTTY"], sent: "myexch", rcvLabel: "uitwisseling", rcvHint: T("wat het tegenstation geeft"), myExchLabel: T("mijn uitwisseling"), dupeBy: "bandmode" },
 ];
 
 export const contestDef = (id: string) => CONTESTS.find((c) => c.id === id) ?? CONTESTS[0];

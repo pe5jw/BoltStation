@@ -9,6 +9,7 @@ import { nowMs } from "./clock";
 import { playToAir, stopTxAudio, txFailure, txPlaying } from "./txaudio";
 import { loadWsprTx, msToNextSlot, wsprAudio, wsprSymbols, wsprValidate } from "./wspr";
 
+import { T } from "../i18n";
 export interface WsprTxState {
   on: boolean;
   next: { at: number; tx: boolean } | null;
@@ -73,11 +74,11 @@ export function wsprTxStart(engine: EngineClient) {
     const t = { ...loadWsprTx(), ...station };
     const why =
       s?.status !== "Connected"
-        ? "radio niet verbonden"
+        ? T("radio niet verbonden")
         : s.mode !== "USB" && s.mode !== "DIGU"
           ? `mode is ${s.mode} (moet USB of DIGU zijn)`
           : !t.call || !t.grid
-            ? "geen roepnaam of locator (Instellingen → Station)"
+            ? T("geen roepnaam of locator (Instellingen → Station)")
             : wsprValidate(t.call, t.grid, t.dbm);
     if (why) {
       patch({ note: `${when}: niet gezonden, ${why}` });
@@ -99,7 +100,7 @@ export function wsprTxStart(engine: EngineClient) {
       } finally {
         if (prevLo !== undefined && prevHi !== undefined && (prevLo !== 1400 || prevHi !== 1600)) await engine.setTxFilter(prevLo, prevHi);
       }
-      if (!ok && timer) patch({ note: `${when}: niet (helemaal) gezonden, ${txFailure.get() ?? "handmatig gestopt"}` });
+      if (!ok && timer) patch({ note: `${when}: niet (helemaal) gezonden, ${txFailure.get() ?? T("handmatig gestopt")}` });
       else if (ok) patch({ note: `${when}: gezonden (${t.call} ${t.grid} ${t.dbm} dBm)` });
     } catch (e) {
       patch({ note: `${when}: fout bij zenden: ${String((e as Error).message ?? e)}` });

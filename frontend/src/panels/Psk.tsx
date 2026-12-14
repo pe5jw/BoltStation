@@ -261,7 +261,7 @@ export function PskPanel() {
           }}
         />
         <span className="dim small mono">
-          {T("ontvangt op")}{" "}{stat.hz.toFixed(1)} Hz{s.afc && Math.abs(stat.hz - tone) > 0.5 ? ` (AFC ${stat.hz - tone > 0 ? "+" : ""}${(stat.hz - tone).toFixed(1)})` : ""}
+          {T("ontvangt op")}{" "}{stat.hz.toFixed(1)} Hz{s.afc && Math.abs(stat.hz - tone) > 0.5 ? T(" (AFC {0}{1})", stat.hz - tone > 0 ? "+" : "", (stat.hz - tone).toFixed(1)) : ""}
         </span>
         <span className="dim">{T("kwaliteit")}</span>
         <div className="lvl" title={T("Hoe zuiver het PSK-signaal is (0 = ruis)")}>

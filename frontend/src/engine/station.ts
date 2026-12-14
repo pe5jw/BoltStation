@@ -8,6 +8,7 @@ import { Signal } from "./client";
 import { getOperator, setOperator } from "./cw";
 import { getLogSettings, hasLogStorage, setLogSettings } from "./logbook";
 
+import { T } from "../i18n";
 export interface StationInfo {
   callsign: string;
   grid: string;
@@ -57,7 +58,7 @@ export async function loadStation(engine: EngineClient): Promise<StationInfo> {
 export function gridError(g: string): string | null {
   const t = g.trim();
   if (!t) return null;
-  return /^[A-R]{2}[0-9]{2}([A-X]{2})?$/i.test(t) ? null : "Locator: 4 of 6 tekens, bv. JO32 of JO32kf.";
+  return /^[A-R]{2}[0-9]{2}([A-X]{2})?$/i.test(t) ? null : T("Locator: 4 of 6 tekens, bv. JO32 of JO32kf.");
 }
 
 export const normGrid = (g: string) => {

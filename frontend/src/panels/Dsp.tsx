@@ -7,20 +7,20 @@ import { T } from "../i18n";
 // Ruisonderdrukking (NR1/NR2/NR3/NR4), noise blanker (NB1/NB2), auto-notch (ANF)
 // en spectrale noise blanker (SNB). Standaardwaarden volgens de engine (Thetis).
 
-const NR_LABEL: Record<NrMode, string> = { Off: "uit", Anr: "NR1", Emnr: "NR2", Rnnr: "NR3", Sbnr: "NR4", Nnr: "NNR" };
+const NR_LABEL: Record<NrMode, string> = { Off: T("uit"), Anr: "NR1", Emnr: "NR2", Rnnr: "NR3", Sbnr: "NR4", Nnr: "NNR" };
 const NR_TITLE: Record<NrMode, string> = {
-  Off: "Geen ruisonderdrukking",
-  Anr: "NR1 — adaptief LMS-filter. Licht, goed voor CW en zwakke draaggolven",
-  Emnr: "NR2 — spectrale ruisonderdrukking. Sterk, het meest gebruikt voor SSB",
-  Rnnr: "NR3 — RNNoise (neuraal netwerk), voor spraak",
-  Sbnr: "NR4 — libspecbleach spectrale ruisonderdrukking, instelbare sterkte",
-  Nnr: "Neurale NR",
+  Off: T("Geen ruisonderdrukking"),
+  Anr: T("NR1 — adaptief LMS-filter. Licht, goed voor CW en zwakke draaggolven"),
+  Emnr: T("NR2 — spectrale ruisonderdrukking. Sterk, het meest gebruikt voor SSB"),
+  Rnnr: T("NR3 — RNNoise (neuraal netwerk), voor spraak"),
+  Sbnr: T("NR4 — libspecbleach spectrale ruisonderdrukking, instelbare sterkte"),
+  Nnr: T("Neurale NR"),
 };
-const NB_LABEL: Record<NbMode, string> = { Off: "uit", Nb1: "NB1", Nb2: "NB2" };
+const NB_LABEL: Record<NbMode, string> = { Off: T("uit"), Nb1: "NB1", Nb2: "NB2" };
 const NB_TITLE: Record<NbMode, string> = {
-  Off: "Geen noise blanker",
-  Nb1: "NB1 — snijdt korte pulsen (ontsteking, schrikdraad) weg",
-  Nb2: "NB2 — vervangt pulsen door een interpolatie (zachter)",
+  Off: T("Geen noise blanker"),
+  Nb1: T("NB1 — snijdt korte pulsen (ontsteking, schrikdraad) weg"),
+  Nb2: T("NB2 — vervangt pulsen door een interpolatie (zachter)"),
 };
 
 // Engine-standaarden (WdspDspEngine.NrDefaults)
@@ -210,8 +210,8 @@ export function FilterPhaseControls() {
   );
   return (
     <div className="agc-full">
-      {row("rx", "ontvangen", state?.rxFilterPhase ?? "Linear")}
-      {row("tx", "zenden", state?.txFilterPhase ?? "Linear")}
+      {row("rx", T("ontvangen"), state?.rxFilterPhase ?? "Linear")}
+      {row("tx", T("zenden"), state?.txFilterPhase ?? "Linear")}
       <p className="dim small">
         <b>{T("Lineair")}</b>{T(": alle frequenties krijgen precies dezelfde vertraging; de golfvorm blijft intact. Het beste voor digimodes, RTTY en CW (geen naslingeren vóór de puls).")}{" "}<b>{T("Minimaal")}</b>{T(": zelfde filtervorm, maar met veel minder vertraging; prettiger bij luisteren tijdens het afstemmen en bij spreken met meeluisteren. Bij twijfel: lineair.")}
       </p>

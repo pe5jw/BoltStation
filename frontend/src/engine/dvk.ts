@@ -115,7 +115,7 @@ async function browserRecStart(): Promise<string> {
   };
   await ctx.resume();
   rec = r;
-  return stream.getAudioTracks()[0]?.label || "microfoon van de browser";
+  return stream.getAudioTracks()[0]?.label || T("microfoon van de browser");
 }
 
 export async function dvkRecStart(engine: EngineClient): Promise<string> {

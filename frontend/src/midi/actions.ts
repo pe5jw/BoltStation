@@ -12,14 +12,14 @@ export interface MidiActionDef {
 
 export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
   {
-    group: "F-toetsen (alle modes)",
+    group: T("F-toetsen (alle modes)"),
     actions: [
       ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: `fkey.${n}`, label: `F${n}` })),
       { id: "fkey.stop", label: T("Zenden stoppen (Esc)") },
     ],
   },
   {
-    group: "VFO",
+    group: T("VFO"),
     actions: [
       { id: "vfo", label: T("VFO-knop"), turn: true },
       { id: "split", label: T("Split aan/uit") },
@@ -29,7 +29,7 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     ],
   },
   {
-    group: "Zenden",
+    group: T("Zenden"),
     actions: [
       { id: "ptt", label: T("PTT") },
       { id: "mox", label: T("MOX aan/uit") },
@@ -39,7 +39,7 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     ],
   },
   {
-    group: "Audio",
+    group: T("Audio"),
     actions: [
       { id: "af", label: T("Volume (AF)"), turn: true },
       { id: "mute", label: T("Geluid aan/uit") },
@@ -47,7 +47,7 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     ],
   },
   {
-    group: "Band",
+    group: T("Band"),
     actions: [
       { id: "band.up", label: T("Band omhoog"), opposite: "band.down" },
       { id: "band.down", label: T("Band omlaag"), opposite: "band.up" },
@@ -55,7 +55,7 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     ],
   },
   {
-    group: "Mode",
+    group: T("Mode"),
     actions: [
       { id: "mode.next", label: T("Volgende mode"), opposite: "mode.prev" },
       { id: "mode.prev", label: T("Vorige mode"), opposite: "mode.next" },
@@ -63,7 +63,7 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     ],
   },
   {
-    group: "DSP",
+    group: T("DSP"),
     actions: [
       { id: "nr.next", label: T("NR: volgende (uit/NR1/NR2/NR4)") },
       { id: "nr.off", label: T("NR uit") },
@@ -76,14 +76,14 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     ],
   },
   {
-    group: "CW",
+    group: T("CW"),
     actions: [
       { id: "cw.stop", label: T("CW stoppen") },
       { id: "cwWpm", label: T("CW-snelheid"), turn: true },
     ],
   },
   {
-    group: "Seinsleutel (MIDI)",
+    group: T("Seinsleutel (MIDI)"),
     actions: [
       { id: "cw.key", label: T("Handsleutel") },
       { id: "cw.dot", label: T("Paddle punt") },
@@ -91,7 +91,7 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     ],
   },
   {
-    group: "Geheugen",
+    group: T("Geheugen"),
     actions: [
       { id: "mem.next", label: T("Volgend kanaal") },
       { id: "mem.prev", label: T("Vorig kanaal") },
@@ -99,21 +99,21 @@ export const MIDI_GROUPS: { group: string; actions: MidiActionDef[] }[] = [
     ],
   },
   {
-    group: "Hardware",
+    group: T("Hardware"),
     actions: [
       { id: "lna", label: T("LNA-versterking"), turn: true },
       { id: "autoAtt", label: T("Auto-ATT aan/uit") },
     ],
   },
   {
-    group: "AGC",
+    group: T("AGC"),
     actions: [
       { id: "agc.next", label: T("Volgende AGC-modus") },
       { id: "agcTop", label: T("AGC-T"), turn: true },
     ],
   },
   {
-    group: "Spectrum",
+    group: T("Spectrum"),
     actions: [
       { id: "zoom", label: T("Zoom (draaiknop)"), turn: true },
       { id: "zoom.in", label: T("Inzoomen"), opposite: "zoom.out" },

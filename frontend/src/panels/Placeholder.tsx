@@ -1,13 +1,13 @@
 import { T } from "../i18n";
 // Tijdelijk paneel: laat zien wat er in dit venster komt.
 const PLANNED: Record<string, string[]> = {
-  dsp: ["NR1–NR4, NB, ANF", "Squelch"],
-  cw: ["Keyer-snelheid en -modus", "Macro's", "CW-decoder", "Break-in"],
+  dsp: [T("NR1–NR4, NB, ANF"), "Squelch"],
+  cw: [T("Keyer-snelheid en -modus"), "Macro's", "CW-decoder", "Break-in"],
   digital: ["FT8-decoder", "WSPR", "RADE"],
-  memory: ["Geheugenkanalen en mappen", "Bandstack", "Favorieten"],
-  hardware: ["HL2-instellingen", "IO-board en GPIO", "Antenne en ATU", "Kalibratie"],
-  log: ["Logboek", "Spotlijst", "DX-cluster (optioneel, standaard uit)"],
-  settings: ["Engine-poort en bind", "Optionele netwerkfuncties (allemaal uit)"],
+  memory: [T("Geheugenkanalen en mappen"), "Bandstack", "Favorieten"],
+  hardware: ["HL2-instellingen", T("IO-board en GPIO"), T("Antenne en ATU"), "Kalibratie"],
+  log: ["Logboek", "Spotlijst", T("DX-cluster (optioneel, standaard uit)")],
+  settings: [T("Engine-poort en bind"), T("Optionele netwerkfuncties (allemaal uit)")],
 };
 
 export function Placeholder({ panel }: { panel: string }) {

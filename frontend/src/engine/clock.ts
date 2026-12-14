@@ -5,6 +5,7 @@
 
 import { Signal } from "./client";
 
+import { T } from "../i18n";
 export interface NtpSettings {
   enabled: boolean;
   server: string;
@@ -68,7 +69,7 @@ export async function syncNow(): Promise<ClockState> {
   const s = ntpSettings.get();
   let st: ClockState;
   if (!inApp()) {
-    st = { offsetMs: 0, rttMs: 0, server: s.server, atMs: Date.now(), error: "alleen in de BoltStation-app" };
+    st = { offsetMs: 0, rttMs: 0, server: s.server, atMs: Date.now(), error: T("alleen in de BoltStation-app") };
   } else {
     try {
       const { invoke } = await import("@tauri-apps/api/core");

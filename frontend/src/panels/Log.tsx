@@ -677,7 +677,7 @@ export function LogPanel() {
         )}
         <div className="row wrap">
           <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
-            {editMacros ? T("klaar") : voice ? T("spraakgeheugen bewerken") : `macro's bewerken (${run || !contest ? "run" : "S&P"})`}
+            {editMacros ? T("klaar") : voice ? T("spraakgeheugen bewerken") : T("macro's bewerken ({0})", run || !contest ? "run" : "S&P")}
           </button>
           <span className="dim small">
             {T("Enter = volgende stap · Ctrl+Enter = alleen loggen · spatie = volgend veld · Esc = stop · Alt+W = wissen")}

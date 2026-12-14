@@ -103,7 +103,7 @@ export function MidiSettings() {
     }
   };
   const pttText = (c: MidiConfig) =>
-    c.pttMode === "hold" ? "PTT — zenden zolang de knop ingedrukt is" : "MOX — druk aan, nog eens drukken = uit";
+    c.pttMode === "hold" ? T("PTT — zenden zolang de knop ingedrukt is") : "MOX — druk aan, nog eens drukken = uit";
   const bindingFor = (id: string) => config.bindings.find((b) => b.action === id);
   const setBinding = (b: MidiBinding) => {
     // een knop doet maar één ding: oude koppeling van deze actie én van deze knop weg
@@ -149,7 +149,7 @@ export function MidiSettings() {
       </div>
 
       <div className="midi-monitor mono">
-        <div>{last ? `ontvangen: ${describeMessage(last)}` : T("ontvangen: — (druk op of draai aan je controller)")}</div>
+        <div>{last ? T("ontvangen: {0}", describeMessage(last)) : T("ontvangen: — (druk op of draai aan je controller)")}</div>
         <div>{T("actie:")}{" "}{lastAction ? describeAction(lastAction) : "—"}</div>
       </div>
       {saved && <div className={saved.ok ? "ok" : "error"}>{saved.text}</div>}

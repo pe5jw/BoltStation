@@ -159,7 +159,7 @@ export function WsprPanel() {
 
   const stopTx = () => wsprTxStop();
 
-  const txErr = st.callsign && st.grid ? wsprValidate(txEff.call, txEff.grid, tx.dbm) : "Vul je roepnaam en locator in bij Instellingen → Station.";
+  const txErr = st.callsign && st.grid ? wsprValidate(txEff.call, txEff.grid, tx.dbm) : T("Vul je roepnaam en locator in bij Instellingen → Station.");
   const dial = state ? WSPR_DIALS.find((d) => Math.abs(d.hz - state.vfoHz) < 3000) : undefined;
   const filtOk = state ? state.filterLowHz <= 1400 && state.filterHighHz >= 1600 : true;
   const rx0 = status?.receivers?.find((r) => r.receiver === 0);
@@ -254,14 +254,12 @@ export function WsprPanel() {
             {!rxOn
               ? T("uit")
               : rx0 && !rx0.usable
-                ? `wacht: ${rx0.reason ?? "ontvanger niet bruikbaar"}`
+                ? T("wacht: {0}", rx0.reason ?? T("ontvanger niet bruikbaar"))
                 : rx0?.capturingSlotStartUnixMs
-                  ? `luistert naar periode ${utc(rx0.capturingSlotStartUnixMs)} UTC`
+                  ? T("luistert naar periode {0} UTC", utc(rx0.capturingSlotStartUnixMs))
                   : T("wacht op de volgende even minuut")}
             {lastSlot &&
-              ` · laatste ${utc(lastSlot.slotStartUnixMs)}: ${
-                lastSlot.outcome === "decoded" ? `${lastSlot.spots.length} stations` : `overgeslagen (${skipText(lastSlot.skipReason)})`
-              }`}
+              T(" · laatste {0}: {1}", utc(lastSlot.slotStartUnixMs), lastSlot.outcome === "decoded" ? `${lastSlot.spots.length} stations` : `overgeslagen (${skipText(lastSlot.skipReason)})`)}
           </span>
           <button className="ghost" onClick={() => setRows([])}>
             {T("lijst leeg")}
@@ -401,16 +399,16 @@ const fmtW = (dbm: number) => NOMINAL[dbm] ?? `${dbm} dBm`;
 function skipText(r?: string | null) {
   switch (r) {
     case "tx":
-      return "zelf aan het zenden";
+      return T("zelf aan het zenden");
     case "retuned":
-      return "frequentie gewijzigd";
+      return T("frequentie gewijzigd");
     case "mode":
-      return "verkeerde mode";
+      return T("verkeerde mode");
     case "gap":
     case "partial":
-      return "onvolledige periode";
+      return T("onvolledige periode");
     case "busy":
-      return "decoder bezig";
+      return T("decoder bezig");
     default:
       return r ?? "onbekend";
   }

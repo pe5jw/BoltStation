@@ -41,7 +41,7 @@ export function DexpControls() {
           <div className="bar" style={{ width: `${level != null ? pct(level) : 0}%`, background: meter?.gateOpen ? "#6bd66b" : "#5b6470" }} />
           <div className="thr" style={{ left: `${pct(d.thresholdDbv)}%` }} />
         </div>
-        <span className="mono small">{level != null ? `${level.toFixed(0)} dBV` : ""}</span>
+        <span className="mono small">{level != null ? T("{0} dBV", level.toFixed(0)) : ""}</span>
         <span className={meter?.gateOpen ? "ok small" : "dim small"}>{meter?.active ? (meter.gateOpen ? T("open") : T("dicht")) : T("meter actief tijdens zenden of meeluisteren")}</span>
       </div>
       <Slider label={T("drempel")} min={-80} max={0} value={Math.round(d.thresholdDbv)} reset={-20} disabled={!connected} format={(v) => `${v} dBV`}

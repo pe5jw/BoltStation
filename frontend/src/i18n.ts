@@ -5,6 +5,9 @@
 // Vertalen: zet tekst in T("Nederlandse tekst"). Staat de Engelse vertaling in
 // EN, dan verschijnt die bij taal "en"; anders blijft het Nederlands staan.
 
+import enFile from "./locales/en.json";
+import deFile from "./locales/de.json";
+
 export type Lang = "nl" | "en" | "de";
 export type Theme = "dark" | "night" | "blue" | "light" | "contrast";
 
@@ -62,13 +65,14 @@ export function installAppearanceSync() {
 }
 
 /** Vertaal een Nederlandse tekst. `{0}`, `{1}` … worden vervangen door `args`. */
-export function T(nl: string, ...args: (string | number)[]): string {
+export function T(nl: string, ...args: (string | number | null | undefined)[]): string {
   // Duits: waar nog geen Duitse vertaling is, Engels (beter te volgen dan Nederlands)
   const s = lang === "de" ? (DE[nl] ?? EN[nl] ?? nl) : lang === "en" ? (EN[nl] ?? nl) : nl;
   return args.length ? s.replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)] ?? "")) : s;
 }
 
 const EN: Record<string, string> = {
+  ...(enFile as Record<string, string>),
   // vensters en menu
   "Geheugen": "Memory",
   "Instellingen": "Settings",
@@ -176,6 +180,7 @@ window.addEventListener("storage", (e) => {
 });
 
 const DE: Record<string, string> = {
+  ...(deFile as Record<string, string>),
   // Fenster und Menü
   "Geheugen": "Speicher",
   "Instellingen": "Einstellungen",

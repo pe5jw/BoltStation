@@ -257,9 +257,9 @@ function FilterButtons({ onPick }: { onPick?: () => void }) {
                 onClick={() => { void engine.setFilter(lo, hi); onPick?.(); }}
                 title={
                   filterFamily(state.mode) === "dig" && bw <= 1000
-                    ? `Smal filter rond ${sub === "psk" ? `de PSK-toon (${digCenter(sub)} Hz)` : sub === "wspr" ? "het WSPR-venster" : "de RTTY-tonen"}`
+                    ? T("Smal filter rond {0}", sub === "psk" ? `de PSK-toon (${digCenter(sub)} Hz)` : sub === "wspr" ? T("het WSPR-venster") : T("de RTTY-tonen"))
                     : essb
-                      ? `eSSB-ontvangstfilter ${lo < 0 ? -hi : lo}–${lo < 0 ? -lo : hi} Hz`
+                      ? T("eSSB-ontvangstfilter {0}–{1} Hz", lo < 0 ? -hi : lo, lo < 0 ? -lo : hi)
                       : undefined
                 }
               >
@@ -279,7 +279,7 @@ function StepSelect() {
           <select value={step} onChange={(e) => tuneStep.set(+e.target.value)}>
             {STEPS.map((s) => (
               <option key={s} value={s}>
-                {s >= 1000 ? `${s / 1000} kHz` : `${s} Hz`}
+                {s >= 1000 ? T("{0} kHz", s / 1000) : T("{0} Hz", s)}
               </option>
             ))}
           </select>
@@ -399,7 +399,7 @@ function ConnectBar() {
   const [showLog, setShowLog] = useState(false);
 
   const describe = (r: DiscoveredRadio) =>
-    `${r.boardId} op ${r.ipAddress}, firmware ${r.firmwareVersion}${r.busy ? " — BEZET door ander programma" : ""}`;
+    `${r.boardId} op ${r.ipAddress}, firmware ${r.firmwareVersion}${r.busy ? T(" — BEZET door ander programma") : ""}`;
 
   const discover = async () => {
     setBusy(true);
@@ -407,7 +407,7 @@ function ConnectBar() {
     try {
       const found = await engine.discover();
       setRadios(found);
-      if (found.length === 0) setInfo("Geen radio gevonden in het eigen netwerk. Zit hij in een ander subnet? Vul het IP in en klik Probe.");
+      if (found.length === 0) setInfo(T("Geen radio gevonden in het eigen netwerk. Zit hij in een ander subnet? Vul het IP in en klik Probe."));
       else {
         setInfo(found.map(describe).join(" · "));
         if (!ip) setIp(found[0].ipAddress);
@@ -438,7 +438,7 @@ function ConnectBar() {
     localStorage.setItem("boltstation.radioIp", ip);
     localStorage.setItem("boltstation.sampleRate", String(rate));
     setBusy(true);
-    setInfo(force ? "Radio overnemen…" : "Verbinden…");
+    setInfo(force ? T("Radio overnemen…") : "Verbinden…");
     await engine.connect(ip, rate, force);
     setBusy(false);
     setInfo(null);
@@ -450,7 +450,7 @@ function ConnectBar() {
   return (
     <>
       <div className="row connect wrap">
-        <span className={`led ${link}`} title={`engine: ${link}`} />
+        <span className={`led ${link}`} title={T("engine: {0}", link)} />
         <span className="dim status">{T("engine")}{" "}{link === "online" ? T("verbonden") : T("offline")}</span>
         <span className="sep" />
         <span className={`led ${connected ? "online" : state?.status === "Connecting" ? "connecting" : "offline"}`} />
@@ -541,7 +541,7 @@ function Vfo({ hz, step, disabled }: { hz: number; step: number; disabled: boole
   return (
     <div
       className={`vfo ${disabled ? "dim" : ""}`}
-      title={`Muiswiel op een cijfer = dat cijfer verstellen · dubbelklik = frequentie typen · stap ${step} Hz`}
+      title={T("Muiswiel op een cijfer = dat cijfer verstellen · dubbelklik = frequentie typen · stap {0} Hz", step)}
       onDoubleClick={() => !disabled && setEditing(true)}
     >
       {digits.map((d, i) => {
@@ -613,7 +613,7 @@ function Meters() {
       <div className="meters">
         <Bar label="S" value={s} min={-127} max={-13} text={rx ? `${sUnits(s)}  ${s.toFixed(0)} dBm` : "—"} />
         <button className="ghost meters-more" onClick={() => setMoreSaved(true)} title={T("ADC- en AGC-balken tonen")}>
-          {T("ADC")}{" "}{rx ? `${rx.adcPk.toFixed(0)} dBFS` : "—"} {T("· AGC")}{" "}{rx ? `${rx.agcGain.toFixed(0)} dB` : "—"} ▾
+          {T("ADC")}{" "}{rx ? T("{0} dBFS", rx.adcPk.toFixed(0)) : "—"} {T("· AGC")}{" "}{rx ? T("{0} dB", rx.agcGain.toFixed(0)) : "—"} ▾
         </button>
       </div>
     );
@@ -764,7 +764,7 @@ function TxFilterSelect({ disabled }: { disabled: boolean }) {
             void (lsb ? engine.setTxFilter(-f.hi, -f.lo) : engine.setTxFilter(f.lo, f.hi));
           }}
         >
-          {cur < 0 && curHi > 0 && <option value="custom">{`${curLo}–${curHi} Hz`}</option>}
+          {cur < 0 && curHi > 0 && <option value="custom">{T("{0}–{1} Hz", curLo, curHi)}</option>}
           {cur < 0 && curHi <= 0 && <option value="">–</option>}
           {TX_FILTERS.map((f, i) => (
             <option key={f.label} value={String(i)} title={f.title}>
@@ -802,8 +802,8 @@ function WebListenBar() {
       />
       {st.on && (
         <span className="dim" title={T("Buffer in de browser: groeit bij haperingen, krimpt weer als het rustig is")}>
-          {link.codec === "opus" ? `Opus${link.decoder ? ` (${link.decoder})` : ""}` : link.codec === "pcm" ? T("PCM") : ""} {link.kbps > 0 ? `${link.kbps} kbit/s · ` : ""}
-          {st.hold ? T("zenden: RX in de wacht · ") : ""}{T("buffer")}{" "}{Math.round(st.fillMs)} {T("ms · doel")}{" "}{Math.round(st.targetMs)} ms{st.underruns > 0 ? ` · ${st.underruns}× gehaperd` : ""}
+          {link.codec === "opus" ? T("Opus{0}", link.decoder ? ` (${link.decoder})` : "") : link.codec === "pcm" ? T("PCM") : ""} {link.kbps > 0 ? T("{0} kbit/s · ", link.kbps) : ""}
+          {st.hold ? T("zenden: RX in de wacht · ") : ""}{T("buffer")}{" "}{Math.round(st.fillMs)} {T("ms · doel")}{" "}{Math.round(st.targetMs)} ms{st.underruns > 0 ? T(" · {0}× gehaperd", st.underruns) : ""}
         </span>
       )}
       {st.error && <span className="err">{st.error}</span>}

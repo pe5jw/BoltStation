@@ -140,11 +140,11 @@ export function FtPanel() {
     <div className="panel-body digital ft-page">
       <div className="row wrap">
         {running ? (
-          <button disabled={busy} onClick={() => void act(wsjtxStop, "WSJT-X gestopt.")}>
+          <button disabled={busy} onClick={() => void act(wsjtxStop, T("WSJT-X gestopt."))}>
             {T("WSJT-X stoppen")}
           </button>
         ) : (
-          <button className="primary" disabled={busy || !run?.path} onClick={() => void act(() => wsjtxStart(engine), "WSJT-X gestart.")}>
+          <button className="primary" disabled={busy || !run?.path} onClick={() => void act(() => wsjtxStart(engine), T("WSJT-X gestart."))}>
             {busy ? T("bezig…") : T("WSJT-X starten")}
           </button>
         )}
@@ -153,7 +153,7 @@ export function FtPanel() {
         </button>
         <span className={`small ${alive ? "ok" : "dim"}`}>
           {alive
-            ? `${st!.mode || "?"} · ${(st!.dialHz / 1e6).toFixed(3)} MHz${st!.transmitting ? " · ZENDT" : st!.txEnabled ? " · Tx aan" : ""}${st!.dxCall ? ` · met ${st!.dxCall}` : ""}`
+            ? T("{0} · {1} MHz{2}{3}", st!.mode || "?", (st!.dialHz / 1e6).toFixed(3), st!.transmitting ? " · ZENDT" : st!.txEnabled ? T(" · Tx aan") : "", st!.dxCall ? ` · met ${st!.dxCall}` : "")
             : running
               ? T("WSJT-X start op…")
               : T("WSJT-X draait niet")}
@@ -169,7 +169,7 @@ export function FtPanel() {
       {tciOn === false && (
         <div className="row small">
           <span className="warn">{T("TCI staat uit; WSJT-X praat via TCI met de radio.")}</span>
-          <button className="ghost small" disabled={busy} onClick={() => void act(() => enableTci(engine, null), "TCI aangezet; de engine is herstart.")}>
+          <button className="ghost small" disabled={busy} onClick={() => void act(() => enableTci(engine, null), T("TCI aangezet; de engine is herstart."))}>
             {T("TCI aanzetten")}
           </button>
         </div>
@@ -190,7 +190,7 @@ export function FtPanel() {
                   await wsjtxRunConfig({ ...run.config, path: (pathEdit ?? "").trim() });
                   setPathEdit(null);
                   await wsjtxStart(engine);
-                }, "WSJT-X gestart.")
+                }, T("WSJT-X gestart."))
               }
             >
               {T("opslaan en starten")}
@@ -225,7 +225,7 @@ export function FtPanel() {
           <p className="dim small">{alive ? T("nog geen decodes…") : T("Start WSJT-X; de decodes komen hier.")}</p>
         ) : (
           shown.map((d, i) => (
-            <div key={i} className={rowClass(d)} onClick={() => reply(d)} title={`${modeName(d.mode)} · klik om te antwoorden`}>
+            <div key={i} className={rowClass(d)} onClick={() => reply(d)} title={T("{0} · klik om te antwoorden", modeName(d.mode))}>
               <span className="ft-t">{fmtTime(d.timeMs)}</span>
               <span className="ft-n">{d.snr > 0 ? `+${d.snr}` : d.snr}</span>
               <span className="ft-n">{d.dt.toFixed(1)}</span>
@@ -260,7 +260,7 @@ export function FtPanel() {
           )}
         </div>
         <div className="row">
-          <button className="ghost small" disabled={busy} onClick={() => void act(async () => setRun(await wsjtxRunStatus(true)), "Opnieuw gezocht.")}>
+          <button className="ghost small" disabled={busy} onClick={() => void act(async () => setRun(await wsjtxRunStatus(true)), T("Opnieuw gezocht."))}>
             {T("opnieuw zoeken")}
           </button>
         </div>

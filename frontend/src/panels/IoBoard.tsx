@@ -9,9 +9,9 @@ import { T } from "../i18n";
 
 const TUNING: Record<string, string> = {
   idle: "rust",
-  waiting: "wacht op zenden…",
-  tuning: "stemt af…",
-  finishing: "rondt af…",
+  waiting: T("wacht op zenden…"),
+  tuning: T("stemt af…"),
+  finishing: T("rondt af…"),
   failed: "mislukt",
 };
 
@@ -79,7 +79,7 @@ export function IoBoardPanel() {
         <span className="ok">{T("IO-board gevonden")}</span>
         <span className="dim">
           {T("hardware v")}{s.hardwareVersion} {T("· firmware")}{" "}{s.firmwareMajor}.{s.firmwareMinor}
-          {s.frequencyHz ? ` · board op ${(s.frequencyHz / 1e6).toFixed(3)} MHz` : ""}
+          {s.frequencyHz ? T(" · board op {0} MHz", (s.frequencyHz / 1e6).toFixed(3)) : ""}
         </span>
         {s.fault !== 0 && <span className="warn">{T("storing (code")}{" "}{s.fault})</span>}
         {s.error && <span className="warn">{s.error}</span>}
@@ -89,7 +89,7 @@ export function IoBoardPanel() {
         <span className="dim">{T("ingangen")}</span>
         <span className="row io-bits">
           {[0, 1, 2, 3, 4, 5].map((b) => (
-            <span key={b} className={`bit ${s.inputs & (1 << b) ? "on" : ""}`} title={`ingang ${b + 1}`}>
+            <span key={b} className={`bit ${s.inputs & (1 << b) ? "on" : ""}`} title={T("ingang {0}", b + 1)}>
               {b + 1}
             </span>
           ))}
@@ -105,7 +105,7 @@ export function IoBoardPanel() {
                 key={b}
                 className={`bit ${on ? "on" : ""}`}
                 disabled={off || reserved || s.fault !== 0 || busyTuner}
-                title={reserved ? T("Deze pin gebruikt de firmware zelf") : `Uitgang ${b + 1} ${on ? "uit" : "aan"}zetten`}
+                title={reserved ? T("Deze pin gebruikt de firmware zelf") : on ? T("Uitgang {0} uitzetten", b + 1) : T("Uitgang {0} aanzetten", b + 1)}
                 onClick={() => cmd("outputs", s.outputs ^ (1 << b))}
               >
                 {b + 1}
