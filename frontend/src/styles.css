@@ -429,3 +429,12 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .pan-gear:hover, .pan-gear.on { opacity: 1; }
 .pan-hidden { display: none; }
 .pan-pop { position: absolute; top: 2em; right: 0.4em; z-index: 6; flex-wrap: wrap; max-width: 44em; border: 1px solid var(--line); border-radius: 0.3em; }
+/* compact: split en keuzeregel linksboven in het spectrum */
+.pan-overlay { position: absolute; top: 0.3em; left: 0.4em; z-index: 7; display: flex; flex-direction: column; gap: 0.3em; max-width: calc(100% - 6em); pointer-events: none; }
+.pan-overlay > * { pointer-events: auto; }
+.pan-overlay .split { align-self: flex-start; }
+.pan-overlay .compact-groups { pointer-events: none; }
+.pan-overlay .compact-groups > * { pointer-events: auto; }
+.pan-overlay .compact-groups > .row { align-self: flex-start; }
+.pan-overlay button:not(.on):not(.keyed), .pan-overlay select { background: color-mix(in srgb, var(--panel) 85%, transparent); }
+.pan-overlay .group-body { background: color-mix(in srgb, var(--inset) 94%, transparent); }

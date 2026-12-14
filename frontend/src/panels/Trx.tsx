@@ -146,7 +146,7 @@ export function Trx() {
       <div className="trx-top">
         <div className="trx-vfo">
           <Vfo hz={state?.vfoHz ?? 0} step={step} disabled={!connected} />
-          <SplitControl />
+          {layout === "full" && <SplitControl />}
           <RadeStrip />
         </div>
         <div className="trx-col">
@@ -168,10 +168,20 @@ export function Trx() {
           <AgcControls />
         </>
       ) : (
-        <CompactGroups />
+        null
       )}
       <TxBar disabled={!connected} />
-      <Panadapter step={step} />
+      <Panadapter
+        step={step}
+        overlay={
+          layout === "compact" ? (
+            <>
+              <SplitControl />
+              <CompactGroups />
+            </>
+          ) : undefined
+        }
+      />
     </div>
   );
 }

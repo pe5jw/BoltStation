@@ -1,7 +1,7 @@
 import { passbandHz, type EngineState, type RxMode } from "../engine/client";
 import { rttyRfOffsets } from "../engine/rtty";
 import { digSub, pskTone, setPskTone } from "../engine/digmode";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useEngine, useSignal } from "../engine/hooks";
 import { useLayout } from "../ui/layout";
 import { Slider } from "../ui/Slider";
@@ -76,7 +76,7 @@ export function dragFilterEdge(mode: RxMode, cur: [number, number], which: "low"
   return [low, high];
 }
 
-export function Panadapter({ step }: { step: number }) {
+export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNode }) {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -555,6 +555,7 @@ export function Panadapter({ step }: { step: number }) {
 
   return (
     <div className={`pan ${layout === "compact" ? "pan-compact" : ""}`}>
+      {overlay && <div className="pan-overlay">{overlay}</div>}
       {layout === "compact" && (
         <button className={`pan-gear ${toolsOpen ? "on" : ""}`} onClick={() => setToolsOpen(!toolsOpen)} title="Spectrum: zoom, vloer en top">
           ⚙ ×{zoom}
