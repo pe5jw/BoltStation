@@ -12,6 +12,8 @@ import {
   ttsRemoveVoice,
   ttsSaveSettings,
   ttsStatus,
+  replacementIssues,
+  spokenText,
   type TtsGender,
   type TtsLang,
   type TtsSettings,
@@ -209,6 +211,11 @@ export function DvkEditor() {
                     placeholder={T("bv. CQ contest, CQ contest, this is PE5JW, PE5JW, contest")}
                     onChange={(e) => setSlotTts(slot, { text: e.target.value })}
                   />
+                  {slotTts(slot).text.trim() && spokenText(slotTts(slot), tset) !== slotTts(slot).text && (
+                    <div className="dim small" title={T("Na de uitspraakregels en het spellen van roepletters")}>
+                      {T("Uitgesproken:")} <span className="mono">{spokenText(slotTts(slot), tset)}</span>
+                    </div>
+                  )}
                   <div className="row wrap">
                     <select value={slotTts(slot).lang} onChange={(e) => setSlotTts(slot, { lang: e.target.value as TtsLang })}>
                       <option value="en">{T("Engels")}</option>
@@ -342,9 +349,9 @@ function TtsSetup({
           {(status?.voices ?? []).map((v) => (
             <tr key={v.id}>
               <td className="mono small">{v.id}</td>
-              <td className="dim small">{v.note}</td>
+              <td className="dim small">{T(v.note)}</td>
               <td className={`small ${v.custom || v.license.includes("NC") ? "warn" : "dim"}`} title={v.custom ? T("Niet uit de lijst met vrije stemmen: controleer de licentie in de MODEL_CARD") : T("Licentie van de stem")}>
-                {v.license}
+                {T(v.license)}
               </td>
               <td>
                 {v.installed ? (
@@ -378,6 +385,10 @@ function TtsSetup({
         <input type="range" min={0.7} max={1.6} step={0.01} value={set.speed} onChange={(e) => update({ ...set, speed: Number(e.target.value) })} />
         <span className="mono small">{set.speed.toFixed(2)}</span>
       </label>
+      <label className="row" title={T("Bv. PA6D wordt \"Papa Alpha Six Delta\" (Engels) of \"Papa Alpha Zes Delta\" (Nederlands). Eigen uitspraakregels gaan voor.")}>
+        <input type="checkbox" checked={set.spell !== false} onChange={(e) => update({ ...set, spell: e.target.checked })} />
+        {T("Roepletters spellen in het NAVO-alfabet")}
+      </label>
       <div className="dvk-tts-replace">
         {(["en", "nl"] as const).map((lang) => (
           <label key={lang}>
@@ -387,6 +398,27 @@ function TtsSetup({
               value={set.replace[lang]}
               onChange={(e) => update({ ...set, replace: { ...set.replace, [lang]: e.target.value } })}
             />
+            {replacementIssues(set.replace[lang]).map((r) => (
+              <span key={r.line} className="error tts-issue">
+                {T("Regel {0} wordt overgeslagen:", r.line)} <code>{r.text}</code>{" "}
+                {r.why === "no-eq" ? T("er staat geen '='.") : r.why === "no-key" ? T("niets vóór de '='.") : T("staat er al eerder in; alleen de eerste telt.")}
+                {r.fix && (
+                  <>
+                    {" "}{T("Bedoel je")} <code>{r.fix}</code>?{" "}
+                    <button
+                      className="ghost small"
+                      onClick={() => {
+                        const lines = set.replace[lang].split(/\r?\n/);
+                        lines[r.line - 1] = r.fix!;
+                        update({ ...set, replace: { ...set.replace, [lang]: lines.join("\n") } });
+                      }}
+                    >
+                      {T("verbeteren")}
+                    </button>
+                  </>
+                )}
+              </span>
+            ))}
           </label>
         ))}
       </div>

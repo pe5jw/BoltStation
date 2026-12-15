@@ -23,7 +23,7 @@ pub struct ClockStatus {
 fn safe_server(s: &str) -> Result<String, String> {
     let s = s.trim();
     if s.is_empty() || s.len() > 253 || !s.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == ':') {
-        return Err("ongeldige tijdserver".into());
+        return Err(tr!("ongeldige tijdserver", "invalid time server", "ungültiger Zeitserver"));
     }
     Ok(s.to_string())
 }
@@ -46,8 +46,12 @@ fn run(cmd: &str, args: &[&str]) -> String {
             }
             s.trim_end().to_string()
         }
-        Err(e) => format!("{cmd} kon niet starten: {e}"),
+        Err(e) => format!("{cmd} {}: {e}", not_started()),
     }
+}
+
+fn not_started() -> String {
+    tr!("kon niet starten", "could not start", "konnte nicht starten")
 }
 
 #[tauri::command]
@@ -61,7 +65,7 @@ pub async fn clock_status(server: String) -> Result<ClockStatus, String> {
         if cfg!(windows) {
             let mut status = run("w32tm", &["/query", "/status"]);
             if status.contains("0x80070005") {
-                status.push_str("\n(Zonder beheerrechten laat Windows deze status niet altijd zien; de afwijking hierboven is wel gemeten.)");
+                status.push_str(&tr!("\n(Zonder beheerrechten laat Windows deze status niet altijd zien; de afwijking hierboven is wel gemeten.)", "\n(Without admin rights Windows does not always show this status; the offset above was measured.)", "\n(Ohne Administratorrechte zeigt Windows diesen Status nicht immer an; die Abweichung oben wurde gemessen.)"));
             }
             let host = server.split(':').next().unwrap_or(&server).to_string();
             let strip = run("w32tm", &["/stripchart", &format!("/computer:{host}"), "/samples:3", "/dataonly"]);
@@ -69,7 +73,7 @@ pub async fn clock_status(server: String) -> Result<ClockStatus, String> {
         } else {
             let mut status = run("timedatectl", &["status"]);
             let sync = run("timedatectl", &["timesync-status"]);
-            if !sync.is_empty() && !sync.contains("kon niet starten") && !sync.contains("Failed") {
+            if !sync.is_empty() && !sync.contains(&not_started()) && !sync.contains("Failed") {
                 status.push_str("\n\n");
                 status.push_str(&sync);
             }
@@ -142,13 +146,13 @@ fn run_elevated(script: &str) -> Result<String, String> {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         c.creation_flags(CREATE_NO_WINDOW);
     }
-    let o = c.output().map_err(|e| format!("PowerShell kon niet starten: {e}"))?;
+    let o = c.output().map_err(|e| tr!("PowerShell kon niet starten: {e}", "PowerShell could not start: {e}", "PowerShell konnte nicht starten: {e}"))?;
     if !log.exists() {
         let err = String::from_utf8_lossy(&o.stderr);
         if err.contains("canceled") || err.contains("geannuleerd") || err.contains("1223") {
-            return Err("Geen toestemming gegeven (Windows vroeg om beheerrechten).".into());
+            return Err(tr!("Geen toestemming gegeven (Windows vroeg om beheerrechten).", "Permission not given (Windows asked for admin rights).", "Keine Berechtigung erteilt (Windows fragte nach Administratorrechten)."));
         }
-        return Err(format!("Het script is niet uitgevoerd. {}", err.trim()));
+        return Err(tr!("Het script is niet uitgevoerd. {}", "The script did not run. {}", "Das Skript wurde nicht ausgeführt. {}"; err.trim()));
     }
     Ok(String::new())
 }
@@ -178,7 +182,7 @@ pub async fn clock_setup(server: String, interval_s: u32) -> Result<String, Stri
     #[cfg(not(windows))]
     {
         let _ = (host, interval_s);
-        Err("Op Linux: zet de tijdsynchronisatie aan met `sudo timedatectl set-ntp true`.".into())
+        Err(tr!("Op Linux: zet de tijdsynchronisatie aan met `sudo timedatectl set-ntp true`.", "On Linux: turn on time sync with `sudo timedatectl set-ntp true`.", "Unter Linux: Zeitsynchronisation mit `sudo timedatectl set-ntp true` einschalten."))
     }
 }
 
@@ -192,7 +196,7 @@ pub async fn clock_resync() -> Result<String, String> {
     }
     #[cfg(not(windows))]
     {
-        Err("Op Linux: `sudo timedatectl set-ntp true` (systemd-timesyncd zet de klok dan zelf bij).".into())
+        Err(tr!("Op Linux: `sudo timedatectl set-ntp true` (systemd-timesyncd zet de klok dan zelf bij).", "On Linux: `sudo timedatectl set-ntp true` (systemd-timesyncd then keeps the clock right).", "Unter Linux: `sudo timedatectl set-ntp true` (systemd-timesyncd stellt die Uhr dann selbst)."))
     }
 }
 

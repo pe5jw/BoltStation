@@ -167,7 +167,7 @@ pub fn apply(app: &AppHandle) {
                     break;
                 }
                 Err(e) => {
-                    STATUS.lock().unwrap().error = Some(format!("poort {addr} bezet of niet beschikbaar: {e}"));
+                    STATUS.lock().unwrap().error = Some(tr!("poort {addr} bezet of niet beschikbaar: {e}", "port {addr} in use or unavailable: {e}", "Port {addr} belegt oder nicht verfügbar: {e}"));
                     std::thread::sleep(Duration::from_millis(300));
                 }
             }
@@ -391,7 +391,7 @@ fn encode_halt(id: &str, schema: u32, auto_only: bool) -> Vec<u8> {
 fn send(msg: impl FnOnce(u32, &str) -> Vec<u8>) -> Result<(), String> {
     let peer = PEER.lock().unwrap().clone();
     let Some((sock, to, schema)) = peer else {
-        return Err("WSJT-X is nog niet verbonden (geen berichten ontvangen).".into());
+        return Err(tr!("WSJT-X is nog niet verbonden (geen berichten ontvangen).", "WSJT-X is not connected yet (no messages received).", "WSJT-X ist noch nicht verbunden (keine Nachrichten empfangen)."));
     };
     let id = STATUS.lock().unwrap().client_id.clone();
     sock.send_to(&msg(schema, &id), to).map_err(|e| e.to_string())?;

@@ -165,7 +165,7 @@ pub fn web_certs_open() -> Result<(), String> {
 pub async fn web_ca_install() -> Result<String, String> {
     let ca = certs_dir().join("boltstation-ca.crt");
     if !ca.exists() {
-        return Err("Er is nog geen BoltStation-CA. Zet de webtoegang aan; de engine maakt hem bij het starten.".into());
+        return Err(tr!("Er is nog geen BoltStation-CA. Zet de webtoegang aan; de engine maakt hem bij het starten.", "There is no BoltStation CA yet. Turn on web access; the engine creates it when it starts.", "Es gibt noch keine BoltStation-CA. Webzugang einschalten; die Engine erstellt sie beim Start."));
     }
     #[cfg(windows)]
     {
@@ -177,9 +177,9 @@ pub async fn web_ca_install() -> Result<String, String> {
             .output()
             .map_err(|e| e.to_string())?;
         if out.status.success() {
-            Ok("Geïnstalleerd. Herstart de browser als die al open stond.".into())
+            Ok(tr!("Geïnstalleerd. Herstart de browser als die al open stond.", "Installed. Restart the browser if it was already open.", "Installiert. Browser neu starten, falls er schon offen war."))
         } else {
-            Err(format!("Niet geïnstalleerd ({}).", String::from_utf8_lossy(&out.stdout).trim().lines().last().unwrap_or("geweigerd")))
+            Err(tr!("Niet geïnstalleerd ({}).", "Not installed ({}).", "Nicht installiert ({})."; String::from_utf8_lossy(&out.stdout).trim().lines().last().map(str::to_string).unwrap_or_else(|| tr!("geweigerd", "refused", "abgelehnt"))))
         }
     }
     #[cfg(not(windows))]

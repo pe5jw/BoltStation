@@ -395,6 +395,9 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .dvk-tts-voices { display: grid; grid-template-columns: auto auto auto; gap: 0.4em 1em; align-items: center; margin: 0.6em 0; }
 .dvk-tts-replace { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; }
 .dvk-tts-replace textarea { width: 100%; box-sizing: border-box; font-family: monospace; }
+.dvk-tts-replace label { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 0.25em; }
+.tts-issue { display: block; }
+.tts-issue code { color: inherit; }
 .close-ask { background: var(--panel); border: 1px solid var(--line); border-radius: 0.4em; padding: 1em 1.2em; display: flex; flex-direction: column; gap: 0.6em; max-width: 30em; }
 .close-ask h3 { margin: 0; }
 .close-ask p { margin: 0; }

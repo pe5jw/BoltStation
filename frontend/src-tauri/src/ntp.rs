@@ -48,19 +48,19 @@ fn once(sock: &UdpSocket) -> Result<(f64, f64, u8), String> {
     put_ts(&mut req[40..48], t1);
     sock.send(&req).map_err(|e| format!("verzenden: {e}"))?;
     let mut buf = [0u8; 64];
-    let n = sock.recv(&mut buf).map_err(|_| "geen antwoord van de tijdserver".to_string())?;
+    let n = sock.recv(&mut buf).map_err(|_| tr!("geen antwoord van de tijdserver", "no answer from the time server", "keine Antwort vom Zeitserver"))?;
     let t4 = now_secs();
     if n < 48 {
-        return Err("onvolledig antwoord".into());
+        return Err(tr!("onvolledig antwoord", "incomplete answer", "unvollständige Antwort"));
     }
     let mode = buf[0] & 7;
     let stratum = buf[1];
     if mode != 4 || stratum == 0 || stratum > 15 {
-        return Err("de server gaf geen geldige tijd".into());
+        return Err(tr!("de server gaf geen geldige tijd", "the server gave no valid time", "der Server lieferte keine gültige Zeit"));
     }
     // het antwoord moet bij ons verzoek horen
     if buf[24..32] != req[40..48] {
-        return Err("antwoord hoort niet bij het verzoek".into());
+        return Err(tr!("antwoord hoort niet bij het verzoek", "answer does not match the request", "Antwort passt nicht zur Anfrage"));
     }
     let t2 = ts(&buf[32..40]);
     let t3 = ts(&buf[40..48]);
@@ -72,7 +72,7 @@ fn once(sock: &UdpSocket) -> Result<(f64, f64, u8), String> {
 pub fn query(server: &str) -> Result<NtpResult, String> {
     let host = server.trim();
     if host.is_empty() {
-        return Err("geen tijdserver ingesteld".into());
+        return Err(tr!("geen tijdserver ingesteld", "no time server set", "kein Zeitserver eingestellt"));
     }
     let target = if host.contains(':') && !host.starts_with('[') && host.matches(':').count() == 1 {
         host.to_string()
@@ -81,9 +81,9 @@ pub fn query(server: &str) -> Result<NtpResult, String> {
     };
     let addr = target
         .to_socket_addrs()
-        .map_err(|e| format!("{host} niet gevonden: {e}"))?
+        .map_err(|e| tr!("{host} niet gevonden: {e}", "{host} not found: {e}", "{host} nicht gefunden: {e}"))?
         .next()
-        .ok_or_else(|| format!("{host} niet gevonden"))?;
+        .ok_or_else(|| tr!("{host} niet gevonden", "{host} not found", "{host} nicht gefunden"))?;
     let sock = UdpSocket::bind(if addr.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" }).map_err(|e| e.to_string())?;
     sock.set_read_timeout(Some(Duration::from_millis(1500))).ok();
     sock.connect(addr).map_err(|e| e.to_string())?;

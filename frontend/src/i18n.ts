@@ -58,6 +58,9 @@ export function setLang(l: Lang) {
 export function installAppearanceSync() {
   applyTheme();
   document.documentElement.lang = lang;
+  // meldingen uit de desktop-app zelf (fouten, tray-menu) in dezelfde taal
+  if ("__TAURI_INTERNALS__" in window)
+    void import("@tauri-apps/api/core").then(({ invoke }) => invoke("set_ui_lang", { lang })).catch(() => {});
   window.addEventListener("storage", (e) => {
     if (e.key === THEME_KEY) applyTheme();
     if (e.key === LANG_KEY && asLang(e.newValue) !== lang) location.reload();

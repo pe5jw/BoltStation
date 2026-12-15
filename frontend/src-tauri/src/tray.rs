@@ -156,9 +156,9 @@ pub fn setup<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         return Ok(());
     }
     AVAILABLE.store(true, Ordering::SeqCst);
-    let open = MenuItem::with_id(app, "open", "BoltStation openen", true, None::<&str>)?;
-    let browser = MenuItem::with_id(app, "browser", "Open in browser (webtoegang)", true, None::<&str>)?;
-    let restart = MenuItem::with_id(app, "restart", "Engine herstarten", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", tr!("BoltStation openen", "Open BoltStation", "BoltStation öffnen"), true, None::<&str>)?;
+    let browser = MenuItem::with_id(app, "browser", tr!("Open in browser (webtoegang)", "Open in browser (web access)", "Im Browser öffnen (Webzugang)"), true, None::<&str>)?;
+    let restart = MenuItem::with_id(app, "restart", tr!("Engine herstarten", "Restart engine", "Engine neu starten"), true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Afsluiten", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&open, &browser, &restart, &sep, &quit])?;

@@ -88,7 +88,7 @@ fn run(cmd: &mut Command) -> Result<(), String> {
     if out.status.success() {
         Ok(())
     } else {
-        Err(String::from_utf8_lossy(&out.stderr).trim().lines().last().unwrap_or("mislukt").to_string())
+        Err(String::from_utf8_lossy(&out.stderr).trim().lines().last().map(str::to_string).unwrap_or_else(|| tr!("mislukt", "failed", "fehlgeschlagen")))
     }
 }
 
@@ -96,7 +96,7 @@ fn run(cmd: &mut Command) -> Result<(), String> {
 fn download(url: &str, to: &Path) -> Result<(), String> {
     let tmp = to.with_extension("part");
     run(Command::new("curl").args(["-fsSL", "--retry", "2", "-o"]).arg(&tmp).arg(url))
-        .map_err(|e| format!("downloaden mislukt ({url}): {e}"))?;
+        .map_err(|e| tr!("downloaden mislukt ({url}): {e}", "download failed ({url}): {e}", "Download fehlgeschlagen ({url}): {e}"))?;
     std::fs::rename(&tmp, to).map_err(|e| e.to_string())
 }
 
@@ -175,10 +175,10 @@ pub async fn tts_install_piper() -> Result<TtsStatus, String> {
         } else {
             cmd.arg("-xzf");
         }
-        run(cmd.arg(&archive).arg("-C").arg(&base)).map_err(|e| format!("uitpakken mislukt: {e}"))?;
+        run(cmd.arg(&archive).arg("-C").arg(&base)).map_err(|e| tr!("uitpakken mislukt: {e}", "unpacking failed: {e}", "Entpacken fehlgeschlagen: {e}"))?;
         let _ = std::fs::remove_file(&archive);
         if piper_exe().is_none() {
-            return Err("Piper uitgepakt, maar het programma is niet gevonden.".into());
+            return Err(tr!("Piper uitgepakt, maar het programma is niet gevonden.", "Piper unpacked, but the program was not found.", "Piper entpackt, aber das Programm wurde nicht gefunden."));
         }
         Ok(tts_status())
     })
@@ -190,10 +190,10 @@ pub async fn tts_install_piper() -> Result<TtsStatus, String> {
 #[tauri::command]
 pub async fn tts_install_voice(id: String) -> Result<TtsStatus, String> {
     if !valid_id(&id) {
-        return Err("ongeldige stem".into());
+        return Err(tr!("ongeldige stem", "invalid voice", "ungültige Stimme"));
     }
     tauri::async_runtime::spawn_blocking(move || {
-        let base = voice_url_dir(&id).ok_or("ongeldige stem")?;
+        let base = voice_url_dir(&id).ok_or_else(|| tr!("ongeldige stem", "invalid voice", "ungültige Stimme"))?;
         let vd = voices_dir();
         download(&format!("{base}/{id}.onnx.json"), &vd.join(format!("{id}.onnx.json")))?;
         let _ = download(&format!("{base}/MODEL_CARD"), &vd.join(format!("{id}.MODEL_CARD.txt")));
@@ -207,7 +207,7 @@ pub async fn tts_install_voice(id: String) -> Result<TtsStatus, String> {
 #[tauri::command]
 pub fn tts_remove_voice(id: String) -> Result<TtsStatus, String> {
     if !valid_id(&id) {
-        return Err("ongeldige stem".into());
+        return Err(tr!("ongeldige stem", "invalid voice", "ungültige Stimme"));
     }
     let vd = voices_dir();
     for ext in ["onnx", "onnx.json", "compat.json", "MODEL_CARD.txt"] {
@@ -220,8 +220,8 @@ pub fn tts_remove_voice(id: String) -> Result<TtsStatus, String> {
 /// klankentabel een sleutel van meer dan één teken heeft (bv. "at" in nl_NL-alex-medium).
 /// Zulke sleutels kan espeak nooit opleveren, dus weglaten verandert niets aan de klank.
 fn clean_config(json: &Path, voice: &str) -> Result<PathBuf, String> {
-    let src = std::fs::read_to_string(json).map_err(|e| format!("config van {voice}: {e}"))?;
-    let mut v: serde_json::Value = serde_json::from_str(&src).map_err(|e| format!("config van {voice}: {e}"))?;
+    let src = std::fs::read_to_string(json).map_err(|e| tr!("config van {voice}: {e}", "config of {voice}: {e}", "Konfiguration von {voice}: {e}"))?;
+    let mut v: serde_json::Value = serde_json::from_str(&src).map_err(|e| tr!("config van {voice}: {e}", "config of {voice}: {e}", "Konfiguration von {voice}: {e}"))?;
     let single = |k: &str| k.chars().count() == 1;
     let mut dropped = 0usize;
     if let Some(m) = v.get_mut("phoneme_id_map").and_then(|m| m.as_object_mut()) {
@@ -261,7 +261,7 @@ fn voice_rate(json: &Path) -> u32 {
 /// kopie zonder die items (`<id>.compat.json`) en geven die mee.
 fn compat_config(json: &Path) -> Result<PathBuf, String> {
     let src = std::fs::read_to_string(json).map_err(|e| format!("{}: {e}", json.display()))?;
-    let mut v: serde_json::Value = serde_json::from_str(&src).map_err(|e| format!("stem-config: {e}"))?;
+    let mut v: serde_json::Value = serde_json::from_str(&src).map_err(|e| tr!("stem-config: {e}", "voice config: {e}", "Stimmen-Konfiguration: {e}"))?;
     let mut changed = false;
     for key in ["phoneme_id_map", "phoneme_map"] {
         if let Some(m) = v.get_mut(key).and_then(|m| m.as_object_mut()) {
@@ -292,21 +292,21 @@ fn compat_config(json: &Path) -> Result<PathBuf, String> {
 #[tauri::command]
 pub async fn tts_synth(text: String, voice: String, speed: f32, speaker: Option<u32>) -> Result<Response, String> {
     if !valid_id(&voice) {
-        return Err("ongeldige stem".into());
+        return Err(tr!("ongeldige stem", "invalid voice", "ungültige Stimme"));
     }
     let text = text.trim().to_string();
     if text.is_empty() {
-        return Err("geen tekst".into());
+        return Err(tr!("geen tekst", "no text", "kein Text"));
     }
     if text.len() > 2000 {
-        return Err("tekst te lang (max. 2000 tekens)".into());
+        return Err(tr!("tekst te lang (max. 2000 tekens)", "text too long (max. 2000 characters)", "Text zu lang (max. 2000 Zeichen)"));
     }
     tauri::async_runtime::spawn_blocking(move || {
-        let exe = piper_exe().ok_or("Piper is nog niet geïnstalleerd.")?;
+        let exe = piper_exe().ok_or_else(|| tr!("Piper is nog niet geïnstalleerd.", "Piper is not installed yet.", "Piper ist noch nicht installiert."))?;
         let model = voices_dir().join(format!("{voice}.onnx"));
         let json = voices_dir().join(format!("{voice}.onnx.json"));
         if !model.is_file() {
-            return Err(format!("Stem {voice} is niet geïnstalleerd."));
+            return Err(tr!("Stem {voice} is niet geïnstalleerd.", "Voice {voice} is not installed.", "Stimme {voice} ist nicht installiert."));
         }
         let rate = voice_rate(&json);
         let json = clean_config(&json, &voice)?;
@@ -339,14 +339,14 @@ pub async fn tts_synth(text: String, voice: String, speed: f32, speaker: Option<
             use std::os::windows::process::CommandExt;
             cmd.creation_flags(0x0800_0000);
         }
-        let mut child = cmd.spawn().map_err(|e| format!("Piper starten mislukt: {e}"))?;
+        let mut child = cmd.spawn().map_err(|e| tr!("Piper starten mislukt: {e}", "starting Piper failed: {e}", "Piper-Start fehlgeschlagen: {e}"))?;
         // één regel per keer: Piper leest per regel
         let line = text.replace(['\r', '\n'], " ");
-        child.stdin.take().ok_or("geen stdin")?.write_all(format!("{line}\n").as_bytes()).map_err(|e| e.to_string())?;
+        child.stdin.take().ok_or_else(|| tr!("geen stdin", "no stdin", "kein stdin"))?.write_all(format!("{line}\n").as_bytes()).map_err(|e| e.to_string())?;
         let out = child.wait_with_output().map_err(|e| e.to_string())?;
         if !out.status.success() || out.stdout.is_empty() {
             let err = String::from_utf8_lossy(&out.stderr);
-            return Err(format!("Piper: {}", err.trim().lines().last().unwrap_or("geen uitvoer")));
+            return Err(format!("Piper: {}", err.trim().lines().last().map(str::to_string).unwrap_or_else(|| tr!("geen uitvoer", "no output", "keine Ausgabe"))));
         }
         let mut data = Vec::with_capacity(4 + out.stdout.len());
         data.extend_from_slice(&rate.to_le_bytes());
@@ -370,7 +370,7 @@ pub fn tts_settings() -> serde_json::Value {
 pub fn tts_set_settings(settings: serde_json::Value) -> Result<(), String> {
     let s = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
     if s.len() > 256 * 1024 {
-        return Err("instellingen te groot".into());
+        return Err(tr!("instellingen te groot", "settings too large", "Einstellungen zu groß"));
     }
     std::fs::write(dir().join("tts.json"), s).map_err(|e| e.to_string())
 }

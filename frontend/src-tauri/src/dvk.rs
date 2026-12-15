@@ -17,7 +17,7 @@ fn slot_file(slot: u32) -> Result<PathBuf, String> {
     if (1..=8).contains(&slot) {
         Ok(dir().join(format!("F{slot}.wav")))
     } else {
-        Err(format!("ongeldig geheugen: {slot}"))
+        Err(tr!("ongeldig geheugen: {slot}", "invalid memory: {slot}", "ungültiger Speicher: {slot}"))
     }
 }
 
@@ -46,12 +46,12 @@ pub fn dvk_save(request: Request<'_>) -> Result<(), String> {
         .get("slot")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.parse().ok())
-        .ok_or("geheugen ontbreekt")?;
+        .ok_or_else(|| tr!("geheugen ontbreekt", "memory missing", "Speicher fehlt"))?;
     let InvokeBody::Raw(data) = request.body() else {
-        return Err("verwacht WAV-bytes".into());
+        return Err(tr!("verwacht WAV-bytes", "expected WAV bytes", "WAV-Bytes erwartet"));
     };
     if data.len() < 44 || data.len() > MAX_BYTES || &data[0..4] != b"RIFF" || &data[8..12] != b"WAVE" {
-        return Err("geen geldig WAV-bestand (of groter dan 8 MB)".into());
+        return Err(tr!("geen geldig WAV-bestand (of groter dan 8 MB)", "not a valid WAV file (or larger than 8 MB)", "keine gültige WAV-Datei (oder größer als 8 MB)"));
     }
     std::fs::write(slot_file(slot)?, data).map_err(|e| e.to_string())
 }
@@ -121,7 +121,7 @@ fn pick_device(name: Option<&str>) -> Result<cpal::Device, String> {
             }
         }
     }
-    host.default_input_device().ok_or_else(|| "geen microfoon gevonden".to_string())
+    host.default_input_device().ok_or_else(|| tr!("geen microfoon gevonden", "no microphone found", "kein Mikrofon gefunden"))
 }
 
 #[derive(serde::Serialize)]
@@ -138,11 +138,11 @@ pub fn dvk_rec_start(device: Option<String>) -> Result<RecStatus, String> {
     use cpal::traits::{DeviceTrait, StreamTrait};
     let mut g = REC.lock().unwrap();
     if g.is_some() {
-        return Err("er loopt al een opname".into());
+        return Err(tr!("er loopt al een opname", "a recording is already running", "es läuft bereits eine Aufnahme"));
     }
     let dev = pick_device(device.as_deref())?;
     let dev_name = dev.name().unwrap_or_default();
-    let cfg = dev.default_input_config().map_err(|e| format!("microfoon: {e}"))?;
+    let cfg = dev.default_input_config().map_err(|e| tr!("microfoon: {e}", "microphone: {e}", "Mikrofon: {e}"))?;
     let rate = cfg.sample_rate().0;
     let channels = cfg.channels() as usize;
     let format = cfg.sample_format();
@@ -198,19 +198,19 @@ pub fn dvk_rec_start(device: Option<String>) -> Result<RecStatus, String> {
                 None,
             ),
             other => {
-                let _ = ready_tx.send(Err(format!("niet ondersteund geluidsformaat: {other:?}")));
+                let _ = ready_tx.send(Err(tr!("niet ondersteund geluidsformaat: {other:?}", "unsupported audio format: {other:?}", "nicht unterstütztes Audioformat: {other:?}")));
                 return;
             }
         };
         let stream = match stream {
             Ok(s) => s,
             Err(e) => {
-                let _ = ready_tx.send(Err(format!("microfoon openen: {e}")));
+                let _ = ready_tx.send(Err(tr!("microfoon openen: {e}", "opening microphone: {e}", "Mikrofon öffnen: {e}")));
                 return;
             }
         };
         if let Err(e) = stream.play() {
-            let _ = ready_tx.send(Err(format!("microfoon starten: {e}")));
+            let _ = ready_tx.send(Err(tr!("microfoon starten: {e}", "starting microphone: {e}", "Mikrofon starten: {e}")));
             return;
         }
         let _ = ready_tx.send(Ok(()));
@@ -221,7 +221,7 @@ pub fn dvk_rec_start(device: Option<String>) -> Result<RecStatus, String> {
     });
     ready_rx
         .recv_timeout(std::time::Duration::from_secs(5))
-        .map_err(|_| "microfoon reageert niet".to_string())??;
+        .map_err(|_| tr!("microfoon reageert niet", "microphone does not respond", "Mikrofon reagiert nicht"))??;
     *g = Some(Recording { stop, samples, peak, rate, thread: Some(thread) });
     Ok(RecStatus { recording: true, seconds: 0.0, peak: 0.0, device: dev_name })
 }
@@ -242,7 +242,7 @@ pub fn dvk_rec_status() -> RecStatus {
 /// Stoppen; geeft `[rate: u32 LE][f32 LE mono…]` terug.
 #[tauri::command]
 pub fn dvk_rec_stop() -> Result<Response, String> {
-    let rec = REC.lock().unwrap().take().ok_or("er loopt geen opname")?;
+    let rec = REC.lock().unwrap().take().ok_or_else(|| tr!("er loopt geen opname", "no recording running", "keine Aufnahme aktiv"))?;
     rec.stop.store(true, Ordering::Relaxed);
     let mut rec = rec;
     if let Some(t) = rec.thread.take() {
@@ -255,4 +255,47 @@ pub fn dvk_rec_stop() -> Result<Response, String> {
         out.extend_from_slice(&v.to_le_bytes());
     }
     Ok(Response::new(out))
+}
+
+// ── opnames uit de audio-analyse ──────────────────────────────────────────
+
+fn recordings_dir() -> std::path::PathBuf {
+    crate::engine::data_dir().join("recordings")
+}
+
+/// Opname uit de audio-analyse bewaren in <data>/recordings. Body = WAV-bytes,
+/// header `name` = bestandsnaam (letters, cijfers, - _ .; eindigt op .wav).
+#[tauri::command]
+pub fn recording_save(request: Request<'_>) -> Result<String, String> {
+    let name = request.headers().get("name").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let ok = name.len() <= 80
+        && name.ends_with(".wav")
+        && !name.starts_with('.')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c));
+    if !ok {
+        return Err(tr!("ongeldige bestandsnaam: {name}", "invalid file name: {name}", "ungültiger Dateiname: {name}"));
+    }
+    let InvokeBody::Raw(data) = request.body() else {
+        return Err(tr!("verwacht WAV-bytes", "expected WAV bytes", "WAV-Bytes erwartet"));
+    };
+    if data.len() < 44 || data.len() > 2 * MAX_BYTES || &data[0..4] != b"RIFF" || &data[8..12] != b"WAVE" {
+        return Err(tr!("geen geldig WAV-bestand (of groter dan 16 MB)", "not a valid WAV file (or larger than 16 MB)", "keine gültige WAV-Datei (oder größer als 16 MB)"));
+    }
+    let d = recordings_dir();
+    std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+    let p = d.join(&name);
+    std::fs::write(&p, data).map_err(|e| e.to_string())?;
+    Ok(p.to_string_lossy().to_string())
+}
+
+/// De map met opnames openen in de bestandsverkenner.
+#[tauri::command]
+pub fn recordings_open_dir() -> Result<(), String> {
+    let d = recordings_dir();
+    std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    let r = std::process::Command::new("explorer").arg(&d).spawn();
+    #[cfg(not(windows))]
+    let r = std::process::Command::new("xdg-open").arg(&d).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
 }
