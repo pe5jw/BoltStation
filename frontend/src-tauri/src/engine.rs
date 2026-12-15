@@ -213,8 +213,10 @@ impl Engine {
             self.choose_port(None);
         }
         let Some(bin) = self.binary.clone() else {
-            let msg = format!(
+            let msg = tr!(
                 "engine niet gevonden (verwacht ../engine/publish/{}); zet BOLTSTATION_ENGINE_BIN",
+                "engine not found (expected ../engine/publish/{}); set BOLTSTATION_ENGINE_BIN",
+                "Engine nicht gefunden (erwartet ../engine/publish/{}); BOLTSTATION_ENGINE_BIN setzen";
                 engine_file_name()
             );
             self.last_error = Some(msg.clone());
@@ -295,7 +297,7 @@ impl Engine {
                 Ok(())
             }
             Err(e) => {
-                let msg = format!("kan {} niet starten: {e}", bin.display());
+                let msg = tr!("kan {} niet starten: {e}", "cannot start {}: {e}", "{} kann nicht gestartet werden: {e}"; bin.display());
                 self.last_error = Some(msg.clone());
                 Err(msg)
             }

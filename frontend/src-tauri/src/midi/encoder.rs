@@ -68,7 +68,7 @@ impl EncoderSettings {
 /// Herkent het type encoder uit wat de knop stuurt bij rechtsom en linksom draaien.
 pub fn infer(right: &[u8], left: &[u8]) -> Result<EncoderSettings, String> {
     if right.is_empty() || left.is_empty() {
-        return Err("Te weinig gegevens: draai de knop een paar klikjes rechtsom én linksom.".into());
+        return Err(tr!("Te weinig gegevens: draai de knop een paar klikjes rechtsom én linksom.", "Not enough data: turn the knob a few clicks clockwise and counter-clockwise.", "Zu wenige Daten: Knopf ein paar Rasten rechts und links herum drehen."));
     }
     let near = |v: &[u8]| v.iter().all(|&x| (x as i32 - 64).abs() <= 24);
     let (rmin, rmax) = (*right.iter().min().unwrap(), *right.iter().max().unwrap());
@@ -80,8 +80,10 @@ pub fn infer(right: &[u8], left: &[u8]) -> Result<EncoderSettings, String> {
         if lmin > rmax {
             return Ok(EncoderSettings { mode: EncoderMode::Offset, center: (lmin as f64 + rmax as f64) / 2.0, invert: true });
         }
-        return Err(format!(
-            "Rechtsom ({rmin}–{rmax}) en linksom ({lmin}–{lmax}) overlappen. Is dit een gewone draaiknop (0–127)?"
+        return Err(tr!(
+            "Rechtsom ({rmin}–{rmax}) en linksom ({lmin}–{lmax}) overlappen. Is dit een gewone draaiknop (0–127)?",
+            "Clockwise ({rmin}–{rmax}) and counter-clockwise ({lmin}–{lmax}) overlap. Is this a plain knob (0–127)?",
+            "Rechts ({rmin}–{rmax}) und links ({lmin}–{lmax}) überlappen. Ist das ein normaler Drehregler (0–127)?"
         ));
     }
     let low = |v: &[u8]| v.iter().all(|&x| (1..=63).contains(&x));
@@ -95,7 +97,7 @@ pub fn infer(right: &[u8], left: &[u8]) -> Result<EncoderSettings, String> {
         let mode = if avg(right) >= 96.0 { EncoderMode::TwosComplement } else { EncoderMode::SignedBit };
         return Ok(EncoderSettings { mode, center: 64.0, invert: true });
     }
-    Err(format!("Onbekend patroon: rechtsom {rmin}–{rmax}, linksom {lmin}–{lmax}."))
+    Err(tr!("Onbekend patroon: rechtsom {rmin}–{rmax}, linksom {lmin}–{lmax}.", "Unknown pattern: clockwise {rmin}–{rmax}, counter-clockwise {lmin}–{lmax}.", "Unbekanntes Muster: rechts {rmin}–{rmax}, links {lmin}–{lmax}."))
 }
 
 /// Gewone draaiknop of schuif (absoluut 0–127): rechtsom loopt op, linksom af (of andersom).

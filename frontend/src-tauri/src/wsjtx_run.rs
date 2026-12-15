@@ -406,7 +406,7 @@ pub fn set_ini_keys(text: &str, section: &str, keys: &[(&str, String)]) -> Strin
 fn prepare_ini(exe: &Path, a: &StartArgs) -> Result<PathBuf, String> {
     let ini = ini_path(Some(exe));
     if let Some(d) = ini.parent() {
-        std::fs::create_dir_all(d).map_err(|e| format!("map {}: {e}", d.display()))?;
+        std::fs::create_dir_all(d).map_err(|e| tr!("map {}: {e}", "folder {}: {e}", "Ordner {}: {e}"; d.display()))?;
     }
     let text = if ini.is_file() {
         std::fs::read_to_string(&ini).map_err(|e| format!("{}: {e}", ini.display()))?
@@ -429,7 +429,7 @@ fn running_pid() -> Option<u32> {
     match c.try_wait() {
         Ok(None) => Some(c.id()),
         Ok(Some(status)) => {
-            *LAST_EXIT.lock().unwrap() = Some(format!("WSJT-X is gestopt ({status})."));
+            *LAST_EXIT.lock().unwrap() = Some(tr!("WSJT-X is gestopt ({status}).", "WSJT-X has stopped ({status}).", "WSJT-X wurde beendet ({status})."));
             *g = None;
             None
         }
@@ -462,7 +462,7 @@ fn run_status(rescan: bool) -> RunStatus {
 #[tauri::command]
 pub fn wsjtx_run_config(config: RunConfig) -> Result<(), String> {
     if !config.path.trim().is_empty() && !Path::new(config.path.trim()).is_file() {
-        return Err(format!("{} bestaat niet", config.path.trim()));
+        return Err(tr!("{} bestaat niet", "{} does not exist", "{} existiert nicht"; config.path.trim()));
     }
     save_config(&config)
 }
@@ -477,17 +477,17 @@ fn start(args: StartArgs) -> Result<u32, String> {
         return Ok(pid);
     }
     if args.call.trim().is_empty() {
-        return Err("Vul eerst je roepnaam in (Instellingen → Station).".into());
+        return Err(tr!("Vul eerst je roepnaam in (Instellingen → Station).", "Enter your callsign first (Settings → Station).", "Zuerst das Rufzeichen eintragen (Einstellungen → Station)."));
     }
     let cfg = load_config();
-    let exe = chosen(&cfg, &find_cached(false)).ok_or("WSJT-X niet gevonden. Kies het programma (wsjtx.exe) bij 'pad'.")?;
+    let exe = chosen(&cfg, &find_cached(false)).ok_or_else(|| tr!("WSJT-X niet gevonden. Kies het programma (wsjtx.exe) bij 'pad'.", "WSJT-X not found. Choose the program (wsjtx.exe) under 'path'.", "WSJT-X nicht gefunden. Programm (wsjtx.exe) unter 'Pfad' wählen."))?;
     prepare_ini(&exe, &args)?;
     let mut cmd = Command::new(&exe);
     cmd.arg(format!("--rig-name={RIG_NAME}"));
     if let Some(dir) = exe.parent() {
         cmd.current_dir(dir);
     }
-    let child = cmd.spawn().map_err(|e| format!("{} kon niet starten: {e}", exe.display()))?;
+    let child = cmd.spawn().map_err(|e| tr!("{} kon niet starten: {e}", "{} could not start: {e}", "{} konnte nicht starten: {e}"; exe.display()))?;
     let pid = child.id();
     *LAST_EXIT.lock().unwrap() = None;
     *CHILD.lock().unwrap() = Some(child);

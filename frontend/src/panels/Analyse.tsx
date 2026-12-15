@@ -4,11 +4,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AudioAnalyser, type AnalyseFrame, type AnalyseResult, type Component, kindLabel } from "../engine/analyse";
-import type { EngineClient, EngineState } from "../engine/client";
+import { type EngineClient, type EngineState, isTauri } from "../engine/client";
 import { pskTone, selectDigSub } from "../engine/digmode";
 import { useEngine, useSignal } from "../engine/hooks";
 import { loadRtty, rttyRfOffsets, saveRtty } from "../engine/rtty";
 
+import { encodeWav } from "../engine/txaudio";
 import { T } from "../i18n";
 const WF_ROWS = 90;
 /** Hoe lang de S-meter-grafiek terugkijkt (s). */
@@ -109,7 +110,38 @@ export function AnalysePanel() {
     }
     setSample({ data, rate: r.rate });
   };
+  const [saved, setSaved] = useState<{ ok: boolean; text: string } | null>(null);
+  /** Opname als WAV bewaren: desktop-app → <data>/recordings, browser → downloaden. */
+  const saveWav = async () => {
+    if (!sample) return;
+    const d = new Date();
+    const p = (n: number) => String(n).padStart(2, "0");
+    const name = `analyse-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.wav`;
+    const wav = encodeWav(sample.data, sample.rate);
+    try {
+      if (isTauri()) {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const path = await invoke<string>("recording_save", wav, { headers: { name } });
+        setSaved({ ok: true, text: T("Opgeslagen: {0}", path) });
+      } else {
+        const url = URL.createObjectURL(new Blob([wav as Uint8Array<ArrayBuffer>], { type: "audio/wav" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        setSaved({ ok: true, text: T("Gedownload: {0}", name) });
+      }
+    } catch (e) {
+      setSaved({ ok: false, text: String((e as Error).message ?? e) });
+    }
+  };
+  const openRecDir = async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("recordings_open_dir").catch((e) => setSaved({ ok: false, text: String(e) }));
+  };
   const startRec = () => {
+    setSaved(null);
     stopPlay();
     rec.current = { chunks: [], len: 0, rate: 0 };
     setRecSec(0);
@@ -412,7 +444,21 @@ export function AnalysePanel() {
               {T("■ stop (")}{playSec?.toFixed(0)} s)
             </button>
           )}
+          <button className="ghost" disabled={!sample || recSec !== null} onClick={() => void saveWav()} title={isTauri() ? T("Opname bewaren als WAV in de map data/recordings") : T("Opname downloaden als WAV")}>
+            {T("💾 WAV")}
+          </button>
           {playing && <b className="warn"> {T("opname")}</b>}
+          {saved && (
+            <span className={saved.ok ? "ok small" : "error"} title={saved.text}>
+              {saved.ok ? T("opgeslagen") : saved.text}
+              {saved.ok && isTauri() && (
+                <>
+                  {" "}
+                  <button className="ghost small" onClick={() => void openRecDir()}>{T("map openen")}</button>
+                </>
+              )}
+            </span>
+          )}
         </span>
         <span title={T("S-meter (gemiddeld)")}>{rx ? T("{0} ({1} dBm)", sUnits(rx.signalAv), rx.signalAv.toFixed(0)) : ""}</span>
         <canvas ref={smRef} className="an-sm" title={T("S-meter, laatste {0} s", SM_SECONDS)} />

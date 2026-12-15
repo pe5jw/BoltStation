@@ -409,11 +409,11 @@ fn serve(app: AppHandle, mut s: TcpStream, gen: u64) {
                         let body = serde_json::json!({ "text": text, "wpm": wpm }).to_string();
                         match crate::engine::http_post_json(port, "/api/cw/send", &body) {
                             Some(200..=299) => Ok(()),
-                            Some(c) => Err(format!("engine weigerde CW (HTTP {c})")),
-                            None => Err("engine niet bereikbaar".into()),
+                            Some(c) => Err(tr!("engine weigerde CW (HTTP {c})", "engine refused CW (HTTP {c})", "Engine hat CW abgelehnt (HTTP {c})")),
+                            None => Err(tr!("engine niet bereikbaar", "engine not reachable", "Engine nicht erreichbar")),
                         }
                     } else {
-                        Err(format!("radio staat op {mode}: zet hem op CW (of DIGL/DIGU voor RTTY)"))
+                        Err(tr!("radio staat op {mode}: zet hem op CW (of DIGL/DIGU voor RTTY)", "radio is in {mode}: set it to CW (or DIGL/DIGU for RTTY)", "Radio steht auf {mode}: auf CW stellen (oder DIGL/DIGU für RTTY)"))
                     };
                     match ok {
                         Ok(()) => {
@@ -489,7 +489,7 @@ pub fn apply(app: &AppHandle) {
                     break;
                 }
                 Err(e) => {
-                    status_mut(|st| st.error = Some(format!("poort {addr} bezet of niet beschikbaar: {e}")));
+                    status_mut(|st| st.error = Some(tr!("poort {addr} bezet of niet beschikbaar: {e}", "port {addr} in use or unavailable: {e}", "Port {addr} belegt oder nicht verfügbar: {e}")));
                     std::thread::sleep(Duration::from_millis(300));
                 }
             }

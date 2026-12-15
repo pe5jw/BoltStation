@@ -267,14 +267,14 @@ impl Midi {
             let _ = g.app.emit("midi-learn", LearnEvent {
                 state: "failed",
                 action,
-                message: "Kies eerst een MIDI-apparaat.".into(),
+                message: tr!("Kies eerst een MIDI-apparaat.", "Choose a MIDI device first.", "Zuerst ein MIDI-Gerät wählen."),
             });
             return;
         }
         let prompt = if turn {
-            "Draai de knop een paar klikjes RECHTSOM…"
+            tr!("Draai de knop een paar klikjes RECHTSOM…", "Turn the knob a few clicks CLOCKWISE…", "Knopf ein paar Rasten RECHTS herum drehen…")
         } else {
-            "Druk op de knop van je controller…"
+            tr!("Druk op de knop van je controller…", "Press the button on your controller…", "Taste am Controller drücken…")
         };
         g.learn = Some(Learn {
             action: action.clone(),
@@ -315,7 +315,7 @@ fn safety_off(g: &mut Inner) {
         let _ = crate::engine::http_post_json(port, "/api/tx/mox", r#"{"on":false}"#);
         let _ = crate::engine::http_post_json(port, "/api/tx/tun", r#"{"on":false}"#);
     }
-    let _ = g.app.emit("midi-safety", "MOX/TUNE uit: MIDI-apparaat weg of app gesloten");
+    let _ = g.app.emit("midi-safety", tr!("MOX/TUNE uit: MIDI-apparaat weg of app gesloten", "MOX/TUNE off: MIDI device gone or app closed", "MOX/TUNE aus: MIDI-Gerät weg oder App geschlossen"));
 }
 
 /// Een MIDI-ingang wordt altijd BUITEN de lock gesloten: op Windows wacht sluiten
@@ -369,7 +369,7 @@ fn lost(inner: &Arc<Mutex<Inner>>) {
     let old = {
         let mut g = inner.lock().unwrap();
         safety_off(&mut g);
-        g.error = Some("MIDI-apparaat losgekoppeld".into());
+        g.error = Some(tr!("MIDI-apparaat losgekoppeld", "MIDI device disconnected", "MIDI-Gerät getrennt"));
         let _ = g.app.emit("midi-status", ());
         g.input.take()
     };
@@ -492,7 +492,7 @@ fn learn_message(g: &mut Inner, m: &MidiMessage) {
             l.last_msg = Some(Instant::now());
             let list = if right { &l.right } else { &l.left };
             let shown: Vec<String> = list.iter().rev().take(12).rev().map(|v| v.to_string()).collect();
-            let msg = format!("{}: {}", if right { "Rechtsom" } else { "Linksom" }, shown.join(" "));
+            let msg = format!("{}: {}", if right { tr!("Rechtsom", "Clockwise", "Rechts herum") } else { tr!("Linksom", "Counter-clockwise", "Links herum") }, shown.join(" "));
             let action = l.action.clone();
             let _ = g.app.emit("midi-learn", LearnEvent { state: "progress", action, message: msg });
         }
@@ -504,7 +504,7 @@ fn learn_tick(inner: &Arc<Mutex<Inner>>) {
     let mut g = inner.lock().unwrap();
     let Some(l) = g.learn.as_mut() else { return };
     if l.started.elapsed() > Duration::from_secs(20) {
-        let msg = if l.phase == Phase::Button { "Geen knop ontvangen." } else { "Te weinig ontvangen van de knop." };
+        let msg = if l.phase == Phase::Button { tr!("Geen knop ontvangen.", "No button received.", "Keine Taste empfangen.") } else { tr!("Te weinig ontvangen van de knop.", "Too little received from the knob.", "Zu wenig vom Knopf empfangen.") };
         finish(&mut g, None, Some(msg.into()));
         return;
     }
@@ -519,7 +519,7 @@ fn learn_tick(inner: &Arc<Mutex<Inner>>) {
         let _ = g.app.emit("midi-learn", LearnEvent {
             state: "progress",
             action,
-            message: "Goed. Draai nu een paar klikjes LINKSOM…".into(),
+            message: tr!("Goed. Draai nu een paar klikjes LINKSOM…", "Good. Now turn a few clicks COUNTER-CLOCKWISE…", "Gut. Jetzt ein paar Rasten LINKS herum drehen…"),
         });
     } else if l.phase == Phase::TurnLeft && l.left.len() >= 3 {
         let (action, control, right, left) = (l.action.clone(), l.control.unwrap(), l.right.clone(), l.left.clone());
@@ -564,7 +564,7 @@ fn finish(g: &mut Inner, binding: Option<MidiBinding>, failure: Option<String>) 
             let _ = g.app.emit("midi-config", ());
         }
         None => {
-            let message = failure.unwrap_or_else(|| "Leren mislukt.".into());
+            let message = failure.unwrap_or_else(|| tr!("Leren mislukt.", "Learning failed.", "Anlernen fehlgeschlagen."));
             let _ = g.app.emit("midi-learn", LearnEvent { state: "failed", action: l.action, message });
         }
     }

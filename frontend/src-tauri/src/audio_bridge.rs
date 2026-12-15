@@ -209,7 +209,7 @@ fn run(app: AppHandle, cfg: BridgeConfig, s: Arc<Shared>, _gen: u64) {
                 _out_stream = Some(st);
                 s.out_running.store(true, Ordering::Relaxed);
             }
-            Err(e) => set_err(&s, Some(format!("extra uit: {e}"))),
+            Err(e) => set_err(&s, Some(tr!("extra uit: {e}", "extra out: {e}", "Extra aus: {e}"))),
         }
     }
     let (tx_blocks, rx_blocks) = mpsc::sync_channel::<Vec<f32>>(64);
@@ -220,7 +220,7 @@ fn run(app: AppHandle, cfg: BridgeConfig, s: Arc<Shared>, _gen: u64) {
                 _in_stream = Some(st);
                 s.in_running.store(true, Ordering::Relaxed);
             }
-            Err(e) => set_err(&s, Some(format!("extra in: {e}"))),
+            Err(e) => set_err(&s, Some(tr!("extra in: {e}", "extra in: {e}", "Extra ein: {e}"))),
         }
     }
     let out_gain = 10f32.powf(cfg.out_gain_db / 20.0);
@@ -303,7 +303,7 @@ fn run(app: AppHandle, cfg: BridgeConfig, s: Arc<Shared>, _gen: u64) {
 type OutStream = (cpal::Stream, u32);
 
 fn start_output(cfg: &BridgeConfig, buf: Arc<Mutex<VecDeque<f32>>>, s: Arc<Shared>) -> Result<OutStream, String> {
-    let dev = find(false, &cfg.out_device).ok_or_else(|| format!("apparaat '{}' niet gevonden", cfg.out_device))?;
+    let dev = find(false, &cfg.out_device).ok_or_else(|| tr!("apparaat '{}' niet gevonden", "device '{}' not found", "Gerät '{}' nicht gefunden"; cfg.out_device))?;
     let sup = dev.default_output_config().map_err(|e| e.to_string())?;
     let rate = sup.sample_rate().0;
     let ch = sup.channels() as usize;
@@ -341,7 +341,7 @@ fn start_output(cfg: &BridgeConfig, buf: Arc<Mutex<VecDeque<f32>>>, s: Arc<Share
             err,
             None,
         ),
-        other => return Err(format!("niet ondersteund formaat {other:?}")),
+        other => return Err(tr!("niet ondersteund formaat {other:?}", "unsupported format {other:?}", "nicht unterstütztes Format {other:?}")),
     }
     .map_err(|e| e.to_string())?;
     stream.play().map_err(|e| e.to_string())?;
@@ -349,7 +349,7 @@ fn start_output(cfg: &BridgeConfig, buf: Arc<Mutex<VecDeque<f32>>>, s: Arc<Share
 }
 
 fn start_input(cfg: &BridgeConfig, tx: mpsc::SyncSender<Vec<f32>>, s: Arc<Shared>) -> Result<cpal::Stream, String> {
-    let dev = find(true, &cfg.in_device).ok_or_else(|| format!("apparaat '{}' niet gevonden", cfg.in_device))?;
+    let dev = find(true, &cfg.in_device).ok_or_else(|| tr!("apparaat '{}' niet gevonden", "device '{}' not found", "Gerät '{}' nicht gefunden"; cfg.in_device))?;
     let sup = dev.default_input_config().map_err(|e| e.to_string())?;
     let rate = sup.sample_rate().0;
     let ch = sup.channels() as usize;
@@ -390,7 +390,7 @@ fn start_input(cfg: &BridgeConfig, tx: mpsc::SyncSender<Vec<f32>>, s: Arc<Shared
         cpal::SampleFormat::I16 => {
             dev.build_input_stream(&config, move |d: &[i16], _: &_| on_data(&mut d.iter().map(|&v| v as f32 / 32768.0)), err, None)
         }
-        other => return Err(format!("niet ondersteund formaat {other:?}")),
+        other => return Err(tr!("niet ondersteund formaat {other:?}", "unsupported format {other:?}", "nicht unterstütztes Format {other:?}")),
     }
     .map_err(|e| e.to_string())?;
     stream.play().map_err(|e| e.to_string())?;

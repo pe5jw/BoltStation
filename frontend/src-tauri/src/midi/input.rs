@@ -40,7 +40,7 @@ pub fn open(name: &str, mut on_message: OnMessage, _on_lost: OnLost) -> Result<M
         .ports()
         .into_iter()
         .find(|p| mi.port_name(p).map(|n| n == name).unwrap_or(false))
-        .ok_or_else(|| format!("MIDI-apparaat '{name}' niet gevonden"))?;
+        .ok_or_else(|| tr!("MIDI-apparaat '{name}' niet gevonden", "MIDI device '{name}' not found", "MIDI-Gerät '{name}' nicht gefunden"))?;
     let mut parser = MidiParser::default();
     let mut buf = Vec::new();
     let conn = mi
@@ -56,7 +56,7 @@ pub fn open(name: &str, mut on_message: OnMessage, _on_lost: OnLost) -> Result<M
             },
             (),
         )
-        .map_err(|e| format!("kan '{name}' niet openen: {e}"))?;
+        .map_err(|e| tr!("kan '{name}' niet openen: {e}", "cannot open '{name}': {e}", "'{name}' kann nicht geöffnet werden: {e}"))?;
     Ok(MidiInputHandle { name: name.to_string(), _conn: conn })
 }
 
@@ -103,15 +103,17 @@ pub fn open(name: &str, mut on_message: OnMessage, on_lost: OnLost) -> Result<Mi
     let (_, path) = devices()
         .into_iter()
         .find(|d| d.0.eq_ignore_ascii_case(name))
-        .ok_or_else(|| format!("MIDI-apparaat '{name}' niet gevonden"))?;
+        .ok_or_else(|| tr!("MIDI-apparaat '{name}' niet gevonden", "MIDI device '{name}' not found", "MIDI-Gerät '{name}' nicht gefunden"))?;
     let mut file = std::fs::File::open(&path).map_err(|e| {
         if e.kind() == std::io::ErrorKind::PermissionDenied {
-            format!(
+            tr!(
                 "Geen toegang tot {}. Voeg je gebruiker toe aan de groep 'audio' (sudo usermod -aG audio $USER) en log opnieuw in.",
+                "No access to {}. Add your user to the 'audio' group (sudo usermod -aG audio $USER) and log in again.",
+                "Kein Zugriff auf {}. Benutzer zur Gruppe 'audio' hinzufügen (sudo usermod -aG audio $USER) und neu anmelden.";
                 path.display()
             )
         } else {
-            format!("kan {} niet openen: {e}", path.display())
+            tr!("kan {} niet openen: {e}", "cannot open {}: {e}", "{} kann nicht geöffnet werden: {e}"; path.display())
         }
     })?;
     let stop = Arc::new(AtomicBool::new(false));

@@ -25,6 +25,8 @@ export interface TtsSettings {
   peakDb: number;
   /** uitspraak per taal: regels "zoek=vervang" */
   replace: Record<TtsLang, string>;
+  /** roepletters (bv. PA6D) automatisch spellen in het NAVO-alfabet; standaard aan */
+  spell?: boolean;
   slots: Record<string, TtsSlot>;
 }
 
@@ -35,6 +37,7 @@ export const TTS_DEFAULTS: TtsSettings = {
   },
   speakers: {},
   speed: 0.95,
+  spell: true,
   low: 100,
   high: 3000,
   peakDb: -3,
@@ -67,6 +70,71 @@ export function parseReplacements(src: string): [string, string][] {
     if (a) pairs.push([a, line.slice(i + 1).trim()]);
   }
   return pairs.sort((x, y) => y[0].length - x[0].length);
+}
+
+export interface ReplacementIssue {
+  /** regelnummer, vanaf 1 */
+  line: number;
+  text: string;
+  why: "no-eq" | "no-key" | "dup";
+  /** voorstel bij een regel zonder '=' (bv. "PA6D-Papa…" → "PA6D=Papa…") */
+  fix?: string;
+}
+
+/** Regels die parseReplacements overslaat (of die niets doen), met de reden. */
+export function replacementIssues(src: string): ReplacementIssue[] {
+  const out: ReplacementIssue[] = [];
+  const seen = new Set<string>();
+  src.split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) return;
+    if (!line.includes("=")) {
+      const m = /^([^\s:\-–]+)\s*[:\-–]\s*(.+)$/.exec(line) ?? /^(\S+)\s+(.+)$/.exec(line);
+      out.push({ line: i + 1, text: line, why: "no-eq", fix: m ? `${m[1]}=${m[2]}` : undefined });
+      return;
+    }
+    const key = line.slice(0, line.indexOf("=")).trim();
+    if (!key) {
+      out.push({ line: i + 1, text: line, why: "no-key" });
+      return;
+    }
+    const k = key.toLowerCase();
+    if (seen.has(k)) out.push({ line: i + 1, text: line, why: "dup" });
+    seen.add(k);
+  });
+  return out;
+}
+
+const NATO: Record<string, string> = {
+  A: "Alpha", B: "Bravo", C: "Charlie", D: "Delta", E: "Echo", F: "Foxtrot", G: "Golf", H: "Hotel",
+  I: "India", J: "Juliet", K: "Kilo", L: "Lima", M: "Mike", N: "November", O: "Oscar", P: "Papa",
+  Q: "Quebec", R: "Romeo", S: "Sierra", T: "Tango", U: "Uniform", V: "Victor", W: "Whiskey",
+  X: "X-ray", Y: "Yankee", Z: "Zulu",
+};
+const DIGITS: Record<TtsLang, string[]> = {
+  en: ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"],
+  nl: ["Nul", "Eén", "Twee", "Drie", "Vier", "Vijf", "Zes", "Zeven", "Acht", "Negen"],
+};
+const STROKE: Record<TtsLang, string> = { en: "stroke", nl: "streep" };
+
+/** Iets dat op een roepnaam lijkt: prefix (1–2 tekens), cijfer, 1–4 letters; eventueel /P, PA/… */
+const CALL_RE = /\b(?:[A-Z0-9]{1,4}\/)?(?:[A-Z]{1,2}|[0-9][A-Z]|[A-Z][0-9])[0-9][A-Z]{1,4}(?:\/[A-Z0-9]{1,4})?\b/gi;
+
+export function spellCall(call: string, lang: TtsLang): string {
+  return [...call.toUpperCase()]
+    .map((c) => (c === "/" ? STROKE[lang] : /[0-9]/.test(c) ? DIGITS[lang][Number(c)] : (NATO[c] ?? c)))
+    .join(" ");
+}
+
+/** Roepletters in een tekst vervangen door NAVO-spelling. */
+export function spellCallsigns(text: string, lang: TtsLang): string {
+  return text.replace(CALL_RE, (m) => spellCall(m, lang));
+}
+
+/** De tekst zoals Piper hem krijgt: eerst de eigen uitspraakregels, dan roepletters spellen. */
+export function spokenText(slot: TtsSlot, s: TtsSettings): string {
+  const t = applyReplacements(slot.text, parseReplacements(s.replace[slot.lang] ?? ""));
+  return s.spell === false ? t : spellCallsigns(t, slot.lang);
 }
 
 export function applyReplacements(text: string, pairs: [string, string][]): string {
@@ -242,7 +310,7 @@ export const ttsSaveSettings = (s: TtsSettings) => call<void>("tts_set_settings"
 /** Tekst → 48 kHz-audio, klaar voor een DVK-geheugen. */
 export async function ttsGenerate(slot: TtsSlot, s: TtsSettings): Promise<Float32Array> {
   const voice = s.voices[slot.lang][slot.gender];
-  const text = applyReplacements(slot.text, parseReplacements(s.replace[slot.lang] ?? ""));
+  const text = spokenText(slot, s);
   const buf = await call<ArrayBuffer>("tts_synth", { text, voice, speed: slot.speed ?? s.speed, speaker: s.speakers?.[voice] ?? null });
   const rate = new DataView(buf).getUint32(0, true);
   const pcm = new Int16Array(buf.slice(4));

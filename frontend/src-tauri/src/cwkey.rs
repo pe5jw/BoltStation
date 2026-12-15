@@ -104,11 +104,11 @@ struct Tci {
 impl Tci {
     fn conn(&mut self) -> Result<&mut tungstenite::WebSocket<TcpStream>, String> {
         if self.port == 0 {
-            return Err("TCI staat uit (Instellingen → Koppelingen)".into());
+            return Err(tr!("TCI staat uit (Instellingen → Koppelingen)", "TCI is off (Settings → Links)", "TCI ist aus (Einstellungen → Verbindungen)"));
         }
         if self.ws.is_none() {
             let st = TcpStream::connect_timeout(&([127, 0, 0, 1], self.port).into(), Duration::from_millis(500))
-                .map_err(|e| format!("TCI-server niet bereikbaar op poort {}: {e}", self.port))?;
+                .map_err(|e| tr!("TCI-server niet bereikbaar op poort {}: {e}", "TCI server not reachable on port {}: {e}", "TCI-Server auf Port {} nicht erreichbar: {e}"; self.port))?;
             let _ = st.set_nodelay(true);
             let (ws, _) = tungstenite::client(format!("ws://127.0.0.1:{}/", self.port), st).map_err(|e| format!("TCI: {e}"))?;
             let _ = ws.get_ref().set_read_timeout(Some(Duration::from_millis(1)));
@@ -202,7 +202,7 @@ impl Sidetone {
 fn open_tone(key: Arc<AtomicBool>, hz: Arc<AtomicU32>, vol: Arc<AtomicU32>) -> Result<cpal::Stream, String> {
     use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
     let host = cpal::default_host();
-    let dev = host.default_output_device().ok_or("geen geluidsuitgang")?;
+    let dev = host.default_output_device().ok_or_else(|| tr!("geen geluidsuitgang", "no audio output", "kein Audioausgang"))?;
     let sup = dev.default_output_config().map_err(|e| e.to_string())?;
     let rate = sup.sample_rate().0 as f32;
     let ch = sup.channels() as usize;
@@ -249,7 +249,7 @@ fn open_tone(key: Arc<AtomicBool>, hz: Arc<AtomicU32>, vol: Arc<AtomicU32>) -> R
             err,
             None,
         ),
-        other => return Err(format!("niet ondersteund formaat {other:?}")),
+        other => return Err(tr!("niet ondersteund formaat {other:?}", "unsupported format {other:?}", "nicht unterstütztes Format {other:?}")),
     }
     .map_err(|e| e.to_string())?;
     stream.play().map_err(|e| e.to_string())?;

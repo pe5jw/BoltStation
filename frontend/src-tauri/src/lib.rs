@@ -7,6 +7,8 @@
 //!
 //! Er wordt nergens een internetverbinding gemaakt: alleen 127.0.0.1.
 
+#[macro_use]
+mod i18n;
 mod audio_bridge;
 mod dvk;
 mod engine;
@@ -99,7 +101,7 @@ async fn open_panel(
 #[tauri::command]
 async fn selftest_done(app: tauri::AppHandle, note: String) -> Result<(), String> {
     if std::env::var("BOLTSTATION_SELFTEST").map(|v| v.is_empty()).unwrap_or(true) {
-        return Err("zelftest staat uit".into());
+        return Err(tr!("zelftest staat uit", "self-test is off", "Selbsttest ist aus"));
     }
     let mut labels: Vec<String> = app.webview_windows().keys().cloned().collect();
     labels.sort();
@@ -204,10 +206,10 @@ pub fn run() {
             logbook::log_delete_qso, logbook::log_delete, logbook::log_export,
             logbook::log_settings, logbook::log_set_settings, logbook::n1mm_send,
             dvk::dvk_list, dvk::dvk_save, dvk::dvk_load, dvk::dvk_delete, dvk::dvk_labels, dvk::dvk_set_labels,
-            dvk::dvk_rec_start, dvk::dvk_rec_status, dvk::dvk_rec_stop,
+            dvk::dvk_rec_start, dvk::dvk_rec_status, dvk::dvk_rec_stop, dvk::recording_save, dvk::recordings_open_dir,
             wsjtx::wsjtx_status, wsjtx::wsjtx_apply, wsjtx::wsjtx_decodes, wsjtx::wsjtx_reply, wsjtx::wsjtx_halt, wsjtx_run::wsjtx_run_status, wsjtx_run::wsjtx_run_config, wsjtx_run::wsjtx_start, wsjtx_run::wsjtx_stop, ntp::ntp_query, wintime::clock_status, wintime::clock_setup, wintime::clock_resync, winkey::winkey_get, winkey::winkey_set, winkey::winkey_status, cwkey::cwkey_config, cwkey::cwkey_status,
             audio_bridge::bridge_devices, audio_bridge::bridge_get, audio_bridge::bridge_set, audio_bridge::bridge_status,
-            web::web_config, web::web_config_set, web::web_certs_open, web::web_ca_install, tray::app_config, tray::app_config_set, tray::close_choice, tray::open_url,
+            web::web_config, web::web_config_set, web::web_certs_open, web::web_ca_install, tray::app_config, tray::app_config_set, tray::close_choice, tray::open_url, i18n::set_ui_lang,
             tts::tts_status, tts::tts_install_piper, tts::tts_install_voice, tts::tts_remove_voice, tts::tts_synth, tts::tts_settings, tts::tts_set_settings, tts::tts_open_dir
         ])
         .build(tauri::generate_context!())
