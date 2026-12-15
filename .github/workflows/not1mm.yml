@@ -1,0 +1,85 @@
+# Not1MM (contest-logger) bouwen voor BoltStation: upstream-commit uit not1mm.lock,
+# met de patches uit not1mm-patches/, als losse map met PyInstaller (geen Python nodig
+# op de pc). Daarna kort starten met NOT1MM_HOME om te zien dat alles in die map komt.
+name: not1mm
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: [not1mm]
+    paths: [not1mm-patches/**, not1mm.lock, scripts/not1mm/**, scripts/ci/fetch-not1mm.sh, .github/workflows/not1mm.yml]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows-x64
+          - os: ubuntu-22.04
+            target: linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Not1MM ophalen en patchen
+        shell: bash
+        run: bash scripts/ci/fetch-not1mm.sh not1mm-src
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Linux-bibliotheken
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libportaudio2 libsndfile1 libxkbcommon-x11-0 libxcb-cursor0 libegl1 >/dev/null
+      - name: Bouwen
+        shell: bash
+        run: |
+          python -m pip install -q ./not1mm-src pyinstaller
+          python -m PyInstaller --noconfirm --clean --log-level WARN --name not1mm --windowed \
+            --collect-submodules not1mm --collect-data not1mm \
+            --collect-all notctyparser --collect-all sounddevice --collect-all soundfile --collect-all adif_io \
+            --distpath dist --workpath build scripts/not1mm/launcher.py
+          cp not1mm-src/LICENSE dist/not1mm/LICENSE-Not1MM.txt
+          {
+            echo "Not1MM $(python -c 'import not1mm.lib.version as v; print(v.__version__)') voor BoltStation"
+            echo "Bron: https://github.com/mbridak/not1mm commit $(awk '{print $1; exit}' not1mm.lock)"
+            echo "met de patches uit BoltStation/not1mm-patches: $(ls not1mm-patches | tr '\n' ' ')"
+            echo "Licentie: GNU GPL v3 (LICENSE-Not1MM.txt)."
+          } > dist/not1mm/BRON.txt
+          cp not1mm-patches/*.diff dist/not1mm/
+      - name: Starttest (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $home1 = Join-Path $PWD "n1home"
+          $env:NOT1MM_HOME = $home1
+          $p = Start-Process -FilePath "dist\not1mm\not1mm.exe" -PassThru
+          Start-Sleep 25
+          $alive = -not $p.HasExited
+          if ($alive) { Stop-Process $p -Force }
+          Get-ChildItem $home1 | ForEach-Object { "  $($_.Name)" }
+          if (-not $alive) { Write-Host "FOUT: Not1MM is gestopt (exit $($p.ExitCode))"; exit 1 }
+          if (-not (Test-Path (Join-Path $home1 "not1mm.json"))) { Write-Host "FOUT: geen not1mm.json in NOT1MM_HOME"; exit 1 }
+          if (Test-Path "$env:APPDATA\not1mm") { Write-Host "FOUT: Not1MM schreef toch naar %APPDATA%"; exit 1 }
+      - name: Starttest (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          export NOT1MM_HOME="$PWD/n1home" QT_QPA_PLATFORM=offscreen
+          set +e; timeout 25 dist/not1mm/not1mm; code=$?; set -e
+          ls n1home
+          [ "$code" = 124 ] || { echo "FOUT: Not1MM stopte (exit $code)"; exit 1; }
+          [ -f n1home/not1mm.json ] || { echo "FOUT: geen not1mm.json"; exit 1; }
+          [ ! -e ~/.config/not1mm ] || { echo "FOUT: schreef naar ~/.config"; exit 1; }
+      - name: Inpakken
+        shell: bash
+        run: |
+          cd dist
+          if [ "${{ runner.os }}" = Windows ]; then 7z a -bd -mx=7 ../not1mm-${{ matrix.target }}.zip not1mm >/dev/null
+          else tar czf ../not1mm-${{ matrix.target }}.tar.gz not1mm; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: not1mm-${{ matrix.target }}
+          path: not1mm-${{ matrix.target }}.*

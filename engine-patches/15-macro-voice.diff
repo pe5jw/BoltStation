@@ -1,0 +1,36 @@
+diff --git a/Station.Engine.Hosting/Cat/BoltStationMacros.cs b/Station.Engine.Hosting/Cat/BoltStationMacros.cs
+index 8ad38fb..a03fe4e 100644
+--- a/Station.Engine.Hosting/Cat/BoltStationMacros.cs
++++ b/Station.Engine.Hosting/Cat/BoltStationMacros.cs
+@@ -29,7 +29,8 @@ public sealed record BoltStationMacro(
+ 
+ public static class BoltStationMacros
+ {
+-    public static readonly string[] Kinds = { "dvk", "cw", "cwmacro", "rtty", "rttymacro", "stop" };
++    // "voice": een WAV-bestand van Not1MM (<data>/not1mm/voice-out/<arg>.wav), alleen een korte naam.
++    public static readonly string[] Kinds = { "dvk", "cw", "cwmacro", "rtty", "rttymacro", "stop", "voice" };
+     private const int Keep = 64;
+     private const int MaxArg = 240;
+     private static readonly object Sync = new();
+@@ -42,6 +43,8 @@ public static class BoltStationMacros
+     public static bool Enqueue(string kind, string arg)
+     {
+         if (Array.IndexOf(Kinds, kind) < 0 || arg.Length > MaxArg) return false;
++        if (kind == "voice" && (arg.Length is 0 or > 32 || !arg.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')))
++            return false;
+         lock (Sync)
+         {
+             Items.AddLast(new BoltStationMacro(++_seq, kind, arg, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+diff --git a/StationEngine/BoltStationMacrosEndpoints.cs b/StationEngine/BoltStationMacrosEndpoints.cs
+index 0ca750f..6b326c5 100644
+--- a/StationEngine/BoltStationMacrosEndpoints.cs
++++ b/StationEngine/BoltStationMacrosEndpoints.cs
+@@ -3,7 +3,7 @@
+ // of van andere programma's. Zie Station.Engine.Hosting/Cat/BoltStationMacros.cs.
+ //
+ //   GET  /api/boltstation/macros?after=<seq>  → { "seq": 12, "items": [ { seq, kind, arg, atMs }, … ] }
+-//   POST /api/boltstation/macros              ← { "kind": "dvk" | "cw" | "cwmacro" | "rtty" | "rttymacro" | "stop", "arg": "…" }
++//   POST /api/boltstation/macros              ← { "kind": "dvk" | "cw" | "cwmacro" | "rtty" | "rttymacro" | "stop" | "voice", "arg": "…" }
+ 
+ using Zeus.Server.Cat;
+ 

@@ -299,3 +299,18 @@ pub fn recordings_open_dir() -> Result<(), String> {
     let r = std::process::Command::new("xdg-open").arg(&d).spawn();
     r.map(|_| ()).map_err(|e| e.to_string())
 }
+
+/// Spraakmacro van Not1MM: <data>/not1mm/voice-out/<naam>.wav (zie not1mm-patches/N2).
+#[tauri::command]
+pub fn not1mm_voice_load(name: String) -> Result<tauri::ipc::Response, String> {
+    let ok = !name.is_empty() && name.len() <= 32 && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !ok {
+        return Err(tr!("ongeldige bestandsnaam: {name}", "invalid file name: {name}", "ungültiger Dateiname: {name}"));
+    }
+    let p = crate::engine::data_dir().join("not1mm").join("voice-out").join(format!("{name}.wav"));
+    let data = std::fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+    if data.len() > 2 * MAX_BYTES {
+        return Err(tr!("bestand te groot", "file too large", "Datei zu groß"));
+    }
+    Ok(tauri::ipc::Response::new(data))
+}

@@ -53,6 +53,7 @@
     "allow-dvk-save",
     "allow-recording-save",
     "allow-recordings-open-dir",
+    "allow-not1mm-voice-load",
     "allow-dvk-load",
     "allow-dvk-delete",
     "allow-dvk-labels",

@@ -183,10 +183,13 @@ jobs:
             Write-Host "CAT-antwoord: '$ans'"
             if ($ans -ne "?;KY0;PB0;") { $fail = $true }
           } catch { Write-Host "CAT-verbinding mislukt: $_"; $fail = $true }
+          # patch 15: spraakmacro van Not1MM (alleen een korte bestandsnaam)
+          $c = Code "http://127.0.0.1:4041/api/boltstation/macros" "POST" '{"kind":"voice","arg":"v1"}'; Write-Host "voice-macro: $c"; if ($c -ne 200) { $fail = $true }
+          $c = Code "http://127.0.0.1:4041/api/boltstation/macros" "POST" '{"kind":"voice","arg":"../x"}'; Write-Host "voice-macro met pad: $c"; if ($c -ne 400) { $fail = $true }
           $q = (Invoke-WebRequest "http://127.0.0.1:4041/api/boltstation/macros?after=0" -UseBasicParsing).Content | ConvertFrom-Json
           $got = ($q.items | ForEach-Object { "$($_.kind)=$($_.arg)" }) -join "|"
           Write-Host "macro-wachtrij: $got"
-          if ($got -ne "dvk=2|dvk=3|cw=TEST DE PE5JW|cwmacro=2|rtty=cq test|stop=") { $fail = $true }
+          if ($got -ne "dvk=2|dvk=3|cw=TEST DE PE5JW|cwmacro=2|rtty=cq test|stop=|voice=v1") { $fail = $true }
           Start-Sleep 2
           Write-Host "WS na Opus-frames: $($ws.State); engine actief: $(-not $p.HasExited)"
           if ($ws.State -ne 'Open' -or $p.HasExited) { $fail = $true }

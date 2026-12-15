@@ -1,0 +1,133 @@
+diff --git a/not1mm/voice_keying.py b/not1mm/voice_keying.py
+index 18c1ed4..8f0cabf 100644
+--- a/not1mm/voice_keying.py
++++ b/not1mm/voice_keying.py
+@@ -7,7 +7,10 @@ Purpose: A voice keying class to handle playing soundfiles and activating PTT
+          Run in it's own thread.
+ """
+ 
++import json
+ import logging
++import os
++import urllib.request
+ from pathlib import Path
+ 
+ try:
+@@ -25,8 +28,34 @@ from not1mm.lib.preferences import Preferences
+ logger = logging.getLogger(__name__)
+ 
+ 
++# BoltStation: when BoltStation starts Not1MM it sets BOLTSTATION_URL (the local
++# station-engine, e.g. http://127.0.0.1:4732). Voice macros are then not played on a
++# sound card: the voicing files are joined into one WAV in <NOT1MM_HOME>/voice-out
++# and BoltStation sends it to air (it keys MOX itself).
++BOLTSTATION_URL = os.environ.get("BOLTSTATION_URL", "").strip().rstrip("/")
++VOICE_SLOTS = 8
++
++
++def boltstation_macro(kind: str, arg: str = "") -> bool:
++    """Queue a macro in BoltStation (POST /api/boltstation/macros)."""
++    req = urllib.request.Request(
++        f"{BOLTSTATION_URL}/api/boltstation/macros",
++        data=json.dumps({"kind": kind, "arg": arg}).encode(),
++        headers={"Content-Type": "application/json"},
++        method="POST",
++    )
++    try:
++        with urllib.request.urlopen(req, timeout=2) as resp:
++            return 200 <= resp.status < 300
++    except OSError as err:
++        logger.warning("BoltStation macro %s failed: %s", kind, err)
++        return False
++
++
+ def has_output_device(sounddevice_name="default") -> bool:
+     """Return True when the selected output audio device is available."""
++    if BOLTSTATION_URL:
++        return True
+     if sd is None:
+         return False
+     try:
+@@ -66,8 +95,38 @@ class Voice(QObject):
+         self.pref = Preferences.data()
+         self.time_to_quit = False
+ 
++    voice_slot = 0
++
++    def send_to_boltstation(self) -> None:
++        """Join the queued voicings into one 48 kHz mono WAV and let BoltStation play it."""
++        files = [f for f in self.voicings if Path(f).is_file()]
++        self.voicings.clear()
++        if not files:
++            return
++        parts = []
++        for filename in files:
++            data, rate = sf.read(filename, dtype="float32")
++            if data.ndim > 1:
++                data = data.mean(axis=1)
++            parts.append(resample(data, rate, 48000))
++        out_dir = Path(self.data_path) / "voice-out"
++        out_dir.mkdir(parents=True, exist_ok=True)
++        Voice.voice_slot = (Voice.voice_slot + 1) % VOICE_SLOTS
++        name = f"v{Voice.voice_slot}"
++        sf.write(out_dir / f"{name}.wav", np.concatenate(parts), 48000, subtype="PCM_16")
++        boltstation_macro("voice", name)
++
+     def run(self):
+         while not self.time_to_quit:
++            if BOLTSTATION_URL:
++                if len(self.voicings):
++                    try:
++                        self.send_to_boltstation()
++                    except (OSError, RuntimeError, ValueError) as err:
++                        logger.warning("BoltStation voice: %s", err)
++                        self.voicings.clear()
++                QThread.msleep(50)
++                continue
+             keyed = False
+             while len(self.voicings):
+                 if not has_output_device(self.sounddevice):
+@@ -114,6 +173,10 @@ class Voice(QObject):
+         -------
+         None
+         """
++        if BOLTSTATION_URL:
++            self.voicings.clear()
++            boltstation_macro("stop")
++            return
+         if sd is None:
+             return
+         self.voicings.clear()
+@@ -135,7 +198,7 @@ class Voice(QObject):
+         """
+ 
+         logger.debug("Voicing: %s", the_string)
+-        if sd is None:
++        if sd is None and not BOLTSTATION_URL:
+             logger.warning("Sounddevice/portaudio not installed.")
+             return
+         if not has_output_device(self.sounddevice):
+@@ -144,6 +207,8 @@ class Voice(QObject):
+         op_path = self.data_path / self.pref.get("current_op", "").replace("/", "-")
+ 
+         char_iterator = iter(the_string.lower())
++        # Collect first, then queue at once, so the player never sees half a macro.
++        queued = []
+ 
+         for char in char_iterator:
+             if char == "[":
+@@ -154,11 +219,12 @@ class Voice(QObject):
+                     substring += sub_char
+                 filename = f"{op_path!s}/{substring}.wav"
+                 if Path(filename).is_file():
+-                    self.voicings.append(filename)
++                    queued.append(filename)
+             if char in "abcdefghijklmnopqrstuvwxyz 1234567890[]":
+                 if char == " ":
+                     char = "space"
+                 filename = f"{op_path!s}/{char}.wav"
+                 if Path(filename).is_file():
+                     logger.debug("Voicing: %s", filename)
+-                    self.voicings.append(filename)
++                    queued.append(filename)
++        self.voicings.extend(queued)

@@ -1,0 +1,32 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index e964919..0c1506a 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -1124,7 +1124,13 @@ class MainWindow(QtWidgets.QMainWindow):
+         self.no_focus_dock_tabs()
+         self.cwspeed_spinbox_changed()
+ 
+-        if not DEBUG_ENABLED and VersionTest(__version__).test():
++        # BoltStation: no automatic internet traffic (version check on PyPI) in
++        # the portable build; cty/SCP updates and call lookups stay user-initiated.
++        if (
++            not DEBUG_ENABLED
++            and not os.environ.get("NOT1MM_HOME", "").strip()
++            and VersionTest(__version__).test()
++        ):
+             self.show_message_box(
+                 "There is a newer version of not1mm available.\n"
+                 "You can update to the current version by using:\n\n"
+@@ -5246,7 +5252,11 @@ def is_flatpak() -> bool:
+ def install_icons() -> None:
+     """Install icons"""
+ 
+-    if sys.platform == "linux" and not is_flatpak():
++    if (
++        sys.platform == "linux"
++        and not is_flatpak()
++        and not os.environ.get("NOT1MM_HOME", "").strip()  # BoltStation: portable, no desktop install
++    ):
+         os.system(
+             "xdg-icon-resource install --size 32 --context apps --mode user "
+             f"{fsutils.APP_DATA_PATH}/k6gte.not1mm-32.png k6gte-not1mm"

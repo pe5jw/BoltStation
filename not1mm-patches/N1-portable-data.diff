@@ -1,0 +1,58 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index 3cd10b5..e964919 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -1024,7 +1024,13 @@ class MainWindow(QtWidgets.QMainWindow):
+         self.setup_language_menu()
+ 
+         self.show_splash_msg("Restoring window states.")
+-        self.settings = QSettings("K6GTE", "not1mm")
++        if os.environ.get("NOT1MM_HOME", "").strip():
++            # BoltStation: window layout in the portable data folder, not the registry
++            self.settings = QSettings(
++                str(fsutils.USER_DATA_PATH / "not1mm.ini"), QSettings.Format.IniFormat
++            )
++        else:
++            self.settings = QSettings("K6GTE", "not1mm")
+         if self.settings.value("windowState") is not None:
+             self.restoreState(self.settings.value("windowState"))
+         if self.settings.value("geometry") is not None:
+diff --git a/not1mm/fsutils.py b/not1mm/fsutils.py
+index 30a732b..6cb04d0 100644
+--- a/not1mm/fsutils.py
++++ b/not1mm/fsutils.py
+@@ -24,12 +24,14 @@ CONFIG_FILE = CONFIG_PATH / "not1mm.json"
+ LOG_FILE = USER_DATA_PATH / "not1mm_debug.log"
+ 
+ # Create directories if they do not exist on Linux systems
+-if platform.system() not in ["Windows", "Darwin"]:
++_PORTABLE = bool(os.environ.get("NOT1MM_HOME", "").strip())
++
++if platform.system() not in ["Windows", "Darwin"] and not _PORTABLE:
+     Path(CONFIG_PATH).mkdir(parents=True, exist_ok=True)
+     Path(USER_DATA_PATH).mkdir(parents=True, exist_ok=True)
+ 
+ # Define and create directories if they do not exist on Windows or Mac systems
+-if platform.system() in ["Windows", "Darwin"]:
++if platform.system() in ["Windows", "Darwin"] and not _PORTABLE:
+     _app_paths = AppDataPaths(name="not1mm")
+     _app_paths.setup()
+     LOG_FILE = _app_paths.get_log_file_path(name="appplication.log")
+@@ -38,6 +40,17 @@ if platform.system() in ["Windows", "Darwin"]:
+     CONFIG_PATH = USER_DATA_PATH
+     CONFIG_FILE = CONFIG_PATH / "not1mm.json"
+ 
++# BoltStation: portable data folder. When NOT1MM_HOME is set (BoltStation starts
++# Not1MM with <BoltStation>\data\not1mm), all settings, logs and databases live
++# there instead of in the user's profile.
++_PORTABLE_HOME = os.environ.get("NOT1MM_HOME", "").strip()
++if _PORTABLE_HOME:
++    USER_DATA_PATH = Path(_PORTABLE_HOME).expanduser().resolve()
++    USER_DATA_PATH.mkdir(parents=True, exist_ok=True)
++    CONFIG_PATH = USER_DATA_PATH
++    CONFIG_FILE = CONFIG_PATH / "not1mm.json"
++    LOG_FILE = USER_DATA_PATH / "not1mm_debug.log"
++
+ # User-provided contest definitions.  The parser reads the bundled directory
+ # in not1mm/data/udc first, so a file here with the same name wins.
+ UDC_PATH = USER_DATA_PATH / "udc"

@@ -5,7 +5,7 @@
 import { type EngineClient, isTauri, Signal } from "./client";
 import { abortCw, getDxCall, sendCw, sendMacro } from "./cw";
 import { dvkLoad } from "./dvk";
-import { playToAir } from "./txaudio";
+import { decodeToMono48k, playToAir } from "./txaudio";
 import { stopAllTx } from "./fkeys";
 import { loadRttyMacros, sendRtty } from "./rtty";
 import { expandStation, loadStation, station } from "./station";
@@ -28,6 +28,14 @@ async function run(engine: EngineClient, m: CatMacro) {
       if (!s) throw new Error(`spraakgeheugen F${n} is leeg`);
       // niet wachten tot het klaar is: een stop-opdracht moet er meteen door kunnen
       void playToAir(engine, s, { label: `F${n}` });
+      return;
+    }
+    case "voice": {
+      // spraakmacro van Not1MM: <data>/not1mm/voice-out/<naam>.wav (engine-patch 15)
+      const { invoke } = await import("@tauri-apps/api/core");
+      const buf = await invoke<ArrayBuffer>("not1mm_voice_load", { name: m.arg });
+      const s = await decodeToMono48k(buf);
+      void playToAir(engine, s, { label: "Not1MM" });
       return;
     }
     case "stop":
