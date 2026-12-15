@@ -1,0 +1,57 @@
+diff --git a/Station.Engine.Hosting/Tci/TciCwParser.cs b/Station.Engine.Hosting/Tci/TciCwParser.cs
+index 0785837..ccb38f5 100644
+--- a/Station.Engine.Hosting/Tci/TciCwParser.cs
++++ b/Station.Engine.Hosting/Tci/TciCwParser.cs
+@@ -46,7 +46,7 @@ public static class TciCwParser
+     /// <summary>Parsed shape of <c>cw_macros:slot</c>. Slot is 1-based
+     /// per the TCI spec; the session resolves it against
+     /// <see cref="Zeus.Server.CwSettingsStore"/>.</summary>
+-    public readonly record struct CwMacrosArgs(int Slot1Based);
++    public readonly record struct CwMacrosArgs(int Slot1Based, string? Text = null);
+ 
+     /// <summary>Parsed shape of <c>cw_macros_speed:wpm</c>. Null indicates
+     /// the query form (no args) — caller responds with the current value.</summary>
+@@ -103,6 +103,15 @@ public static class TciCwParser
+     public static CwMacrosArgs? ParseCwMacros(string[] args)
+     {
+         if (args is null || args.Length < 1) return null;
++        // BoltStation: ExpertSDR3-vorm cw_macros:rx,tekst; (gebruikt door o.a.
++        // Not1MM). Tekst mag komma's bevatten; die zijn door de parser gesplitst.
++        if (args.Length >= 2)
++        {
++            if (!TciProtocol.TryParseInt(args[0], out _)) return null;
++            string text = string.Join(",", args, 1, args.Length - 1).Trim();
++            if (text.Length == 0) return null;
++            return new CwMacrosArgs(0, text);
++        }
+         if (!TciProtocol.TryParseInt(args[0], out int slot)) return null;
+         if (slot < 1 || slot > Zeus.Server.CwSettingsStore.MaxMacros) return null;
+         return new CwMacrosArgs(slot);
+diff --git a/Station.Engine.Hosting/Tci/TciSession.cs b/Station.Engine.Hosting/Tci/TciSession.cs
+index 961e02a..97dc82b 100644
+--- a/Station.Engine.Hosting/Tci/TciSession.cs
++++ b/Station.Engine.Hosting/Tci/TciSession.cs
+@@ -736,6 +736,11 @@ public sealed class TciSession : IDisposable
+                 case "cw_msg":
+                     HandleCwMsg(args);
+                     break;
++                // BoltStation: stoppen zoals ExpertSDR3 (Not1MM stuurt beide).
++                case "cw_terminate":
++                case "cw_macros_stop":
++                    _cwEngine.Abort("tci." + command);
++                    break;
+                 case "keyer":
+                     HandleKeyer(args);
+                     break;
+@@ -1496,6 +1501,11 @@ public sealed class TciSession : IDisposable
+             _log.LogDebug("tci.cw_macros malformed args={Args}", string.Join(',', args));
+             return;
+         }
++        if (parsed.Value.Text is string freeText)
++        {
++            _ = _cwEngine.SendAsync(freeText, wpm: null, CancellationToken.None).AsTask();
++            return;
++        }
+         var macros = _cwSettings.Get().Macros;
+         int idx = parsed.Value.Slot1Based - 1;
+         if (idx >= macros.Length || string.IsNullOrWhiteSpace(macros[idx]))
