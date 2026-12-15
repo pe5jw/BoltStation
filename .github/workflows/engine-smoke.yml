@@ -56,9 +56,43 @@ jobs:
               $tciOk = ($ws.State -eq 'Open') -and ($first -match 'protocol:')
             } catch { Write-Host "TCI FOUT: $($_.Exception.InnerException.Message)" }
           }
+          # patch 14: CW-tekst via TCI zoals Not1MM (cw_macros:rx,tekst) en stoppen
+          $cwOk = $false
+          if ($tciOk) {
+            function TciSend($t) { $b = [Text.Encoding]::ASCII.GetBytes($t); $ws.SendAsync([ArraySegment[byte]]$b, [System.Net.WebSockets.WebSocketMessageType]::Text, $true, [Threading.CancellationToken]::None).Wait(3000) | Out-Null }
+            function TciRead($ms) {
+              # een openstaande ReceiveAsync wordt bewaard en de volgende keer afgemaakt
+              $all = ""; $end = (Get-Date).AddMilliseconds($ms)
+              while ((Get-Date) -lt $end) {
+                if (-not $script:rt) { $script:rb = [byte[]]::new(65536); $script:rt = $ws.ReceiveAsync([ArraySegment[byte]]$script:rb, [Threading.CancellationToken]::None) }
+                if (-not $script:rt.Wait([int][Math]::Max(1, ($end - (Get-Date)).TotalMilliseconds))) { break }
+                $all += [Text.Encoding]::ASCII.GetString($script:rb, 0, $script:rt.Result.Count)
+                $script:rt = $null
+              }
+              return $all
+            }
+            # eerst de begroeting leeg lezen (eindigt met ready;)
+            for ($i = 0; $i -lt 20; $i++) { if ((TciRead 500) -match 'ready;') { break } }
+            $seq0 = (Invoke-RestMethod http://127.0.0.1:4040/api/cw/status).abortSeq
+            # zonder radio weigert de engine MOX; dat logt de tekst (cw.mox.refused text=…)
+            TciSend "cw_macros:0,CQ TEST,DE PE5JW;"
+            $msgs = TciRead 2500
+            TciSend "cw_terminate;cw_macros_stop;"
+            $msgs += TciRead 1000
+            $seq1 = (Invoke-RestMethod http://127.0.0.1:4040/api/cw/status).abortSeq
+            Write-Host "TCI CW: abortSeq $seq0 -> $seq1, cw_macros_empty: $($msgs -match 'cw_macros_empty')"
+            $cwOk = (($seq1 - $seq0) -eq 2)
+          }
           if (-not $p.HasExited) { Stop-Process $p -Force }
+          Start-Sleep 1
+          $logs = @("out.log") + @(Get-ChildItem (Resolve-Path "..") -Recurse -Filter "zeus-app*.log" -ErrorAction SilentlyContinue | ForEach-Object FullName)
+          Write-Host "logbestanden: $($logs -join ', ')"
+          $cwLog = Select-String -Path $logs -Pattern 'cw\.(mox\.refused|play|job)[^\r\n]*CQ TEST,DE PE5JW' -ErrorAction SilentlyContinue | Select-Object -First 1
+          Write-Host "engine-log CW-tekst: $cwLog"
+          if (-not $cwLog) { Select-String -Path $logs -Pattern 'cw\.' | Select-Object -First 10 | ForEach-Object { "  $_" }; $cwOk = $false }
           if (-not $ok) { exit 1 }
           if (-not $tciOk) { Write-Host "FOUT: TCI-poort opent geen WebSocket"; exit 1 }
+          if (-not $cwOk) { Write-Host "FOUT: CW-tekst/stop via TCI (patch 14)"; exit 1 }
           # Patch 06: alle engine-data in <installatiemap>\data, niets in het gebruikersprofiel
           Write-Host "== datamappen =="
           $leaks = @("$env:LOCALAPPDATA\Zeus", "$env:APPDATA\Zeus", "$env:PROGRAMDATA\ZeusSDR") | Where-Object { Test-Path $_ }
