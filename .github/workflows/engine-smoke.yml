@@ -74,16 +74,20 @@ jobs:
             # eerst de begroeting leeg lezen (eindigt met ready;)
             for ($i = 0; $i -lt 20; $i++) { if ((TciRead 500) -match 'ready;') { break } }
             $seq0 = (Invoke-RestMethod http://127.0.0.1:4040/api/cw/status).abortSeq
+            # zonder radio weigert de engine MOX; dat logt de tekst (cw.mox.refused text=…)
             TciSend "cw_macros:0,CQ TEST,DE PE5JW;"
-            Start-Sleep -Milliseconds 300
+            $msgs = TciRead 2500
             TciSend "cw_terminate;cw_macros_stop;"
-            $msgs = TciRead 4000
+            $msgs += TciRead 1000
             $seq1 = (Invoke-RestMethod http://127.0.0.1:4040/api/cw/status).abortSeq
-            $empty = $msgs -match 'cw_macros_empty'
-            Write-Host "TCI CW: abortSeq $seq0 -> $seq1, cw_macros_empty: $empty"
-            $cwOk = (($seq1 - $seq0) -eq 2) -and $empty
+            Write-Host "TCI CW: abortSeq $seq0 -> $seq1, cw_macros_empty: $($msgs -match 'cw_macros_empty')"
+            $cwOk = (($seq1 - $seq0) -eq 2)
           }
           if (-not $p.HasExited) { Stop-Process $p -Force }
+          Start-Sleep 1
+          $cwLog = Select-String -Path out.log -Pattern 'cw\.(mox\.refused|play|job)[^\r\n]*CQ TEST,DE PE5JW' -ErrorAction SilentlyContinue | Select-Object -First 1
+          Write-Host "engine-log CW-tekst: $cwLog"
+          if (-not $cwLog) { Get-Content out.log | Select-String 'cw\.' | Select-Object -First 10 | ForEach-Object { "  $_" }; $cwOk = $false }
           if (-not $ok) { exit 1 }
           if (-not $tciOk) { Write-Host "FOUT: TCI-poort opent geen WebSocket"; exit 1 }
           if (-not $cwOk) { Write-Host "FOUT: CW-tekst/stop via TCI (patch 14)"; exit 1 }
