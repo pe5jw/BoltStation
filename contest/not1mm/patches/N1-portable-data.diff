@@ -1,0 +1,61 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index 3cd10b5..032431d 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -1024,7 +1024,13 @@ class MainWindow(QtWidgets.QMainWindow):
+         self.setup_language_menu()
+ 
+         self.show_splash_msg("Restoring window states.")
+-        self.settings = QSettings("K6GTE", "not1mm")
++        if fsutils.PORTABLE:
++            # BoltStation build: window layout in the data folder, not the registry
++            self.settings = QSettings(
++                str(fsutils.USER_DATA_PATH / "not1mm.ini"), QSettings.Format.IniFormat
++            )
++        else:
++            self.settings = QSettings("K6GTE", "not1mm")
+         if self.settings.value("windowState") is not None:
+             self.restoreState(self.settings.value("windowState"))
+         if self.settings.value("geometry") is not None:
+diff --git a/not1mm/fsutils.py b/not1mm/fsutils.py
+index 30a732b..9f08c23 100644
+--- a/not1mm/fsutils.py
++++ b/not1mm/fsutils.py
+@@ -23,13 +23,21 @@ CONFIG_PATH = Path(_CONFIG_PATH)
+ CONFIG_FILE = CONFIG_PATH / "not1mm.json"
+ LOG_FILE = USER_DATA_PATH / "not1mm_debug.log"
+ 
++# BoltStation build: portable data folder. NOT1MM_HOME wins; otherwise a frozen
++# (PyInstaller) build keeps everything in a "data" folder next to the program,
++# like BoltStation does. Nothing goes to AppData, ~/.config or the registry.
++_HOME = os.environ.get("NOT1MM_HOME", "").strip()
++if not _HOME and getattr(sys, "frozen", False):
++    _HOME = str(Path(sys.executable).resolve().parent / "data")
++PORTABLE = bool(_HOME)
++
+ # Create directories if they do not exist on Linux systems
+-if platform.system() not in ["Windows", "Darwin"]:
++if platform.system() not in ["Windows", "Darwin"] and not PORTABLE:
+     Path(CONFIG_PATH).mkdir(parents=True, exist_ok=True)
+     Path(USER_DATA_PATH).mkdir(parents=True, exist_ok=True)
+ 
+ # Define and create directories if they do not exist on Windows or Mac systems
+-if platform.system() in ["Windows", "Darwin"]:
++if platform.system() in ["Windows", "Darwin"] and not PORTABLE:
+     _app_paths = AppDataPaths(name="not1mm")
+     _app_paths.setup()
+     LOG_FILE = _app_paths.get_log_file_path(name="appplication.log")
+@@ -38,6 +46,13 @@ if platform.system() in ["Windows", "Darwin"]:
+     CONFIG_PATH = USER_DATA_PATH
+     CONFIG_FILE = CONFIG_PATH / "not1mm.json"
+ 
++if PORTABLE:
++    USER_DATA_PATH = Path(_HOME).expanduser().resolve()
++    USER_DATA_PATH.mkdir(parents=True, exist_ok=True)
++    CONFIG_PATH = USER_DATA_PATH
++    CONFIG_FILE = CONFIG_PATH / "not1mm.json"
++    LOG_FILE = USER_DATA_PATH / "not1mm_debug.log"
++
+ # User-provided contest definitions.  The parser reads the bundled directory
+ # in not1mm/data/udc first, so a file here with the same name wins.
+ UDC_PATH = USER_DATA_PATH / "udc"

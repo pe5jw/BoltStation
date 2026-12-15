@@ -1,0 +1,19 @@
+# contest/ — Not1MM en Renfield voor BoltStation
+
+Los van de BoltStation-app: eigen patches, eigen build (`.github/workflows/contest.yml`) en eigen
+releases (tags `contest-v…`, niet als "latest"). Voor gebruikers: zie [LEES-MIJ.md](LEES-MIJ.md).
+
+| Map | Inhoud |
+|---|---|
+| `not1mm/lock` | upstream-commit van mbridak/not1mm (ook in de fork pe5jw/not1mm) |
+| `not1mm/patches/` | N1 data-map, N2 spraak via TCI-audio, N3 geen automatisch internet |
+| `renfield/lock` | upstream-commit van mbridak/renfield |
+| `renfield/patches/` | R1 data-map |
+| `*/launcher.py` | startpunt voor PyInstaller (Renfield: ook `--web`) |
+| `fetch.sh` | `bash contest/fetch.sh not1mm|renfield <map>`: ophalen + patchen |
+
+Bijwerken naar een nieuwe upstream-versie: commit in `lock` aanpassen, `fetch.sh` draaien; als een
+patch niet meer past, opnieuw maken in de fork en de `.diff` vervangen.
+
+BoltStation zelf heeft hiervoor alleen engine-patch 14 (CW-tekst en stoppen via TCI); TCI-zendaudio
+zat al in de engine.

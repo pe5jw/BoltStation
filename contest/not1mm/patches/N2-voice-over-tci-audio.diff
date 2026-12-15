@@ -1,0 +1,315 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index 032431d..ea10fad 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -128,6 +128,7 @@ from not1mm.rotator import RotatorWindow
+ from not1mm.rtc_service import RTCService
+ from not1mm.statistics import StatsWindow
+ from not1mm.vfo import VfoWindow
++from not1mm import voice_keying
+ from not1mm.voice_keying import Voice, has_output_device
+ from not1mm.zone_tracker import ZoneWindow
+ 
+@@ -856,6 +857,8 @@ class MainWindow(QtWidgets.QMainWindow):
+         self.voice_process.ptt_on.connect(self.ptt_on)
+         self.voice_process.ptt_off.connect(self.ptt_off)
+         self.voice_process.data_path = fsutils.USER_DATA_PATH
++        # BoltStation build: voice macros as TCI TX audio when the radio is on TCI
++        voice_keying.tci_audio_client = self.tci_voice_client
+         self.voice_process.sounddevice = self.pref.get("sounddevice", "default")
+         self.voice_thread.start()
+ 
+@@ -3003,6 +3006,15 @@ class MainWindow(QtWidgets.QMainWindow):
+         ):
+             self.rig_control.stopcw()
+ 
++    def tci_voice_client(self):
++        """The online TCI client when the radio is on TCI, else None (voice keyer)."""
++        rig = self.rig_control
++        if rig is None or getattr(rig, "interface", "") != "tci":
++            return None
++        if os.environ.get("NOT1MM_TCI_VOICE", "1") == "0":
++            return None
++        return getattr(getattr(rig, "cat", None), "client", None)
++
+     def stop_all(self) -> None:
+         """Stop CW and rotator."""
+         self.stop_cw()
+diff --git a/not1mm/lib/tci_client.py b/not1mm/lib/tci_client.py
+index a48188f..bd34bd4 100644
+--- a/not1mm/lib/tci_client.py
++++ b/not1mm/lib/tci_client.py
+@@ -12,6 +12,7 @@ the CAT layer reads the cache instead of querying.
+ """
+ 
+ import logging
++import struct
+ 
+ from PyQt6.QtCore import (
+     QMetaObject,
+@@ -41,11 +42,42 @@ logger = logging.getLogger(__name__)
+ 
+ RECONNECT_BACKOFF_MS = (1000, 2000, 5000)
+ 
++# TCI binary streams (ExpertSDR3 TCI 1.9/2.0): 64-byte header of little-endian
++# uint32 fields, then the samples. Offsets used here: 0 receiver, 4 sample
++# rate, 8 sample type, 20 length (sample count, all channels), 24 stream type,
++# 28 channels.
++TCI_HEADER = 64
++TCI_FLOAT32 = 3
++TCI_TX_AUDIO_STREAM = 2
++TCI_TX_CHRONO = 3
++TX_AUDIO_RATE = 48000
++# Silence after the last sample before releasing PTT, so the tail is not cut.
++TX_AUDIO_TAIL = TX_AUDIO_RATE // 5
++
++
++def build_tx_audio_frame(samples: bytes, count: int, channels: int, rate: int) -> bytes:
++    """One TX_AUDIO_STREAM frame with float32 samples (count over all channels)."""
++    header = bytearray(TCI_HEADER)
++    struct.pack_into("<IIII", header, 0, 0, rate, TCI_FLOAT32, 0)
++    struct.pack_into("<III", header, 20, count, TCI_TX_AUDIO_STREAM, channels)
++    return bytes(header) + samples
++
++
++def parse_stream_header(frame: bytes):
++    """(stream type, sample rate, length, channels) or None."""
++    if len(frame) < TCI_HEADER:
++        return None
++    rate = struct.unpack_from("<I", frame, 4)[0]
++    length, stream_type, channels = struct.unpack_from("<III", frame, 20)
++    return stream_type, rate, length, channels
++
+ 
+ class TCIClient(QObject):
+     """Websocket transport and state cache for a TCI server."""
+ 
+     send_requested = pyqtSignal(str)
++    # BoltStation build: TX audio over TCI (voice keyer)
++    audio_requested = pyqtSignal()
+ 
+     def __init__(self, host: str, port: int, autostart: bool = True) -> None:
+         super().__init__()
+@@ -59,6 +91,7 @@ class TCIClient(QObject):
+             self.moveToThread(self.thread)
+             self.thread.started.connect(self.open_socket)
+             self.send_requested.connect(self.write_command)
++            self.audio_requested.connect(self.start_tx_audio)
+             self.thread.start()
+ 
+     def init_state(self) -> None:
+@@ -68,6 +101,10 @@ class TCIClient(QObject):
+         self.backoff = 0
+         self.closing = False
+         self.mutex = QMutex()
++        # TX audio: mono float32 at 48 kHz, played on the radio's TX_CHRONO requests
++        self.tx_audio = None
++        self.tx_pos = 0
++        self.tx_active = False
+         self.state = {
+             "vfo": "",
+             "mode": "",
+@@ -109,6 +146,34 @@ class TCIClient(QObject):
+         signal crosses threads as a queued connection."""
+         self.send_requested.emit(command)
+ 
++    # ---- TX audio (voice keyer): safe to call from any thread ----
++
++    def play_tx_audio(self, samples) -> bool:
++        """Key the radio with TCI as audio source and stream mono 48 kHz float32
++        samples (a numpy array) on its TX_CHRONO requests. Returns False offline."""
++        if not self.online:
++            return False
++        with QMutexLocker(self.mutex):
++            self.tx_audio = samples
++            self.tx_pos = 0
++            self.tx_active = True
++        self.audio_requested.emit()
++        return True
++
++    def stop_tx_audio(self) -> None:
++        """Stop streaming and release PTT."""
++        with QMutexLocker(self.mutex):
++            was_active = self.tx_active
++            self.tx_active = False
++            self.tx_audio = None
++        if was_active:
++            self.send("trx:0,false;")
++
++    @property
++    def tx_audio_busy(self) -> bool:
++        with QMutexLocker(self.mutex):
++            return self.tx_active
++
+     def wait_for_ready(self, timeout_ms: int) -> bool:
+         """Block until the handshake completes or the timeout expires.
+ 
+@@ -156,6 +221,7 @@ class TCIClient(QObject):
+         self.socket.connected.connect(self.on_connected)
+         self.socket.disconnected.connect(self.on_disconnected)
+         self.socket.textMessageReceived.connect(self.on_text_message)
++        self.socket.binaryMessageReceived.connect(self.on_binary_message)
+         self.socket.errorOccurred.connect(self.on_error)
+         self.reconnect_timer = QTimer()
+         self.reconnect_timer.setSingleShot(True)
+@@ -211,6 +277,50 @@ class TCIClient(QObject):
+                 continue
+             self.handle_frame(*parsed)
+ 
++    @pyqtSlot()
++    def start_tx_audio(self) -> None:
++        """Runs on the TCI thread: TX on, with TCI as the audio source."""
++        if self.socket is None or not self.online:
++            return
++        # our samples are 48 kHz; TCI as TX source for this PTT
++        self.socket.sendTextMessage("audio_samplerate:48000;trx:0,true,tci;")
++
++    def on_binary_message(self, payload) -> None:
++        """Answer each TX_CHRONO with as many samples as the radio asks for."""
++        frame = bytes(payload)
++        header = parse_stream_header(frame)
++        if header is None or header[0] != TCI_TX_CHRONO:
++            return
++        _stream_type, rate, length, channels = header
++        channels = channels if channels in (1, 2) else 2
++        frames = length // channels if length else 0
++        if frames <= 0:
++            return
++        import numpy as np  # noqa: PLC0415 -- only needed while transmitting voice
++
++        done = False
++        with QMutexLocker(self.mutex):
++            if not self.tx_active or self.tx_audio is None:
++                return
++            chunk = self.tx_audio[self.tx_pos : self.tx_pos + frames]
++            self.tx_pos += frames
++            if self.tx_pos >= len(self.tx_audio) + TX_AUDIO_TAIL:
++                self.tx_active = False
++                self.tx_audio = None
++                done = True
++        block = np.zeros(frames, dtype=np.float32)
++        block[: len(chunk)] = chunk
++        if channels == 2:
++            block = np.repeat(block, 2)
++        if self.socket is not None:
++            self.socket.sendBinaryMessage(
++                build_tx_audio_frame(
++                    block.astype("<f4").tobytes(), frames * channels, channels, rate or TX_AUDIO_RATE
++                )
++            )
++            if done:
++                self.socket.sendTextMessage("trx:0,false;")
++
+     def close(self) -> None:
+         """Stop the socket and its thread. Must run before app exit or the
+         process hangs on a live thread."""
+diff --git a/not1mm/voice_keying.py b/not1mm/voice_keying.py
+index 18c1ed4..c9c57e1 100644
+--- a/not1mm/voice_keying.py
++++ b/not1mm/voice_keying.py
+@@ -25,8 +25,25 @@ from not1mm.lib.preferences import Preferences
+ logger = logging.getLogger(__name__)
+ 
+ 
++# BoltStation build: when the radio is connected over TCI, voice macros are
++# streamed to the radio as TCI TX audio instead of played on a sound card.
++# The main window sets this to a callable returning the online TCIClient (or None).
++tci_audio_client = None
++
++
++def tci_client():
++    """The TCI client to send voice audio to, or None."""
++    try:
++        client = tci_audio_client() if tci_audio_client else None
++    except (AttributeError, RuntimeError):
++        return None
++    return client if client is not None and client.online else None
++
++
+ def has_output_device(sounddevice_name="default") -> bool:
+     """Return True when the selected output audio device is available."""
++    if tci_client() is not None:
++        return True
+     if sd is None:
+         return False
+     try:
+@@ -66,8 +83,34 @@ class Voice(QObject):
+         self.pref = Preferences.data()
+         self.time_to_quit = False
+ 
++    def send_over_tci(self, client) -> None:
++        """Join the queued voicings into one 48 kHz mono buffer and stream it
++        over TCI. The radio keys itself (trx with TCI as source)."""
++        files = [f for f in self.voicings if Path(f).is_file()]
++        self.voicings.clear()
++        parts = []
++        for filename in files:
++            data, rate = sf.read(filename, dtype="float32")
++            if data.ndim > 1:
++                data = data.mean(axis=1)
++            parts.append(resample(data, rate, 48000))
++        if not parts:
++            return
++        client.play_tx_audio(np.concatenate(parts).astype(np.float32))
++        while client.tx_audio_busy and not self.time_to_quit:
++            QThread.msleep(50)
++
+     def run(self):
+         while not self.time_to_quit:
++            client = tci_client() if len(self.voicings) else None
++            if client is not None:
++                try:
++                    self.send_over_tci(client)
++                except (OSError, RuntimeError, ValueError) as err:
++                    logger.warning("TCI voice: %s", err)
++                    self.voicings.clear()
++                    client.stop_tx_audio()
++                continue
+             keyed = False
+             while len(self.voicings):
+                 if not has_output_device(self.sounddevice):
+@@ -114,6 +157,11 @@ class Voice(QObject):
+         -------
+         None
+         """
++        client = tci_client()
++        if client is not None:
++            self.voicings.clear()
++            client.stop_tx_audio()
++            return
+         if sd is None:
+             return
+         self.voicings.clear()
+@@ -135,7 +183,7 @@ class Voice(QObject):
+         """
+ 
+         logger.debug("Voicing: %s", the_string)
+-        if sd is None:
++        if sd is None and tci_client() is None:
+             logger.warning("Sounddevice/portaudio not installed.")
+             return
+         if not has_output_device(self.sounddevice):
+@@ -144,6 +192,8 @@ class Voice(QObject):
+         op_path = self.data_path / self.pref.get("current_op", "").replace("/", "-")
+ 
+         char_iterator = iter(the_string.lower())
++        # Collect first, then queue at once, so the player never sees half a macro.
++        queued = []
+ 
+         for char in char_iterator:
+             if char == "[":
+@@ -154,11 +204,12 @@ class Voice(QObject):
+                     substring += sub_char
+                 filename = f"{op_path!s}/{substring}.wav"
+                 if Path(filename).is_file():
+-                    self.voicings.append(filename)
++                    queued.append(filename)
+             if char in "abcdefghijklmnopqrstuvwxyz 1234567890[]":
+                 if char == " ":
+                     char = "space"
+                 filename = f"{op_path!s}/{char}.wav"
+                 if Path(filename).is_file():
+                     logger.debug("Voicing: %s", filename)
+-                    self.voicings.append(filename)
++                    queued.append(filename)
++        self.voicings.extend(queued)

@@ -1,0 +1,38 @@
+diff --git a/renfield/lib/fsutils.py b/renfield/lib/fsutils.py
+index 7cd53a7..f3d9dfc 100644
+--- a/renfield/lib/fsutils.py
++++ b/renfield/lib/fsutils.py
+@@ -25,9 +25,23 @@ _CONFIG_PATH += "/renfield"
+ CONFIG_PATH = Path(_CONFIG_PATH)
+ CONFIG_FILE = CONFIG_PATH / "renfield.json"
+ LOG_FILE = USER_DATA_PATH / "renfield_debug.log"
++# BoltStation build: portable data folder. RENFIELD_HOME wins; otherwise a frozen
++# (PyInstaller) build keeps everything in a "data" folder next to the program.
++_HOME = os.environ.get("RENFIELD_HOME", "").strip()
++if not _HOME and getattr(sys, "frozen", False):
++    _HOME = str(Path(sys.executable).resolve().parent / "data")
++PORTABLE = bool(_HOME)
++if PORTABLE:
++    USER_DATA_PATH = Path(_HOME).expanduser().resolve()
++    HOME_PATH = str(USER_DATA_PATH)
++    CONFIG_PATH = USER_DATA_PATH
++    CONFIG_FILE = CONFIG_PATH / "renfield.json"
++    LOG_FILE = USER_DATA_PATH / "renfield_debug.log"
++    USER_DATA_PATH.mkdir(parents=True, exist_ok=True)
++
+ # print(f"{WORKING_PATH=}\n{HOME_PATH=}\n{APP_DATA_PATH=}\n{DATA_PATH=}\n{USER_DATA_PATH=}\n{CONFIG_PATH=}\n")
+ # Create directories if they do not exist on Linux systems
+-if platform.system() not in ["Windows", "Darwin"]:
++if platform.system() not in ["Windows", "Darwin"] and not PORTABLE:
+     try:
+         os.makedirs(CONFIG_PATH)
+     except FileExistsError:
+@@ -38,7 +52,7 @@ if platform.system() not in ["Windows", "Darwin"]:
+         ...
+ 
+ # Define and create directories if they do not exist on Windows or Mac systems
+-if platform.system() in ["Windows", "Darwin"]:
++if platform.system() in ["Windows", "Darwin"] and not PORTABLE:
+     _app_paths = AppDataPaths(name="renfield")
+     _app_paths.setup()
+     LOG_FILE = _app_paths.get_log_file_path(name="appplication.log")

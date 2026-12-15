@@ -1,0 +1,144 @@
+# Not1MM en Renfield voor gebruik met BoltStation: los van de BoltStation-app.
+# Upstream-commit uit contest/<app>/lock + patches uit contest/<app>/patches,
+# gebouwd met PyInstaller tot een map die je uitpakt en start (geen Python nodig).
+# Starttest: alles moet in de eigen data-map naast het programma komen.
+#
+# Release: Actions → contest → Run workflow met een tag, bv. contest-v1.
+name: contest
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release-tag (leeg = alleen bouwen), bv. contest-v1"
+        required: false
+  push:
+    branches: [main, contest]
+    paths: [contest/**, .github/workflows/contest.yml]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [not1mm, renfield]
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    env:
+      APP: ${{ matrix.app }}
+      TARGET: ${{ startsWith(matrix.os, 'windows') && 'windows-x64' || 'linux-x64' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Linux-bibliotheken
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libportaudio2 libsndfile1 libxkbcommon-x11-0 libxcb-cursor0 libegl1 >/dev/null
+      - name: Ophalen en patchen
+        shell: bash
+        run: bash contest/fetch.sh "$APP" src
+      - name: Bouwen
+        shell: bash
+        run: |
+          python -m pip install -q ./src pyinstaller
+          if [ "$APP" = not1mm ]; then
+            python -m PyInstaller --noconfirm --clean --log-level WARN --name not1mm --windowed \
+              --collect-submodules not1mm --collect-data not1mm \
+              --collect-all notctyparser --collect-all sounddevice --collect-all soundfile --collect-all adif_io \
+              --distpath dist --workpath build contest/not1mm/launcher.py
+          else
+            python -m pip install -q textual-serve
+            python -m PyInstaller --noconfirm --clean --log-level WARN --name renfield \
+              --collect-submodules renfield --collect-data renfield \
+              --collect-all textual --collect-all textual_serve --collect-all rich \
+              --distpath dist --workpath build contest/renfield/launcher.py
+          fi
+          ver=$(python -c "import $APP.lib.version as v; print(v.__version__)")
+          echo "$ver" > version.txt
+          cp src/LICENSE "dist/$APP/LICENSE-$APP.txt" 2>/dev/null || cp src/LICENSE* "dist/$APP/"
+          cp contest/$APP/patches/*.diff "dist/$APP/"
+          cp contest/LEES-MIJ.md "dist/$APP/LEES-MIJ.md"
+          {
+            echo "$APP $ver, gebouwd voor gebruik met BoltStation"
+            echo "Bron: https://github.com/mbridak/$APP commit $(awk '{print $1; exit}' contest/$APP/lock)"
+            echo "Met de patches die hier naast staan (*.diff). Licentie: GNU GPL v3."
+          } > "dist/$APP/BRON.txt"
+      - name: Starttest (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dir = "dist\$env:APP"; $data = Join-Path $dir "data"
+          if ($env:APP -eq "not1mm") {
+            $p = Start-Process -FilePath "$dir\not1mm.exe" -PassThru
+            Start-Sleep 25
+            $alive = -not $p.HasExited; if ($alive) { Stop-Process $p -Force }
+            if (-not $alive) { Write-Host "FOUT: gestopt (exit $($p.ExitCode))"; exit 1 }
+            $must = "not1mm.json"
+          } else {
+            $p = Start-Process -FilePath "$dir\renfield.exe" -ArgumentList "--web","127.0.0.1","18800" -PassThru
+            Start-Sleep 12
+            $code = 0; try { $code = (Invoke-WebRequest http://127.0.0.1:18800/ -UseBasicParsing).StatusCode } catch {}
+            Write-Host "webscherm: $code"
+            if (-not $p.HasExited) { Stop-Process $p -Force }
+            if ($code -ne 200) { exit 1 }
+            $must = $null
+          }
+          Get-ChildItem $data -ErrorAction SilentlyContinue | ForEach-Object { "  data\$($_.Name)" }
+          if (-not (Test-Path $data)) { Write-Host "FOUT: geen data-map naast het programma"; exit 1 }
+          if ($must -and -not (Test-Path (Join-Path $data $must))) { Write-Host "FOUT: geen $must in data"; exit 1 }
+          if (Test-Path "$env:APPDATA\$env:APP") { Write-Host "FOUT: schreef naar %APPDATA%"; exit 1 }
+          Remove-Item -Recurse -Force $data
+      - name: Starttest (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          dir="dist/$APP"
+          if [ "$APP" = not1mm ]; then
+            set +e; QT_QPA_PLATFORM=offscreen timeout 25 "$dir/not1mm"; code=$?; set -e
+            [ "$code" = 124 ] || { echo "FOUT: gestopt (exit $code)"; exit 1; }
+            [ -f "$dir/data/not1mm.json" ] || { echo "FOUT: geen data/not1mm.json"; exit 1; }
+          else
+            "$dir/renfield" --web 127.0.0.1 18800 & pid=$!
+            sleep 10
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:18800/ || true)
+            kill $pid || true
+            echo "webscherm: $code"; [ "$code" = 200 ] || exit 1
+          fi
+          ls "$dir/data"
+          [ ! -e ~/.config/$APP ] && [ ! -e ~/.local/share/$APP ] || { echo "FOUT: schreef naar het profiel"; exit 1; }
+          rm -rf "$dir/data"
+      - name: Inpakken
+        shell: bash
+        run: |
+          name="$APP-$(cat version.txt)-boltstation-$TARGET"
+          cd dist
+          if [ "$RUNNER_OS" = Windows ]; then 7z a -bd -mx=7 "../$name.zip" "$APP" >/dev/null
+          else tar czf "../$name.tar.gz" "$APP"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-${{ env.TARGET }}
+          path: ${{ matrix.app }}-*-boltstation-*
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.tag != ''
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Release maken
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out && sha256sum * > SHA256SUMS.txt && cd ..
+          notes=contest/release-notes/${{ inputs.tag }}.md
+          [ -f "$notes" ] || notes=contest/LEES-MIJ.md
+          gh release create "${{ inputs.tag }}" out/* --target "${{ github.sha }}" \
+            --title "Not1MM en Renfield voor BoltStation (${{ inputs.tag }})" --notes-file "$notes" --latest=false

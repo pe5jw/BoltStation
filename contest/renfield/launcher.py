@@ -1,0 +1,37 @@
+"""Startpunt voor de BoltStation-build van Renfield (PyInstaller).
+
+  renfield            terminal-scherm (TUI)
+  renfield --web [host] [poort]
+                      hetzelfde scherm als webpagina (standaard 127.0.0.1 8000;
+                      0.0.0.0 voor het LAN/tailnet)
+"""
+
+import os
+import sys
+from pathlib import Path
+
+
+def main() -> None:
+    frozen = getattr(sys, "frozen", False)
+    if frozen:
+        data = Path(os.environ.get("RENFIELD_HOME") or Path(sys.executable).resolve().parent / "data")
+        data.mkdir(parents=True, exist_ok=True)
+        os.environ["RENFIELD_HOME"] = str(data)
+        # Cabrillo/ADIF-export schrijft naar Path.home(): houd dat in de datamap
+        os.environ["HOME"] = os.environ["USERPROFILE"] = str(data)
+    args = sys.argv[1:]
+    if args and args[0] == "--web":
+        host = args[1] if len(args) > 1 else "127.0.0.1"
+        port = int(args[2]) if len(args) > 2 else 8000
+        from textual_serve.server import Server
+
+        command = f'"{sys.executable}"' if frozen else f'"{sys.executable}" "{Path(__file__).resolve()}"'
+        Server(command, host=host, port=port, title="Renfield").serve()
+        return
+    from renfield.__main__ import run
+
+    run()
+
+
+if __name__ == "__main__":
+    main()
