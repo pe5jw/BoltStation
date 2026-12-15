@@ -85,9 +85,11 @@ jobs:
           }
           if (-not $p.HasExited) { Stop-Process $p -Force }
           Start-Sleep 1
-          $cwLog = Select-String -Path out.log -Pattern 'cw\.(mox\.refused|play|job)[^\r\n]*CQ TEST,DE PE5JW' -ErrorAction SilentlyContinue | Select-Object -First 1
+          $logs = @("out.log") + @(Get-ChildItem (Resolve-Path "..") -Recurse -Filter "zeus-app*.log" -ErrorAction SilentlyContinue | ForEach-Object FullName)
+          Write-Host "logbestanden: $($logs -join ', ')"
+          $cwLog = Select-String -Path $logs -Pattern 'cw\.(mox\.refused|play|job)[^\r\n]*CQ TEST,DE PE5JW' -ErrorAction SilentlyContinue | Select-Object -First 1
           Write-Host "engine-log CW-tekst: $cwLog"
-          if (-not $cwLog) { Get-Content out.log | Select-String 'cw\.' | Select-Object -First 10 | ForEach-Object { "  $_" }; $cwOk = $false }
+          if (-not $cwLog) { Select-String -Path $logs -Pattern 'cw\.' | Select-Object -First 10 | ForEach-Object { "  $_" }; $cwOk = $false }
           if (-not $ok) { exit 1 }
           if (-not $tciOk) { Write-Host "FOUT: TCI-poort opent geen WebSocket"; exit 1 }
           if (-not $cwOk) { Write-Host "FOUT: CW-tekst/stop via TCI (patch 14)"; exit 1 }
