@@ -122,8 +122,10 @@ Het script haalt de engine-broncode op (vastgepinde, geteste versie uit [`engine
 BoltStation is de radio; de logger is de baas over de contest. Elke logger die CAT, TCI of een Winkeyer
 spreekt kan BoltStation bedienen. Voor [Not1MM](https://github.com/mbridak/not1mm) en de multi-op-server
 [Renfield](https://github.com/mbridak/renfield) (beide K6GTE, GPL-3) zijn er losse builds voor Windows
-en Linux: uitpakken en starten, geen Python nodig, alles in een `data`-map naast het programma. Ze staan
-op de [releases-pagina](https://github.com/pe5jw/BoltStation/releases) onder de tags `contest-v…`.
+en Linux: uitpakken en starten, geen Python nodig, alles in een `data`-map naast het programma. Ze zitten
+in elke BoltStation-release (de contest-suite: `not1mm-…-boltstation-…` en `renfield-…-boltstation-…`);
+tussendoor verschijnen nieuwe builds onder de tags `contest-v…` op de
+[releases-pagina](https://github.com/pe5jw/BoltStation/releases).
 
 - **Not1MM** via TCI (poort 40001): frequentie, mode, PTT, CW (CW-type "CAT") en spraakmacro's als
   TCI-zendaudio, zonder virtuele kabel. De spraak beheer je in BoltStation: `[f1]`…`[f8]` speelt je

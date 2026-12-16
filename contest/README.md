@@ -1,7 +1,8 @@
 # contest/ — Not1MM en Renfield voor BoltStation
 
 Los van de BoltStation-app: eigen patches, eigen build (`.github/workflows/contest.yml`) en eigen
-releases (tags `contest-v…`, niet als "latest"). Voor gebruikers: zie [LEES-MIJ.md](LEES-MIJ.md).
+releases (tags `contest-v…`, niet als "latest"). Elke BoltStation-release bouwt de contest-suite
+ook en zet de zips erbij (`release.yml` → job `contest`). Voor gebruikers: zie [LEES-MIJ.md](LEES-MIJ.md).
 
 | Map | Inhoud |
 |---|---|

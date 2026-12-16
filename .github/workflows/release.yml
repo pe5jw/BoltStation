@@ -162,8 +162,12 @@ jobs:
           path: BoltStation-*
           if-no-files-found: error
 
+  # Contest-suite (Not1MM en Renfield, map contest/) gaat mee in elke BoltStation-release
+  contest:
+    uses: ./.github/workflows/contest.yml
+
   release:
-    needs: package
+    needs: [package, contest]
     if: github.event.inputs.dry_run != 'true'
     runs-on: ubuntu-22.04
     steps:
@@ -179,7 +183,19 @@ jobs:
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
           NOTES=docs/release-notes/$TAG.md
           [ -f "$NOTES" ] || { echo "BoltStation $TAG" > /tmp/notes.md; NOTES=/tmp/notes.md; }
-          (cd dist && sha256sum BoltStation-* > SHA256SUMS.txt)
+          # contest-suite: versies en patches onder de notities
+          n1=$(ls dist | grep -o '^not1mm-[^-]*' | head -1 | cut -d- -f2)
+          rf=$(ls dist | grep -o '^renfield-[^-]*' | head -1 | cut -d- -f2)
+          cp "$NOTES" /tmp/notes-full.md; NOTES=/tmp/notes-full.md
+          {
+            echo
+            echo "## Contest-suite"
+            echo
+            echo "Ook in deze release: **Not1MM $n1** en **Renfield $rf**, gebouwd voor gebruik met BoltStation (bestanden \`not1mm-…-boltstation-…\` en \`renfield-…-boltstation-…\`). Uitpakken en starten, alles in een \`data\`-map naast het programma. In Not1MM: File → Setup BoltStation (local)."
+            echo
+            echo "Patches: $(ls contest/not1mm/patches | sed 's/-.*//' | tr '\n' ' ')(Not1MM), $(ls contest/renfield/patches | sed 's/-.*//' | tr '\n' ' ')(Renfield). Uitleg: [contest/LEES-MIJ.md](https://github.com/${{ github.repository }}/blob/main/contest/LEES-MIJ.md). Not1MM en Renfield: GNU GPL v3, © K6GTE en bijdragers; bron en patches zitten in elke zip."
+          } >> "$NOTES"
+          (cd dist && sha256sum * > SHA256SUMS.txt)
           PRE=""; [ "${{ github.event.inputs.prerelease }}" = "true" ] && PRE="--prerelease"
           if gh release view "$TAG" >/dev/null 2>&1; then
             # bestaande release opnieuw ingepakt: bestanden vervangen, notities bijwerken
