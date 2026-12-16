@@ -1,0 +1,143 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index 6d14acb..b0d4811 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -859,6 +859,13 @@ class MainWindow(QtWidgets.QMainWindow):
+         self.voice_process.data_path = fsutils.USER_DATA_PATH
+         # BoltStation build: voice macros as TCI TX audio when the radio is on TCI
+         voice_keying.tci_audio_client = self.tci_voice_client
++        # BoltStation build: voice files managed in BoltStation (data/dvk)
++        self.actionBoltStationVoice = QtGui.QAction("BoltStation voice folder…", self)
++        self.actionBoltStationVoice.triggered.connect(
++            lambda: self.setup_boltstation_voice(ask=True)
++        )
++        self.menuFile.addAction(self.actionBoltStationVoice)
++        QtCore.QTimer.singleShot(1500, self.setup_boltstation_voice)
+         self.voice_process.sounddevice = self.pref.get("sounddevice", "default")
+         self.voice_thread.start()
+ 
+@@ -3012,6 +3019,70 @@ class MainWindow(QtWidgets.QMainWindow):
+         ):
+             self.rig_control.stopcw()
+ 
++    @staticmethod
++    def boltstation_dvk_dir(chosen):
++        """The BoltStation voice folder (data/dvk) for a chosen folder, or None.
++        Accepts the BoltStation folder itself, its data folder or data/dvk."""
++        if not chosen:
++            return None
++        base = Path(chosen)
++        for cand in (base / "data" / "dvk", base / "dvk", base):
++            if cand.is_dir() and (
++                cand.name.lower() == "dvk" or (cand / "letters").is_dir()
++            ):
++                return cand
++        return None
++
++    def setup_boltstation_voice(self, ask: bool = False) -> None:
++        """Use BoltStation's voice files: <BoltStation>/data/dvk (F1.wav … F8.wav,
++        played with [f1] … [f8]) and data/dvk/letters (a–z, 0–9). Found by itself
++        where possible; otherwise Not1MM asks once (File → BoltStation voice folder…)."""
++        saved = self.pref.get("boltstation_dvk", "")
++        found = None if ask else self.boltstation_dvk_dir(saved)
++        if found is None and not ask and saved != "none":
++            exe = Path(sys.executable).resolve()
++            candidates = [os.environ.get("BOLTSTATION_HOME", ""), exe.parent.parent]
++            if sys.platform == "win32":
++                candidates.append(Path("C:/BoltStation"))
++            else:
++                candidates += [Path.home() / "BoltStation", Path("/opt/boltstation")]
++            for cand in candidates:
++                found = self.boltstation_dvk_dir(cand)
++                if found is not None:
++                    break
++        if found is None and (ask or saved == ""):
++            answer = QtWidgets.QMessageBox.question(
++                self,
++                "BoltStation voice files",
++                "Use the voice files from BoltStation?\n\n"
++                "[f1] … [f8] in a voice macro then play BoltStation's voice memories F1–F8, "
++                "and calls and serial numbers are spelled from BoltStation's letters "
++                "(data/dvk/letters). Your own files in Not1MM's operator folder are used "
++                "when BoltStation has no file with that name.\n\n"
++                "Choose the BoltStation folder?",
++            )
++            if answer == QtWidgets.QMessageBox.StandardButton.Yes:
++                chosen = QFileDialog.getExistingDirectory(
++                    self, "BoltStation folder (the one with data\\dvk)"
++                )
++                found = self.boltstation_dvk_dir(chosen)
++                if chosen and found is None:
++                    QtWidgets.QMessageBox.warning(
++                        self,
++                        "BoltStation voice files",
++                        f"No data/dvk folder found in {chosen}.",
++                    )
++            if found is None:
++                self.pref["boltstation_dvk"] = "none"
++                Preferences.save()
++        if found is not None:
++            self.pref["boltstation_dvk"] = str(found)
++            Preferences.save()
++            voice_keying.extra_voice_dirs = [found, found / "letters"]
++            logger.info("BoltStation voice folder: %s", found)
++        else:
++            voice_keying.extra_voice_dirs = []
++
+     def tci_voice_client(self):
+         """The online TCI client when the radio is on TCI, else None (voice keyer)."""
+         rig = self.rig_control
+diff --git a/not1mm/voice_keying.py b/not1mm/voice_keying.py
+index c9c57e1..792e1da 100644
+--- a/not1mm/voice_keying.py
++++ b/not1mm/voice_keying.py
+@@ -31,6 +31,30 @@ logger = logging.getLogger(__name__)
+ tci_audio_client = None
+ 
+ 
++# BoltStation build: extra folders searched before the operator folder, so the
++# voice files can be managed in BoltStation (<BoltStation>/data/dvk with F1.wav …
++# F8.wav, and dvk/letters with a.wav … z.wav, 0.wav … 9.wav). Set by the main window.
++extra_voice_dirs: list = []
++
++
++def find_voice_file(op_path, name: str):
++    """Path of <name>.wav in the extra voice folders or the operator folder
++    (case-insensitive, so [f1] finds F1.wav on Linux too), or None."""
++    want = f"{name}.wav".lower()
++    for folder in [*extra_voice_dirs, op_path]:
++        folder = Path(folder)
++        exact = folder / f"{name}.wav"
++        if exact.is_file():
++            return str(exact)
++        try:
++            for entry in folder.iterdir():
++                if entry.name.lower() == want and entry.is_file():
++                    return str(entry)
++        except OSError:
++            continue
++    return None
++
++
+ def tci_client():
+     """The TCI client to send voice audio to, or None."""
+     try:
+@@ -202,14 +226,14 @@ class Voice(QObject):
+                     if sub_char == "]":
+                         break
+                     substring += sub_char
+-                filename = f"{op_path!s}/{substring}.wav"
+-                if Path(filename).is_file():
++                filename = find_voice_file(op_path, substring)
++                if filename:
+                     queued.append(filename)
+             if char in "abcdefghijklmnopqrstuvwxyz 1234567890[]":
+                 if char == " ":
+                     char = "space"
+-                filename = f"{op_path!s}/{char}.wav"
+-                if Path(filename).is_file():
++                filename = find_voice_file(op_path, char)
++                if filename:
+                     logger.debug("Voicing: %s", filename)
+                     queued.append(filename)
+         self.voicings.extend(queued)

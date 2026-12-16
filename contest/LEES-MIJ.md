@@ -16,9 +16,26 @@ gebruikersprofiel. Bijwerken: nieuwe zip uitpakken over de oude; `data` blijft s
 1. BoltStation: Instellingen → Koppelingen → **TCI aan** (poort 40001).
 2. Not1MM: Settings → **Radio**: TCI, host `127.0.0.1`, poort `40001`.
 3. Not1MM: Settings → **CW**: CW-type **CAT**. CW gaat dan via TCI naar BoltStation.
-4. Spraakmacro's: Not1MM speelt de WAV-bestanden uit `data\<roepnaam>\` (`cq.wav`, `a.wav` … `z.wav`,
-   `0.wav` … `9.wav`) niet op een geluidskaart af maar stuurt ze via TCI naar de radio. Geen
-   virtuele kabel nodig. Wil je toch een geluidskaart, start dan met `NOT1MM_TCI_VOICE=0`.
+4. Spraakmacro's: Not1MM stuurt de spraakbestanden via TCI naar de radio, niet naar een geluidskaart.
+   Geen virtuele kabel nodig. Wil je toch een geluidskaart, start dan met `NOT1MM_TCI_VOICE=0`.
+
+### Spraak op één plek: in BoltStation
+
+Not1MM gebruikt de spraakbestanden van BoltStation (`<BoltStation>\data\dvk`):
+
+- `[f1]` … `[f8]` in een spraakmacro speelt je BoltStation-spraakgeheugen F1 … F8 af.
+- Roepnamen en volgnummers (`{HISCALL}`, `{SNT}` …) spelt Not1MM uit de letters en cijfers in
+  `data\dvk\letters` (`a.wav` … `z.wav`, `0.wav` … `9.wav`). Die maak je in BoltStation: Instellingen →
+  DVK → Tekst → spraak → **Letters en cijfers maken** (NAVO-alfabet of de letter zelf, Engels of
+  Nederlands).
+- Heeft BoltStation een bestand niet, dan kijkt Not1MM in zijn eigen map `data\<roepnaam>\` (bv.
+  `cq.wav` voor `[cq]`).
+
+Not1MM zoekt de BoltStation-map zelf (naast de Not1MM-map, `C:\BoltStation`, of op Linux
+`~/BoltStation`). Vindt hij hem niet, dan vraagt hij bij het starten één keer of je hem wilt kiezen.
+Later wijzigen: **File → BoltStation voice folder…**.
+
+Voorbeeld-macro's: CQ = `[f1]`, uitwisseling = `{HISCALL} [f2] {SNT}`.
 
 Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 
@@ -27,6 +44,7 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N1 | Alle data in `data\` naast het programma (of in `NOT1MM_HOME`), ook de vensterindeling (`not1mm.ini`). |
 | N2 | Spraakmacro's als TCI-zendaudio (`trx:0,true,tci;` + audio op de TX_CHRONO-verzoeken van de radio) zodra de radio via TCI verbonden is. |
 | N3 | Geen automatische versiecontrole bij PyPI bij het starten; op Linux geen menu-item of iconen in je profiel. Callsign-opzoeken, cty/SCP-updates en DX-cluster werken alleen als je ze zelf instelt of start. |
+| N4 | Spraakbestanden uit BoltStation (`data\dvk` en `data\dvk\letters`), vóór de eigen map; hoofdletters maken niet uit. Map zelf gevonden of één keer gevraagd; menu File → BoltStation voice folder…. |
 
 ## Renfield (multi-op)
 

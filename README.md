@@ -126,7 +126,9 @@ en Linux: uitpakken en starten, geen Python nodig, alles in een `data`-map naast
 op de [releases-pagina](https://github.com/pe5jw/BoltStation/releases) onder de tags `contest-v…`.
 
 - **Not1MM** via TCI (poort 40001): frequentie, mode, PTT, CW (CW-type "CAT") en spraakmacro's als
-  TCI-zendaudio, zonder virtuele kabel.
+  TCI-zendaudio, zonder virtuele kabel. De spraak beheer je in BoltStation: `[f1]`…`[f8]` speelt je
+  spraakgeheugens, en de letters en cijfers voor roepnamen en volgnummers maakt BoltStation met
+  tekst naar spraak (DVK → Letters en cijfers maken).
 - **Renfield** verzamelt de QSO's van alle Not1MM-stations op het LAN; `renfield --web 0.0.0.0 8000`
   maakt er een webpagina van (ook via je tailnet).
 - **N1MM+ en andere loggers**: CAT als Kenwood (`{CAT1ASC PB1;}` start een spraakgeheugen), CW via
