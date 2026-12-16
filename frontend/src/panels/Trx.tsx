@@ -290,6 +290,27 @@ function StepSelect() {
   );
 }
 
+/** Stap als knoppen (compacte indeling), net als band en mode. */
+function StepButtons({ onPick }: { onPick?: () => void }) {
+  const step = useSignal(tuneStep);
+  return (
+    <>
+      {STEPS.map((s) => (
+        <button
+          key={s}
+          className={step === s ? "on" : ""}
+          onClick={() => {
+            tuneStep.set(s);
+            onPick?.();
+          }}
+        >
+          {s >= 1000 ? T("{0} kHz", s / 1000) : T("{0} Hz", s)}
+        </button>
+      ))}
+    </>
+  );
+}
+
 /** Band uit de VFO-frequentie (voor de knop in de compacte indeling). */
 function bandOf(hz: number): string | null {
   const b = BANDS.find((x) => hz >= x.low && hz <= x.high);
@@ -357,7 +378,7 @@ function CompactGroups({ lead }: { lead?: ReactNode }) {
       case "agc":
         return <AgcControls />;
       case "step":
-        return <StepSelect />;
+        return <StepButtons onPick={pick} />;
     }
   };
   const ssb = state?.mode === "USB" || state?.mode === "LSB";
