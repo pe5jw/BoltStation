@@ -21,6 +21,7 @@ BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. 
 - **Eén TRX-scherm** — VFO, band, mode, filter, panadapter, waterval en meters bij elkaar
 - **Aparte schermen per functie** — TRX, Decoder (CW, RTTY, PSK, WSPR, FT8/FT4, analyse), Log, Instellingen
 - **Ook in de browser** — optionele webtoegang op je LAN of via Tailscale: luisteren, zenden, MIDI
+- **Werkt met je eigen logger** — BoltStation gedraagt zich als een radio: CAT (Kenwood), TCI, Winkeyer. Voor contesten zijn er losse builds van Not1MM en Renfield (multi-op) die via TCI werken, ook spraakmacro's (zie [Contest-loggers](#contest-loggers-not1mm-en-renfield))
 - **Klein en zuinig** — native venster via Tauri, geen meegeleverde browser
 
 ## Schermen
@@ -116,6 +117,24 @@ maak je er een vaste keuze van. Afsluiten kan ook via het tray-menu. Met `--head
 
 Het script haalt de engine-broncode op (vastgepinde, geteste versie uit [`engine.lock`](engine.lock)), past de patches uit [`engine-patches/`](engine-patches/) toe en bouwt alles lokaal.
 
+## Contest-loggers: Not1MM en Renfield
+
+BoltStation is de radio; de logger is de baas over de contest. Elke logger die CAT, TCI of een Winkeyer
+spreekt kan BoltStation bedienen. Voor [Not1MM](https://github.com/mbridak/not1mm) en de multi-op-server
+[Renfield](https://github.com/mbridak/renfield) (beide K6GTE, GPL-3) zijn er losse builds voor Windows
+en Linux: uitpakken en starten, geen Python nodig, alles in een `data`-map naast het programma. Ze staan
+op de [releases-pagina](https://github.com/pe5jw/BoltStation/releases) onder de tags `contest-v…`.
+
+- **Not1MM** via TCI (poort 40001): frequentie, mode, PTT, CW (CW-type "CAT") en spraakmacro's als
+  TCI-zendaudio, zonder virtuele kabel.
+- **Renfield** verzamelt de QSO's van alle Not1MM-stations op het LAN; `renfield --web 0.0.0.0 8000`
+  maakt er een webpagina van (ook via je tailnet).
+- **N1MM+ en andere loggers**: CAT als Kenwood (`{CAT1ASC PB1;}` start een spraakgeheugen), CW via
+  `KY` of de Winkeyer-nabootsing.
+
+Bron, patches en bouwstappen: map [`contest/`](contest/README.md); uitleg voor gebruikers:
+[`contest/LEES-MIJ.md`](contest/LEES-MIJ.md).
+
 ## Bediening
 
 | Actie | Hoe |
@@ -176,6 +195,7 @@ BoltStation/
 │   └── src-tauri/     native shell (Rust): vensters, tray, engine starten/stoppen
 ├── engine-patches/    kleine aanpassingen op de engine (GPL-2.0-or-later)
 ├── engine.lock        geteste engine-versie
+├── contest/           losse builds van Not1MM en Renfield voor gebruik met BoltStation (GPL-3)
 ├── scripts/           install.sh / install.ps1
 ├── docs/release-notes/  notities per release
 ├── LICENSE            MIT (frontend en scripts)
@@ -210,7 +230,9 @@ BoltStation/
 - [ ] VOX onderzoeken (zenden op de stem; vraagt een engine-aanpassing)
 - [ ] SSTV
 - [ ] Signalen herkennen in de audio-analyse
-- [ ] Not1MM-koppeling (spraak via de DVK, spots op de waterval)
+- [x] TCI: CW-tekst en stoppen zoals ExpertSDR3 (Not1MM en andere TCI-loggers)
+- [x] Not1MM en Renfield als losse builds (Windows/Linux), spraakmacro's via TCI-audio
+- [ ] Spots van de logger op de waterval
 - [ ] Feld Hell en andere Hell-modes
 
 ## Ontwikkelen
