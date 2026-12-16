@@ -3,6 +3,8 @@
 // nul-fase), zachte compressie, nogmaals bandbegrenzen, naar 48 kHz, stilte wegknippen,
 // piek op −3 dBFS.
 
+import { encodeWav } from "./txaudio";
+
 export type TtsLang = "en" | "nl";
 export type TtsGender = "man" | "vrouw";
 
@@ -345,7 +347,6 @@ export async function makeLetters(
   nato: boolean,
   onProgress?: (done: number, total: number) => void,
 ): Promise<void> {
-  const { encodeWav } = await import("./txaudio");
   const { invoke } = await import("@tauri-apps/api/core");
   const settings: TtsSettings = { ...s, spell: false };
   let done = 0;
