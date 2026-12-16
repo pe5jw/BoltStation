@@ -9,7 +9,6 @@
 import type { EngineClient } from "./client";
 import { playToAir } from "./txaudio";
 
-import { T } from "../i18n";
 export const PSK_BAUD = 31.25;
 
 /** Varicode per ASCII-teken 0…127. */
@@ -32,12 +31,28 @@ export const VARICODE: string[] = [
   "11011111", "1011101", "111010101", "1010110111", "110111011", "1010110101", "1011010111", "1110110101",];
 const DECODE = new Map(VARICODE.map((c, i) => [c, i]));
 
+export type PskModeId = "bpsk31" | "bpsk63" | "bpsk125" | "qpsk31";
+export interface PskMode {
+  id: PskModeId;
+  name: string;
+  baud: number;
+  qpsk: boolean;
+}
+export const PSK_MODES: PskMode[] = [
+  { id: "bpsk31", name: "PSK31", baud: 31.25, qpsk: false },
+  { id: "bpsk63", name: "PSK63", baud: 62.5, qpsk: false },
+  { id: "bpsk125", name: "PSK125", baud: 125, qpsk: false },
+  { id: "qpsk31", name: "QPSK31", baud: 31.25, qpsk: true },
+];
+export const pskMode = (id: PskModeId | undefined) => PSK_MODES.find((m) => m.id === id) ?? PSK_MODES[0];
+
 export interface PskSettings {
   /** squelch 0…1 (kwaliteit) */
   squelch: number;
   afc: boolean;
+  mode: PskModeId;
 }
-export const DEFAULT_PSK: PskSettings = { squelch: 0.35, afc: true };
+export const DEFAULT_PSK: PskSettings = { squelch: 0.35, afc: true, mode: "bpsk31" };
 const KEY = "boltstation.psk";
 export function loadPsk(): PskSettings {
   try {
@@ -71,46 +86,148 @@ export function pskBits(text: string): number[] {
   return bits;
 }
 
-/** Audio (48 kHz) voor een tekst op toon `hz`. */
-export function pskModulate(text: string, hz: number, rate = 48000): Float32Array {
-  const bits = pskBits(text);
-  const sps = Math.round(rate / PSK_BAUD); // 1536
-  const out = new Float32Array((bits.length + 1) * sps);
-  let sign = 1;
+// QPSK (zoals fldigi/G3PLX): convolutiecode K=5, polynomen 0x17 en 0x19;
+// encoderuitgang → fasesprong: 0 = 180°, 1 = +90°, 2 = 0°, 3 = −90°.
+const K_MASK = 31;
+const parity = (v: number) => {
+  let p = 0;
+  for (; v; v &= v - 1) p ^= 1;
+  return p;
+};
+const ENC = Array.from({ length: 32 }, (_, i) => parity(0x17 & i) | (parity(0x19 & i) << 1));
+const QPSK_STEP: [number, number][] = [
+  [-1, 0],
+  [0, 1],
+  [1, 0],
+  [0, -1],
+];
+/** fasesprong (rad) per encodersymbool */
+const QPSK_ANGLE = [Math.PI, Math.PI / 2, 0, -Math.PI / 2];
+
+/** Varicode-bits van een tekst (met de twee nullen tussen de tekens). */
+function varicodeBits(text: string): number[] {
+  const bits: number[] = [];
+  for (const ch of text) {
+    const code = ch.charCodeAt(0);
+    const v = code < 128 ? VARICODE[code] : undefined;
+    if (!v) continue;
+    for (const b of v) bits.push(b === "1" ? 1 : 0);
+    bits.push(0, 0);
+  }
+  return bits;
+}
+
+/**
+ * Audio (48 kHz) voor een tekst op toon `hz`. `reverse` = fasedraaiing
+ * omkeren (QPSK in LSB/DIGL, zodat het signaal in de lucht klopt).
+ */
+export function pskModulate(text: string, hz: number, rate = 48000, mode: PskMode = PSK_MODES[0], reverse = false): Float32Array {
+  // fasesprongen als complexe stappen
+  const steps: [number, number][] = [];
+  if (!mode.qpsk) {
+    for (const b of pskBits(text)) steps.push(b ? [1, 0] : [-1, 0]);
+  } else {
+    for (let i = 0; i < 32; i++) steps.push(QPSK_STEP[0]); // voorloop: omkeringen
+    let sh = 0;
+    const enc = (bit: number) => {
+      sh = ((sh << 1) | bit) & K_MASK;
+      const st = QPSK_STEP[ENC[sh]];
+      steps.push(reverse ? [st[0], -st[1]] : st);
+    };
+    for (const b of varicodeBits(text)) enc(b);
+    for (let i = 0; i < 48; i++) enc(0); // naloop: encoder leegmaken (Viterbi kijkt 32 bits terug)
+  }
+  const sps = Math.round(rate / mode.baud);
+  const out = new Float32Array((steps.length + 2) * sps);
+  let ci = 1; // huidig symbool (complex)
+  let cq = 0;
   let phase = 0;
   const w = (2 * Math.PI * hz) / rate;
-  for (let k = 0; k <= bits.length; k++) {
-    // symbool 0: opkomen vanaf 0; daarna per bit omkeren of niet; laatste: afloop naar 0
-    const first = k === 0;
-    const last = k === bits.length;
-    const rev = !first && !last && bits[k] === 0;
-    const from = first ? 0 : sign;
-    const to = last ? 0 : rev ? -sign : sign;
+  let o = 0;
+  const seg = (fi: number, fq: number, ti: number, tq: number) => {
     for (let i = 0; i < sps; i++) {
-      const t = i / sps;
-      const a = from === to ? from : (from + to) / 2 + ((from - to) / 2) * Math.cos(Math.PI * t);
-      out[k * sps + i] = 0.8 * a * Math.sin(phase);
+      const b = 0.5 - 0.5 * Math.cos((Math.PI * i) / sps);
+      const a = 1 - b;
+      const I = a * fi + b * ti;
+      const Q = a * fq + b * tq;
+      out[o++] = 0.8 * (I * Math.cos(phase) + Q * Math.sin(phase));
       phase += w;
       if (phase > 2 * Math.PI) phase -= 2 * Math.PI;
     }
-    if (!first && !last) sign = to;
-    else if (first) sign = 1;
+  };
+  seg(0, 0, ci, cq); // opkomen
+  for (const [si, sq] of steps) {
+    const ni = ci * si - cq * sq;
+    const nq = ci * sq + cq * si;
+    seg(ci, cq, ni, nq);
+    ci = ni;
+    cq = nq;
   }
-  return out;
+  seg(ci, cq, 0, 0); // afloop
+  return out.subarray(0, o);
 }
 
 /** Tekst zenden op de PSK-toon (audio-Hz). */
-export function sendPsk(engine: EngineClient, text: string, toneHz: number) {
-  return playToAir(engine, pskModulate(text, toneHz), { label: T("PSK31"), tailMs: 60 });
+export function sendPsk(engine: EngineClient, text: string, toneHz: number, mode: PskMode = PSK_MODES[0], reverse = false) {
+  return playToAir(engine, pskModulate(text, toneHz, 48000, mode, reverse), { label: mode.name, tailMs: 60 });
 }
 
 // ── Ontvangen ──────────────────────────────────────────────────────────
 
 const DEC = 16; // 48 kHz → 3 kHz
-const SPS = 96; // monsters per symbool op 3 kHz
+
+/** Viterbi-decoder voor de QPSK-code (K=5, 16 toestanden), zachte beslissingen. */
+class Viterbi {
+  private metric = new Float64Array(16);
+  private next = new Float64Array(16);
+  private hist: Uint8Array[] = [];
+  private depth = 32;
+  constructor() {
+    this.metric.fill(-1e9);
+    this.metric[0] = 0;
+  }
+  /** m[s] = hoe goed encodersymbool s past (hoger = beter). Geeft een bit (vertraagd) of −1. */
+  step(m: number[]): number {
+    const dec = new Uint8Array(16);
+    for (let ns = 0; ns < 16; ns++) {
+      const b = ns & 1;
+      let best = -Infinity;
+      let top = 0;
+      for (let t = 0; t < 2; t++) {
+        const s = (ns >> 1) | (t << 3);
+        const full = ((s << 1) | b) & K_MASK;
+        const v = this.metric[s] + m[ENC[full]];
+        if (v > best) {
+          best = v;
+          top = t;
+        }
+      }
+      this.next[ns] = best;
+      dec[ns] = top;
+    }
+    // normaliseren
+    let mx = -Infinity;
+    for (let i = 0; i < 16; i++) mx = Math.max(mx, this.next[i]);
+    for (let i = 0; i < 16; i++) this.metric[i] = this.next[i] - mx;
+    this.hist.push(dec);
+    if (this.hist.length < this.depth) return -1;
+    // terugzoeken vanaf de beste toestand
+    let st = 0;
+    for (let i = 1; i < 16; i++) if (this.metric[i] > this.metric[st]) st = i;
+    for (let k = this.hist.length - 1; k > 0; k--) st = (st >> 1) | (this.hist[k][st] << 3);
+    const bit = st & 1;
+    this.hist.shift();
+    return bit;
+  }
+}
 
 export class PskDecoder {
   hz: number;
+  readonly mode: PskMode;
+  /** QPSK in LSB/DIGL: fasedraaiing omkeren */
+  reverse = false;
+  private sps: number;
+  private vit = new Viterbi();
   /** de gekozen toon; de AFC blijft binnen ±30 Hz hiervan */
   base: number;
   private rate: number;
@@ -120,12 +237,12 @@ export class PskDecoder {
   private accQ = 0;
   private n = 0;
   // matched filter (Hann over één symbool)
-  private bufI = new Float32Array(SPS);
-  private bufQ = new Float32Array(SPS);
-  private win = Float32Array.from({ length: SPS }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 0.5)) / SPS));
+  private bufI: Float32Array;
+  private bufQ: Float32Array;
+  private win: Float32Array;
   private bi = 0;
   // symboolklok
-  private energy = new Float32Array(SPS);
+  private energy: Float32Array;
   private clk = 0;
   private prevI = 0;
   private prevQ = 0;
@@ -140,10 +257,17 @@ export class PskDecoder {
   squelch = 0.35;
   onChar: (c: string) => void = () => {};
 
-  constructor(hz: number, rate = 48000) {
+  constructor(hz: number, rate = 48000, mode: PskMode = PSK_MODES[0]) {
     this.hz = hz;
     this.base = hz;
     this.rate = rate;
+    this.mode = mode;
+    const sps = Math.round(rate / DEC / mode.baud); // 96 / 48 / 24
+    this.sps = sps;
+    this.bufI = new Float32Array(sps);
+    this.bufQ = new Float32Array(sps);
+    this.win = Float32Array.from({ length: sps }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 0.5)) / sps));
+    this.energy = new Float32Array(sps);
   }
   setTone(hz: number) {
     this.hz = hz;
@@ -169,6 +293,7 @@ export class PskDecoder {
   private sample(i0: number, q0: number) {
     this.bufI[this.bi] = i0;
     this.bufQ[this.bi] = q0;
+    const SPS = this.sps;
     this.bi = (this.bi + 1) % SPS;
     // matched filter: Hann-gewogen som over het laatste symbool
     let I = 0;
@@ -178,10 +303,15 @@ export class PskDecoder {
       I += this.bufI[idx] * this.win[j];
       Q += this.bufQ[idx] * this.win[j];
     }
-    // AFC: z² heeft geen faseomkeringen meer; de draaiing van z² tussen twee
-    // monsters is 2× de frequentiefout (meetbaar tot ver buiten ±15 Hz)
-    const zr = I * I - Q * Q;
-    const zi = 2 * I * Q;
+    // AFC: z² (BPSK) of z⁴ (QPSK) heeft geen fasesprongen meer; de draaiing
+    // daarvan tussen twee monsters is 2× (4×) de frequentiefout
+    let zr = I * I - Q * Q;
+    let zi = 2 * I * Q;
+    if (this.mode.qpsk) {
+      const r2 = zr * zr - zi * zi;
+      zi = 2 * zr * zi;
+      zr = r2;
+    }
     this.afcR = 0.995 * this.afcR + 0.005 * (zr * this.pz2r + zi * this.pz2i);
     this.afcI = 0.995 * this.afcI + 0.005 * (zi * this.pz2r - zr * this.pz2i);
     this.pz2r = zr;
@@ -202,6 +332,7 @@ export class PskDecoder {
   private bestAge = 0;
   private best() {
     // het maximum niet elk monster herberekenen
+    const SPS = this.sps;
     if (++this.bestAge >= SPS) {
       this.bestAge = 0;
       let m = 0;
@@ -218,14 +349,22 @@ export class PskDecoder {
     this.prevI = I;
     this.prevQ = Q;
     const ang = Math.atan2(di, dr);
-    const bit = Math.cos(ang) > 0 ? 1 : 0;
-    // kwaliteit: cos(2φ) is 1 bij zuivere 0°/180°
-    this.quality = 0.9 * this.quality + 0.1 * Math.cos(2 * ang);
-    // AFC (zie sample): frequentiefout uit de draaiing van z²
-    const df = (Math.atan2(this.afcI, this.afcR) / (4 * Math.PI)) * (this.rate / DEC);
+    const qp = this.mode.qpsk;
+    // kwaliteit: cos(2φ) (BPSK) of cos(4φ) (QPSK) is 1 bij zuivere fasesprongen
+    this.quality = 0.9 * this.quality + 0.1 * Math.cos((qp ? 4 : 2) * ang);
+    // AFC (zie sample): frequentiefout uit de draaiing van z² / z⁴
+    const df = (Math.atan2(this.afcI, this.afcR) / (2 * Math.PI * (qp ? 4 : 2))) * (this.rate / DEC);
     this.freqErr = df;
     if (this.afc && Math.hypot(I, Q) > 1e-6) this.hz = Math.min(this.base + 30, Math.max(this.base - 30, this.hz + 0.15 * df));
-    this.bit(bit);
+    if (!qp) {
+      this.bit(Math.cos(ang) > 0 ? 1 : 0);
+      return;
+    }
+    // QPSK: de zender rekent met I·cos + Q·sin, hier gemeten als het
+    // complex toegevoegde; LSB draait de richting nog eens om
+    const d = this.reverse ? ang : -ang;
+    const b = this.vit.step(QPSK_ANGLE.map((t) => Math.cos(d - t)));
+    if (b >= 0) this.bit(b);
   }
 
   private bit(b: number) {
@@ -253,8 +392,8 @@ export class PskDecoder {
 }
 
 /** Zenden en weer decoderen, voor tests: tekst → audio (met ruis en frequentiefout) → tekst. */
-export function pskLoopback(text: string, toneHz = 1000, offsetHz = 0, noise = 0): string {
-  const audio = pskModulate(text, toneHz + offsetHz);
+export function pskLoopback(text: string, toneHz = 1000, offsetHz = 0, noise = 0, mode: PskMode = PSK_MODES[0], reverse = false): string {
+  const audio = pskModulate(text, toneHz + offsetHz, 48000, mode, reverse);
   let seed = 7;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   if (noise > 0)
@@ -262,7 +401,8 @@ export function pskLoopback(text: string, toneHz = 1000, offsetHz = 0, noise = 0
       const u = rnd() || 1e-9;
       audio[i] += noise * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd());
     }
-  const d = new PskDecoder(toneHz);
+  const d = new PskDecoder(toneHz, 48000, mode);
+  d.reverse = reverse;
   d.squelch = -1;
   let out = "";
   d.onChar = (c) => (out += c);

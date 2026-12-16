@@ -19,7 +19,7 @@ BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. 
 - **Van jou, op jouw pc** — geen login, geen registratie, geen updates of meldingen van buitenaf
 - **Vensters waar jij ze wilt** — elk paneel is een los venster dat je over al je monitoren kunt verplaatsen, schalen en inzoomen
 - **Eén TRX-scherm** — VFO, band, mode, filter, panadapter, waterval en meters bij elkaar
-- **Aparte schermen per functie** — TRX, Decoder (CW, RTTY, PSK, WSPR, FT8/FT4, analyse), Log, Instellingen
+- **Aparte schermen per functie** — TRX, Decoder (CW, RTTY, PSK, Hell, SSTV, WSPR, FT8/FT4, analyse), Log, Instellingen
 - **Ook in de browser** — optionele webtoegang op je LAN of via Tailscale: luisteren, zenden, MIDI
 - **Werkt met je eigen logger** — BoltStation gedraagt zich als een radio: CAT (Kenwood), TCI, Winkeyer. Voor contesten zijn er losse builds van Not1MM en Renfield (multi-op) die via TCI werken, ook spraakmacro's (zie [Contest-loggers](#contest-loggers-not1mm-en-renfield))
 - **Klein en zuinig** — native venster via Tauri, geen meegeleverde browser
@@ -29,7 +29,7 @@ BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. 
 | Venster | Inhoud |
 |---|---|
 | **TRX** | VFO A/B, split, RIT/XIT, band, mode, filter (ook eSSB tot 6 kHz, randen versleepbaar), MOX/TUNE, TX-filter, panadapter + waterval, meters |
-| **Decoder** | Analyse (USB/LSB/AM/FM: spectrum, signaalherkenning, SSB-afstemhulp), CW (klassiek en DeepCW), RTTY (klassiek en slim), PSK31, WSPR, FT8/FT4 via WSJT-X |
+| **Decoder** | Analyse (USB/LSB/AM/FM: spectrum, signaalherkenning, SSB-afstemhulp), CW (klassiek en DeepCW), RTTY (klassiek en slim), PSK31/63/125 en QPSK31, Hell (Feld Hell, Slow Hell, x5, x9, FSK Hell, Hell 80), SSTV (Martin, Scottie, Robot, PD; ontvangen en zenden), WSPR, FT8/FT4 via WSJT-X |
 | **Log** | Logboek met contest-modus, ADIF-export, macro's en F-toetsen |
 | **Instellingen** | Station, Audio, DSP, Hardware, Geheugen, MIDI, Koppelingen, Web, DVK, CW |
 
@@ -232,12 +232,13 @@ BoltStation/
 - [x] Split met de muis in het spectrum
 - [x] Audio-analyse: sample opnemen en afspelen
 - [ ] VOX onderzoeken (zenden op de stem; vraagt een engine-aanpassing)
-- [ ] SSTV
+- [x] SSTV: Martin M1/M2, Scottie S1/S2/DX, Robot 36/72, PD 50/90/120/180 (VIS, scheefheid automatisch rechtgezet, beelden in data/sstv)
 - [ ] Signalen herkennen in de audio-analyse
 - [x] TCI: CW-tekst en stoppen zoals ExpertSDR3 (Not1MM en andere TCI-loggers)
 - [x] Not1MM en Renfield als losse builds (Windows/Linux), spraakmacro's via TCI-audio
 - [ ] Contest-monitoring: stand en rate van Renfield (multi-station) en Not1MM (single-station)
-- [ ] Feld Hell en andere Hell-modes
+- [x] Hell: Feld Hell, Slow Hell, Hell x5/x9, FSK Hell 245/105, Hell 80
+- [x] PSK63, PSK125 en QPSK31 (met Viterbi-foutcorrectie)
 
 ## Ontwikkelen
 

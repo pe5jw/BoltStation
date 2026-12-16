@@ -4,7 +4,7 @@ import { expandStation } from "../engine/station";
 import { StationHint } from "./Station";
 import { pskTone, setPskTone } from "../engine/digmode";
 import { useEngine, useSignal, useStation } from "../engine/hooks";
-import { loadPsk, loadPskMacros as loadMacros, PSK_MACRO_KEY, PskDecoder, type PskSettings, savePsk, sendPsk } from "../engine/psk";
+import { loadPsk, loadPskMacros as loadMacros, PSK_MACRO_KEY, PSK_MODES, PskDecoder, pskMode, type PskModeId, type PskSettings, savePsk, sendPsk } from "../engine/psk";
 import { stopTxAudio, txFailure, txPlaying } from "../engine/txaudio";
 import { Slider } from "../ui/Slider";
 import { pickCall } from "./Digital";
@@ -78,7 +78,7 @@ export function PskPanel() {
   // Ontvangen: decoder + waterval uit de audiostroom van de engine
   useEffect(() => {
     if (!rxOn) return;
-    const dec = new PskDecoder(pskTone.get());
+    const dec = new PskDecoder(pskTone.get(), 48000, pskMode(sRef.current.mode));
     decRef.current = dec;
     dec.onChar = (c) => (buf.current += c);
     // waterval: 48 kHz → 12 kHz, FFT, één regel per ~170 ms
@@ -138,6 +138,8 @@ export function PskPanel() {
     const t = window.setInterval(() => {
       dec.afc = sRef.current.afc;
       dec.squelch = sRef.current.squelch;
+      const md = engine.state.get()?.mode;
+      dec.reverse = md === "DIGL" || md === "LSB";
       setStat({ quality: dec.quality, hz: dec.hz, err: dec.freqErr });
       if (buf.current) {
         const add = buf.current;
@@ -150,7 +152,7 @@ export function PskPanel() {
       window.clearInterval(t);
       decRef.current = null;
     };
-  }, [engine, rxOn]);
+  }, [engine, rxOn, s.mode]);
 
   useEffect(() => {
     const el = rxRef.current;
@@ -170,7 +172,7 @@ export function PskPanel() {
     setRx((r) => r + `\n[TX] ${expand(t)}\n`);
     // zenden op de toon waar de decoder (met AFC) op staat
     const hz = Math.round(decRef.current?.hz ?? tone);
-    const ok = await sendPsk(engine, full, hz);
+    const ok = await sendPsk(engine, full, hz, pskMode(s.mode), state?.mode === "DIGL" || state?.mode === "LSB");
     const why = txFailure.get();
     if (!ok && why) setRx((r) => r + `[TX mislukt: ${why}]\n`);
   };
@@ -208,7 +210,14 @@ export function PskPanel() {
   return (
     <div className="panel-body digital">
       <div className="row wrap">
-        <span className="on-label">{T("PSK31")}</span>
+        <span className="on-label">{T("PSK")}</span>
+        <select value={s.mode} onChange={(e) => set({ mode: e.target.value as PskModeId })} title={T("PSK63 en PSK125 zijn sneller (contesten); QPSK31 heeft foutcorrectie")}>
+          {PSK_MODES.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
         <span className="dim small">{T("klik in de waterval op een station (of in de panadapter van het TRX-venster)")}</span>
         <span className="spacer" />
         <StationHint />
@@ -216,7 +225,7 @@ export function PskPanel() {
 
       {!isDigi && (
         <div className="row warn-row">
-          <span className="warn">{T("De radio staat op")}{" "}{state?.mode ?? "?"}{T(". PSK31 gaat via DIGU (of DIGL).")}</span>
+          <span className="warn">{T("De radio staat op")}{" "}{state?.mode ?? "?"}{T(". PSK gaat via DIGU (of DIGL).")}</span>
           <button disabled={!connected} onClick={() => engine.setMode("DIGU")}>
             {T("DIGU")}
           </button>
@@ -331,7 +340,7 @@ export function PskPanel() {
         </button>
       </div>
       <p className="dim small">
-        {T("PSK31 kent hoofd- en kleine letters: tekst gaat zoals je hem typt.")}{" "}{T("{MYCALL} {NAME} {QTH} {LOC}")} {T("komen uit Instellingen → Station,")}{" "}{T("{CALL}")} {T("is het tegenstation. Houd de ALC laag en de TX-EQ/CFC uit voor een schoon signaal; PSK31 is maar 60 Hz breed.")}
+        {T("PSK kent hoofd- en kleine letters: tekst gaat zoals je hem typt.")}{" "}{T("{MYCALL} {NAME} {QTH} {LOC}")} {T("komen uit Instellingen → Station,")}{" "}{T("{CALL}")} {T("is het tegenstation. Houd de ALC laag en de TX-EQ/CFC uit voor een schoon signaal; PSK31 is maar 60 Hz breed, PSK125 ongeveer 250 Hz.")}
       </p>
     </div>
   );

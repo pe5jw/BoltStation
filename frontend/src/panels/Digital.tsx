@@ -11,6 +11,8 @@ import { stopTxAudio, txFailure, txPlaying } from "../engine/txaudio";
 import { Slider } from "../ui/Slider";
 import { WsprPanel } from "./Wspr";
 import { PskPanel } from "./Psk";
+import { HellPanel } from "./Hell";
+import { SstvPanel } from "./Sstv";
 import { digSub, type DigSub, selectDigSub, setDigSub } from "../engine/digmode";
 import { CwPanel } from "./Cw";
 import { FtPanel } from "./Ft";
@@ -499,7 +501,7 @@ export function DigitalPanel() {
   const isDig = state?.mode === "DIGU" || state?.mode === "DIGL";
   const connected = state?.status === "Connected";
   const isVoice = connected && !isCw && !isDig && !!state && state.mode !== "FreeDv";
-  const digTab = sub === "psk" || sub === "wspr" ? sub : sub === "rtty" ? "rtty" : "ft";
+  const digTab = sub === "psk" || sub === "wspr" || sub === "hell" || sub === "sstv" ? sub : sub === "rtty" ? "rtty" : "ft";
   // zonder radio: het laatst gekozen tabblad
   const [last, setLast] = useState<"cw" | "dig" | "ana">(() => {
     const v = localStorage.getItem(LAST_TAB_KEY);
@@ -535,7 +537,9 @@ export function DigitalPanel() {
     { id: "ana", label: T("Analyse") },
     { id: "cw", label: T("CW") },
     { id: "rtty", label: T("RTTY") },
-    { id: "psk", label: T("PSK31") },
+    { id: "psk", label: T("PSK") },
+    { id: "hell", label: T("Hell") },
+    { id: "sstv", label: T("SSTV") },
     { id: "wspr", label: T("WSPR") },
     { id: "ft8", label: T("FT8/FT4") },
   ];
@@ -556,6 +560,10 @@ export function DigitalPanel() {
         <RttyPanel />
       ) : tab === "psk" ? (
         <PskPanel />
+      ) : tab === "hell" ? (
+        <HellPanel />
+      ) : tab === "sstv" ? (
+        <SstvPanel />
       ) : tab === "wspr" ? (
         <WsprPanel />
       ) : (

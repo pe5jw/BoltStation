@@ -458,3 +458,23 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .meters-stack { display: grid; }
 .meters-stack > .meters { grid-area: 1 / 1; }
 .meters-stack > .meters-off { visibility: hidden; pointer-events: none; }
+/* SSTV */
+.sstv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1em; align-items: start; }
+.sstv-grid h3 { margin: 0.2em 0 0.4em; }
+.sstv-screen { background: #000; border: 1px solid var(--line); border-radius: 4px; line-height: 0; }
+.sstv-screen canvas { width: 100%; height: auto; image-rendering: auto; }
+.sstv-screen.drop { cursor: copy; }
+.sstv-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.4em; margin-top: 0.5em; }
+.sstv-gallery figure { margin: 0; font-size: 0.75em; }
+.sstv-gallery figure.partial img { opacity: 0.6; }
+.sstv-gallery img { width: 100%; cursor: zoom-in; border: 1px solid var(--line); border-radius: 3px; }
+.sstv-gallery figcaption { color: var(--dim); }
+.sstv-text input { flex: 1; }
+.ghost-file input[type="file"] { display: none; }
+.ghost-file .btnlike { display: inline-block; padding: 0.25em 0.7em; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.sstv-big { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); display: flex; align-items: center; justify-content: center; z-index: 50; cursor: zoom-out; }
+.sstv-big img { max-width: 95vw; max-height: 95vh; image-rendering: auto; }
+/* Hell */
+.hell-strip { border: 1px solid var(--line); border-radius: 4px; line-height: 0; overflow: hidden; }
+.hell-strip canvas { width: 100%; height: auto; image-rendering: pixelated; }
+.psk-wf-mark.sub { opacity: 0.55; }

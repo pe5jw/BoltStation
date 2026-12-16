@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { abortCw, sendCw, setDxCall } from "../engine/cw";
-import { sendPsk } from "../engine/psk";
+import { loadPsk, pskMode, sendPsk } from "../engine/psk";
 import { digSub, pskTone } from "../engine/digmode";
 import { loadStation } from "../engine/station";
 import { dvkLabels, dvkPlay } from "../engine/dvk";
@@ -28,6 +28,7 @@ import {
   listLogs,
   loadLog,
   type LogMeta,
+  isPskMode,
   logMode,
   MACRO_LABELS,
   n1mmContact,
@@ -218,7 +219,7 @@ export function LogPanel() {
       if (ok === false && !txPlaying.get()) setMsg({ ok: false, text: `F${i + 1}: geen opname in het spraakgeheugen (of gestopt).` });
       return ok;
     }
-    if (mode !== "CW" && mode !== "RTTY" && mode !== "PSK31") {
+    if (mode !== "CW" && mode !== "RTTY" && !isPskMode(mode)) {
       setMsg({ ok: false, text: `F${i + 1}: in ${mode} kan BoltStation niets zenden.` });
       return false;
     }
@@ -232,7 +233,11 @@ export function LogPanel() {
   const transmit = async (text: string) => {
     if (!connected) return false;
     if (mode === "RTTY") return sendRtty(engine, `\n${expand(text).toUpperCase()} \n`);
-    if (mode === "PSK31") return sendPsk(engine, `\n${expand(text)} \n`, pskTone.get());
+    if (isPskMode(mode)) {
+      const ps = loadPsk();
+      const st2 = engine.state.get();
+      return sendPsk(engine, `\n${expand(text)} \n`, pskTone.get(), pskMode(ps.mode), st2?.mode === "DIGL");
+    }
     if (mode !== "CW") return false;
     try {
       await sendCw(engine, expand(text));

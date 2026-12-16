@@ -139,8 +139,30 @@ function digLogMode() {
   } catch {
     /* standaard RTTY */
   }
-  return ({ rtty: "RTTY", psk: "PSK31", wspr: "WSPR", ft8: "FT8", ft4: "FT4" } as Record<string, string>)[sub] ?? "RTTY";
+  if (sub === "psk") return pskLogMode();
+  if (sub === "hell") return hellLogMode();
+  return ({ rtty: "RTTY", sstv: "SSTV", wspr: "WSPR", ft8: "FT8", ft4: "FT4" } as Record<string, string>)[sub] ?? "RTTY";
 }
+/** PSK-variant uit de instellingen van het PSK-venster. */
+function pskLogMode() {
+  try {
+    const m = JSON.parse(localStorage.getItem("boltstation.psk") ?? "{}").mode as string | undefined;
+    return ({ bpsk63: "PSK63", bpsk125: "PSK125", qpsk31: "QPSK31" } as Record<string, string>)[m ?? ""] ?? "PSK31";
+  } catch {
+    return "PSK31";
+  }
+}
+/** Hell-variant uit de instellingen van het Hell-venster (ADIF-submodes). */
+function hellLogMode() {
+  try {
+    const m = JSON.parse(localStorage.getItem("boltstation.hell") ?? "{}").mode as string | undefined;
+    return ({ slow: "SLOWHELL", x5: "HELLX5", x9: "HELLX9", fsk245: "FSKHELL", fsk105: "FSKHELL", hell80: "HELL80" } as Record<string, string>)[m ?? ""] ?? "HELL";
+  } catch {
+    return "HELL";
+  }
+}
+/** Tekstmodes waarin BoltStation zelf macro's zendt. */
+export const isPskMode = (m: string) => m === "PSK31" || m === "PSK63" || m === "PSK125" || m === "QPSK31";
 
 /** Engine-mode → logmode */
 export function logMode(m: string | undefined) {
@@ -155,7 +177,7 @@ export function logMode(m: string | undefined) {
   }
 }
 export const defaultRst = (mode: string) =>
-  mode === "CW" || mode === "RTTY" || mode === "PSK31" ? "599" : mode === "FT8" || mode === "FT4" || mode === "WSPR" ? "-10" : "59";
+  mode === "CW" || mode === "RTTY" || isPskMode(mode) || mode.includes("HELL") ? "599" : mode === "SSTV" ? "595" : mode === "FT8" || mode === "FT4" || mode === "WSPR" ? "-10" : "59";
 
 // ── Dupes / tellingen ───────────────────────────────────────────────────
 
@@ -211,7 +233,8 @@ const adifField = (k: string, v: string | number | undefined) => {
 export function adifModeOf(m: string): { mode: string; sub?: string } {
   switch (m) {
     case "FREEDV": return { mode: "DIGITALVOICE", sub: "FREEDV" };
-    case "PSK31": return { mode: "PSK", sub: "PSK31" };
+    case "PSK31": case "PSK63": case "PSK125": case "QPSK31": return { mode: "PSK", sub: m };
+    case "SLOWHELL": case "HELLX5": case "HELLX9": case "FSKHELL": case "HELL80": return { mode: "HELL", sub: m };
     case "FT4": return { mode: "MFSK", sub: "FT4" };
     default: return { mode: m };
   }

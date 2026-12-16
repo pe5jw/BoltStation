@@ -5,7 +5,7 @@
 
 import { abortCw, getDxCall, sendMacro } from "./cw";
 import { digSub, pskTone } from "./digmode";
-import { loadPskMacros, sendPsk } from "./psk";
+import { loadPsk, loadPskMacros, pskMode, sendPsk } from "./psk";
 import { expandStation, loadStation, station } from "./station";
 import type { EngineClient } from "./client";
 import { dvkPlay } from "./dvk";
@@ -36,7 +36,7 @@ export async function fireFkey(engine: EngineClient, n: number) {
     if (!m?.trim()) return;
     const st = station.get().callsign ? station.get() : await loadStation(engine);
     const text = expandStation(m, st, getDxCall());
-    if (sub === "psk") await sendPsk(engine, `\n${text} \n`, pskTone.get());
+    if (sub === "psk") await sendPsk(engine, `\n${text} \n`, pskTone.get(), pskMode(loadPsk().mode), mode === "DIGL");
     else await sendRtty(engine, `\n${text.toUpperCase()} \n`);
   }
 }

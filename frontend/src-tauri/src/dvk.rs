@@ -336,3 +336,46 @@ pub fn dvk_letters_status() -> serde_json::Value {
         .count();
     serde_json::json!({ "count": n, "dir": d.to_string_lossy() })
 }
+
+// ── SSTV-beelden ───────────────────────────────────────────────────────────
+
+fn sstv_dir() -> PathBuf {
+    crate::engine::data_dir().join("sstv")
+}
+
+/// Ontvangen of verzonden SSTV-beeld bewaren in <data>/sstv. Body = PNG-bytes,
+/// header `name` = bestandsnaam (letters, cijfers, - _ .; eindigt op .png).
+#[tauri::command]
+pub fn sstv_save(request: Request<'_>) -> Result<String, String> {
+    let name = request.headers().get("name").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let ok = name.len() <= 80
+        && name.ends_with(".png")
+        && !name.starts_with('.')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c));
+    if !ok {
+        return Err(tr!("ongeldige bestandsnaam: {name}", "invalid file name: {name}", "ungültiger Dateiname: {name}"));
+    }
+    let InvokeBody::Raw(data) = request.body() else {
+        return Err(tr!("verwacht PNG-bytes", "expected PNG bytes", "PNG-Bytes erwartet"));
+    };
+    if data.len() < 8 || data.len() > 2 * MAX_BYTES || &data[1..4] != b"PNG" {
+        return Err(tr!("geen geldig PNG-bestand", "not a valid PNG file", "keine gültige PNG-Datei"));
+    }
+    let d = sstv_dir();
+    std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+    let p = d.join(&name);
+    std::fs::write(&p, data).map_err(|e| e.to_string())?;
+    Ok(p.to_string_lossy().to_string())
+}
+
+/// De map met SSTV-beelden openen in de bestandsverkenner.
+#[tauri::command]
+pub fn sstv_open_dir() -> Result<(), String> {
+    let d = sstv_dir();
+    std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    let r = std::process::Command::new("explorer").arg(&d).spawn();
+    #[cfg(not(windows))]
+    let r = std::process::Command::new("xdg-open").arg(&d).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
+}

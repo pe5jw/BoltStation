@@ -55,6 +55,8 @@
     "allow-recordings-open-dir",
     "allow-dvk-letter-save",
     "allow-dvk-letters-status",
+    "allow-sstv-save",
+    "allow-sstv-open-dir",
     "allow-dvk-load",
     "allow-dvk-delete",
     "allow-dvk-labels",
