@@ -6,7 +6,7 @@ releases (tags `contest-v…`, niet als "latest"). Voor gebruikers: zie [LEES-MI
 | Map | Inhoud |
 |---|---|
 | `not1mm/lock` | upstream-commit van mbridak/not1mm (ook in de fork pe5jw/not1mm) |
-| `not1mm/patches/` | N1 data-map, N2 spraak via TCI-audio, N3 geen automatisch internet, N4 spraakbestanden uit BoltStation |
+| `not1mm/patches/` | N1 data-map, N2 spraak via TCI-audio, N3 geen automatisch internet, N4 spraakbestanden uit BoltStation, N5 menu Setup BoltStation (local) |
 | `renfield/lock` | upstream-commit van mbridak/renfield |
 | `renfield/patches/` | R1 data-map |
 | `*/launcher.py` | startpunt voor PyInstaller (Renfield: ook `--web`) |

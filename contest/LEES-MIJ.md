@@ -13,6 +13,13 @@ gebruikersprofiel. Bijwerken: nieuwe zip uitpakken over de oude; `data` blijft s
 
 ## Not1MM met BoltStation
 
+Snelst: start BoltStation, dan in Not1MM **File → Setup BoltStation (local)**. Not1MM vraagt de
+TCI-poort op bij BoltStation op deze pc en zet alles goed: radio TCI `127.0.0.1:<poort>`, CW via CAT,
+spraak via TCI uit de BoltStation-map. Staat TCI in BoltStation uit, dan biedt Not1MM aan het aan te
+zetten (daarna één keer de engine herstarten: tray-icoon → Engine herstarten).
+
+Of met de hand:
+
 1. BoltStation: Instellingen → Koppelingen → **TCI aan** (poort 40001).
 2. Not1MM: Settings → **Radio**: TCI, host `127.0.0.1`, poort `40001`.
 3. Not1MM: Settings → **CW**: CW-type **CAT**. CW gaat dan via TCI naar BoltStation.
@@ -45,6 +52,7 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N2 | Spraakmacro's als TCI-zendaudio (`trx:0,true,tci;` + audio op de TX_CHRONO-verzoeken van de radio) zodra de radio via TCI verbonden is. |
 | N3 | Geen automatische versiecontrole bij PyPI bij het starten; op Linux geen menu-item of iconen in je profiel. Callsign-opzoeken, cty/SCP-updates en DX-cluster werken alleen als je ze zelf instelt of start. |
 | N4 | Spraakbestanden uit BoltStation (`data\dvk` en `data\dvk\letters`), vóór de eigen map; hoofdletters maken niet uit. Map zelf gevonden of één keer gevraagd; menu File → BoltStation voice folder…. |
+| N5 | Menu File → Setup BoltStation (local): leest de TCI-poort bij de BoltStation-engine op `127.0.0.1` en zet radio, CW en spraak goed. |
 
 ## Renfield (multi-op)
 
