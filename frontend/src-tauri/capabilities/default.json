@@ -53,6 +53,8 @@
     "allow-dvk-save",
     "allow-recording-save",
     "allow-recordings-open-dir",
+    "allow-dvk-letter-save",
+    "allow-dvk-letters-status",
     "allow-dvk-load",
     "allow-dvk-delete",
     "allow-dvk-labels",

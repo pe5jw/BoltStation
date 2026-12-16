@@ -299,3 +299,40 @@ pub fn recordings_open_dir() -> Result<(), String> {
     let r = std::process::Command::new("xdg-open").arg(&d).spawn();
     r.map(|_| ()).map_err(|e| e.to_string())
 }
+
+// ── letters en cijfers voor loggers (Not1MM) ───────────────────────────────
+// <data>/dvk/letters/a.wav … z.wav, 0.wav … 9.wav: Not1MM spelt daarmee roepnamen
+// en volgnummers (contest/not1mm patch N4 zoekt in deze map).
+
+fn letters_dir() -> PathBuf {
+    let d = dir().join("letters");
+    let _ = std::fs::create_dir_all(&d);
+    d
+}
+
+/// Eén letter- of cijferbestand bewaren. Body = WAV-bytes, header `name` = a–z of 0–9.
+#[tauri::command]
+pub fn dvk_letter_save(request: Request<'_>) -> Result<(), String> {
+    let name = request.headers().get("name").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    if name.len() != 1 || !name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()) {
+        return Err(tr!("ongeldige naam: {name}", "invalid name: {name}", "ungültiger Name: {name}"));
+    }
+    let InvokeBody::Raw(data) = request.body() else {
+        return Err(tr!("verwacht WAV-bytes", "expected WAV bytes", "WAV-Bytes erwartet"));
+    };
+    if data.len() < 44 || data.len() > MAX_BYTES || &data[0..4] != b"RIFF" || &data[8..12] != b"WAVE" {
+        return Err(tr!("geen geldig WAV-bestand", "not a valid WAV file", "keine gültige WAV-Datei"));
+    }
+    std::fs::write(letters_dir().join(format!("{name}.wav")), data).map_err(|e| e.to_string())
+}
+
+/// Hoeveel van de 36 letter- en cijferbestanden er zijn, en waar.
+#[tauri::command]
+pub fn dvk_letters_status() -> serde_json::Value {
+    let d = letters_dir();
+    let n = ('a'..='z')
+        .chain('0'..='9')
+        .filter(|c| d.join(format!("{c}.wav")).is_file())
+        .count();
+    serde_json::json!({ "count": n, "dir": d.to_string_lossy() })
+}

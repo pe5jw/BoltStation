@@ -318,3 +318,40 @@ export async function ttsGenerate(slot: TtsSlot, s: TtsSettings): Promise<Float3
   for (let i = 0; i < pcm.length; i++) f[i] = pcm[i] / 32768;
   return processTts(f, rate, { low: s.low, high: s.high, peakDb: s.peakDb, outRate: 48_000 });
 }
+
+// ── letters en cijfers voor loggers (Not1MM spelt daarmee roepnamen en nummers) ──
+
+export const LETTER_CHARS = [..."abcdefghijklmnopqrstuvwxyz0123456789"];
+
+/** Wat er voor één teken wordt uitgesproken: NAVO-woord, cijfer in de taal, of gewoon de letter. */
+export function letterText(c: string, lang: TtsLang, nato: boolean): string {
+  if (/[0-9]/.test(c)) return DIGITS[lang][Number(c)];
+  return nato ? NATO[c.toUpperCase()] : c.toUpperCase();
+}
+
+/** Status van data/dvk/letters (alleen in de app). */
+export async function lettersStatus(): Promise<{ count: number; dir: string }> {
+  return call("dvk_letters_status");
+}
+
+/**
+ * a.wav … z.wav en 0.wav … 9.wav maken in data/dvk/letters met de gekozen stem.
+ * Eigen uitspraakregels gelden ook hier (bv. "Juliet=Juliett").
+ */
+export async function makeLetters(
+  s: TtsSettings,
+  lang: TtsLang,
+  gender: TtsGender,
+  nato: boolean,
+  onProgress?: (done: number, total: number) => void,
+): Promise<void> {
+  const { encodeWav } = await import("./txaudio");
+  const { invoke } = await import("@tauri-apps/api/core");
+  const settings: TtsSettings = { ...s, spell: false };
+  let done = 0;
+  for (const c of LETTER_CHARS) {
+    const samples = await ttsGenerate({ text: letterText(c, lang, nato), lang, gender }, settings);
+    await invoke("dvk_letter_save", encodeWav(samples), { headers: { name: c } });
+    onProgress?.(++done, LETTER_CHARS.length);
+  }
+}

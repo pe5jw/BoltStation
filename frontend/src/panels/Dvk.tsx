@@ -14,6 +14,8 @@ import {
   ttsStatus,
   replacementIssues,
   spokenText,
+  makeLetters,
+  lettersStatus,
   type TtsGender,
   type TtsLang,
   type TtsSettings,
@@ -389,6 +391,7 @@ function TtsSetup({
         <input type="checkbox" checked={set.spell !== false} onChange={(e) => update({ ...set, spell: e.target.checked })} />
         {T("Roepletters spellen in het NAVO-alfabet")}
       </label>
+      <LettersMaker set={set} />
       <div className="dvk-tts-replace">
         {(["en", "nl"] as const).map((lang) => (
           <label key={lang}>
@@ -423,5 +426,59 @@ function TtsSetup({
         ))}
       </div>
     </details>
+  );
+}
+
+/**
+ * a–z en 0–9 als losse WAV-bestanden in data/dvk/letters, voor loggers die
+ * roepnamen en volgnummers uit losse bestanden opbouwen (Not1MM met patch N4).
+ */
+function LettersMaker({ set }: { set: TtsSettings }) {
+  const [lang, setLang] = useState<TtsLang>("en");
+  const [gender, setGender] = useState<TtsGender>("man");
+  const [nato, setNato] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [info, setInfo] = useState<{ count: number; dir: string } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    void lettersStatus().then(setInfo).catch(() => {});
+  }, []);
+  const run = async () => {
+    setErr(null);
+    try {
+      await makeLetters(set, lang, gender, nato, (d, n) => setBusy(`${d}/${n}`));
+    } catch (e) {
+      setErr(String((e as Error).message ?? e));
+    }
+    setBusy(null);
+    void lettersStatus().then(setInfo).catch(() => {});
+  };
+  return (
+    <div className="dvk-letters">
+      <b>{T("Letters en cijfers voor Not1MM")}</b>
+      <p className="dim small">
+        {T("Maakt a–z en 0–9 als losse spraakbestanden. Not1MM (contest-build met patch N4) spelt daarmee de roepnaam van de tegenstation en volgnummers, en speelt met [f1]…[f8] je spraakgeheugens van BoltStation af. Opslag:")}{" "}
+        <code>{info?.dir ?? "data/dvk/letters"}</code>
+        {info && <> · {T("{0} van 36 aanwezig", info.count)}</>}
+      </p>
+      <div className="row wrap">
+        <select value={lang} onChange={(e) => setLang(e.target.value as TtsLang)} disabled={!!busy}>
+          <option value="en">{T("Engels")}</option>
+          <option value="nl">{T("Nederlands")}</option>
+        </select>
+        <select value={gender} onChange={(e) => setGender(e.target.value as TtsGender)} disabled={!!busy}>
+          <option value="man">{T("man")}</option>
+          <option value="vrouw">{T("vrouw")}</option>
+        </select>
+        <label className="row" title={T("Aan: \"Alpha\", \"Bravo\" …; uit: de letter zelf")}>
+          <input type="checkbox" checked={nato} onChange={(e) => setNato(e.target.checked)} disabled={!!busy} />
+          {T("NAVO-alfabet")}
+        </label>
+        <button disabled={!!busy} onClick={() => void run()}>
+          {busy ? T("bezig… {0}", busy) : T("Letters en cijfers maken")}
+        </button>
+      </div>
+      {err && <div className="error">{err}</div>}
+    </div>
   );
 }
