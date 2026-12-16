@@ -334,7 +334,7 @@ function CompactGroups({ lead }: { lead?: ReactNode }) {
   const state = useSignal(engine.state);
   const step = useSignal(tuneStep);
   const [open, setOpen] = useState<Group | null>(null);
-  const [pins, setPins] = useState<Group[]>(loadPins);
+  const [pins, setPins] = useState<Group[]>(() => loadPins().filter((g) => g !== "step")); // stap kan niet (meer) vastgezet worden
   const ref = useRef<HTMLDivElement>(null);
   // klik buiten het deel = dichtklappen
   useEffect(() => {
@@ -402,9 +402,11 @@ function CompactGroups({ lead }: { lead?: ReactNode }) {
       {shown.map((g) => (
         <div key={g} className={`group-body ${pins.includes(g) ? "pinned" : ""}`}>
           <div className="row wrap">{body(g)}</div>
-          <button className="ghost pin" onClick={() => togglePin(g)} title={pins.includes(g) ? T("Losmaken") : T("Vastzetten: blijft open")}>
-            {pins.includes(g) ? T("losmaken") : T("vastzetten")}
-          </button>
+          {g !== "step" && (
+            <button className="ghost pin" onClick={() => togglePin(g)} title={pins.includes(g) ? T("Losmaken") : T("Vastzetten: blijft open")}>
+              {pins.includes(g) ? T("losmaken") : T("vastzetten")}
+            </button>
+          )}
         </div>
       ))}
     </div>
