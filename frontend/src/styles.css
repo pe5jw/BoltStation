@@ -454,3 +454,7 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .tx-keys button.tx { min-width: 5.5em; }
 .trx-col .tx-controls { margin-top: 0.3em; }
 .dvk-letters { margin: 0.6em 0; padding: 0.5em 0.6em; border: 1px solid var(--line); border-radius: 6px; }
+/* RX- en TX-meters op elkaar: de hoogte is altijd die van de hoogste, geen gespring bij zenden */
+.meters-stack { display: grid; }
+.meters-stack > .meters { grid-area: 1 / 1; }
+.meters-stack > .meters-off { visibility: hidden; pointer-events: none; }

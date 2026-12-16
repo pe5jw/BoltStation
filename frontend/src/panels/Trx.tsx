@@ -618,36 +618,43 @@ function Meters() {
     localStorage.setItem("boltstation.metersMore", v ? "1" : "0");
   };
 
-  if (keyed && tx) {
-    return (
-      <div className="meters">
-        <Bar label={T("PWR")} value={tx.fwdWatts} min={0} max={6} text={`${tx.fwdWatts.toFixed(1)} W`} />
-        <Bar label={T("SWR")} value={tx.swr} min={1} max={3} text={tx.swr.toFixed(2)} warn={2} />
-        <Bar label={T("ALC")} value={tx.alcGr} min={0} max={20} text={`${tx.alcGr.toFixed(0)} dB`} warn={10} />
-        <Bar
-          label={T("MIC")}
-          value={isBypassed(tx.micPk) ? -60 : tx.micPk}
-          min={-60}
-          max={0}
-          text={isBypassed(tx.micPk) ? "—" : `${tx.micPk.toFixed(0)} dB`}
-          warn={-3}
-        />
-      </div>
-    );
-  }
+  // RX en TX liggen op elkaar in dezelfde ruimte (alleen de actieve is zichtbaar),
+  // zodat de balk bij omschakelen niet van hoogte verandert en het spectrum niet springt.
+  const compactLine = layout === "compact" && !more;
+  const t = tx ?? { fwdWatts: 0, swr: 1, alcGr: 0, micPk: -60 };
+  const txView = compactLine ? (
+    <>
+      <Bar label={T("PWR")} value={t.fwdWatts} min={0} max={6} text={`${t.fwdWatts.toFixed(1)} W`} />
+      <button className="ghost meters-more" onClick={() => setMoreSaved(true)} title={T("Alle zendmeters tonen")}>
+        {T("SWR")} {t.swr.toFixed(2)} · {T("ALC")} {t.alcGr.toFixed(0)} dB · {T("MIC")}{" "}
+        {isBypassed(t.micPk) ? "—" : `${t.micPk.toFixed(0)} dB`} ▾
+      </button>
+    </>
+  ) : (
+    <>
+      <Bar label={T("PWR")} value={t.fwdWatts} min={0} max={6} text={`${t.fwdWatts.toFixed(1)} W`} />
+      <Bar label={T("SWR")} value={t.swr} min={1} max={3} text={t.swr.toFixed(2)} warn={2} />
+      <Bar label={T("ALC")} value={t.alcGr} min={0} max={20} text={`${t.alcGr.toFixed(0)} dB`} warn={10} />
+      <Bar
+        label={T("MIC")}
+        value={isBypassed(t.micPk) ? -60 : t.micPk}
+        min={-60}
+        max={0}
+        text={isBypassed(t.micPk) ? "—" : `${t.micPk.toFixed(0)} dB`}
+        warn={-3}
+      />
+    </>
+  );
   const s = rx?.signalAv ?? -140;
-  if (layout === "compact" && !more) {
-    return (
-      <div className="meters">
-        <Bar label="S" value={s} min={-127} max={-13} text={rx ? `${sUnits(s)}  ${s.toFixed(0)} dBm` : "—"} />
-        <button className="ghost meters-more" onClick={() => setMoreSaved(true)} title={T("ADC- en AGC-balken tonen")}>
-          {T("ADC")}{" "}{rx ? T("{0} dBFS", rx.adcPk.toFixed(0)) : "—"} {T("· AGC")}{" "}{rx ? T("{0} dB", rx.agcGain.toFixed(0)) : "—"} ▾
-        </button>
-      </div>
-    );
-  }
-  return (
-    <div className="meters">
+  const rxView = compactLine ? (
+    <>
+      <Bar label="S" value={s} min={-127} max={-13} text={rx ? `${sUnits(s)}  ${s.toFixed(0)} dBm` : "—"} />
+      <button className="ghost meters-more" onClick={() => setMoreSaved(true)} title={T("ADC- en AGC-balken tonen")}>
+        {T("ADC")}{" "}{rx ? T("{0} dBFS", rx.adcPk.toFixed(0)) : "—"} {T("· AGC")}{" "}{rx ? T("{0} dB", rx.agcGain.toFixed(0)) : "—"} ▾
+      </button>
+    </>
+  ) : (
+    <>
       <Bar label="S" value={s} min={-127} max={-13} text={rx ? `${sUnits(s)}  ${s.toFixed(0)} dBm` : "—"} />
       {layout === "compact" && (
         <button className="ghost meters-more" onClick={() => setMoreSaved(false)} title={T("Alleen de S-meter tonen")}>
@@ -656,6 +663,17 @@ function Meters() {
       )}
       <Bar label={T("ADC")} value={rx?.adcPk ?? -120} min={-120} max={0} text={rx ? `${rx.adcPk.toFixed(0)} dBFS` : "—"} warn={-6} />
       <Bar label={T("AGC")} value={rx?.agcGain ?? 0} min={-20} max={100} text={rx ? `${rx.agcGain.toFixed(0)} dB` : "—"} />
+    </>
+  );
+  const showTx = keyed;
+  return (
+    <div className="meters-stack">
+      <div className={`meters ${showTx ? "meters-off" : ""}`} aria-hidden={showTx}>
+        {rxView}
+      </div>
+      <div className={`meters ${showTx ? "" : "meters-off"}`} aria-hidden={!showTx}>
+        {txView}
+      </div>
     </div>
   );
 }

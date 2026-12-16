@@ -91,6 +91,7 @@
  "Alle instellingen per band terugzetten naar de standaard voor de HL2": "Reset all per-band settings to the HL2 defaults",
  "Alle modes overal binnen de amateurbanden; buiten de banden zenden blijft geblokkeerd.": "All modes anywhere within the amateur bands; transmitting outside the bands stays blocked.",
  "Alle notches aan/uit (rechtsklik in het spectrum = notch plaatsen/verwijderen)": "All notches on/off (right-click in the spectrum = place/remove notch)",
+ "Alle zendmeters tonen": "Show all TX meters",
  "Alleen geluid boven dit niveau gaat naar de zender. Dubbelklik = −50 dB": "Only audio above this level goes to the transmitter. Double-click = −50 dB",
  "Alleen in de BoltStation-app.": "Only in the BoltStation app.",
  "Alleen met een Hermes-Lite 2 die verbonden is.": "Only with a connected Hermes-Lite 2.",
