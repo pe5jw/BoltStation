@@ -236,7 +236,6 @@ BoltStation/
 - [ ] Signalen herkennen in de audio-analyse
 - [x] TCI: CW-tekst en stoppen zoals ExpertSDR3 (Not1MM en andere TCI-loggers)
 - [x] Not1MM en Renfield als losse builds (Windows/Linux), spraakmacro's via TCI-audio
-- [ ] Spots van de logger op de waterval
 - [ ] Contest-monitoring: stand en rate van Renfield (multi-station) en Not1MM (single-station)
 - [ ] Feld Hell en andere Hell-modes
 
