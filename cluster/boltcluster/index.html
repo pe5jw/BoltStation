@@ -64,6 +64,12 @@
   <section>
     <h2 data-t="Bronnen">Bronnen</h2>
     <p class="hint" data-t="Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.">Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.</p>
+    <div class="row small" style="margin-bottom:.5em;align-items:center;gap:.6em">
+      <span class="dim" id="clinfo"></span>
+      <label style="min-width:auto"><input type="checkbox" id="clonlyok" checked> <span data-t="alleen werkende">alleen werkende</span></label>
+      <button id="clupdate" data-t="Lijst bijwerken">Lijst bijwerken</button>
+      <span id="clmsg" class="small"></span>
+    </div>
     <div id="sources"></div>
     <button id="addsrc" data-t="+ bron">+ bron</button>
   </section>
@@ -117,7 +123,8 @@
 <script>
 const I18N = {
   en: {
-    "Station en radio":"Station and radio","Mijn roepnaam":"My callsign","Mijn locator":"My locator","TCI van de radio":"Radio TCI",
+    "Station en radio":"Station and radio",
+    "alleen werkende":"working only","Lijst bijwerken":"Update list","Test nu":"Test now","vul host en poort in":"fill in host and port","bezig…":"testing…","kies uit de lijst…":"pick from the list…","clusterlijst":"cluster list","clusters":"clusters","werkend op":"working on","nog niet gecontroleerd":"not checked yet","ophalen uit de BoltStation-repo…":"fetching from the BoltStation repo…","Mijn roepnaam":"My callsign","Mijn locator":"My locator","TCI van de radio":"Radio TCI",
     "Spots gaan als TCI spot: naar de radio (BoltStation, deskHPSDR, Thetis, ExpertSDR).":"Spots go to the radio as TCI spot: (BoltStation, deskHPSDR, Thetis, ExpertSDR).",
     "Bronnen":"Sources","Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.":"Only these connections go outside, and only when you switch them on. Empty login = your callsign.",
     "+ bron":"+ source","Filters":"Filters","Banden":"Bands","alleen de band van de radio":"only the radio's band","Modes":"Modes","DX-continent":"DX continent","DX-landen":"DX countries","Landen nooit":"Countries never","CQ-zones":"CQ zones",
@@ -137,6 +144,7 @@ const I18N = {
     "Afstand: met de locator uit de spot als het cluster die meegeeft, anders het midden van het land van de spotter.":"Entfernung: mit dem Locator aus dem Spot, wenn der Cluster ihn mitschickt, sonst die Mitte des Landes des Spotters.",
     "Calls en woorden":"Rufzeichen und Wörter","Alleen deze calls":"Nur diese Rufzeichen","Calls nooit":"Rufzeichen nie","Spotters nooit":"Spotter nie","Woord vereist":"Wort nötig","Woord nooit":"Wort nie","mijn eigen call altijd doorlaten":"mein Rufzeichen immer durchlassen","Skimmer min. SNR":"Skimmer min. SNR","Spot blijft staan":"Spot bleibt","minuten":"Minuten","Kleuren":"Farben",
     "Opslaan":"Speichern","Spots van de radio halen":"Spots vom Radio entfernen","Op de radio":"Auf dem Radio","Spotter":"Spotter","Leeftijd":"Alter","Commentaar":"Kommentar","Binnengekomen":"Empfangen","testspot":"Testspot","Tijd":"Zeit","Land":"Land","Bron":"Quelle",
+    "alleen werkende":"nur funktionierende","Lijst bijwerken":"Liste aktualisieren","Test nu":"Jetzt testen","vul host en poort in":"Host und Port eintragen","bezig…":"teste…","kies uit de lijst…":"aus der Liste wählen…","clusterlijst":"Clusterliste","clusters":"Cluster","werkend op":"funktionierend am","nog niet gecontroleerd":"noch nicht geprüft","ophalen uit de BoltStation-repo…":"aus dem BoltStation-Repo holen…",
     "opgeslagen":"gespeichert","verbonden":"verbunden","niet verbonden":"nicht verbunden","in":"rein","door":"durch","tegengehouden":"gefiltert","naam":"Name","host":"Host","poort":"Port","login":"Login","commando's na het inloggen (één per regel)":"Befehle nach dem Login (einer pro Zeile)","weg":"entfernen","aan":"an","regels":"Zeilen","spots":"Spots",
     "prefix of naam, bv. JA, VK, Bouvet":"Präfix oder Name, z. B. JA, VK, Bouvet","band":"Band",
   },
@@ -171,15 +179,59 @@ function renderSources() {
         <select data-k="type">${["cluster","rbn","lan"].map((x) => `<option ${s.type === x ? "selected" : ""}>${x}</option>`).join("")}</select>
         <button data-del="${i}">${t("weg")}</button>
       </div>
+      ${s.type === "lan" ? "" : `<div class="row" style="margin-top:.3em">
+        <select data-pick="${i}" style="flex:1;min-width:0;width:100%;text-overflow:ellipsis">${pickOptions(s)}</select>
+      </div>`}
       <div class="row" style="margin-top:.3em">
-        <input type="text" data-k="host" value="${esc(s.host)}" placeholder="${t("host")}" style="flex:2">
+        <input type="text" data-k="host" value="${esc(s.host)}" placeholder="${t("host")}" style="flex:2;min-width:0">
         <input type="number" data-k="port" value="${esc(s.port)}" placeholder="${t("poort")}" style="width:6em">
-        <input type="text" data-k="login" value="${esc(s.login)}" placeholder="${t("login")}" style="flex:1">
+        <input type="text" data-k="login" value="${esc(s.login)}" placeholder="${t("login")}" style="flex:1;min-width:0">
+        <button data-test="${i}">${t("Test nu")}</button>
       </div>
+      <div class="small" data-testres="${i}"></div>
       <textarea data-k="commands" placeholder="${t("commando's na het inloggen (één per regel)")}">${esc((s.commands || []).join("\n"))}</textarea>
       <div class="small dim" data-status="${i}"></div>
     </div>`).join("");
   $("sources").querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { readSources(); cfg.sources.splice(+b.dataset.del, 1); renderSources(); }));
+  $("sources").querySelectorAll('[data-k="type"]').forEach((sel) => (sel.onchange = () => { readSources(); renderSources(); }));
+  $("sources").querySelectorAll("[data-pick]").forEach((sel) => (sel.onchange = () => {
+    const c = clusters.clusters[+sel.value]; if (!c) return;
+    const el = sel.closest(".src"), set = (k, v) => (el.querySelector(`[data-k="${k}"]`).value = v);
+    set("name", c.call); set("host", c.host); set("port", c.port);
+    el.querySelector('[data-k="type"]').value = c.type === "rbn" ? "rbn" : "cluster";
+  }));
+  $("sources").querySelectorAll("[data-test]").forEach((b) => (b.onclick = async () => {
+    const el = b.closest(".src"), out = el.querySelector("[data-testres]");
+    const host = el.querySelector('[data-k="host"]').value.trim(), port = +el.querySelector('[data-k="port"]').value;
+    if (!host || !port) { out.className = "small bad"; out.textContent = t("vul host en poort in"); return; }
+    out.className = "small dim"; out.textContent = t("bezig…"); b.disabled = true;
+    try {
+      const r = await (await fetch("/api/clusterlist/test", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ host, port }) })).json();
+      out.className = "small " + (r.ok ? "ok" : "bad");
+      out.textContent = r.ok ? `✓ ${r.ms} ms${r.greeting ? " · " + r.greeting : ""}` : `✗ ${r.error || ""}`;
+    } catch (e) { out.className = "small bad"; out.textContent = "✗ " + e; }
+    b.disabled = false;
+  }));
+}
+let clusters = { clusters: [] };
+function pickOptions(src) {
+  const onlyOk = $("clonlyok").checked;
+  const groups = {};
+  clusters.clusters.forEach((c, i) => {
+    if (onlyOk && c.ok === false && !(c.host === src.host && c.port === src.port)) return;
+    (groups[c.continent || "?"] ??= []).push([c, i]);
+  });
+  const mark = (c) => (c.ok === true ? "✓ " : c.ok === false ? "✗ " : "· ");
+  return `<option value="">${t("kies uit de lijst…")}</option>` + Object.entries(groups).map(([k, arr]) =>
+    `<optgroup label="${k === "WW" ? "RBN" : k}">${arr.map(([c, i]) =>
+      `<option value="${i}" ${c.host === src.host && c.port === src.port ? "selected" : ""}>${mark(c)}${esc(c.call)}${c.country ? " — " + esc(c.country) : ""} (${esc(c.host)}:${c.port})${c.note ? " · " + esc(c.note) : ""}</option>`).join("")}</optgroup>`).join("");
+}
+async function loadClusters() {
+  try { clusters = await (await fetch("/api/clusterlist")).json(); } catch { return; }
+  const n = clusters.clusters.length, ok = clusters.clusters.filter((c) => c.ok === true).length;
+  $("clinfo").textContent = `${t("clusterlijst")} ${clusters.updated || "?"} · ${n} ${t("clusters")}` +
+    (clusters.checked ? ` · ${ok} ${t("werkend op")} ${clusters.checked}` : ` · ${t("nog niet gecontroleerd")}`);
+  if (cfg) { readSources(); renderSources(); }
 }
 function readSources() {
   cfg.sources = [...$("sources").querySelectorAll(".src")].map((el) => {
@@ -238,11 +290,22 @@ async function refresh(first) {
 }
 $("save").onclick = async () => { readForm(); await post("/api/config", cfg); $("saved").textContent = t("opgeslagen"); setTimeout(() => ($("saved").textContent = ""), 2000); setTimeout(() => refresh(), 600); };
 $("clear").onclick = () => post("/api/clear");
+$("clonlyok").onchange = () => { readSources(); renderSources(); };
+$("clupdate").onclick = async () => {
+  const m = $("clmsg"); m.className = "small dim"; m.textContent = t("ophalen uit de BoltStation-repo…"); $("clupdate").disabled = true;
+  try {
+    const r = await (await fetch("/api/clusterlist/update", { method: "POST" })).json();
+    m.className = "small " + (r.ok ? "ok" : "bad");
+    m.textContent = r.ok ? `✓ ${r.count} ${t("clusters")} (${r.updated})` : `✗ ${r.error}`;
+    await loadClusters();
+  } catch (e) { m.className = "small bad"; m.textContent = "✗ " + e; }
+  $("clupdate").disabled = false;
+};
 $("addsrc").onclick = () => { readSources(); cfg.sources.push({ name: "", type: "cluster", enabled: false, host: "", port: 7300, login: "", commands: [] }); renderSources(); applyLang(); };
 $("testbtn").onclick = () => post("/api/test", { line: $("testline").value });
-$("lang").onchange = (e) => { lang = e.target.value; localStorage.setItem("boltcluster.lang", lang); if (cfg) { readForm(); fillForm(); } applyLang(); refresh(); };
+$("lang").onchange = (e) => { lang = e.target.value; localStorage.setItem("boltcluster.lang", lang); if (cfg) { readForm(); fillForm(); } applyLang(); loadClusters(); refresh(); };
 applyLang();
-refresh(true).then(applyLang);
+refresh(true).then(loadClusters).then(applyLang);
 setInterval(refresh, 2000);
 </script>
 </body>

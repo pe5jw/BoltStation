@@ -13,6 +13,7 @@ from collections import deque
 from pathlib import Path
 
 from . import __version__
+from .clusterlist import ClusterList
 from .cty import Cty, clean_call
 from .filters import DEFAULT_FILTERS, SpotFilter
 from .source import TelnetSource
@@ -78,6 +79,7 @@ class BoltCluster:
             here / "cty.json",
             Path(__file__).resolve().parent / "cty.json",
         )
+        self.clusters = ClusterList(self.dir, self.cty)
         self.filter = self._make_filter()
         self.sources: list[TelnetSource] = []
         self.tci = TciLink(self.cfg["tci"]["url"])

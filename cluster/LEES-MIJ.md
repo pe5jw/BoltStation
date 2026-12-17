@@ -28,6 +28,16 @@ Alle bronnen staan standaard **uit**. BoltCluster maakt alleen verbinding met de
 - **RBN CW/RTTY** (`telnet.reversebeacon.net:7000`) en **RBN FT8/FT4** (poort 7001): de Reverse Beacon Network-skimmers. Inloggen gaat met je roepnaam.
 - **Skimmer (LAN):** een CW Skimmer Server, een eigen cluster of een andere bron op je eigen netwerk. Daarvoor is geen internet nodig.
 
+Bij elke bron kies je een cluster uit de **clusterlijst**, gesorteerd per continent:
+
+- ✓ = antwoordde bij de laatste controle;
+- ✗ = antwoordde niet;
+- · = nog niet gecontroleerd.
+
+Met "alleen werkende" verberg je de clusters die niet antwoordden. **Test nu** controleert host en poort vanaf jouw eigen verbinding: BoltCluster maakt verbinding, wacht op de eerste tekst (meestal de login-vraag) en stuurt zelf niets.
+
+De lijst zit in het programma. Elke maandag controleert GitHub Actions in de BoltStation-repo welke clusters nog antwoorden. **Lijst bijwerken** haalt die nieuwste lijst op uit de repo (`raw.githubusercontent.com/pe5jw/BoltStation`). Dat gebeurt alleen als je op de knop drukt, en er gaat niets terug. De opgehaalde lijst komt in `data/clusters.json`.
+
 Het webscherm en TCI blijven op deze pc. Er is geen login, geen account en geen telemetrie.
 
 ## Filters

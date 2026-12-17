@@ -1,0 +1,268 @@
+{
+ "format": 1,
+ "updated": "2026-12-17",
+ "checked": null,
+ "about": "Clusterlijst van BoltCluster (pe5jw/BoltStation). Elke week controleert GitHub Actions of elke node nog antwoordt.",
+ "clusters": [
+  {
+   "call": "VE7CC",
+   "host": "dxc.ve7cc.net",
+   "port": 23,
+   "type": "cluster",
+   "note": "CC Cluster, met RBN-spots",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "W3LPL",
+   "host": "w3lpl.net",
+   "port": 7373,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "K1TTT",
+   "host": "k1ttt.net",
+   "port": 7300,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "K3LR",
+   "host": "dx.k3lr.com",
+   "port": 23,
+   "type": "cluster",
+   "note": "markeert LoTW-gebruikers",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "WA9PIE-2",
+   "host": "hrd.wa9pie.net",
+   "port": 8000,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "N2KI",
+   "host": "dxc.n2ki.com",
+   "port": 7300,
+   "type": "cluster",
+   "note": "DXSpider",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "ND4X",
+   "host": "nd4x.com",
+   "port": 7373,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "K9LC",
+   "host": "k9lc.ddns.net",
+   "port": 7300,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "AD1C",
+   "host": "dxc.ad1c.us",
+   "port": 23,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "W0MU",
+   "host": "w0mu.net",
+   "port": 23,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "N7XY",
+   "host": "n7xy.net",
+   "port": 7300,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "VE3ZIN-2",
+   "host": "dxc.ve3zin.com",
+   "port": 7300,
+   "type": "cluster",
+   "note": "DXSpider",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "VE9SC-3",
+   "host": "ve9sc.no-ip.org",
+   "port": 7373,
+   "type": "cluster",
+   "note": "AR-Cluster",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "VY2CC",
+   "host": "vy2cc.no-ip.com",
+   "port": 7300,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "PI4CC",
+   "host": "dxc.pi4cc.nl",
+   "port": 8000,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "ON0AN",
+   "host": "on0an.dyndns.org",
+   "port": 8000,
+   "type": "cluster",
+   "note": "DXSpider",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "OK0DXH",
+   "host": "ok0dxh.goo.cz",
+   "port": 8000,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "EA6VQ-1",
+   "host": "vhfdx.info",
+   "port": 7300,
+   "type": "cluster",
+   "note": "VHF/UHF (VHFDX.NET)",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "EA7JXH",
+   "host": "dx.ea7jxh.eu",
+   "port": 7373,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "IZ8FST",
+   "host": "iz8fst.dyndns.org",
+   "port": 9000,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "LU9DA-6",
+   "host": "lu9da.dyndns.org",
+   "port": 9000,
+   "type": "cluster",
+   "note": "DXSpider",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "JA1BWA",
+   "host": "ja1bwa.ddo.jp",
+   "port": 8010,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "JA2YYF",
+   "host": "ja2yyf.dxcluster.jp",
+   "port": 7300,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "VU3SPQ",
+   "host": "dxcluster.in",
+   "port": 23,
+   "type": "cluster",
+   "note": "",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "RBN CW/RTTY",
+   "host": "telnet.reversebeacon.net",
+   "port": 7000,
+   "type": "rbn",
+   "note": "Reverse Beacon Network, skimmers CW en RTTY",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  },
+  {
+   "call": "RBN FT8/FT4",
+   "host": "telnet.reversebeacon.net",
+   "port": 7001,
+   "type": "rbn",
+   "note": "Reverse Beacon Network, FT8 en FT4",
+   "ok": null,
+   "lastOk": null,
+   "ms": null
+  }
+ ]
+}

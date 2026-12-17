@@ -70,6 +70,7 @@ BoltStation maakt standaard **geen enkele internetverbinding**. Onderstaande fun
 | NTP-controle | Klokcontrole voor FT8-timing | uit |
 | Webtoegang | HTTPS-poort op je LAN (en Tailscale) voor de browser; niets naar internet | uit |
 | BoltCluster (los programma) | Telnet naar de DX-cluster/RBN-servers die jij invult; spots via TCI naar BoltStation | uit |
+| BoltCluster: Lijst bijwerken | Haalt de clusterlijst op uit deze GitHub-repo, alleen als je op de knop drukt | uit |
 | Tekst → spraak | Eenmalig Piper (GitHub) en stemmen (Hugging Face) downloaden, alleen als je op de knop drukt; daarna offline | uit |
 
 ## Installatie
@@ -164,7 +165,7 @@ cluster/skimmer op je LAN en filtert op:
 - spotters bij jou in de buurt.
 
 Instellen doe je in de browser (http://127.0.0.1:8075). Alle bronnen staan standaard uit: BoltCluster
-maakt alleen verbinding met de servers die je zelf invult.
+maakt alleen verbinding met de servers die je zelf invult. Clusters kies je uit een lijst per continent. Die lijst wordt elke week automatisch op bereikbaarheid gecontroleerd, en met **Lijst bijwerken** haal je de nieuwste op.
 
 ## Bediening
 

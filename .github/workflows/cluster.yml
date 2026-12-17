@@ -30,9 +30,9 @@ jobs:
         shell: bash
         working-directory: cluster
         run: |
-          python -m pip install -q websockets pyinstaller
+          python -m pip install -q websockets pyinstaller certifi
           python -m PyInstaller --noconfirm --clean --log-level WARN --name boltcluster --paths . \
-            --collect-submodules boltcluster --collect-data boltcluster --collect-all websockets \
+            --collect-submodules boltcluster --collect-data boltcluster --collect-all websockets --collect-data certifi \
             --distpath dist --workpath build launcher.py
           python -c "import boltcluster; print(boltcluster.__version__)" > version.txt
           cp LEES-MIJ.md ../LICENSE dist/boltcluster/
