@@ -282,6 +282,27 @@ type Listener = () => void;
 /** Klein reactief store-object; React leest het via useSyncExternalStore. */
 export type FilterPhase = "Linear" | "Minimum";
 
+/** RTTY-instellingen van de engine-generator (zelfde als de TCI rtty_*-commando's). */
+export interface EngineRttySettings {
+  baud: number;
+  shiftHz: number;
+  reverse: boolean;
+  stopBits: number;
+  uos: boolean;
+  fill: "Mark" | "Space" | "Ltrs";
+  startCrlf: boolean;
+  idleTimeoutS: number;
+}
+export interface EngineRttyStatus {
+  active: boolean;
+  owner: string | null;
+  phase: string;
+  queuedChars: number;
+  centerHz: number;
+  settings: EngineRttySettings;
+  lastError: string | null;
+}
+
 /** IQ-spectrum van de engine (GET /api/display/bandwidth-spectrum). */
 export interface BandwidthSpectrum {
   available: boolean;
@@ -587,6 +608,11 @@ export class EngineClient {
   };
   setMode = (mode: RxMode, receiver = 0) => this.post("/api/mode", { mode, receiver });
   setFilter = (low: number, high: number) => this.post("/api/bandwidth", { low, high });
+  /** RTTY uit de engine (patch 15): tekst in de wachtrij, zender gaat vanzelf aan. */
+  rttySend = (body: { text: string; centerHz: number; settings: EngineRttySettings }) =>
+    this.post<EngineRttyStatus>("/api/boltstation/rtty/send", body);
+  rttyStop = (how: "stop" | "drain" | "abort") => this.post<EngineRttyStatus>("/api/boltstation/rtty/stop", { how });
+  rttyStatus = () => this.get<EngineRttyStatus>("/api/boltstation/rtty");
   /** IQ-spectrum rond de VFO (Hz-offsets), uit de engine; los van het audiofilter. */
   bandwidthSpectrum = (minOffsetHz: number, maxOffsetHz: number, receiver = 0) =>
     this.get<BandwidthSpectrum>(`/api/display/bandwidth-spectrum?receiver=${receiver}&tx=false&minOffsetHz=${minOffsetHz}&maxOffsetHz=${maxOffsetHz}`);

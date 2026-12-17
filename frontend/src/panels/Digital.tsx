@@ -255,6 +255,16 @@ function RttyPanel() {
           <input type="checkbox" checked={s.reverse} onChange={(e) => set({ reverse: e.target.checked })} />
           {T("omdraaien")}
         </label>
+        <label
+          className="row"
+          title={T("Engine: de engine maakt de RTTY zelf (exacte timing, ook voor TCI-programma's en als dit venster dicht is). Audio: BoltStation maakt de tonen en stuurt ze als TX-audio.")}
+        >
+          <span className="dim">{T("zenden via")}</span>
+          <select value={s.via ?? "engine"} onChange={(e) => set({ via: e.target.value as RttySettings["via"] })}>
+            <option value="engine">{T("engine")}</option>
+            <option value="audio">{T("audio")}</option>
+          </select>
+        </label>
         <span className="dim small mono">
           {T("mark")}{" "}{t.mark} {T("· space")}{" "}{t.space}
         </span>

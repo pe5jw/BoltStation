@@ -21,6 +21,11 @@ export function stopTxAudio() {
   current?.stop();
 }
 
+/** Voor zenders buiten deze module (RTTY uit de engine): Esc/stop moet die ook stoppen. */
+export function setCurrentTx(c: { stop: () => void } | null) {
+  current = c;
+}
+
 /**
  * Zend `samples` (48 kHz mono, −1…1). Zet MOX aan en daarna weer uit.
  * `keyMox = false`: de aanroeper regelt zelf de zender (bv. RTTY die doorloopt).

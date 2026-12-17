@@ -127,12 +127,18 @@ in elke BoltStation-release (de contest-suite: `not1mm-…-boltstation-…` en `
 tussendoor verschijnen nieuwe builds onder de tags `contest-v…` op de
 [releases-pagina](https://github.com/pe5jw/BoltStation/releases).
 
-- **Not1MM** via TCI (poort 40001): frequentie, mode, PTT, CW (CW-type "CAT") en spraakmacro's als
-  TCI-zendaudio, zonder virtuele kabel. De spraak beheer je in BoltStation: `[f1]`…`[f8]` speelt je
+- **Not1MM** via TCI (poort 40001): frequentie, mode, PTT, CW (CW-type "CAT"), RTTY (de engine maakt
+  de RTTY zelf, fldigi alleen nog nodig om te ontvangen) en spraakmacro's als TCI-zendaudio, zonder virtuele kabel. De spraak beheer je in BoltStation: `[f1]`…`[f8]` speelt je
   spraakgeheugens, en de letters en cijfers voor roepnamen en volgnummers maakt BoltStation met
   tekst naar spraak (DVK → Letters en cijfers maken).
 - **Renfield** verzamelt de QSO's van alle Not1MM-stations op het LAN; `renfield --web 0.0.0.0 8000`
   maakt er een webpagina van (ook via je tailnet).
+- **Andere TCI-programma's**: de engine kent de RTTY-commando's van deskHPSDR (`rtty_enable:1;`,
+  `rtty_text:[tekst];`, `rtty_stop;`, `rtty_drain;`, `rtty_baud`, `rtty_shift`, …, melding `rtty_buffer_empty;`)
+  en voor CW `cw_msg:rx,prefix,call,suffix;` met correctie van de call (`cw_msg:CALL;`, melding
+  `callsign_send:CALL;`), `cw_terminal`, `cw_macros_delay`, `cw_macros_speed_up/down` en in de tekst
+  `[+` / `[-` (25 % sneller/langzamer, `]` terug). Opeenvolgende CW-berichten gaan zonder de zender tussendoor
+  uit te zetten. Standaard-TCI-programma's merken hier niets van.
 - **N1MM+ en andere loggers**: CAT als Kenwood (`{CAT1ASC PB1;}` start een spraakgeheugen), CW via
   `KY` of de Winkeyer-nabootsing.
 
@@ -236,6 +242,8 @@ BoltStation/
 - [x] Signalen herkennen in de audio-analyse: digimodes (PSK, RTTY, Olivia/Contestia, MFSK, DominoEX, FT8, Hell, SSTV, Pactor), utility (NAVTEX/SITOR, weerfax, HFDL, tijdseinen, DRM), militair (STANAG 4285, MIL-STD-188-110A/B, 39-toons, Link-11, ALE) en radar (gepulst, FMCW-veeg)
 - [x] Breedband-analyse: tijdelijk DIGU met 10 kHz filter plus het IQ-spectrum (±12 kHz), zenden geblokkeerd, daarna alles terug
 - [x] TCI: CW-tekst en stoppen zoals ExpertSDR3 (Not1MM en andere TCI-loggers)
+- [x] RTTY uit de engine (ook via TCI, zelfde commando's als deskHPSDR), in BoltStation te kiezen naast audio
+- [x] CW via TCI: doorlopende buffer, `cw_msg` met callcorrectie, `cw_terminal`, snelheid in de tekst
 - [x] Not1MM en Renfield als losse builds (Windows/Linux), spraakmacro's via TCI-audio
 - [ ] Contest-monitoring: stand en rate van Renfield (multi-station) en Not1MM (single-station)
 - [x] Hell: Feld Hell, Slow Hell, Hell x5/x9, FSK Hell 245/105, Hell 80

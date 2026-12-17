@@ -3,7 +3,7 @@
 // Ontvangen: twee toonfilters (mark/space) en een UART die op startbits synchroniseert.
 
 import type { EngineClient } from "./client";
-import { playToAir } from "./txaudio";
+import { playToAir, setCurrentTx, txFailure, txPlaying } from "./txaudio";
 
 import { T } from "../i18n";
 export interface RttySettings {
@@ -15,9 +15,11 @@ export interface RttySettings {
   reverse: boolean;
   /** ontvangst: minimale toonzuiverheid 0…1 */
   squelch: number;
+  /** zenden: de RTTY-generator in de engine (exacte timing, ook zonder app) of audio uit de app */
+  via: "engine" | "audio";
 }
 
-export const DEFAULT_RTTY: RttySettings = { lowHz: 2125, shiftHz: 170, baud: 45.45, reverse: false, squelch: 0.12 };
+export const DEFAULT_RTTY: RttySettings = { lowHz: 2125, shiftHz: 170, baud: 45.45, reverse: false, squelch: 0.12, via: "engine" };
 const KEY = "boltstation.rtty";
 
 const OLD_RTTY_F2 = "{CALL} DE {MYCALL} UR RST 599 599 NAME ... QTH ... HW? {CALL} DE {MYCALL} K";
@@ -143,9 +145,73 @@ export function modulate(text: string, s: RttySettings, engineMode: string | und
   return out;
 }
 
-export function sendRtty(engine: EngineClient, text: string, s = loadRtty()) {
+export function sendRtty(engine: EngineClient, text: string, s = loadRtty()): Promise<boolean> {
+  if ((s.via ?? "engine") === "engine" && !engineRttyMissing) return sendRttyEngine(engine, text, s);
   const mode = engine.state.get()?.mode;
   return playToAir(engine, modulate(text, s, mode), { label: T("RTTY"), tailMs: 60 });
+}
+
+/** De engine heeft geen RTTY-generator (oude engine): dan audio uit de app. */
+let engineRttyMissing = false;
+let engineWait: Promise<boolean> | null = null;
+
+/**
+ * RTTY uit de engine: tekst naar de wachtrij en meteen "drain" (afmaken, dan RX).
+ * Een volgende tekst tijdens het zenden sluit gewoon aan. Klaar = de engine is weer idle.
+ */
+async function sendRttyEngine(engine: EngineClient, text: string, s: RttySettings): Promise<boolean> {
+  const lock = engine.txLock.get();
+  if (lock) {
+    txFailure.set(lock);
+    return false;
+  }
+  txFailure.set(null);
+  const st = await engine.rttySend({
+    text,
+    centerHz: Math.round(s.lowHz + s.shiftHz / 2),
+    settings: {
+      baud: s.baud === 45.45 ? 45.4545454545 : s.baud,
+      shiftHz: s.shiftHz,
+      reverse: s.reverse,
+      stopBits: 1.5,
+      uos: true,
+      fill: "Ltrs",
+      startCrlf: false,
+      idleTimeoutS: 5,
+    },
+  });
+  if (!st) {
+    const err = engine.lastError.get() ?? "";
+    if (/HTTP 404/.test(err)) {
+      // oude engine zonder RTTY-generator: voortaan audio uit de app
+      engineRttyMissing = true;
+      return sendRtty(engine, text, { ...s, via: "audio" });
+    }
+    txFailure.set(err || T("RTTY: de engine weigerde"));
+    return false;
+  }
+  await engine.rttyStop("drain");
+  const chars = text.length;
+  txPlaying.set({ label: T("RTTY"), startedMs: Date.now(), durationMs: ((chars * 7.5) / s.baud) * 1000 + 600 });
+  setCurrentTx({ stop: () => void engine.rttyStop("stop") });
+  if (!engineWait) {
+    engineWait = (async () => {
+      // wachten tot de engine klaar is (of de zender wegviel)
+      for (;;) {
+        await new Promise((r) => window.setTimeout(r, 250));
+        const now = await engine.rttyStatus();
+        if (!now || !now.active || now.owner !== "boltstation") {
+          if (now?.lastError) txFailure.set(now.lastError);
+          return !now?.lastError;
+        }
+      }
+    })().finally(() => {
+      engineWait = null;
+      txPlaying.set(null);
+      setCurrentTx(null);
+    });
+  }
+  return engineWait;
 }
 
 // ── Ontvangen ───────────────────────────────────────────────────────────

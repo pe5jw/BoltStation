@@ -1090,5 +1090,9 @@
  "constante omhullende": "konstante Hüllkurve",
  "sterk wisselende omhullende": "stark schwankende Hüllkurve",
  "herhaalt elke {0} s": "wiederholt sich alle {0} s",
- "Onbekend signaal": "Unbekanntes Signal"
+ "Onbekend signaal": "Unbekanntes Signal",
+ "Engine: de engine maakt de RTTY zelf (exacte timing, ook voor TCI-programma's en als dit venster dicht is). Audio: BoltStation maakt de tonen en stuurt ze als TX-audio.": "Engine: die Engine erzeugt das RTTY selbst (exaktes Timing, auch für TCI-Programme und wenn dieses Fenster geschlossen ist). Audio: BoltStation erzeugt die Töne und sendet sie als TX-Audio.",
+ "zenden via": "senden über",
+ "engine": "Engine",
+ "RTTY: de engine weigerde": "RTTY: die Engine hat abgelehnt"
 }

@@ -1,0 +1,110 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index b0bedce..fdc881d 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -3004,6 +3004,10 @@ class MainWindow(QtWidgets.QMainWindow):
+ 
+     def stop_cw(self) -> None:
+         """Stops CW output"""
++        # BoltStation N6: Esc also stops RTTY from the radio's generator.
++        if self.rig_control is not None and self.rig_control.can_send_rtty():
++            if self.radio_state.get("mode") in ("RTTY", "DIGI-L", "DIGI-U", "LSB-D", "USB-D", "PKTLSB", "PKTUSB"):
++                self.rig_control.stoprtty()
+         self.auto_cq = False
+         self.leftdot.hide()
+         self.cwprogressBar.hide()
+@@ -4257,9 +4261,17 @@ class MainWindow(QtWidgets.QMainWindow):
+             "DIGI-U",
+             "DIGI-L",
+         ]:
+-            self.fldigi_util.send_string(
+-                self.process_macro(function_key.toolTip()), rxafter=rttysendrx
+-            )
++            rtty_text = self.process_macro(function_key.toolTip())
++            # BoltStation N6: with TCI, the radio makes the RTTY itself (no fldigi
++            # needed to transmit). Off with "rtty_via_tci": false in the settings.
++            if (
++                self.pref.get("rtty_via_tci", True)
++                and self.rig_control is not None
++                and self.rig_control.can_send_rtty()
++            ):
++                self.rig_control.sendrtty(rtty_text, rxafter=rttysendrx)
++                return
++            self.fldigi_util.send_string(rtty_text, rxafter=rttysendrx)
+             return
+         if self.cw:
+             macro_contests = self.process_macro(function_key.toolTip())
+diff --git a/not1mm/lib/cat_tci.py b/not1mm/lib/cat_tci.py
+index c086837..ecc7dfc 100644
+--- a/not1mm/lib/cat_tci.py
++++ b/not1mm/lib/cat_tci.py
+@@ -115,6 +115,10 @@ class TciCAT(CAT):
+         """Sets the radios mode"""
+         if not self.online:
+             return False
++        # BoltStation N6: a server without a native rtty mode (BoltStation,
++        # deskHPSDR, ExpertSDR) does RTTY in DIGL.
++        if mode == "RTTY" and "RTTY" not in self.get_mode_list():
++            mode = "DIGI-L"
+         self.client.send(build_command("modulation", 0, not1mm_mode_to_tci(mode)))
+         return True
+ 
+@@ -148,6 +152,33 @@ class TciCAT(CAT):
+         self.client.send(build_command("cw_terminate"))
+         self.client.send(build_command("cw_macros_stop"))
+ 
++    # ---- RTTY, BoltStation N6: the radio's own RTTY generator ----
++    # Same commands as deskHPSDR's "native RTTY" TCI extension. The text goes
++    # in a queue on the radio side; rtty_drain returns to RX when it is sent.
++
++    def sendrtty(self, text: str, rxafter: bool = True) -> bool:
++        """Send RTTY text through the radio's RTTY generator"""
++        if not self.online:
++            return False
++        payload = (
++            text.replace("\\", "\\\\")
++            .replace("^M", "\n")
++            .replace("\r\n", "\n")
++            .replace("\r", "\n")
++            .replace("\n", "\\n")
++        )
++        self.client.send("rtty_enable:1;")
++        self.client.send(f"rtty_text:[\\n{payload}];")
++        if rxafter:
++            self.client.send("rtty_drain;")
++        return True
++
++    def stoprtty(self) -> None:
++        """Stop RTTY: drop the queue, short MARK tail, back to RX"""
++        if not self.online:
++            return
++        self.client.send("rtty_stop;")
++
+     def set_cw_speed(self, speed: int) -> None:
+         """Set the CW speed in wpm"""
+         if not self.online:
+diff --git a/not1mm/radio.py b/not1mm/radio.py
+index 632939e..066813d 100644
+--- a/not1mm/radio.py
++++ b/not1mm/radio.py
+@@ -158,6 +158,20 @@ class Radio(QObject):
+         if self.cat:
+             self.cat.stopcw()
+ 
++    # BoltStation N6: RTTY through the radio's own generator (TCI only)
++    def can_send_rtty(self) -> bool:
++        return bool(self.cat) and getattr(self.cat, "interface", "") == "tci" and self.cat.online
++
++    def sendrtty(self, text: str, rxafter: bool = True) -> bool:
++        logger.debug("Send RTTY: %s", text)
++        if self.can_send_rtty():
++            return self.cat.sendrtty(text, rxafter)
++        return False
++
++    def stoprtty(self):
++        if self.can_send_rtty():
++            self.cat.stoprtty()
++
+     def set_cw_speed(self, speed):
+         logger.debug("Setting CW speed %d", speed)
+         if self.cat:

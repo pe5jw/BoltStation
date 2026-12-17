@@ -1,0 +1,1530 @@
+diff --git a/Station.Engine.Hosting/BoltStation/BoltCwText.cs b/Station.Engine.Hosting/BoltStation/BoltCwText.cs
+new file mode 100644
+index 0000000..e8f2d34
+--- /dev/null
++++ b/Station.Engine.Hosting/BoltStation/BoltCwText.cs
+@@ -0,0 +1,106 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++//
++// BoltStation: CW-tekst met snelheidswissels zoals deskHPSDR/piHPSDR:
++//   [+   25 % sneller      [-   25 % langzamer      ]   terug naar de normale snelheid
++//   [.   tekens aan elkaar (geen tekenspatie tot ])
++// '+' zonder '[' blijft het teken AR. Plus de spatie tussen twee berichten als
++// de zender tussendoor aan blijft.
++
++namespace Zeus.Server;
++
++internal static class BoltCwText
++{
++    internal readonly record struct Segment(string Text, int Wpm, bool Join);
++
++    /// <summary>Tekst opdelen in stukken met hun eigen snelheid.</summary>
++    internal static List<Segment> Split(string text, int wpm)
++    {
++        var list = new List<Segment>();
++        var cur = new System.Text.StringBuilder();
++        int speed = wpm;
++        bool join = false;
++        void Flush()
++        {
++            if (cur.Length > 0) list.Add(new Segment(cur.ToString(), speed, join));
++            cur.Clear();
++        }
++        for (int i = 0; i < text.Length; i++)
++        {
++            char c = text[i];
++            if (c == '[' && i + 1 < text.Length && text[i + 1] is '+' or '-' or '.')
++            {
++                Flush();
++                char k = text[++i];
++                if (k == '+') speed = Clamp((5 * wpm) / 4);
++                else if (k == '-') speed = Clamp((3 * wpm) / 4);
++                else join = true;
++                continue;
++            }
++            if (c == '[') continue;
++            if (c == ']')
++            {
++                Flush();
++                speed = wpm;
++                join = false;
++                continue;
++            }
++            cur.Append(c);
++        }
++        Flush();
++        return list;
++    }
++
++    private static int Clamp(int wpm) => Math.Clamp(wpm, 5, 60);
++
++    /// <summary>
++    /// Elementen voor een bericht. <paramref name="leadGapUnits"/>: stilte vooraf in punten
++    /// (bij een vervolgbericht terwijl de zender aan bleef: 3 = tekenspatie, 7 = woordspatie).
++    /// </summary>
++    internal static IEnumerable<CwSampleSymbol> EncodeSamples(string text, int wpm, int rateHz, int leadGapUnits = 0)
++    {
++        var segs = Split(text, wpm);
++        if (leadGapUnits > 0)
++            yield return new CwSampleSymbol(false, UnitSamples(leadGapUnits, segs.Count > 0 ? segs[0].Wpm : wpm, rateHz));
++        char prevLast = leadGapUnits > 0 ? ' ' : '\0';
++        foreach (var seg in segs)
++        {
++            // Binnen een woord over een snelheidswissel heen: tekenspatie (de encoder laat
++            // die aan het begin van een stuk weg).
++            // (Een spatie aan het eind van het vorige stuk gaf de woordspatie al; een spatie
++            // aan het begin van dit stuk laat de encoder weg, die komt hier.)
++            if (prevLast != '\0' && !char.IsWhiteSpace(prevLast) && !seg.Join)
++            {
++                if (char.IsWhiteSpace(seg.Text[0])) yield return new CwSampleSymbol(false, UnitSamples(7, seg.Wpm, rateHz));
++                else yield return new CwSampleSymbol(false, UnitSamples(3, seg.Wpm, rateHz));
++            }
++            if (seg.Join)
++            {
++                // [. … ]: tekens zonder tekenspatie aan elkaar.
++                foreach (char ch in seg.Text)
++                    foreach (var sym in MorseEncoder.EncodeSamples(ch.ToString(), seg.Wpm, rateHz))
++                        yield return sym;
++            }
++            else
++            {
++                foreach (var sym in MorseEncoder.EncodeSamples(seg.Text, seg.Wpm, rateHz))
++                    yield return sym;
++            }
++            prevLast = seg.Text[^1];
++        }
++    }
++
++    /// <summary>Spatie tussen twee berichten (zender bleef aan), in punten.</summary>
++    internal static int GapUnits(string previous, string next)
++    {
++        if (previous.Length == 0) return 0;
++        // Eindigde het vorige bericht op een spatie, dan zat de woordspatie er al in.
++        if (char.IsWhiteSpace(previous[^1])) return 0;
++        // Eén los teken (meetypen, teken voor teken): tekenspatie. Anders een woordspatie,
++        // net als tussen twee macro's die los gestuurd worden.
++        string t = next.TrimEnd();
++        return t.Length == 1 && !char.IsWhiteSpace(t[0]) ? 3 : 7;
++    }
++
++    private static int UnitSamples(int units, int wpm, int rateHz) =>
++        (int)Math.Round(units * 1.2 / wpm * rateHz);
++}
+diff --git a/Station.Engine.Hosting/BoltStation/RttyEngine.cs b/Station.Engine.Hosting/BoltStation/RttyEngine.cs
+new file mode 100644
+index 0000000..09d383f
+--- /dev/null
++++ b/Station.Engine.Hosting/BoltStation/RttyEngine.cs
+@@ -0,0 +1,333 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++//
++// BoltStation: RTTY uit de engine zelf.
++//
++// RttyModulator maakt de FSK-audio met exacte bit-timing; deze dienst zet die
++// via de WAV-ingang in de TX-keten. De microfoon is dan stil en het audiopakket
++// (EQ, compressor, micversterking) wordt overgeslagen. Er is geen geluidskaart,
++// fldigi of open BoltStation-venster nodig.
++//
++// Bediening: TCI (rtty_*, dezelfde commando's als deskHPSDR) en HTTP
++// (/api/boltstation/rtty) voor BoltStation. Eén eigenaar tegelijk.
++// Hard afbreken (meteen RX): eigenaar weg, modewissel, MOX van buitenaf uit.
++
++using System.Buffers.Binary;
++using Microsoft.Extensions.Hosting;
++using Microsoft.Extensions.Logging;
++using Zeus.Contracts;
++
++namespace Zeus.Server;
++
++/// <summary>Toestand voor HTTP en de app.</summary>
++public sealed record RttyStatus(
++    bool Active,
++    string? Owner,
++    string Phase,
++    int QueuedChars,
++    int CenterHz,
++    RttySettings Settings,
++    string? LastError);
++
++public sealed class RttyEngine : BackgroundService
++{
++    /// <summary>De ene instantie, voor TCI-sessies.</summary>
++    public static RttyEngine? Current { get; private set; }
++
++    public const int SampleRateHz = TxMicBlockResampler.OutputSampleRate;
++    public const int BlockSamples = TxMicBlockResampler.OutputBlockSamples;
++    public const int MaxQueuedChars = 16_384;
++    public const int DefaultCenterHz = 2210;
++    public const int LineLengthMin = 40;
++    public const int LineLengthMax = 69;
++    public const int LineLengthDefault = 65;
++    public const string BoltStationOwner = "boltstation";
++
++    private static readonly TimeSpan IdlePoll = TimeSpan.FromMilliseconds(40);
++    // Na het laatste blok: tijd voor de TX-keten om het uit te zenden.
++    private const int ReleaseGuardMs = 100;
++
++    private readonly TxService _tx;
++    private readonly RadioService _radio;
++    private readonly TxAudioIngest _ingest;
++    private readonly ILogger<RttyEngine> _log;
++    private readonly object _sync = new();
++    private readonly RttyModulator _mod = new(SampleRateHz);
++
++    private RttySettings _settings = new();
++    private bool _active;
++    private string? _owner;
++    private string? _lastError;
++    private int _generation;
++    private volatile bool _releasing;
++
++    private readonly float[] _block = new float[BlockSamples];
++    private readonly byte[] _payload = new byte[BlockSamples * sizeof(float)];
++
++    /// <summary>Wachtrij leeg na tekst (TCI: <c>rtty_buffer_empty;</c>), met de eigenaar.</summary>
++    public event Action<string>? BufferEmpty;
++    /// <summary>Uitzending begonnen (true) of beëindigd (false), met de eigenaar.</summary>
++    public event Action<string, bool>? ActiveChanged;
++
++    public RttyEngine(TxService tx, RadioService radio, TxAudioIngest ingest, ILogger<RttyEngine> log)
++    {
++        _tx = tx;
++        _radio = radio;
++        _ingest = ingest;
++        _log = log;
++        _tx.TxActiveChanged += OnTxActiveChanged;
++        Current = this;
++    }
++
++    public RttySettings Settings { get { lock (_sync) return _settings; } }
++    public bool IsActive { get { lock (_sync) return _active; } }
++    public string? Owner { get { lock (_sync) return _active ? _owner : null; } }
++
++    /// <summary>Instellingen wijzigen. Tijdens een uitzending alleen door de eigenaar.</summary>
++    public bool TryUpdate(string owner, Func<RttySettings, RttySettings> change)
++    {
++        lock (_sync)
++        {
++            if (_active && _owner != owner) return false;
++            _settings = change(_settings).Normalized();
++            _mod.Settings = _settings;
++            return true;
++        }
++    }
++
++    public RttyStatus Status()
++    {
++        lock (_sync)
++            return new RttyStatus(_active, _active ? _owner : null,
++                _active ? _mod.Current.ToString().ToLowerInvariant() : "idle",
++                _active ? _mod.QueuedChars : 0, _mod.CenterHz, _settings, _lastError);
++    }
++
++    /// <summary>
++    /// Uitzending starten (of de lopende van dezelfde eigenaar houden).
++    /// <paramref name="centerHz"/> = audiomidden tussen mark en space (2210 → 2125/2295 Hz).
++    /// Geeft een foutmelding terug, of null.
++    /// </summary>
++    public string? Start(string owner, int centerHz, int lineLength, bool allowVoiceModes)
++    {
++        var mode = RadioFrequencyResolver.TxMode(_radio.Snapshot());
++        if (!ModeAllowed(mode, allowVoiceModes))
++            return Fail(allowVoiceModes ? "mode moet DIGL, DIGU, LSB of USB zijn" : "mode moet DIGL of DIGU zijn");
++        lock (_sync)
++        {
++            if (_active)
++            {
++                if (_owner != owner) return Fail($"RTTY is in gebruik door {_owner}");
++                if (_mod.Stopping) return Fail("RTTY stopt al");
++                return null;
++            }
++        }
++        if (_tx.IsMoxOn && _tx.MoxOwner != MoxSource.Rtty)
++            return Fail("de zender is al in gebruik");
++
++        lock (_sync)
++        {
++            _mod.Settings = _settings;
++            _mod.CenterHz = Math.Clamp(centerHz, 300, 4000);
++            _mod.LineLength = Math.Clamp(lineLength, LineLengthMin, LineLengthMax);
++            _mod.Begin();
++            _owner = owner;
++            _active = true;
++            _lastError = null;
++            _generation++;
++        }
++
++        // Eerst een stil blok: dan zwijgt de microfoon al voor de zender opkomt.
++        Array.Clear(_payload);
++        _ingest.OnMicPcmBytesFromWav(new ReadOnlyMemory<byte>(_payload));
++        if (!_tx.TrySetMox(true, MoxSource.Rtty, out var err))
++        {
++            lock (_sync)
++            {
++                _active = false;
++                _owner = null;
++                _mod.Reset();
++            }
++            return Fail(err ?? "MOX geweigerd");
++        }
++        _log.LogInformation("rtty.start owner={Owner} center={Center}Hz baud={Baud} shift={Shift} mode={Mode}",
++            owner, _mod.CenterHz, _settings.Baud, _settings.ShiftHz, mode);
++        ActiveChanged?.Invoke(owner, true);
++        return null;
++    }
++
++    /// <summary>Tekst in de wachtrij; start de uitzending als die nog niet loopt.</summary>
++    public string? Queue(string owner, string text, int centerHz, int lineLength, bool allowVoiceModes)
++    {
++        if (string.IsNullOrEmpty(text)) return null;
++        var err = Start(owner, centerHz, lineLength, allowVoiceModes);
++        if (err is not null) return err;
++        lock (_sync)
++        {
++            if (!_active || _owner != owner) return Fail("RTTY niet actief");
++            _mod.Enqueue(text, MaxQueuedChars);
++        }
++        return null;
++    }
++
++    /// <summary>Wachtrij afmaken, dan 300 ms MARK en RX.</summary>
++    public void Drain(string owner)
++    {
++        lock (_sync)
++            if (_active && _owner == owner) _mod.Drain();
++    }
++
++    /// <summary>Gecontroleerd stoppen: wachtrij weg, 300 ms MARK, RX. "*" = wie het ook is.</summary>
++    public void Stop(string owner)
++    {
++        lock (_sync)
++            if (_active && (owner == "*" || _owner == owner)) _mod.Stop();
++    }
++
++    /// <summary>Hard afbreken: meteen RX. "*" = wie het ook is.</summary>
++    public void Abort(string owner, string reason)
++    {
++        lock (_sync)
++        {
++            if (!_active || (owner != "*" && _owner != owner)) return;
++            EndLocked();
++        }
++        _log.LogInformation("rtty.abort owner={Owner} reason={Reason}", owner, reason);
++        ReleaseMox();
++    }
++
++    protected override Task ExecuteAsync(CancellationToken stoppingToken)
++        => Task.Factory.StartNew(() => PumpLoop(stoppingToken), stoppingToken,
++            TaskCreationOptions.LongRunning, TaskScheduler.Default);
++
++    private void PumpLoop(CancellationToken ct)
++    {
++        var clock = System.Diagnostics.Stopwatch.StartNew();
++        long periodTicks = (long)(System.Diagnostics.Stopwatch.Frequency * BlockSamples / (double)SampleRateHz);
++        long next = 0;
++        bool pacing = false;
++        while (!ct.IsCancellationRequested)
++        {
++            bool active;
++            lock (_sync) active = _active;
++            if (!active)
++            {
++                pacing = false;
++                if (ct.WaitHandle.WaitOne(IdlePoll)) return;
++                continue;
++            }
++            try
++            {
++                PumpOnce();
++            }
++            catch (Exception ex)
++            {
++                _log.LogWarning(ex, "rtty.pump failed");
++                Abort("*", "error");
++            }
++            if (!pacing)
++            {
++                pacing = true;
++                next = clock.ElapsedTicks;
++            }
++            next += periodTicks;
++            long remaining = next - clock.ElapsedTicks;
++            if (remaining <= 0)
++            {
++                if (-remaining > periodTicks * 8) next = clock.ElapsedTicks;
++                continue;
++            }
++            int ms = (int)(remaining * 1000 / System.Diagnostics.Stopwatch.Frequency);
++            if (ms > 0 && ct.WaitHandle.WaitOne(ms)) return;
++        }
++    }
++
++    private void PumpOnce()
++    {
++        var mode = RadioFrequencyResolver.TxMode(_radio.Snapshot());
++        string? owner;
++        lock (_sync) owner = _owner;
++        if (owner is null) return;
++        // Weg van DIGL/DIGU (of LSB/USB vanuit de app): meteen naar RX.
++        if (!ModeAllowed(mode, owner == BoltStationOwner))
++        {
++            Abort("*", "mode " + mode);
++            return;
++        }
++
++        bool lsb = mode is RxMode.DIGL or RxMode.LSB;
++        bool empty;
++        int n;
++        int gen;
++        lock (_sync)
++        {
++            if (!_active) return;
++            gen = _generation;
++            n = _mod.Render(_block, lsb, out empty);
++            for (int i = n; i < BlockSamples; i++) _block[i] = 0f;
++            for (int i = 0; i < BlockSamples; i++)
++                BinaryPrimitives.WriteSingleLittleEndian(_payload.AsSpan(i * 4, 4), _block[i]);
++        }
++        _ingest.OnMicPcmBytesFromWav(new ReadOnlyMemory<byte>(_payload));
++        if (empty) BufferEmpty?.Invoke(owner);
++        if (n < BlockSamples)
++        {
++            // Staart is uit; nog even wachten tot de TX-keten het heeft uitgezonden.
++            Thread.Sleep(ReleaseGuardMs);
++            lock (_sync)
++            {
++                if (_generation != gen || !_active) return;
++                EndLocked();
++            }
++            ReleaseMox();
++            _log.LogInformation("rtty.done owner={Owner}", owner);
++        }
++    }
++
++    private void EndLocked()
++    {
++        string? owner = _owner;
++        _active = false;
++        _owner = null;
++        _mod.Reset();
++        _generation++;
++        if (owner is not null)
++            ThreadPool.QueueUserWorkItem(_ => ActiveChanged?.Invoke(owner, false));
++    }
++
++    private void ReleaseMox()
++    {
++        _releasing = true;
++        try
++        {
++            if (_tx.MoxOwner == MoxSource.Rtty)
++                _tx.TrySetMox(false, MoxSource.Rtty, out _);
++        }
++        finally
++        {
++            _releasing = false;
++        }
++    }
++
++    private void OnTxActiveChanged(bool active)
++    {
++        if (active || _releasing) return;
++        // Zender viel weg zonder ons (MOX-knop, beveiliging): niet verder zenden.
++        lock (_sync)
++        {
++            if (!_active) return;
++            _lastError = "zender viel weg";
++            EndLocked();
++        }
++        _log.LogInformation("rtty.txdrop");
++    }
++
++    private static bool ModeAllowed(RxMode mode, bool allowVoice) =>
++        mode is RxMode.DIGL or RxMode.DIGU || (allowVoice && mode is RxMode.LSB or RxMode.USB);
++
++    private string Fail(string error)
++    {
++        lock (_sync) _lastError = error;
++        _log.LogInformation("rtty.refused {Error}", error);
++        return error;
++    }
++}
+diff --git a/Station.Engine.Hosting/BoltStation/RttyModulator.cs b/Station.Engine.Hosting/BoltStation/RttyModulator.cs
+new file mode 100644
+index 0000000..175ddc2
+--- /dev/null
++++ b/Station.Engine.Hosting/BoltStation/RttyModulator.cs
+@@ -0,0 +1,340 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++//
++// BoltStation: RTTY-modulator (ITA2/Baudot → FSK-audio). Zonder afhankelijkheden,
++// zodat hij los te testen is; RttyEngine regelt zender, eigenaar en timing.
++//
++// Verloop: 300 ms MARK, 3× LTRS, eventueel CR LF, dan de tekst. Wachtrij leeg →
++// vullen (LTRS, MARK of SPACE) tot er tekst komt of de idle-time-out verloopt;
++// daarna 300 ms MARK en klaar. Fasecontinue oscillator, 5 ms lineaire overgang
++// tussen mark en space, bit-timing exact in samples (fractioneel bijgehouden).
++
++namespace Zeus.Server;
++
++public enum RttyFill { Mark, Space, Ltrs }
++
++/// <summary>Instellingen van de RTTY-generator (gedeeld door TCI en BoltStation).</summary>
++public sealed record RttySettings(
++    double Baud = 45.4545454545,
++    int ShiftHz = 170,
++    bool Reverse = false,
++    double StopBits = 1.5,
++    bool Uos = true,
++    RttyFill Fill = RttyFill.Ltrs,
++    bool StartCrlf = true,
++    int IdleTimeoutS = 25)
++{
++    public RttySettings Normalized() => this with
++    {
++        Baud = double.IsFinite(Baud) ? Math.Clamp(Baud, 10.0, 300.0) : 45.4545454545,
++        ShiftHz = Math.Clamp(ShiftHz, 1, 2000),
++        StopBits = StopBits >= 1.75 ? 2.0 : StopBits >= 1.25 ? 1.5 : 1.0,
++        IdleTimeoutS = Math.Clamp(IdleTimeoutS, 1, 300),
++    };
++}
++
++internal sealed class RttyModulator
++{
++    public enum Stage { Idle, Prefix, Data, Fill, Tail, Done }
++
++    // ITA2 (US-TTY figuren), index = 5-bit code. \0 = niet gebruikt.
++    internal const string Ltrs = "\0E\nA SIU\rDRJNFCKTZLWHYPQOBG\u000eMXV\u000f";
++    internal const string Figs = "\u00003\n- '87\r$4\u0007,!:(5\")2#6019?&\u000e./;\u000f";
++    internal const int CodeFigs = 27;
++    internal const int CodeLtrs = 31;
++    internal const int CodeSpace = 4;
++    internal const int CodeCr = 8;
++    internal const int CodeLf = 2;
++    private const int CharDone = -1;
++
++    public const int PrefixMs = 300;
++    public const int TailMs = 300;
++    public const double ShapeMs = 5.0;
++    public const double Amplitude = 0.8;
++
++    private readonly int _rate;
++    private readonly Queue<int> _codes = new();
++    private readonly Queue<(bool Mark, double Samples)> _bits = new();
++
++    public RttyModulator(int sampleRate) => _rate = sampleRate;
++
++    public RttySettings Settings { get; set; } = new();
++    public int CenterHz { get; set; } = 2210;
++    public int LineLength { get; set; } = 65;
++    public Stage Current { get; private set; } = Stage.Idle;
++    public bool Stopping { get; private set; }
++    public bool Draining { get; private set; }
++    public int QueuedChars { get; private set; }
++
++    private bool _figs;
++    private int _column;
++    private double _bitLeft;
++    private bool _bitMark = true;
++    private double _stageLeft;
++    private long _idleSamples;
++    private bool _emptyArmed;
++    private double _freq;
++    private double _phase;
++
++    /// <summary>Nieuwe uitzending: prefix, 3× LTRS, eventueel CR LF.</summary>
++    public void Begin()
++    {
++        _codes.Clear();
++        _bits.Clear();
++        _bitLeft = 0;
++        QueuedChars = 0;
++        Stopping = false;
++        Draining = false;
++        _idleSamples = 0;
++        _column = 0;
++        _figs = false;
++        _emptyArmed = false;
++        _phase = 0;
++        Current = Stage.Prefix;
++        _stageLeft = _rate * PrefixMs / 1000.0;
++        _freq = double.NaN;
++        for (int i = 0; i < 3; i++) _codes.Enqueue(CodeLtrs);
++        if (Settings.StartCrlf)
++        {
++            _codes.Enqueue(CodeCr);
++            _codes.Enqueue(CodeLf);
++        }
++    }
++
++    /// <summary>Tekst achteraan in de wachtrij. Geeft het aantal tekens terug.</summary>
++    public int Enqueue(string text, int maxChars)
++    {
++        if (Current is Stage.Idle or Stage.Done || Stopping) return 0;
++        Draining = false;
++        int added = 0;
++        foreach (char c in NormalizeBreaks(text))
++        {
++            if (QueuedChars >= maxChars) break;
++            EncodeChar(c);
++            QueuedChars++;
++            added++;
++        }
++        if (added > 0)
++        {
++            _emptyArmed = true;
++            _idleSamples = 0;
++        }
++        return added;
++    }
++
++    /// <summary>Wachtrij afmaken, dan de staart. In een doorlopende MARK/SPACE-vulling meteen de staart.</summary>
++    public void Drain()
++    {
++        if (Current is Stage.Idle or Stage.Done || Stopping) return;
++        Draining = true;
++        _idleSamples = 0;
++        if (Current == Stage.Fill && _bits.Count == 0 && _bitLeft <= 0) BeginTail();
++    }
++
++    /// <summary>Gecontroleerd stoppen: wachtrij weg, meteen de staart.</summary>
++    public void Stop()
++    {
++        if (Current is Stage.Idle or Stage.Done || Stopping) return;
++        _codes.Clear();
++        QueuedChars = 0;
++        _emptyArmed = false;
++        BeginTail();
++    }
++
++    public void Reset()
++    {
++        _codes.Clear();
++        _bits.Clear();
++        QueuedChars = 0;
++        Current = Stage.Idle;
++        Stopping = false;
++        Draining = false;
++    }
++
++    /// <summary>
++    /// Audio maken. <paramref name="lsb"/>: DIGL/LSB (mark = lage toon).
++    /// Geeft het aantal samples terug (minder dan de lengte als de staart klaar is);
++    /// <paramref name="bufferEmpty"/> wordt true als de laatste tekst net weg is.
++    /// </summary>
++    public int Render(Span<float> dst, bool lsb, out bool bufferEmpty)
++    {
++        bufferEmpty = false;
++        if (Current is Stage.Idle or Stage.Done) return 0;
++        double slew = Settings.ShiftHz / Math.Max(1.0, _rate * ShapeMs / 1000.0);
++        if (double.IsNaN(_freq)) _freq = Tone(true, lsb);
++        for (int i = 0; i < dst.Length; i++)
++        {
++            bool mark = NextBit(ref bufferEmpty);
++            if (Current == Stage.Done) return i;
++            double target = Tone(mark, lsb);
++            if (Math.Abs(target - _freq) <= slew) _freq = target;
++            else _freq += Math.Sign(target - _freq) * slew;
++            _phase += 2 * Math.PI * _freq / _rate;
++            if (_phase > 2 * Math.PI) _phase -= 2 * Math.PI;
++            dst[i] = (float)(Amplitude * Math.Sin(_phase));
++        }
++        return dst.Length;
++    }
++
++    /// <summary>Audiotoon. Mark is de hogere RF-frequentie: in DIGL/LSB de lage toon.</summary>
++    public double Tone(bool mark, bool lsb)
++    {
++        double low = CenterHz - Settings.ShiftHz / 2.0;
++        double high = CenterHz + Settings.ShiftHz / 2.0;
++        bool lowIsMark = lsb != Settings.Reverse;
++        return mark == lowIsMark ? low : high;
++    }
++
++    private bool NextBit(ref bool bufferEmpty)
++    {
++        switch (Current)
++        {
++            case Stage.Prefix:
++                if (--_stageLeft > 0) return true;
++                Current = Stage.Data;
++                return true;
++            case Stage.Tail:
++                if (--_stageLeft > 0) return true;
++                Current = Stage.Done;
++                return true;
++        }
++
++        if (_bitLeft <= 0)
++        {
++            if (_bits.Count == 0 && !LoadNextFrame(ref bufferEmpty))
++            {
++                // Niets meer te zenden.
++                if (Draining)
++                {
++                    BeginTail();
++                    return NextBit(ref bufferEmpty);
++                }
++                Current = Stage.Fill;
++                if (_idleSamples > (long)Settings.IdleTimeoutS * _rate)
++                {
++                    BeginTail();
++                    return NextBit(ref bufferEmpty);
++                }
++                if (Settings.Fill == RttyFill.Ltrs) PushFrame(CodeLtrs);
++                else
++                {
++                    _idleSamples++;
++                    return Settings.Fill == RttyFill.Mark;
++                }
++            }
++            var (m, s) = _bits.Dequeue();
++            _bitMark = m;
++            _bitLeft += s;
++        }
++        _bitLeft -= 1;
++        if (Current == Stage.Fill) _idleSamples++;
++        return _bitMark;
++    }
++
++    private bool LoadNextFrame(ref bool bufferEmpty)
++    {
++        while (_codes.Count > 0)
++        {
++            int code = _codes.Dequeue();
++            if (code == CharDone)
++            {
++                if (QueuedChars > 0) QueuedChars--;
++                continue;
++            }
++            Current = Stage.Data;
++            _idleSamples = 0;
++            PushFrame(code);
++            return true;
++        }
++        if (_emptyArmed)
++        {
++            _emptyArmed = false;
++            bufferEmpty = true;
++        }
++        QueuedChars = 0;
++        return false;
++    }
++
++    private void PushFrame(int code)
++    {
++        double bit = _rate / Settings.Baud;
++        _bits.Enqueue((false, bit)); // startbit = space
++        for (int i = 0; i < 5; i++) _bits.Enqueue((((code >> i) & 1) == 1, bit));
++        _bits.Enqueue((true, bit * Settings.StopBits));
++    }
++
++    private void BeginTail()
++    {
++        Stopping = true;
++        Draining = false;
++        _bits.Clear();
++        _bitLeft = 0;
++        Current = Stage.Tail;
++        _stageLeft = _rate * TailMs / 1000.0;
++    }
++
++    /// <summary>CR LF, LF CR en een losse LF → één regeleinde ('\n'); een losse CR blijft CR.</summary>
++    internal static IEnumerable<char> NormalizeBreaks(string text)
++    {
++        for (int i = 0; i < text.Length; i++)
++        {
++            char c = text[i];
++            if (c == '\n' || (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n'))
++            {
++                if (c == '\r') i++;
++                else if (i + 1 < text.Length && text[i + 1] == '\r') i++;
++                yield return '\n';
++                continue;
++            }
++            yield return c;
++        }
++    }
++
++    private void EncodeChar(char input)
++    {
++        if (input == '\n')
++        {
++            _codes.Enqueue(CodeCr);
++            _codes.Enqueue(CodeLf);
++            _column = 0;
++            _codes.Enqueue(CharDone);
++            return;
++        }
++        if (input == '\r')
++        {
++            _codes.Enqueue(CodeCr);
++            _column = 0;
++            _codes.Enqueue(CharDone);
++            return;
++        }
++        if (_column >= LineLength)
++        {
++            _codes.Enqueue(CodeCr);
++            _codes.Enqueue(CodeLf);
++            _column = 0;
++        }
++        char c = char.ToUpperInvariant(input);
++        int li = c == '\0' ? -1 : Ltrs.IndexOf(c);
++        int fi = c == '\0' ? -1 : Figs.IndexOf(c);
++        if (c == ' ' || c == '\t' || (li <= 0 && fi <= 0) || li == CodeFigs || li == CodeLtrs)
++        {
++            // Spatie, of een teken dat ITA2 niet kent (wordt een spatie, zoals bij deskHPSDR).
++            _codes.Enqueue(CodeSpace);
++            // Unshift On Space: na een spatie staat de ontvanger weer op LTRS.
++            if (Settings.Uos) _figs = false;
++        }
++        else if (li > 0)
++        {
++            if (_figs) _codes.Enqueue(CodeLtrs);
++            _figs = false;
++            _codes.Enqueue(li);
++        }
++        else
++        {
++            if (!_figs) _codes.Enqueue(CodeFigs);
++            _figs = true;
++            _codes.Enqueue(fi);
++        }
++        _column++;
++        _codes.Enqueue(CharDone);
++    }
++}
+diff --git a/Station.Engine.Hosting/CwEngine.cs b/Station.Engine.Hosting/CwEngine.cs
+index 86a4b23..f2158db 100644
+--- a/Station.Engine.Hosting/CwEngine.cs
++++ b/Station.Engine.Hosting/CwEngine.cs
+@@ -127,6 +127,25 @@ public sealed class CwEngine : BackgroundService
+     private int _terminalIdleEmitted;
+     private readonly object _statusEmitLock = new();
+ 
++    // BoltStation: zender aanhouden tussen opeenvolgende berichten (doorlopende buffer).
++    // Alleen de worker leest/schrijft dit, behalve TryReleaseMox (zet terug).
++    private volatile bool _holdingMox;
++    private string _lastHeldText = "";
++
++    /// <summary>BoltStation: zender blijft aan als er direct een volgend bericht klaarstaat
++    /// (of binnen een woordspatie binnenkomt). Standaard aan; uit met BOLTSTATION_CW_HOLD=0.</summary>
++    public static bool HoldBetweenMessages { get; set; } =
++        Environment.GetEnvironmentVariable("BOLTSTATION_CW_HOLD") != "0";
++
++    /// <summary>BoltStation: TCI <c>cw_terminal:true</c> — zender blijft aan tot er nieuwe
++    /// tekst komt, max. <see cref="TerminalHoldMaxMs"/> stil.</summary>
++    public static bool Terminal { get; set; }
++    public const int TerminalHoldMaxMs = 30_000;
++
++    /// <summary>BoltStation: TCI <c>cw_macros_delay</c> (ms tussen PTT en het eerste element),
++    /// null = de instelling "RF key-down delay".</summary>
++    public static int? StartDelayOverrideMs { get; set; }
++
+     /// <summary>Abort counter. Zero until the first abort. Included on every status.</summary>
+     public int AbortSeq => Volatile.Read(ref _abortSeq);
+ 
+@@ -417,7 +436,22 @@ public sealed class CwEngine : BackgroundService
+         {
+             try
+             {
+-                if (!await _jobs.Reader.WaitToReadAsync(stoppingToken).ConfigureAwait(false))
++                if (_holdingMox)
++                {
++                    // BoltStation: zender staat nog aan voor het volgende bericht. Komt het
++                    // niet (afgebroken of weggehaald), dan na een korte wachttijd loslaten.
++                    using var wait = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
++                    wait.CancelAfter(300);
++                    bool ready;
++                    try { ready = await _jobs.Reader.WaitToReadAsync(wait.Token).ConfigureAwait(false); }
++                    catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested) { ready = false; }
++                    if (!ready || Volatile.Read(ref _pendingJobs) == 0)
++                    {
++                        if (_holdingMox) TryReleaseMox("hold.empty");
++                        continue;
++                    }
++                }
++                else if (!await _jobs.Reader.WaitToReadAsync(stoppingToken).ConfigureAwait(false))
+                     return;
+             }
+             catch (OperationCanceledException) { return; }
+@@ -501,6 +535,7 @@ public sealed class CwEngine : BackgroundService
+             // Emit Idle once the queue actually drains. Mid-queue jobs roll
+             // into the next iteration without a flicker. Sequenced with
+             // Abort's status so a late Aborting cannot replace this Idle.
++            if (refused && _holdingMox) TryReleaseMox("refused");
+             if (!refused)
+                 PublishTerminalIdleIfDrained(endReason, job.JobId);
+         }
+@@ -683,7 +718,11 @@ public sealed class CwEngine : BackgroundService
+         _radio.SetHostCwKeying(true);
+         PublishStatusWithLiveDepth(CwEngineState.Sending, job.Text, job.Wpm, jobId: job.JobId);
+         var pump = new IqPump(_ring, ForwardToDuc, ResolveTxRateHz(snap), basebandHz);
+-        int rfLeadMs = ResolveRfLeadMs(_settings?.Get().RfDelayMs ?? CwSettingsStore.DefaultRfDelayMs);
++        int rfLeadMs = ResolveRfLeadMs(StartDelayOverrideMs ?? _settings?.Get().RfDelayMs ?? CwSettingsStore.DefaultRfDelayMs);
++        // BoltStation: zender stond nog aan van het vorige bericht → geen PTT-voorloop,
++        // wel de juiste spatie tussen de berichten.
++        bool continuing = _holdingMox;
++        int leadGapUnits = continuing ? BoltCwText.GapUnits(_lastHeldText, job.Text) : 0;
+         _log.LogInformation(
+             "cw.send text={Text} wpm={Wpm} mode={Mode} txVfo={TxVfo} txHz={TxHz}Hz lo={Lo}Hz baseband={Bb}Hz rate={Rate}Hz p2Forward={P2} loRealigned={LoRealigned} rfLeadMs={RfLeadMs}",
+             Truncate(job.Text), job.Wpm, snap.Mode, snap.TxVfo, txHz, snap.RadioLoHz, basebandHz, pump.RateHz, _pipeline is not null, loRealigned, rfLeadMs);
+@@ -694,8 +733,8 @@ public sealed class CwEngine : BackgroundService
+             // by the operator's RF key-down delay so the radio's and an
+             // external amplifier's T/R relays settle before RF (issue #3827).
+             // Sent as zero IQ, the same as a key-up gap, once per send.
+-            await pump.EmitSilenceAsync(rfLeadMs, ct).ConfigureAwait(false);
+-            foreach (var symbol in MorseEncoder.EncodeSamples(job.Text, job.Wpm, pump.RateHz))
++            if (!continuing) await pump.EmitSilenceAsync(rfLeadMs, ct).ConfigureAwait(false);
++            foreach (var symbol in BoltCwText.EncodeSamples(job.Text, job.Wpm, pump.RateHz, leadGapUnits))
+             {
+                 ct.ThrowIfCancellationRequested();
+                 // The fence is the envelope, not MOX. Every key-down checks
+@@ -779,11 +818,41 @@ public sealed class CwEngine : BackgroundService
+         // played out, so the radio actually transmits the envelope tail.
+         // Not cancellable: every symbol is already produced, so a STOP here
+         // must not relabel a complete message as aborted.
++        // BoltStation: staat er al een volgend bericht klaar (of komt het binnen een
++        // woordspatie, of staat cw_terminal aan)? Dan de zender aanhouden.
++        if (await HoldForNextAsync(pump, job, ct).ConfigureAwait(false))
++        {
++            _holdingMox = true;
++            _lastHeldText = job.Text;
++            return true;
++        }
+         await pump.DrainAsync(CancellationToken.None).ConfigureAwait(false);
+         TryReleaseMox("done", job.RemoteTxLeaseId);
+         return true;
+     }
+ 
++    /// <summary>
++    /// BoltStation: stilte zenden zolang er op een volgend bericht gewacht wordt.
++    /// True = er staat een bericht klaar, zender aanhouden.
++    /// </summary>
++    private async Task<bool> HoldForNextAsync(IqPump pump, CwJob job, CancellationToken ct)
++    {
++        if (!HoldBetweenMessages && !Terminal) return false;
++        if (job.RemoteTxLeaseId is not null) return false;
++        int wpm = Math.Max(WpmMin, job.Wpm);
++        int graceMs = Terminal ? TerminalHoldMaxMs : 7 * 1200 / wpm;
++        var sw = System.Diagnostics.Stopwatch.StartNew();
++        while (true)
++        {
++            if (Volatile.Read(ref _pendingJobs) > 0) return true;
++            if (sw.ElapsedMilliseconds >= (Terminal ? TerminalHoldMaxMs : graceMs)) return false;
++            if (!HoldBetweenMessages && !Terminal) return false;
++            ct.ThrowIfCancellationRequested();
++            pump.Emit(pump.ChunkSamples, static _ => 0.0);
++            await pump.PaceAsync(ct).ConfigureAwait(false);
++        }
++    }
++
+     /// <summary>
+     /// Steady-carrier playback for the TCI <c>keyer:1</c> path. Same envelope
+     /// shaper as <see cref="PlayJobAsync"/> (raised-cosine attack, plateau,
+@@ -1045,6 +1114,7 @@ public sealed class CwEngine : BackgroundService
+         // Host CW is done keying — re-arm the P2 internal keyer (cleared
+         // unconditionally, even if UI/trip took MOX from us, so a paddle works
+         // again the moment this host send ends). No-op on P1. (#1032)
++        _holdingMox = false;
+         _radio.SetHostCwKeying(false);
+         // Only release MOX if we still own it — UI or trip may have already
+         // dropped it under us. Idempotent at the TxService layer either way.
+diff --git a/Station.Engine.Hosting/StationEngineHostingExtensions.cs b/Station.Engine.Hosting/StationEngineHostingExtensions.cs
+index 1c941c9..7e609fa 100644
+--- a/Station.Engine.Hosting/StationEngineHostingExtensions.cs
++++ b/Station.Engine.Hosting/StationEngineHostingExtensions.cs
+@@ -299,6 +299,7 @@ public static class StationEngineHostingExtensions
+             return source;
+         });
+         services.AddSingleton<CwEngine>();
++        services.AddSingleton<RttyEngine>(); // BoltStation
+         services.AddSingleton<CwIdService>();
+         services.AddSingleton<CwDecoderService>();
+         services.AddSingleton<WsprDecodeService>();
+@@ -340,6 +341,7 @@ public static class StationEngineHostingExtensions
+         services.AddHostedService(sp => sp.GetRequiredService<TxMetersService>());
+         services.AddHostedService(sp => sp.GetRequiredService<TxTuneDriver>());
+         services.AddHostedService(sp => sp.GetRequiredService<CwEngine>());
++        services.AddHostedService(sp => sp.GetRequiredService<RttyEngine>()); // BoltStation
+         services.AddHostedService(sp => sp.GetRequiredService<CwDecoderService>());
+         services.AddHostedService(sp => sp.GetRequiredService<WsprDecodeService>());
+         services.AddHostedService<PsAutoAttenuateService>();
+diff --git a/Station.Engine.Hosting/Tci/TciServer.cs b/Station.Engine.Hosting/Tci/TciServer.cs
+index 146e328..0aba225 100644
+--- a/Station.Engine.Hosting/Tci/TciServer.cs
++++ b/Station.Engine.Hosting/Tci/TciServer.cs
+@@ -173,6 +173,7 @@ public sealed class TciServer : IHostedService, IDisposable
+         _pipeline.ReceiverAudioAvailable += OnRxAudioAvailable;
+         _txMeters.TxMetersUpdated += OnTxMetersUpdated;
+         _cwEngine.Status += OnCwEngineStatus;
++        BoltCwMsg.Broadcast = Broadcast; // BoltStation: callsign_send
+         _transverterSettings.Changed += OnTransverterSettingsChanged;
+         _layouts.ActiveTransverterEnabledChanged += OnActiveTransverterEnabledChanged;
+         _subscribed = true;
+@@ -536,6 +537,8 @@ public sealed class TciServer : IHostedService, IDisposable
+         // to know when a CQ macro finished so they can start a listening
+         // window. Engine statuses are emitted one at a time (CwEngine holds
+         // its emit lock while notifying), so the busy flag needs no lock.
++        // BoltStation: cw_msg met callcorrectie volgen.
++        BoltCwMsg.OnStatus(_cwEngine, status);
+         if (CwQueueDrained(ref _cwQueueBusy, status))
+         {
+             Broadcast(TciProtocol.Command("cw_macros_empty"));
+diff --git a/Station.Engine.Hosting/Tci/TciSession.Cw.cs b/Station.Engine.Hosting/Tci/TciSession.Cw.cs
+new file mode 100644
+index 0000000..4191a2e
+--- /dev/null
++++ b/Station.Engine.Hosting/Tci/TciSession.Cw.cs
+@@ -0,0 +1,161 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++//
++// BoltStation: extra CW-commando's zoals ExpertSDR3/deskHPSDR:
++//   cw_msg:rx,prefix,call,suffix;   prefix, dan de call, dan de suffix; de call is nog te
++//                                   corrigeren met cw_msg:CALL; zolang hij niet begonnen is.
++//                                   Als de call uit is: callsign_send:CALL; naar alle clients.
++//   cw_terminal:true|false;         zender blijft aan tussen berichten (max. 30 s stil)
++//   cw_macros_delay[:ms];           tijd tussen PTT en het eerste element
++//   cw_macros_speed_up[:n]; cw_macros_speed_down[:n];   snelheid ± n WPM (standaard 2)
++// In de tekst: [+ en [- (25 % sneller/langzamer), ] terug; '+' alleen blijft AR.
++
++using System.Globalization;
++using Zeus.Contracts;
++
++namespace Zeus.Server.Tci;
++
++public sealed partial class TciSession
++{
++    /// <summary>cw_msg in de ExpertSDR-vorm (4 delen) of een callcorrectie (1 deel). True = afgehandeld.</summary>
++    private bool TryHandleCwMsgBolt(string[] args)
++    {
++        if (args.Length == 1 && args[0].Length > 0 && !TciProtocol.TryParseInt(args[0], out _))
++        {
++            BoltCwMsg.Correct(_cwEngine, args[0].Trim(), _log);
++            return true;
++        }
++        if (args.Length != 4 || !TciProtocol.TryParseInt(args[0], out _)) return false;
++        // Vierde deel een getal = oude vorm met herhalingen (tekst,…,n).
++        if (int.TryParse(args[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out _)) return false;
++        string prefix = Clean(args[1]);
++        string call = Clean(args[2]);
++        string suffix = Clean(args[3]);
++        BoltCwMsg.Start(_cwEngine, prefix, call, suffix);
++        return true;
++
++        static string Clean(string s) => s.Trim() == "_" ? "" : s.Trim();
++    }
++
++    private void HandleCwTerminal(string[] args)
++    {
++        if (args.Length > 0 && TciProtocol.TryParseBool(args[0], out bool on))
++            CwEngine.Terminal = on;
++        Send($"cw_terminal:{(CwEngine.Terminal ? "true" : "false")};");
++    }
++
++    private void HandleCwMacrosDelay(string[] args)
++    {
++        if (args.Length > 0 && TciProtocol.TryParseInt(args[0], out int ms))
++            CwEngine.StartDelayOverrideMs = Math.Clamp(ms, 0, 255);
++        int eff = CwEngine.StartDelayOverrideMs ?? Math.Clamp(_cwSettings.Get().RfDelayMs, 0, 255);
++        Send(TciProtocol.Command("cw_macros_delay", eff));
++    }
++
++    private void HandleCwMacrosSpeedStep(string[] args, int sign)
++    {
++        int step = 2;
++        if (args.Length > 0 && TciProtocol.TryParseInt(args[0], out int n) && n > 0) step = Math.Min(n, 20);
++        int wpm = Math.Clamp(_cwSettings.Get().Wpm + sign * step, 5, 50);
++        _cwSettings.Save(new CwSettingsSetRequest(Wpm: wpm));
++        Send(TciProtocol.Command("cw_macros_speed", _cwSettings.Get().Wpm));
++    }
++}
++
++/// <summary>
++/// BoltStation: cw_msg met een te corrigeren call. Eén lopend bericht tegelijk (zoals deskHPSDR).
++/// Prefix en call gaan direct in de wachtrij; de suffix pas als de call begint, zodat een
++/// correctie de call nog kan vervangen. De zender blijft tussendoor aan (doorlopende buffer).
++/// </summary>
++internal static class BoltCwMsg
++{
++    private static readonly object Sync = new();
++    private static string? _callJob;
++    private static string _call = "";
++    private static string _suffix = "";
++    private static bool _callStarted;
++    private static string? _suffixJob;
++    private static bool _sentReported;
++
++    /// <summary>Melding naar alle TCI-clients (gezet door TciServer).</summary>
++    internal static Action<string>? Broadcast;
++
++    public static void Start(CwEngine engine, string prefix, string call, string suffix)
++    {
++        string? callJob = call.Length > 0 ? Guid.NewGuid().ToString("D") : null;
++        lock (Sync)
++        {
++            _callJob = callJob;
++            _call = call;
++            _suffix = suffix;
++            _callStarted = false;
++            _suffixJob = null;
++            _sentReported = false;
++        }
++        if (prefix.Length > 0)
++            _ = engine.SendAsync(prefix, wpm: null, CancellationToken.None).AsTask();
++        if (callJob is not null)
++            _ = engine.SendAsync(prefix.Length > 0 ? " " + call : call, wpm: null, CancellationToken.None, jobId: callJob).AsTask();
++        else if (suffix.Length > 0)
++            _ = engine.SendAsync(prefix.Length > 0 ? " " + suffix : suffix, wpm: null, CancellationToken.None).AsTask();
++    }
++
++    /// <summary>cw_msg:CALL; — call vervangen als die nog niet begonnen is.</summary>
++    public static void Correct(CwEngine engine, string call, Microsoft.Extensions.Logging.ILogger log)
++    {
++        if (call == "_" || call.Length == 0) return;
++        string? oldJob;
++        string newJob = Guid.NewGuid().ToString("D");
++        lock (Sync)
++        {
++            if (_callJob is null || _callStarted)
++            {
++                Microsoft.Extensions.Logging.LoggerExtensions.LogDebug(log, "tci.cw_msg correctie te laat of geen lopend bericht");
++                return;
++            }
++            oldJob = _callJob;
++            _callJob = newJob;
++            _call = call;
++        }
++        engine.TryCancelJobs(new[] { oldJob });
++        _ = engine.SendAsync(" " + call, wpm: null, CancellationToken.None, jobId: newJob).AsTask();
++    }
++
++    /// <summary>Statussen van de CW-engine volgen (vanuit TciServer).</summary>
++    public static void OnStatus(CwEngine engine, CwEngineStatus st)
++    {
++        string? report = null;
++        lock (Sync)
++        {
++            if (_callJob is null) return;
++            if (st.State == CwEngineState.Aborting && st.Reason != CwEngine.CancelledJobReason)
++            {
++                _callJob = null;
++                return;
++            }
++            if (st.State == CwEngineState.Sending && st.JobId == _callJob && !_callStarted)
++            {
++                _callStarted = true;
++                if (_suffix.Length > 0)
++                {
++                    _suffixJob = Guid.NewGuid().ToString("D");
++                    _ = engine.SendAsync(" " + _suffix, wpm: null, CancellationToken.None, jobId: _suffixJob).AsTask();
++                }
++                return;
++            }
++            bool callDone = _callStarted && !_sentReported && (
++                (st.State == CwEngineState.Sending && st.JobId is not null && st.JobId == _suffixJob)
++                || (st.State == CwEngineState.Idle && (_suffixJob is null || st.JobId == _callJob)));
++            if (callDone)
++            {
++                _sentReported = true;
++                report = _call;
++                if (_suffixJob is null) _callJob = null;
++            }
++            else if (st.State == CwEngineState.Idle && st.QueueDepth == 0 && _sentReported)
++            {
++                _callJob = null;
++            }
++        }
++        if (report is not null) Broadcast?.Invoke($"callsign_send:{report};");
++    }
++}
+diff --git a/Station.Engine.Hosting/Tci/TciSession.Rtty.cs b/Station.Engine.Hosting/Tci/TciSession.Rtty.cs
+new file mode 100644
+index 0000000..1d1400b
+--- /dev/null
++++ b/Station.Engine.Hosting/Tci/TciSession.Rtty.cs
+@@ -0,0 +1,211 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++//
++// BoltStation: RTTY via TCI, dezelfde commando's als de deskHPSDR-uitbreiding
++// ("Native RTTY TCI Extension"). Per verbinding uit tot de client rtty_enable:1
++// stuurt; andere TCI-clients merken er niets van.
++//
++//   rtty_enable[:0|1];          RTTY_ENABLE:n;
++//   rtty_text:[tekst];          in de wachtrij, start zo nodig (\r \n \\ in de tekst)
++//   rtty_start; rtty_stop; rtty_drain;
++//   rtty_baud / rtty_shift / rtty_reverse / rtty_stop_bits / rtty_uos /
++//   rtty_fill / rtty_start_crlf / rtty_idle_timeout / rtty_line_length [:waarde];
++//   melding naar de eigenaar: rtty_buffer_empty;
++//
++// Toonhoogte: midden = digl_offset / digu_offset van deze verbinding, of 2210 Hz.
++
++using System.Globalization;
++using System.Text;
++
++namespace Zeus.Server.Tci;
++
++public sealed partial class TciSession
++{
++    private bool _rttyEnabled;
++    private int _rttyLineLength = RttyEngine.LineLengthDefault;
++    private RttyEngine? _rtty;
++
++    private string RttyOwner => "tci:" + _id.ToString("N")[..8];
++
++    private void InitRtty()
++    {
++        _rtty = RttyEngine.Current;
++        if (_rtty is not null) _rtty.BufferEmpty += OnRttyBufferEmpty;
++    }
++
++    private void DisposeRtty()
++    {
++        if (_rtty is null) return;
++        _rtty.BufferEmpty -= OnRttyBufferEmpty;
++        // Verbinding weg terwijl wij zenden: meteen naar RX.
++        _rtty.Abort(RttyOwner, "tci disconnect");
++    }
++
++    private void OnRttyBufferEmpty(string owner)
++    {
++        if (_rttyEnabled && owner == RttyOwner) Send("rtty_buffer_empty;");
++    }
++
++    /// <summary>Commando's splitsen op ';', maar niet binnen rtty_text:[…].</summary>
++    internal static List<string> SplitCommands(string line)
++    {
++        var list = new List<string>();
++        int i = 0;
++        while (i < line.Length)
++        {
++            while (i < line.Length && (char.IsWhiteSpace(line[i]) || line[i] == ';')) i++;
++            if (i >= line.Length) break;
++            const string rt = "rtty_text:[";
++            if (string.Compare(line, i, rt, 0, rt.Length, StringComparison.OrdinalIgnoreCase) == 0)
++            {
++                // Tot de ']' die gevolgd wordt door ';' (of het einde).
++                int j = i + rt.Length;
++                int end = -1;
++                while (j < line.Length)
++                {
++                    if (line[j] == ']')
++                    {
++                        int k = j + 1;
++                        while (k < line.Length && char.IsWhiteSpace(line[k])) k++;
++                        if (k >= line.Length || line[k] == ';')
++                        {
++                            end = j;
++                            break;
++                        }
++                    }
++                    j++;
++                }
++                if (end < 0) end = line.Length - 1;
++                list.Add(line.Substring(i, end - i + 1));
++                i = end + 1;
++                continue;
++            }
++            int semi = line.IndexOf(';', i);
++            if (semi < 0) semi = line.Length;
++            var cmd = line.Substring(i, semi - i).Trim();
++            if (cmd.Length > 0) list.Add(cmd);
++            i = semi + 1;
++        }
++        return list;
++    }
++
++    /// <summary>rtty_text:[…] afhandelen. True als het dit commando was.</summary>
++    private bool TryHandleRttyText(string cmd)
++    {
++        const string rt = "rtty_text:[";
++        if (!cmd.StartsWith(rt, StringComparison.OrdinalIgnoreCase)) return false;
++        if (!_rttyEnabled || _rtty is null) return true;
++        string payload = cmd.EndsWith(']') ? cmd[rt.Length..^1] : cmd[rt.Length..];
++        string text = DecodeRttyText(payload);
++        if (text.Length == 0) return true;
++        var err = _rtty.Queue(RttyOwner, text, RttyCenterHz(), _rttyLineLength, allowVoiceModes: false);
++        if (err is not null) _log.LogDebug("tci.rtty_text refused: {Err}", err);
++        return true;
++    }
++
++    internal static string DecodeRttyText(string payload)
++    {
++        var sb = new StringBuilder(payload.Length);
++        for (int i = 0; i < payload.Length; i++)
++        {
++            char c = payload[i];
++            if (c == '\\' && i + 1 < payload.Length)
++            {
++                char n = payload[i + 1];
++                if (n == 'r') { sb.Append('\r'); i++; continue; }
++                if (n == 'n') { sb.Append('\n'); i++; continue; }
++                if (n == '\\') { sb.Append('\\'); i++; continue; }
++            }
++            sb.Append(c);
++        }
++        return sb.ToString();
++    }
++
++    private int RttyCenterHz()
++    {
++        var mode = RadioFrequencyResolver.TxMode(_radio.Snapshot());
++        int off = mode == Zeus.Contracts.RxMode.DIGU ? _diguOffsetHz : _diglOffsetHz;
++        return off > 0 ? off : RttyEngine.DefaultCenterHz;
++    }
++
++    private void HandleRtty(string command, string[] args)
++    {
++        var r = _rtty;
++        if (r is null) return;
++        string? a = args.Length > 0 && args[0].Length > 0 ? args[0] : null;
++
++        if (command == "rtty_enable")
++        {
++            if (a is null)
++            {
++                Send(_rttyEnabled ? "RTTY_ENABLE:1;" : "RTTY_ENABLE:0;");
++                return;
++            }
++            if (a != "0" && a != "1" && !TciProtocol.TryParseBool(a, out _)) return;
++            bool on = a == "1" || (TciProtocol.TryParseBool(a, out var b) && b);
++            _rttyEnabled = on;
++            if (!on) r.Abort(RttyOwner, "rtty_enable:0");
++            Send(on ? "RTTY_ENABLE:1;" : "RTTY_ENABLE:0;");
++            return;
++        }
++        // Alles hierna alleen als deze client RTTY heeft aangezet.
++        if (!_rttyEnabled) return;
++
++        switch (command)
++        {
++            case "rtty_start":
++            {
++                var err = r.Start(RttyOwner, RttyCenterHz(), _rttyLineLength, allowVoiceModes: false);
++                if (err is not null) _log.LogDebug("tci.rtty_start refused: {Err}", err);
++                return;
++            }
++            case "rtty_stop":
++                r.Stop(RttyOwner);
++                return;
++            case "rtty_drain":
++                r.Drain(RttyOwner);
++                return;
++            case "rtty_line_length":
++                if (a is not null && TciProtocol.TryParseInt(a, out int cols))
++                    _rttyLineLength = Math.Clamp(cols, RttyEngine.LineLengthMin, RttyEngine.LineLengthMax);
++                Send($"RTTY_LINE_LENGTH:{_rttyLineLength};");
++                return;
++        }
++
++        if (a is not null)
++        {
++            bool ok = r.TryUpdate(RttyOwner, s => command switch
++            {
++                "rtty_baud" when double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) => s with { Baud = v },
++                "rtty_shift" when TciProtocol.TryParseInt(a, out var v) => s with { ShiftHz = v },
++                "rtty_reverse" => s with { Reverse = a == "1" || a.Equals("true", StringComparison.OrdinalIgnoreCase) },
++                "rtty_stop_bits" when double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) => s with { StopBits = v },
++                "rtty_uos" => s with { Uos = a == "1" || a.Equals("true", StringComparison.OrdinalIgnoreCase) },
++                "rtty_fill" => a.ToUpperInvariant() switch
++                {
++                    "MARK" => s with { Fill = RttyFill.Mark },
++                    "SPACE" => s with { Fill = RttyFill.Space },
++                    "LTRS" => s with { Fill = RttyFill.Ltrs },
++                    _ => s,
++                },
++                "rtty_start_crlf" => s with { StartCrlf = a == "1" || a.Equals("true", StringComparison.OrdinalIgnoreCase) },
++                "rtty_idle_timeout" when TciProtocol.TryParseInt(a, out var v) => s with { IdleTimeoutS = v },
++                _ => s,
++            });
++            if (!ok) _log.LogDebug("tci.{Cmd} ignored: RTTY owned by {Owner}", command, r.Owner);
++        }
++
++        var st = r.Settings;
++        Send(command switch
++        {
++            "rtty_baud" => $"RTTY_BAUD:{st.Baud.ToString("0.######", CultureInfo.InvariantCulture)};",
++            "rtty_shift" => $"RTTY_SHIFT:{st.ShiftHz};",
++            "rtty_reverse" => $"RTTY_REVERSE:{(st.Reverse ? 1 : 0)};",
++            "rtty_stop_bits" => $"RTTY_STOP_BITS:{st.StopBits.ToString("0.0", CultureInfo.InvariantCulture)};",
++            "rtty_uos" => $"RTTY_UOS:{(st.Uos ? 1 : 0)};",
++            "rtty_fill" => $"RTTY_FILL:{st.Fill.ToString().ToUpperInvariant()};",
++            "rtty_start_crlf" => $"RTTY_START_CRLF:{(st.StartCrlf ? 1 : 0)};",
++            "rtty_idle_timeout" => $"RTTY_IDLE_TIMEOUT:{st.IdleTimeoutS};",
++            _ => "",
++        });
++    }
++}
+diff --git a/Station.Engine.Hosting/Tci/TciSession.cs b/Station.Engine.Hosting/Tci/TciSession.cs
+index 97dc82b..a980d8c 100644
+--- a/Station.Engine.Hosting/Tci/TciSession.cs
++++ b/Station.Engine.Hosting/Tci/TciSession.cs
+@@ -60,7 +60,7 @@ namespace Zeus.Server.Tci;
+ /// Old binary samples are evicted first; an overflowing control backlog
+ /// disconnects the client instead of silently losing commands.
+ /// </summary>
+-public sealed class TciSession : IDisposable
++public sealed partial class TciSession : IDisposable
+ {
+     internal const int MinIqSampleRate = 48_000;
+     internal const int MaxIqSampleRate = 1_536_000;
+@@ -212,6 +212,7 @@ public sealed class TciSession : IDisposable
+         _layouts = layouts;
+         _rateLimiter = new TciRateLimiter(options.RateLimitMs, Send);
+         _txAudioIngest = txAudioIngest;
++        InitRtty();
+         _txAudioReceiver = txAudioIngest is not null
+             ? new TciTxAudioReceiver(txAudioIngest.OnMicPcmBytesFromTci, log,
+                 onMonoSamplesQueued: tciServer is not null ? tciServer.NotifyTxAudioQueued : null)
+@@ -643,10 +644,12 @@ public sealed class TciSession : IDisposable
+     {
+         // TCI clients may batch multiple commands in one WebSocket frame,
+         // separated by semicolons. Split and handle each.
+-        var commands = line.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
++        // BoltStation: rtty_text:[…]; mag ; , : bevatten, dus haakjes respecteren.
++        var commands = SplitCommands(line);
+         foreach (var cmd in commands)
+         {
+             if (string.IsNullOrWhiteSpace(cmd)) continue;
++            if (TryHandleRttyText(cmd)) continue;
+             var parsed = TciProtocol.Parse(cmd);
+             if (parsed is null)
+             {
+@@ -734,11 +737,41 @@ public sealed class TciSession : IDisposable
+                     HandleCwMacros(args);
+                     break;
+                 case "cw_msg":
+-                    HandleCwMsg(args);
++                    if (!TryHandleCwMsgBolt(args)) HandleCwMsg(args);
++                    break;
++                // BoltStation: zoals deskHPSDR/ExpertSDR3.
++                case "cw_terminal":
++                    HandleCwTerminal(args);
++                    break;
++                case "cw_macros_delay":
++                    HandleCwMacrosDelay(args);
++                    break;
++                case "cw_macros_speed_up":
++                    HandleCwMacrosSpeedStep(args, +1);
++                    break;
++                case "cw_macros_speed_down":
++                    HandleCwMacrosSpeedStep(args, -1);
++                    break;
++                // BoltStation: RTTY uit de engine (deskHPSDR-uitbreiding).
++                case "rtty_enable":
++                case "rtty_start":
++                case "rtty_stop":
++                case "rtty_drain":
++                case "rtty_baud":
++                case "rtty_shift":
++                case "rtty_reverse":
++                case "rtty_stop_bits":
++                case "rtty_uos":
++                case "rtty_fill":
++                case "rtty_start_crlf":
++                case "rtty_idle_timeout":
++                case "rtty_line_length":
++                    HandleRtty(command.ToLowerInvariant(), args);
+                     break;
+                 // BoltStation: stoppen zoals ExpertSDR3 (Not1MM stuurt beide).
+                 case "cw_terminate":
+                 case "cw_macros_stop":
++                    CwEngine.Terminal = false;
+                     _cwEngine.Abort("tci." + command);
+                     break;
+                 case "keyer":
+@@ -2327,6 +2360,7 @@ public sealed class TciSession : IDisposable
+     public void Dispose()
+     {
+         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
++        DisposeRtty();
+         _rateLimiter.Dispose();
+         lock (_outboundLock)
+         {
+diff --git a/StationEngine/BoltStationRttyEndpoints.cs b/StationEngine/BoltStationRttyEndpoints.cs
+new file mode 100644
+index 0000000..7f887ca
+--- /dev/null
++++ b/StationEngine/BoltStationRttyEndpoints.cs
+@@ -0,0 +1,55 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// BoltStation: RTTY uit de engine (zie Station.Engine.Hosting/BoltStation/RttyEngine.cs).
++//
++//   GET  /api/boltstation/rtty              → status { active, owner, phase, queuedChars, centerHz, settings, lastError }
++//   POST /api/boltstation/rtty/send         ← { text, centerHz?, lineLength?, settings? } — wachtrij, start zo nodig
++//   POST /api/boltstation/rtty/stop         ← { how: "stop" | "drain" | "abort" }
++//   POST /api/boltstation/rtty/settings     ← RttySettings
++//
++// Vanuit BoltStation mag de mode ook LSB/USB zijn (net als de audio-RTTY van de app).
++
++using Zeus.Server;
++
++namespace Zeus.StationEngine;
++
++internal static class BoltStationRttyEndpoints
++{
++    public sealed record SendRequest(string? Text, int? CenterHz, int? LineLength, RttySettings? Settings);
++    public sealed record StopRequest(string? How);
++
++    public static void MapBoltStationRtty(this WebApplication app)
++    {
++        const string owner = RttyEngine.BoltStationOwner;
++
++        app.MapGet("/api/boltstation/rtty", (RttyEngine rtty) => Results.Ok(rtty.Status()));
++
++        app.MapPost("/api/boltstation/rtty/settings", (RttySettings req, RttyEngine rtty) =>
++            rtty.TryUpdate(owner, _ => req)
++                ? Results.Ok(rtty.Status())
++                : Results.Conflict(new { error = $"RTTY is in gebruik door {rtty.Owner}" }));
++
++        app.MapPost("/api/boltstation/rtty/send", (SendRequest req, RttyEngine rtty) =>
++        {
++            var text = req.Text ?? "";
++            if (text.Length == 0) return Results.BadRequest(new { error = "geen tekst" });
++            if (text.Length > RttyEngine.MaxQueuedChars) return Results.BadRequest(new { error = "tekst te lang" });
++            if (req.Settings is { } s && !rtty.TryUpdate(owner, _ => s))
++                return Results.Conflict(new { error = $"RTTY is in gebruik door {rtty.Owner}" });
++            var err = rtty.Queue(owner, text, req.CenterHz ?? RttyEngine.DefaultCenterHz,
++                req.LineLength ?? RttyEngine.LineLengthDefault, allowVoiceModes: true);
++            return err is null ? Results.Ok(rtty.Status()) : Results.Conflict(new { error = err });
++        });
++
++        app.MapPost("/api/boltstation/rtty/stop", (StopRequest req, RttyEngine rtty) =>
++        {
++            switch ((req.How ?? "stop").ToLowerInvariant())
++            {
++                case "drain": rtty.Drain(owner); break;
++                // De app mag ook een TCI-uitzending afbreken (operator gaat voor).
++                case "abort": rtty.Abort("*", "boltstation"); break;
++                default: rtty.Stop(rtty.Owner == owner ? owner : "*"); break;
++            }
++            return Results.Ok(rtty.Status());
++        });
++    }
++}
+diff --git a/StationEngine/Program.cs b/StationEngine/Program.cs
+index 28b4b2f..022ed13 100644
+--- a/StationEngine/Program.cs
++++ b/StationEngine/Program.cs
+@@ -325,6 +325,7 @@ public partial class Program
+             allowLanHttpsSameHost: options.LanHttpsPort is not null);
+         app.MapBoltStationDvk();
+         app.MapBoltStationMacros();
++        app.MapBoltStationRtty();
+         app.MapBoltStationHostAudio();
+         app.MapBoltStationCert();
+         var pluginManager = app.Services.GetRequiredService<PluginManager>();
+diff --git a/Zeus.Contracts/MoxSource.cs b/Zeus.Contracts/MoxSource.cs
+index 57349d7..3751d75 100644
+--- a/Zeus.Contracts/MoxSource.cs
++++ b/Zeus.Contracts/MoxSource.cs
+@@ -93,4 +93,8 @@ public enum MoxSource : byte
+     Analyzer = 11,
+     /// <summary>An explicitly requested HL2 IO Board antenna-tuner cycle.</summary>
+     Hl2IoBoard = 12,
++    /// <summary>BoltStation: de RTTY-generator in de engine (TCI <c>rtty_*</c> en
++    /// <c>/api/boltstation/rtty</c>). Zelfde regel als de andere bronnen: alleen
++    /// RTTY laat los wat RTTY nam, en <see cref="UI"/> blijft de baas.</summary>
++    Rtty = 13,
+ }
