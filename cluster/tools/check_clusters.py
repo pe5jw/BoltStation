@@ -26,6 +26,10 @@ from boltcluster.clusterlist import probe  # noqa: E402
 LIST = Path(__file__).resolve().parents[1] / "boltcluster" / "clusters.json"
 AD1C_CSV = "https://dxcluster.info/telnet/DXCLUSTER_NODES.CSV"
 HIST = 12
+RBN = {
+    ("telnet.reversebeacon.net", 7000): {"call": "RBN CW/RTTY", "type": "rbn", "note": "Reverse Beacon Network, skimmers CW en RTTY"},
+    ("telnet.reversebeacon.net", 7001): {"call": "RBN FT8/FT4", "type": "rbn", "note": "Reverse Beacon Network, FT8 en FT4"},
+}
 
 
 def fetch_ad1c() -> list[dict] | None:
@@ -79,9 +83,14 @@ def merge(old: dict, ad1c: list[dict] | None) -> list[dict]:
         if k in seen:
             continue
         seen.add(k)
-        prev = keep.get(k, {})
+        prev = keep.get(k) or RBN.get(k, {})
+        if prev.get("type") == "rbn":  # RBN blijft RBN (AD1C noemt de server naar de sysop)
+            n = {**n, "call": prev["call"], "type": "rbn", "grid": "", "city": "", "src": "boltcluster"}
         out.append({**n, "note": prev.get("note", ""), "ok": prev.get("ok"), "ms": prev.get("ms"),
                     "lastOk": prev.get("lastOk"), "hist": prev.get("hist") or ("1" if prev.get("ok") else "")})
+    for k, r in RBN.items():
+        if k not in seen and k not in keep:
+            keep[k] = {**r, "host": k[0], "port": k[1], "ok": None, "ms": None, "lastOk": None, "hist": ""}
     # eigen items die AD1C niet kent: RBN altijd, andere alleen als ze de laatste keren nog antwoordden
     for k, c in keep.items():
         if k in seen:
