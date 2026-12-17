@@ -6,9 +6,9 @@ jobs:
     steps:
       - run: |
           mkdir p && cd p
-          for u in 'https://dxcluster.info/telnet/index.php?format=json' https://dxcluster.info/telnet/status.php ; do
+          for u in https://dxcluster.info/telnet/DXCLUSTER_NODES.CSV ; do
             f=$(echo "$u" | sed 's#[^A-Za-z0-9.]#_#g'); curl -sSL -m 60 -o "$f" -w "%{http_code} %{size_download} $u\n" "$u" || echo "FAIL $u"
           done; ls -la
-          for f in *; do echo "===== $f"; python3 -c "import sys,re;s=open(sys.argv[1],errors='replace').read();print(s[:3000]);i=s.find('PI4CC');print('...PI4CC...',s[max(0,i-1500):i+1500]);print('...staart...',s[-1200:])" "$f"; done
+          for f in *; do echo "===== $f"; head -c 400 "$f"; echo; grep -i "PI4CC\|PA0ESH\|PE1ITR" "$f" | cut -c1-500; done
       - uses: actions/upload-artifact@v4
         with: { name: probe, path: p }
