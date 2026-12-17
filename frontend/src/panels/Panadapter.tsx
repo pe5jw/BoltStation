@@ -1,6 +1,6 @@
-import { passbandHz, type EngineState, type RxMode } from "../engine/client";
+import { passbandHz, type EngineClient, type EngineState, type RxMode, type SpotInfo } from "../engine/client";
 import { rttyRfOffsets } from "../engine/rtty";
-import { digSub, pskTone, setPskTone } from "../engine/digmode";
+import { digSub, pskTone, selectDigSub, setPskTone } from "../engine/digmode";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useEngine, useSignal } from "../engine/hooks";
 import { useLayout } from "../ui/layout";
@@ -77,6 +77,52 @@ export function dragFilterEdge(mode: RxMode, cur: [number, number], which: "low"
   return [low, high];
 }
 
+const SPOTS_KEY = "boltstation.spots";
+
+/** Afstemmen op een spot, met de mode van de spot (als die bekend is). */
+async function tuneToSpot(engine: EngineClient, s: EngineState, sp: SpotInfo) {
+  const m = sp.mode.toLowerCase();
+  const hz = sp.freqHz;
+  if (m === "cw") {
+    if (s.mode !== "CWU" && s.mode !== "CWL") await engine.setMode(hz < 10_000_000 ? "CWL" : "CWU");
+    await engine.setVfo(hz);
+  } else if (m === "usb" || m === "lsb" || m === "am" || m === "fm") {
+    const want = m.toUpperCase() as RxMode;
+    if (s.mode !== want) await engine.setMode(want);
+    await engine.setVfo(hz);
+  } else if (m === "rtty") {
+    await selectDigSub(engine, "DIGL", "rtty");
+    const rt = rttyRfOffsets("DIGL");
+    await engine.setVfo(Math.round(hz - (rt?.center ?? 0)));
+  } else if (m === "ft8" || m === "ft4") {
+    await selectDigSub(engine, "DIGU", m);
+  } else if (m === "psk" || m === "digi") {
+    await selectDigSub(engine, "DIGU", "psk");
+    await engine.setVfo(Math.round(hz - pskTone.get()));
+  } else {
+    await engine.setVfo(hz);
+  }
+}
+
+/** Labels naast elkaar zonder overlap: elk label krijgt de laagste vrije rij. */
+function layoutSpots(spots: SpotInfo[], xOf: (hz: number) => number, maxRows: number) {
+  const rows: number[] = [];
+  const out: { sp: SpotInfo; x: number; row: number }[] = [];
+  for (const sp of [...spots].sort((a, b) => a.freqHz - b.freqHz)) {
+    const x = xOf(sp.freqHz);
+    const w = sp.call.length * 7 + 10;
+    let r = rows.findIndex((end) => end < x - 2);
+    if (r < 0) {
+      if (rows.length >= maxRows) continue;
+      r = rows.length;
+      rows.push(0);
+    }
+    rows[r] = x + w;
+    out.push({ sp, x, row: r });
+  }
+  return out;
+}
+
 export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNode }) {
   const engine = useEngine();
   const state = useSignal(engine.state);
@@ -136,12 +182,51 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
   const stateRef = useRef(state);
   stateRef.current = state;
   const notches = useSignal(engine.notches);
+
+  // ---- DX-spots (van BoltCluster of een logger via TCI) ----
+  const [spotsOn, setSpotsOn] = useState(() => localStorage.getItem(SPOTS_KEY) !== "0");
+  const [spots, setSpots] = useState<SpotInfo[]>([]);
+  const [hasSpots, setHasSpots] = useState(false);
+  const [view, setView] = useState<{ centerHz: number; spanHz: number } | null>(null);
+  const [specBox, setSpecBox] = useState<{ top: number; height: number }>({ top: 0, height: 0 });
+  useEffect(() => {
+    if (!spotsOn) return;
+    let seq = -1;
+    let alive = true;
+    let missing = 0;
+    const tick = async () => {
+      try {
+        const r = await engine.spotsGet(seq);
+        missing = 0;
+        if (!alive) return;
+        if (r.changed) {
+          seq = r.seq;
+          setSpots(r.spots);
+          setHasSpots(true);
+        }
+      } catch {
+        // oude engine zonder spots: rustig aan
+        missing++;
+      }
+    };
+    void tick();
+    const t = window.setInterval(() => {
+      if (missing < 3 || missing % 15 === 0) void tick();
+      else missing++;
+    }, 2000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [engine, spotsOn]);
   const notchesRef = useRef(notches);
   notchesRef.current = notches;
 
   // Canvas-afmetingen volgen het element (device-pixels).
   useEffect(() => {
     const ro = new ResizeObserver(() => {
+      const sc = specRef.current;
+      if (sc) setSpecBox((b) => (b.top === sc.offsetTop && b.height === sc.offsetHeight ? b : { top: sc.offsetTop, height: sc.offsetHeight }));
       const dpr = window.devicePixelRatio || 1;
       for (const c of [specRef.current, wfRef.current]) {
         if (!c) continue;
@@ -187,6 +272,10 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
       pending = null;
       if (!f) return;
       lastFrame.current = f;
+      {
+        const span = f.hzPerPixel * f.width;
+        setView((v) => (v && v.centerHz === f.centerHz && v.spanHz === span ? v : { centerHz: f.centerHz, spanHz: span }));
+      }
       const { floor, ceil } = rangeRef.current;
       const norm = (db: number) => (db - floor) / (ceil - floor);
 
@@ -578,6 +667,19 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
             {T("notch")}{" "}{notches.length}
           </button>
         )}
+        {hasSpots && (
+          <button
+            className={spotsOn ? "on" : ""}
+            title={T("DX-spots van BoltCluster of je logger (via TCI) in het spectrum. Klik op een spot = afstemmen.")}
+            onClick={() => {
+              localStorage.setItem(SPOTS_KEY, spotsOn ? "0" : "1");
+              setSpotsOn(!spotsOn);
+              if (spotsOn) setSpots([]);
+            }}
+          >
+            {T("spots")}{" "}{spotsOn ? spots.length : ""}
+          </button>
+        )}
         <span className="spacer" />
         <button onClick={() => autoFloor(false)} title={T("Vloer net onder de gemeten ruisvloer zetten")}>
           {T("Auto")}
@@ -656,6 +758,33 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
         />
         <canvas ref={wfRef} className="pan-wf" style={{ flex: 1 - split }} />
       </div>
+      {spotsOn && view && specBox.height > 30 && spots.length > 0 && (
+        <div className="pan-spots" style={{ top: specBox.top, height: specBox.height }}>
+          {layoutSpots(
+            spots,
+            (hz) => ((hz - view.centerHz) / view.spanHz + 0.5) * (wrapRef.current?.clientWidth ?? 0),
+            Math.max(1, Math.floor((specBox.height - 20) / 17)),
+          )
+            .filter(({ x }) => x >= 0 && x <= (wrapRef.current?.clientWidth ?? 0))
+            .map(({ sp, x, row }) => (
+              <button
+                key={sp.call}
+                className="pan-spot"
+                style={{ left: x, bottom: 2 + row * 17, color: sp.color, borderLeftColor: sp.color }}
+                title={`${sp.call} · ${(sp.freqHz / 1000).toFixed(1)} kHz · ${sp.mode.toUpperCase()}${sp.comment ? "\n" + sp.comment : ""}\n${T("{0} min geleden", Math.floor(sp.ageS / 60))}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const s = engine.state.get();
+                  if (!s) return;
+                  void tuneToSpot(engine, s, sp);
+                  void engine.spotClick(sp.call, sp.freqHz);
+                }}
+              >
+                {sp.call}
+              </button>
+            ))}
+        </div>
+      )}
     </div>
   );
 }

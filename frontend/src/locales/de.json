@@ -1094,5 +1094,8 @@
  "Engine: de engine maakt de RTTY zelf (exacte timing, ook voor TCI-programma's en als dit venster dicht is). Audio: BoltStation maakt de tonen en stuurt ze als TX-audio.": "Engine: die Engine erzeugt das RTTY selbst (exaktes Timing, auch für TCI-Programme und wenn dieses Fenster geschlossen ist). Audio: BoltStation erzeugt die Töne und sendet sie als TX-Audio.",
  "zenden via": "senden über",
  "engine": "Engine",
- "RTTY: de engine weigerde": "RTTY: die Engine hat abgelehnt"
+ "RTTY: de engine weigerde": "RTTY: die Engine hat abgelehnt",
+ "DX-spots van BoltCluster of je logger (via TCI) in het spectrum. Klik op een spot = afstemmen.": "DX-Spots von BoltCluster oder deinem Logger (über TCI) im Spektrum. Klick auf einen Spot = abstimmen.",
+ "spots": "Spots",
+ "{0} min geleden": "vor {0} min"
 }

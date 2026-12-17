@@ -5,3 +5,4 @@ target/
 .vs/
 .vscode/
 .idea/
+__pycache__/

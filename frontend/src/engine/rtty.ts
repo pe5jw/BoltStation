@@ -199,7 +199,7 @@ async function sendRttyEngine(engine: EngineClient, text: string, s: RttySetting
       // wachten tot de engine klaar is (of de zender wegviel)
       for (;;) {
         await new Promise((r) => window.setTimeout(r, 250));
-        const now = await engine.rttyStatus();
+        const now = await engine.rttyStatus().catch(() => null);
         if (!now || !now.active || now.owner !== "boltstation") {
           if (now?.lastError) txFailure.set(now.lastError);
           return !now?.lastError;

@@ -69,6 +69,7 @@ BoltStation maakt standaard **geen enkele internetverbinding**. Onderstaande fun
 | APRS-IS | APRS-gegevens op de kaart | uit |
 | NTP-controle | Klokcontrole voor FT8-timing | uit |
 | Webtoegang | HTTPS-poort op je LAN (en Tailscale) voor de browser; niets naar internet | uit |
+| BoltCluster (los programma) | Telnet naar de DX-cluster/RBN-servers die jij invult; spots via TCI naar BoltStation | uit |
 | Tekst → spraak | Eenmalig Piper (GitHub) en stemmen (Hugging Face) downloaden, alleen als je op de knop drukt; daarna offline | uit |
 
 ## Installatie
@@ -145,6 +146,26 @@ tussendoor verschijnen nieuwe builds onder de tags `contest-v…` op de
 Bron, patches en bouwstappen: map [`contest/`](contest/README.md); uitleg voor gebruikers:
 [`contest/LEES-MIJ.md`](contest/LEES-MIJ.md).
 
+## DX-spots: BoltCluster
+
+DX-spots verschijnen als call in het spectrum. Klik op een spot: BoltStation stemt af, zet de juiste mode
+en meldt de klik aan TCI-programma's (`clicked_on_spot`, een logger kan de call dan invullen). De knop
+**spots** in de spectrumbalk zet ze aan of uit. Elke spot die een TCI-programma met `spot:` naar de
+engine stuurt, komt in het spectrum. Dat kan een logger zijn, maar ook BoltCluster.
+
+**BoltCluster** is een los programma (map [`cluster/`](cluster/LEES-MIJ.md), in elke release als
+`boltcluster-…-boltstation-…`). Het haalt spots van een DX-cluster (telnet), het RBN/CW-skimmer of een
+cluster/skimmer op je LAN en filtert op:
+
+- band en mode;
+- continent, DXCC-land en CQ-zone;
+- calls en woorden;
+- skimmer-SNR;
+- spotters bij jou in de buurt.
+
+Instellen doe je in de browser (http://127.0.0.1:8075). Alle bronnen staan standaard uit: BoltCluster
+maakt alleen verbinding met de servers die je zelf invult.
+
 ## Bediening
 
 | Actie | Hoe |
@@ -206,6 +227,7 @@ BoltStation/
 ├── engine-patches/    kleine aanpassingen op de engine (GPL-2.0-or-later)
 ├── engine.lock        geteste engine-versie
 ├── contest/           losse builds van Not1MM en Renfield voor gebruik met BoltStation (GPL-3)
+├── cluster/           BoltCluster: DX-spots filteren en via TCI doorgeven (Python, MIT)
 ├── scripts/           install.sh / install.ps1
 ├── docs/release-notes/  notities per release
 ├── LICENSE            MIT (frontend en scripts)
@@ -245,6 +267,7 @@ BoltStation/
 - [x] RTTY uit de engine (ook via TCI, zelfde commando's als deskHPSDR), in BoltStation te kiezen naast audio
 - [x] CW via TCI: doorlopende buffer, `cw_msg` met callcorrectie, `cw_terminal`, snelheid in de tekst
 - [x] Not1MM en Renfield als losse builds (Windows/Linux), spraakmacro's via TCI-audio
+- [x] DX-spots in het spectrum (klik = afstemmen) en BoltCluster: DX-cluster, RBN en LAN-skimmer met filters, via TCI
 - [ ] Contest-monitoring: stand en rate van Renfield (multi-station) en Not1MM (single-station)
 - [x] Hell: Feld Hell, Slow Hell, Hell x5/x9, FSK Hell 245/105, Hell 80
 - [x] PSK63, PSK125 en QPSK31 (met Viterbi-foutcorrectie)

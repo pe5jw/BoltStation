@@ -1,0 +1,122 @@
+diff --git a/Station.Engine.Hosting/Tci/SpotManager.cs b/Station.Engine.Hosting/Tci/SpotManager.cs
+index 61637be..7c9ef63 100644
+--- a/Station.Engine.Hosting/Tci/SpotManager.cs
++++ b/Station.Engine.Hosting/Tci/SpotManager.cs
+@@ -243,7 +243,7 @@ public sealed class SpotManager
+     /// old. Re-spotting a callsign refreshes its lifetime. Timestamps are private
+     /// process-local monotonic values and never enter the spot wire format.
+     /// </summary>
+-    internal int ExpireSpots(TimeSpan lifetime)
++    public int ExpireSpots(TimeSpan lifetime) // BoltStation: public voor /api/boltstation/spots
+     {
+         if (lifetime <= TimeSpan.Zero)
+             throw new ArgumentOutOfRangeException(nameof(lifetime));
+diff --git a/Station.Engine.Hosting/Tci/TciServer.cs b/Station.Engine.Hosting/Tci/TciServer.cs
+index 0aba225..5ab2edd 100644
+--- a/Station.Engine.Hosting/Tci/TciServer.cs
++++ b/Station.Engine.Hosting/Tci/TciServer.cs
+@@ -174,6 +174,7 @@ public sealed class TciServer : IHostedService, IDisposable
+         _txMeters.TxMetersUpdated += OnTxMetersUpdated;
+         _cwEngine.Status += OnCwEngineStatus;
+         BoltCwMsg.Broadcast = Broadcast; // BoltStation: callsign_send
++        BoltTci.Broadcast = Broadcast; // BoltStation: clicked_on_spot
+         _transverterSettings.Changed += OnTransverterSettingsChanged;
+         _layouts.ActiveTransverterEnabledChanged += OnActiveTransverterEnabledChanged;
+         _subscribed = true;
+diff --git a/Station.Engine.Hosting/Tci/TciSession.Cw.cs b/Station.Engine.Hosting/Tci/TciSession.Cw.cs
+index 4191a2e..afad8a6 100644
+--- a/Station.Engine.Hosting/Tci/TciSession.Cw.cs
++++ b/Station.Engine.Hosting/Tci/TciSession.Cw.cs
+@@ -61,6 +61,12 @@ public sealed partial class TciSession
+     }
+ }
+ 
++/// <summary>BoltStation: berichten naar alle TCI-clients (gezet door TciServer).</summary>
++public static class BoltTci
++{
++    public static Action<string>? Broadcast { get; internal set; }
++}
++
+ /// <summary>
+ /// BoltStation: cw_msg met een te corrigeren call. Eén lopend bericht tegelijk (zoals deskHPSDR).
+ /// Prefix en call gaan direct in de wachtrij; de suffix pas als de call begint, zodat een
+diff --git a/StationEngine/BoltStationSpotsEndpoints.cs b/StationEngine/BoltStationSpotsEndpoints.cs
+new file mode 100644
+index 0000000..c7b3596
+--- /dev/null
++++ b/StationEngine/BoltStationSpotsEndpoints.cs
+@@ -0,0 +1,62 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// BoltStation: DX-spots die TCI-clients sturen (spot:, bv. BoltCluster of een logger)
++// naar de app, en een klik op een spot terug naar de TCI-clients.
++//
++//   GET  /api/boltstation/spots?since=n  → { seq, spots: [...] }  (spots leeg als er niets veranderd is)
++//   POST /api/boltstation/spots/click    ← { call, freqHz }
++//        → TCI: clicked_on_spot:CALL,FREQ;  en  rx_clicked_on_spot:0,0,CALL,FREQ;
++//
++// Spots ouder dan BOLTSTATION_SPOT_MAX_AGE_MIN (standaard 60) gaan eruit, ook als de
++// client vergat ze te wissen.
++
++using Zeus.Server.Tci;
++
++namespace Zeus.StationEngine;
++
++internal static class BoltStationSpotsEndpoints
++{
++    public sealed record ClickRequest(string? Call, long FreqHz);
++    public sealed record SpotDto(string Call, string Mode, long FreqHz, string Color, string? Comment, string Source, string? Spotter, int AgeS);
++
++    private static long _seq;
++    private static bool _subscribed;
++
++    public static void MapBoltStationSpots(this WebApplication app)
++    {
++        var maxAge = TimeSpan.FromMinutes(
++            int.TryParse(Environment.GetEnvironmentVariable("BOLTSTATION_SPOT_MAX_AGE_MIN"), out var m) && m > 0 ? m : 60);
++
++        app.MapGet("/api/boltstation/spots", (long? since, SpotManager spots) =>
++        {
++            if (!_subscribed)
++            {
++                _subscribed = true;
++                spots.SpotsChanged += () => Interlocked.Increment(ref _seq);
++            }
++            spots.ExpireSpots(maxAge);
++            long seq = Interlocked.Read(ref _seq);
++            if (since is { } s && s == seq) return Results.Ok(new { seq, changed = false, spots = Array.Empty<SpotDto>() });
++            var now = DateTime.UtcNow;
++            var list = spots.GetAll().Select(x => new SpotDto(
++                x.Callsign,
++                x.Mode,
++                x.FreqHz,
++                $"#{(x.Argb & 0xFFFFFF):x6}",
++                x.Comment,
++                x.Source.ToString(),
++                x.Spotter,
++                (int)Math.Max(0, (now - (x.ReceivedUtc == default ? now : x.ReceivedUtc)).TotalSeconds))).ToArray();
++            return Results.Ok(new { seq, changed = true, spots = list });
++        });
++
++        app.MapPost("/api/boltstation/spots/click", (ClickRequest req) =>
++        {
++            var call = (req.Call ?? "").Trim().ToUpperInvariant();
++            if (call.Length == 0 || call.Length > 20 || call.Any(c => c is ';' or ',' or ':') || req.FreqHz <= 0)
++                return Results.BadRequest(new { error = "call en freqHz nodig" });
++            BoltTci.Broadcast?.Invoke($"clicked_on_spot:{call},{req.FreqHz};");
++            BoltTci.Broadcast?.Invoke($"rx_clicked_on_spot:0,0,{call},{req.FreqHz};");
++            return Results.Ok(new { sent = BoltTci.Broadcast is not null });
++        });
++    }
++}
+diff --git a/StationEngine/Program.cs b/StationEngine/Program.cs
+index 022ed13..d292f8b 100644
+--- a/StationEngine/Program.cs
++++ b/StationEngine/Program.cs
+@@ -326,6 +326,7 @@ public partial class Program
+         app.MapBoltStationDvk();
+         app.MapBoltStationMacros();
+         app.MapBoltStationRtty();
++        app.MapBoltStationSpots();
+         app.MapBoltStationHostAudio();
+         app.MapBoltStationCert();
+         var pluginManager = app.Services.GetRequiredService<PluginManager>();

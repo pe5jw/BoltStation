@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoltCluster</title>
+<style>
+  :root { --bg:#0b0f14; --panel:#121820; --line:#1f2a36; --text:#e6edf3; --dim:#8b98a5; --acc:#4fd1ff; --ok:#7ee787; --bad:#ff7a7a; --warn:#ffd54a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui, "Segoe UI", sans-serif; }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:.8em 1.2em; padding:.7em 1em; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:2; }
+  header h1 { font-size:1.1em; margin:0; letter-spacing:.04em; }
+  header h1 b { color:var(--acc); }
+  main { display:grid; grid-template-columns: minmax(340px, 520px) 1fr; gap:1em; padding:1em; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.8em 1em; margin-bottom:1em; }
+  h2 { font-size:.85em; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 .6em; }
+  label { display:flex; align-items:center; gap:.5em; margin:.25em 0; }
+  label > span:first-child { min-width: 11em; color:var(--dim); }
+  input[type=text], input[type=number], textarea, select { background:#0b0f14; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:.3em .45em; font:inherit; }
+  input[type=text] { flex:1; min-width:0; }
+  textarea { width:100%; min-height:2.4em; }
+  button { background:#1a2430; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:.35em .8em; cursor:pointer; font:inherit; }
+  button.primary { background:var(--acc); color:#04121a; border-color:var(--acc); font-weight:600; }
+  button:hover { filter:brightness(1.15); }
+  .chips { display:flex; flex-wrap:wrap; gap:.3em; }
+  .chips label { margin:0; background:#0b0f14; border:1px solid var(--line); border-radius:1em; padding:.1em .6em; }
+  .chips label:has(input:checked) { border-color:var(--acc); color:var(--acc); }
+  .chips input { display:none; }
+  .dim { color:var(--dim); } .small { font-size:.85em; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  .dot { display:inline-block; width:.6em; height:.6em; border-radius:50%; background:var(--bad); margin-right:.3em; }
+  .dot.on { background:var(--ok); }
+  table { width:100%; border-collapse:collapse; font-size:.9em; }
+  th, td { text-align:left; padding:.2em .4em; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td.c { white-space:normal; color:var(--dim); }
+  tr.no td { opacity:.5; }
+  .src { border:1px solid var(--line); border-radius:6px; padding:.5em .7em; margin:.5em 0; }
+  .src .row { display:flex; gap:.5em; flex-wrap:wrap; align-items:center; }
+  .row { display:flex; gap:.5em; flex-wrap:wrap; align-items:center; }
+  .scroll { max-height: 42vh; overflow:auto; }
+  .hint { font-size:.85em; color:var(--dim); margin:.3em 0; }
+  input[type=color] { width:2.4em; height:1.6em; border:none; background:none; padding:0; }
+</style>
+</head>
+<body>
+<header>
+  <h1><b>Bolt</b>Cluster <span class="dim small" id="ver"></span></h1>
+  <span id="tcistate"></span>
+  <span class="dim" id="counts"></span>
+  <span style="flex:1"></span>
+  <select id="lang"><option value="nl">NL</option><option value="en">EN</option><option value="de">DE</option></select>
+</header>
+<main>
+<div>
+  <section>
+    <h2 data-t="Station en radio">Station en radio</h2>
+    <label><span data-t="Mijn roepnaam">Mijn roepnaam</span><input type="text" id="mycall" placeholder="PE5JW"></label>
+    <label><span data-t="Mijn locator">Mijn locator</span><input type="text" id="locator" placeholder="JO22"></label>
+    <label><span data-t="TCI van de radio">TCI van de radio</span><input type="text" id="tciurl"><input type="checkbox" id="tcion" title="aan"></label>
+    <p class="hint" data-t="Spots gaan als TCI spot: naar de radio (BoltStation, deskHPSDR, Thetis, ExpertSDR).">Spots gaan als TCI spot: naar de radio (BoltStation, deskHPSDR, Thetis, ExpertSDR).</p>
+  </section>
+
+  <section>
+    <h2 data-t="Bronnen">Bronnen</h2>
+    <p class="hint" data-t="Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.">Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.</p>
+    <div id="sources"></div>
+    <button id="addsrc" data-t="+ bron">+ bron</button>
+  </section>
+
+  <section>
+    <h2 data-t="Filters">Filters</h2>
+    <label><span data-t="Banden">Banden</span><div class="chips" id="bands"></div></label>
+    <label><span></span><input type="checkbox" id="radioBandOnly"><span data-t="alleen de band van de radio">alleen de band van de radio</span></label>
+    <label><span data-t="Modes">Modes</span><div class="chips" id="modes"></div></label>
+    <label><span data-t="DX-continent">DX-continent</span><div class="chips" id="dxContinents"></div></label>
+    <label><span data-t="DX-landen">DX-landen</span><input type="text" id="dxEntities" data-ph="prefix of naam, bv. JA, VK, Bouvet"></label>
+    <label><span data-t="Landen nooit">Landen nooit</span><input type="text" id="dxEntitiesBlock"></label>
+    <label><span data-t="CQ-zones">CQ-zones</span><input type="text" id="dxCqZones" placeholder="14, 15, 16"></label>
+    <h2 style="margin-top:.8em" data-t="Waar zit de spotter">Waar zit de spotter</h2>
+    <label><span data-t="Spotter-continent">Spotter-continent</span><div class="chips" id="spotterContinents"></div></label>
+    <label><span data-t="Spotter binnen">Spotter binnen</span><input type="number" id="spotterMaxKm" min="0" step="50" style="width:7em"> <span class="dim">km <span data-t="van mijn locator (0 = uit)">van mijn locator (0 = uit)</span></span></label>
+    <label><span></span><input type="checkbox" id="spotterSameEntity"><span data-t="spotter in mijn land">spotter in mijn land</span></label>
+    <label><span></span><input type="checkbox" id="spotterSameCqZone"><span data-t="spotter in mijn CQ-zone">spotter in mijn CQ-zone</span></label>
+    <p class="hint" data-t="Afstand: met de locator uit de spot als het cluster die meegeeft, anders het midden van het land van de spotter.">Afstand: met de locator uit de spot als het cluster die meegeeft, anders het midden van het land van de spotter.</p>
+    <h2 style="margin-top:.8em" data-t="Calls en woorden">Calls en woorden</h2>
+    <label><span data-t="Alleen deze calls">Alleen deze calls</span><input type="text" id="callsAllow" placeholder="PA*, ON*, */P"></label>
+    <label><span data-t="Calls nooit">Calls nooit</span><input type="text" id="callsBlock"></label>
+    <label><span data-t="Spotters nooit">Spotters nooit</span><input type="text" id="spottersBlock"></label>
+    <label><span data-t="Woord vereist">Woord vereist</span><input type="text" id="wordsRequire" placeholder="POTA, SOTA, IOTA, WWFF"></label>
+    <label><span data-t="Woord nooit">Woord nooit</span><input type="text" id="wordsBlock"></label>
+    <label><span></span><input type="checkbox" id="alwaysMyCall"><span data-t="mijn eigen call altijd doorlaten">mijn eigen call altijd doorlaten</span></label>
+    <label><span data-t="Skimmer min. SNR">Skimmer min. SNR</span><input type="number" id="skimmerMinSnr" min="0" style="width:6em"> <span class="dim">dB</span></label>
+    <label><span data-t="Spot blijft staan">Spot blijft staan</span><input type="number" id="maxAgeMin" min="1" style="width:6em"> <span class="dim" data-t="minuten">minuten</span></label>
+    <h2 style="margin-top:.8em" data-t="Kleuren">Kleuren</h2>
+    <div class="row" id="colors"></div>
+  </section>
+  <div class="row">
+    <button class="primary" id="save" data-t="Opslaan">Opslaan</button>
+    <button id="clear" data-t="Spots van de radio halen">Spots van de radio halen</button>
+    <span id="saved" class="ok small"></span>
+  </div>
+</div>
+
+<div>
+  <section>
+    <h2><span data-t="Op de radio">Op de radio</span> <span class="dim" id="livecount"></span></h2>
+    <div class="scroll"><table><thead><tr><th>kHz</th><th>DX</th><th>Mode</th><th data-t="Spotter">Spotter</th><th data-t="Leeftijd">Leeftijd</th><th data-t="Commentaar">Commentaar</th></tr></thead><tbody id="live"></tbody></table></div>
+  </section>
+  <section>
+    <h2 data-t="Binnengekomen">Binnengekomen</h2>
+    <div class="row" style="margin-bottom:.4em"><input type="text" id="testline" placeholder="DX de PA1ABC: 14025.0 DL1XYZ CW 1234Z" style="flex:1"><button id="testbtn" data-t="testspot">testspot</button></div>
+    <div class="scroll"><table><thead><tr><th data-t="Tijd">Tijd</th><th>kHz</th><th>DX</th><th data-t="Land">Land</th><th>Mode</th><th data-t="Spotter">Spotter</th><th data-t="Bron">Bron</th><th></th><th data-t="Commentaar">Commentaar</th></tr></thead><tbody id="recent"></tbody></table></div>
+  </section>
+</div>
+</main>
+<script>
+const I18N = {
+  en: {
+    "Station en radio":"Station and radio","Mijn roepnaam":"My callsign","Mijn locator":"My locator","TCI van de radio":"Radio TCI",
+    "Spots gaan als TCI spot: naar de radio (BoltStation, deskHPSDR, Thetis, ExpertSDR).":"Spots go to the radio as TCI spot: (BoltStation, deskHPSDR, Thetis, ExpertSDR).",
+    "Bronnen":"Sources","Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.":"Only these connections go outside, and only when you switch them on. Empty login = your callsign.",
+    "+ bron":"+ source","Filters":"Filters","Banden":"Bands","alleen de band van de radio":"only the radio's band","Modes":"Modes","DX-continent":"DX continent","DX-landen":"DX countries","Landen nooit":"Countries never","CQ-zones":"CQ zones",
+    "Waar zit de spotter":"Where is the spotter","Spotter-continent":"Spotter continent","Spotter binnen":"Spotter within","van mijn locator (0 = uit)":"of my locator (0 = off)","spotter in mijn land":"spotter in my country","spotter in mijn CQ-zone":"spotter in my CQ zone",
+    "Afstand: met de locator uit de spot als het cluster die meegeeft, anders het midden van het land van de spotter.":"Distance: from the locator in the spot if the cluster sends it, otherwise the centre of the spotter's country.",
+    "Calls en woorden":"Calls and words","Alleen deze calls":"Only these calls","Calls nooit":"Calls never","Spotters nooit":"Spotters never","Woord vereist":"Word required","Woord nooit":"Word never","mijn eigen call altijd doorlaten":"always pass my own call","Skimmer min. SNR":"Skimmer min. SNR","Spot blijft staan":"Spot stays","minuten":"minutes","Kleuren":"Colours",
+    "Opslaan":"Save","Spots van de radio halen":"Remove spots from radio","Op de radio":"On the radio","Spotter":"Spotter","Leeftijd":"Age","Commentaar":"Comment","Binnengekomen":"Received","testspot":"test spot","Tijd":"Time","Land":"Country","Bron":"Source",
+    "opgeslagen":"saved","verbonden":"connected","niet verbonden":"not connected","in":"in","door":"passed","tegengehouden":"filtered","naam":"name","host":"host","poort":"port","login":"login","commando's na het inloggen (één per regel)":"commands after login (one per line)","weg":"remove","aan":"on","regels":"lines","spots":"spots",
+    "prefix of naam, bv. JA, VK, Bouvet":"prefix or name, e.g. JA, VK, Bouvet","band":"band",
+  },
+  de: {
+    "Station en radio":"Station und Radio","Mijn roepnaam":"Mein Rufzeichen","Mijn locator":"Mein Locator","TCI van de radio":"TCI des Radios",
+    "Spots gaan als TCI spot: naar de radio (BoltStation, deskHPSDR, Thetis, ExpertSDR).":"Spots gehen als TCI spot: an das Radio (BoltStation, deskHPSDR, Thetis, ExpertSDR).",
+    "Bronnen":"Quellen","Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.":"Nur diese Verbindungen gehen nach außen, und nur wenn du sie einschaltest. Login leer = dein Rufzeichen.",
+    "+ bron":"+ Quelle","Filters":"Filter","Banden":"Bänder","alleen de band van de radio":"nur das Band des Radios","Modes":"Betriebsarten","DX-continent":"DX-Kontinent","DX-landen":"DX-Länder","Landen nooit":"Länder nie","CQ-zones":"CQ-Zonen",
+    "Waar zit de spotter":"Wo ist der Spotter","Spotter-continent":"Spotter-Kontinent","Spotter binnen":"Spotter innerhalb","van mijn locator (0 = uit)":"von meinem Locator (0 = aus)","spotter in mijn land":"Spotter in meinem Land","spotter in mijn CQ-zone":"Spotter in meiner CQ-Zone",
+    "Afstand: met de locator uit de spot als het cluster die meegeeft, anders het midden van het land van de spotter.":"Entfernung: mit dem Locator aus dem Spot, wenn der Cluster ihn mitschickt, sonst die Mitte des Landes des Spotters.",
+    "Calls en woorden":"Rufzeichen und Wörter","Alleen deze calls":"Nur diese Rufzeichen","Calls nooit":"Rufzeichen nie","Spotters nooit":"Spotter nie","Woord vereist":"Wort nötig","Woord nooit":"Wort nie","mijn eigen call altijd doorlaten":"mein Rufzeichen immer durchlassen","Skimmer min. SNR":"Skimmer min. SNR","Spot blijft staan":"Spot bleibt","minuten":"Minuten","Kleuren":"Farben",
+    "Opslaan":"Speichern","Spots van de radio halen":"Spots vom Radio entfernen","Op de radio":"Auf dem Radio","Spotter":"Spotter","Leeftijd":"Alter","Commentaar":"Kommentar","Binnengekomen":"Empfangen","testspot":"Testspot","Tijd":"Zeit","Land":"Land","Bron":"Quelle",
+    "opgeslagen":"gespeichert","verbonden":"verbunden","niet verbonden":"nicht verbunden","in":"rein","door":"durch","tegengehouden":"gefiltert","naam":"Name","host":"Host","poort":"Port","login":"Login","commando's na het inloggen (één per regel)":"Befehle nach dem Login (einer pro Zeile)","weg":"entfernen","aan":"an","regels":"Zeilen","spots":"Spots",
+    "prefix of naam, bv. JA, VK, Bouvet":"Präfix oder Name, z. B. JA, VK, Bouvet","band":"Band",
+  },
+};
+let lang = localStorage.getItem("boltcluster.lang") || "nl";
+const t = (s) => (I18N[lang] && I18N[lang][s]) || s;
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach((el) => { el.dataset.nl ??= el.textContent; el.textContent = t(el.dataset.nl); });
+  document.querySelectorAll("[data-ph]").forEach((el) => (el.placeholder = t(el.dataset.ph)));
+  document.getElementById("lang").value = lang;
+}
+const BANDS = ["160m","80m","60m","40m","30m","20m","17m","15m","12m","10m","6m","4m","2m","70cm"];
+const MODES = ["CW","SSB","RTTY","FT8","FT4","PSK","DIGI","AM","FM","SSTV"];
+const CONT = ["EU","NA","SA","AF","AS","OC","AN"];
+const $ = (id) => document.getElementById(id);
+const list = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" })[c]);
+let cfg = null;
+
+function chips(id, items, selected) {
+  $(id).innerHTML = items.map((x) => `<label><input type="checkbox" value="${x}" ${selected.includes(x) ? "checked" : ""}>${x}</label>`).join("");
+}
+const chipVals = (id) => [...$(id).querySelectorAll("input:checked")].map((i) => i.value);
+
+function renderSources() {
+  $("sources").innerHTML = cfg.sources.map((s, i) => `
+    <div class="src" data-i="${i}">
+      <div class="row">
+        <input type="checkbox" data-k="enabled" ${s.enabled ? "checked" : ""} title="${t("aan")}">
+        <input type="text" data-k="name" value="${esc(s.name)}" placeholder="${t("naam")}" style="flex:1">
+        <select data-k="type">${["cluster","rbn","lan"].map((x) => `<option ${s.type === x ? "selected" : ""}>${x}</option>`).join("")}</select>
+        <button data-del="${i}">${t("weg")}</button>
+      </div>
+      <div class="row" style="margin-top:.3em">
+        <input type="text" data-k="host" value="${esc(s.host)}" placeholder="${t("host")}" style="flex:2">
+        <input type="number" data-k="port" value="${esc(s.port)}" placeholder="${t("poort")}" style="width:6em">
+        <input type="text" data-k="login" value="${esc(s.login)}" placeholder="${t("login")}" style="flex:1">
+      </div>
+      <textarea data-k="commands" placeholder="${t("commando's na het inloggen (één per regel)")}">${esc((s.commands || []).join("\n"))}</textarea>
+      <div class="small dim" data-status="${i}"></div>
+    </div>`).join("");
+  $("sources").querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { readSources(); cfg.sources.splice(+b.dataset.del, 1); renderSources(); }));
+}
+function readSources() {
+  cfg.sources = [...$("sources").querySelectorAll(".src")].map((el) => {
+    const get = (k) => el.querySelector(`[data-k="${k}"]`);
+    return {
+      name: get("name").value.trim(), type: get("type").value, enabled: get("enabled").checked,
+      host: get("host").value.trim(), port: +get("port").value || 7300, login: get("login").value.trim(),
+      commands: get("commands").value.split("\n").map((x) => x.trim()).filter(Boolean),
+    };
+  });
+}
+function fillForm() {
+  const f = cfg.filters;
+  $("mycall").value = cfg.mycall || ""; $("locator").value = cfg.locator || "";
+  $("tciurl").value = cfg.tci.url; $("tcion").checked = cfg.tci.enabled !== false;
+  chips("bands", BANDS, f.bands); chips("modes", MODES, f.modes); chips("dxContinents", CONT, f.dxContinents); chips("spotterContinents", CONT, f.spotterContinents);
+  for (const k of ["dxEntities","dxEntitiesBlock","dxCqZones","callsAllow","callsBlock","spottersBlock","wordsRequire","wordsBlock"]) $(k).value = (f[k] || []).join(", ");
+  for (const k of ["radioBandOnly","spotterSameEntity","spotterSameCqZone","alwaysMyCall"]) $(k).checked = !!f[k];
+  for (const k of ["spotterMaxKm","skimmerMinSnr","maxAgeMin"]) $(k).value = f[k];
+  $("colors").innerHTML = Object.entries(cfg.colors).map(([k, v]) => `<label style="min-width:auto"><input type="color" data-c="${k}" value="${v}"> ${k}</label>`).join("");
+  renderSources();
+}
+function readForm() {
+  readSources();
+  const f = cfg.filters;
+  cfg.mycall = $("mycall").value.trim().toUpperCase(); cfg.locator = $("locator").value.trim().toUpperCase();
+  cfg.tci = { url: $("tciurl").value.trim(), enabled: $("tcion").checked };
+  f.bands = chipVals("bands"); f.modes = chipVals("modes"); f.dxContinents = chipVals("dxContinents"); f.spotterContinents = chipVals("spotterContinents");
+  for (const k of ["dxEntities","dxEntitiesBlock","callsAllow","callsBlock","spottersBlock","wordsRequire","wordsBlock"]) f[k] = list($(k).value);
+  f.dxCqZones = list($("dxCqZones").value).map(Number).filter((x) => x > 0);
+  for (const k of ["radioBandOnly","spotterSameEntity","spotterSameCqZone","alwaysMyCall"]) f[k] = $(k).checked;
+  for (const k of ["spotterMaxKm","skimmerMinSnr","maxAgeMin"]) f[k] = +$(k).value || 0;
+  if (!f.maxAgeMin) f.maxAgeMin = 15;
+  document.querySelectorAll("[data-c]").forEach((el) => (cfg.colors[el.dataset.c] = el.value));
+  cfg.language = lang;
+}
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) });
+  return r.json();
+}
+async function refresh(first) {
+  let s;
+  try { s = await (await fetch("/api/state")).json(); } catch { $("tcistate").innerHTML = '<span class="bad">BoltCluster?</span>'; return; }
+  if (first) { cfg = s.config; fillForm(); }
+  $("ver").textContent = "v" + s.version;
+  $("tcistate").innerHTML = `<span class="dot ${s.tci.connected ? "on" : ""}"></span>TCI ${s.tci.connected ? t("verbonden") : t("niet verbonden")}` +
+    (s.tci.radioBand ? ` · ${s.tci.radioBand}` : "") + (s.tci.error && !s.tci.connected ? ` <span class="dim small">${esc(s.tci.error)}</span>` : "");
+  $("counts").textContent = `${t("in")} ${s.counts.in} · ${t("door")} ${s.counts.ok} · ${t("tegengehouden")} ${s.counts.weg}`;
+  s.sources.forEach((src, i) => {
+    const el = document.querySelector(`[data-status="${i}"]`);
+    if (el) el.innerHTML = `<span class="dot ${src.state === "verbonden" ? "on" : ""}"></span>${esc(src.state)} · ${src.lines} ${t("regels")} · ${src.spots} ${t("spots")}` + (src.error ? ` · <span class="warn">${esc(src.error)}</span>` : "");
+  });
+  $("livecount").textContent = s.live.length;
+  $("live").innerHTML = s.live.map((x) => `<tr><td>${x.khz.toFixed(1)}</td><td><b>${esc(x.dx)}</b></td><td>${x.mode}</td><td>${esc(x.spotter)}</td><td>${Math.floor(x.age / 60)}m</td><td class="c">${esc(x.comment)}</td></tr>`).join("");
+  $("recent").innerHTML = s.recent.map((x) => `<tr class="${x.ok ? "" : "no"}"><td>${x.t}</td><td>${x.khz.toFixed(1)}</td><td><b>${esc(x.dx)}</b></td><td>${esc(x.country)}</td><td>${x.mode}</td><td>${esc(x.spotter)}</td><td>${esc(x.source)}</td><td class="${x.ok ? "ok" : "bad"}">${x.ok ? "✓" : esc(x.reason)}</td><td class="c">${esc(x.comment)}</td></tr>`).join("");
+}
+$("save").onclick = async () => { readForm(); await post("/api/config", cfg); $("saved").textContent = t("opgeslagen"); setTimeout(() => ($("saved").textContent = ""), 2000); setTimeout(() => refresh(), 600); };
+$("clear").onclick = () => post("/api/clear");
+$("addsrc").onclick = () => { readSources(); cfg.sources.push({ name: "", type: "cluster", enabled: false, host: "", port: 7300, login: "", commands: [] }); renderSources(); applyLang(); };
+$("testbtn").onclick = () => post("/api/test", { line: $("testline").value });
+$("lang").onchange = (e) => { lang = e.target.value; localStorage.setItem("boltcluster.lang", lang); if (cfg) { readForm(); fillForm(); } applyLang(); refresh(); };
+applyLang();
+refresh(true).then(applyLang);
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

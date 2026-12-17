@@ -441,6 +441,9 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .popover { position: absolute; right: 0; top: 120%; z-index: 20; padding: 0.5em; background: var(--panel); border: 1px solid var(--line); border-radius: 0.3em; }
 .spacer { flex: 1; }
 .pan { position: relative; }
+.pan-spots { position: absolute; left: 0; right: 0; z-index: 6; pointer-events: none; overflow: hidden; }
+.pan-spot { position: absolute; pointer-events: auto; padding: 0 0.3em; margin: 0; font-size: 11px; line-height: 15px; height: 15px; background: rgba(11, 15, 20, 0.72); border: none; border-left: 2px solid; border-radius: 0 3px 3px 0; white-space: nowrap; cursor: pointer; font-family: inherit; font-weight: 600; letter-spacing: 0.02em; }
+.pan-spot:hover { background: rgba(11, 15, 20, 0.95); z-index: 1; }
 .pan-gear { position: absolute; top: 0.3em; right: 0.4em; z-index: 6; font-size: 0.8em; padding: 0.1em 0.5em; opacity: 0.75; }
 .pan-gear:hover, .pan-gear.on { opacity: 1; }
 .pan-hidden { display: none; }

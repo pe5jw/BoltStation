@@ -282,6 +282,23 @@ type Listener = () => void;
 /** Klein reactief store-object; React leest het via useSyncExternalStore. */
 export type FilterPhase = "Linear" | "Minimum";
 
+/** Een DX-spot van een TCI-programma. */
+export interface SpotInfo {
+  call: string;
+  mode: string;
+  freqHz: number;
+  color: string;
+  comment: string | null;
+  source: string;
+  spotter: string | null;
+  ageS: number;
+}
+export interface SpotsReply {
+  seq: number;
+  changed: boolean;
+  spots: SpotInfo[];
+}
+
 /** RTTY-instellingen van de engine-generator (zelfde als de TCI rtty_*-commando's). */
 export interface EngineRttySettings {
   baud: number;
@@ -608,6 +625,10 @@ export class EngineClient {
   };
   setMode = (mode: RxMode, receiver = 0) => this.post("/api/mode", { mode, receiver });
   setFilter = (low: number, high: number) => this.post("/api/bandwidth", { low, high });
+  /** DX-spots die TCI-programma's (BoltCluster, een logger) naar de engine sturen (patch 16). */
+  spotsGet = (since: number) => this.get<SpotsReply>(`/api/boltstation/spots?since=${since}`);
+  /** Klik op een spot: de engine meldt het aan de TCI-programma's (clicked_on_spot). */
+  spotClick = (call: string, freqHz: number) => this.post("/api/boltstation/spots/click", { call, freqHz });
   /** RTTY uit de engine (patch 15): tekst in de wachtrij, zender gaat vanzelf aan. */
   rttySend = (body: { text: string; centerHz: number; settings: EngineRttySettings }) =>
     this.post<EngineRttyStatus>("/api/boltstation/rtty/send", body);
