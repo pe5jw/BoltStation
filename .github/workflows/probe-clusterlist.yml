@@ -1,0 +1,13 @@
+name: probe-clusterlist
+on: { push: { branches: [probe-clusterlist] } }
+jobs:
+  probe:
+    runs-on: ubuntu-22.04
+    steps:
+      - run: |
+          mkdir p && cd p
+          for u in https://dxcluster.info/telnet/DXCLUSTER.htm https://dxcluster.info/telnet/index.php ; do
+            f=$(echo "$u" | sed 's#[^A-Za-z0-9.]#_#g'); curl -sSL -m 60 -o "$f" -w "%{http_code} %{size_download} $u\n" "$u" || echo "FAIL $u"
+          done; ls -la
+      - uses: actions/upload-artifact@v4
+        with: { name: probe, path: p }
