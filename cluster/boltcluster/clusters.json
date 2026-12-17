@@ -1,7 +1,7 @@
 {
  "format": 1,
  "updated": "2026-12-17",
- "checked": null,
+ "checked": "2026-12-17",
  "about": "Clusterlijst van BoltCluster (pe5jw/BoltStation). Elke week controleert GitHub Actions of elke node nog antwoordt.",
  "clusters": [
   {
@@ -10,9 +10,9 @@
    "port": 23,
    "type": "cluster",
    "note": "CC Cluster, met RBN-spots",
-   "ok": null,
-   "lastOk": null,
-   "ms": null
+   "ok": true,
+   "lastOk": "2026-12-17",
+   "ms": 191
   },
   {
    "call": "W3LPL",
@@ -20,9 +20,9 @@
    "port": 7373,
    "type": "cluster",
    "note": "",
-   "ok": null,
-   "lastOk": null,
-   "ms": null
+   "ok": true,
+   "lastOk": "2026-12-17",
+   "ms": 120
   },
   {
    "call": "K1TTT",
@@ -30,7 +30,7 @@
    "port": 7300,
    "type": "cluster",
    "note": "",
-   "ok": null,
+   "ok": false,
    "lastOk": null,
    "ms": null
   },
@@ -40,9 +40,9 @@
    "port": 23,
    "type": "cluster",
    "note": "markeert LoTW-gebruikers",
-   "ok": null,
-   "lastOk": null,
-   "ms": null
+   "ok": true,
+   "lastOk": "2026-12-17",
+   "ms": 123
   },
   {
    "call": "WA9PIE-2",
@@ -50,9 +50,9 @@
    "port": 8000,
    "type": "cluster",
    "note": "",
-   "ok": null,
-   "lastOk": null,
-   "ms": null
+   "ok": true,
+   "lastOk": "2026-12-17",
+   "ms": 148
   },
   {
    "call": "N2KI",
@@ -60,9 +60,9 @@
    "port": 7300,
    "type": "cluster",
    "note": "DXSpider",
-   "ok": null,
-   "lastOk": null,
-   "ms": null
+   "ok": true,
+   "lastOk": "2026-12-17",
+   "ms": 152
   },
   {
    "call": "ND4X",
@@ -70,9 +70,9 @@
    "port": 7373,
    "type": "cluster",
    "note": "",
-   "ok": null,
-   "lastOk": null,
-   "ms": null
+   "ok": true,
+   "lastOk": "2026-12-17",
+   "ms": 140
   },
   {
    "call": "K9LC",
@@ -80,9 +80,9 @@
    "port": 7300,
    "type": "cluster",
    "note": "",
-   "ok": null,
-   "lastOk": null,
-   "ms": null
+   "ok": true,
+   "lastOk": "2026-12-17",
+   "ms": 180
   },
   {
    "call": "AD1C",
@@ -90,7 +90,7 @@
    "port": 23,
    "type": "cluster",
    "note": "",
-   "ok": null,
+   "ok": false,
    "lastOk": null,
    "ms": null
   },
@@ -100,7 +100,7 @@
    "port": 23,
    "type": "cluster",
    "note": "",
-   "ok": null,
+   "ok": false,
    "lastOk": null,
    "ms": null
   },
@@ -110,7 +110,7 @@
    "port": 7300,
    "type": "cluster",
    "note": "",
-   "ok": null,
+   "ok": false,
    "lastOk": null,
    "ms": null
   },
@@ -120,9 +120,9 @@
    "port": 7300,
    "type": "cluster",
    "note": "DXSpider",
-   "ok": null,
-   "lastOk": null,
-   "ms": null
+   "ok": true,
+   "lastOk": "2026-12-17",
+   "ms": 235
   },
   {
    "call": "VE9SC-3",
@@ -130,7 +130,7 @@
    "port": 7373,
    "type": "cluster",
    "note": "AR-Cluster",
-   "ok": null,
+   "ok": false,
    "lastOk": null,
    "ms": null
   },
@@ -140,7 +140,7 @@
    "port": 7300,
    "type": "cluster",
    "note": "",
-   "ok": null,
+   "ok": false,
    "lastOk": null,
    "ms": null
   },
@@ -150,9 +150,9 @@
    "port": 8000,
    "type": "cluster",
    "note": "",
-   "ok": null,
-   "lastOk": null,
-   "ms": null
+   "ok": true,
+   "lastOk": "2026-12-17",
+   "ms": 1049
   },
   {
    "call": "ON0AN",
@@ -160,7 +160,7 @@
    "port": 8000,
    "type": "cluster",
    "note": "DXSpider",
-   "ok": null,
+   "ok": false,
    "lastOk": null,
    "ms": null
   },
@@ -170,7 +170,7 @@
    "port": 8000,
    "type": "cluster",
    "note": "",
-   "ok": null,
+   "ok": false,
    "lastOk": null,
    "ms": null
   },
@@ -180,7 +180,7 @@
    "port": 7300,
    "type": "cluster",
    "note": "VHF/UHF (VHFDX.NET)",
-   "ok": null,
+   "ok": false,
    "lastOk": null,
    "ms": null
   },
@@ -190,9 +190,9 @@
    "port": 7373,
    "type": "cluster",
    "note": "",
-   "ok": null,
-   "lastOk": null,
-   "ms": null
+   "ok": true,
+   "lastOk": "2026-12-17",
+   "ms": 323
   },
   {
    "call": "IZ8FST",
@@ -200,7 +200,7 @@
    "port": 9000,
    "type": "cluster",
    "note": "",
-   "ok": null,
+   "ok": false,
    "lastOk": null,
    "ms": null
   },
@@ -210,7 +210,7 @@
    "port": 9000,
    "type": "cluster",
    "note": "DXSpider",
-   "ok": null,
+   "ok": false,
    "lastOk": null,
    "ms": null
   },
@@ -220,7 +220,7 @@
    "port": 8010,
    "type": "cluster",
    "note": "",
-   "ok": null,
+   "ok": false,
    "lastOk": null,
    "ms": null
   },
@@ -230,9 +230,9 @@
    "port": 7300,
    "type": "cluster",
    "note": "",
-   "ok": null,
-   "lastOk": null,
-   "ms": null
+   "ok": true,
+   "lastOk": "2026-12-17",
+   "ms": 285
   },
   {
    "call": "VU3SPQ",
@@ -240,7 +240,7 @@
    "port": 23,
    "type": "cluster",
    "note": "",
-   "ok": null,
+   "ok": false,
    "lastOk": null,
    "ms": null
   },
@@ -250,9 +250,9 @@
    "port": 7000,
    "type": "rbn",
    "note": "Reverse Beacon Network, skimmers CW en RTTY",
-   "ok": null,
-   "lastOk": null,
-   "ms": null
+   "ok": true,
+   "lastOk": "2026-12-17",
+   "ms": 154
   },
   {
    "call": "RBN FT8/FT4",
@@ -260,9 +260,9 @@
    "port": 7001,
    "type": "rbn",
    "note": "Reverse Beacon Network, FT8 en FT4",
-   "ok": null,
-   "lastOk": null,
-   "ms": null
+   "ok": true,
+   "lastOk": "2026-12-17",
+   "ms": 54
   }
  ]
 }
