@@ -165,7 +165,7 @@ cluster/skimmer op je LAN en filtert op:
 - spotters bij jou in de buurt.
 
 Instellen doe je in de browser (http://127.0.0.1:8075). Alle bronnen staan standaard uit: BoltCluster
-maakt alleen verbinding met de servers die je zelf invult. Clusters kies je uit een lijst per continent. Die lijst wordt elke week automatisch op bereikbaarheid gecontroleerd, en met **Lijst bijwerken** haal je de nieuwste op.
+maakt alleen verbinding met de servers die je zelf invult. Clusters kies je uit een lijst op afstand van je locator, met de stabielste nodes in de buurt als aanbevolen. De lijst komt uit de node-directory van AD1C en wordt elke week automatisch op bereikbaarheid gecontroleerd, en met **Lijst bijwerken** haal je de nieuwste op.
 
 ## Bediening
 

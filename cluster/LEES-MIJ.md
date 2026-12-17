@@ -28,7 +28,9 @@ Alle bronnen staan standaard **uit**. BoltCluster maakt alleen verbinding met de
 - **RBN CW/RTTY** (`telnet.reversebeacon.net:7000`) en **RBN FT8/FT4** (poort 7001): de Reverse Beacon Network-skimmers. Inloggen gaat met je roepnaam.
 - **Skimmer (LAN):** een CW Skimmer Server, een eigen cluster of een andere bron op je eigen netwerk. Daarvoor is geen internet nodig.
 
-Bij elke bron kies je een cluster uit de **clusterlijst**, gesorteerd per continent:
+Bij elke bron kies je een cluster uit de **clusterlijst**. Die staat op afstand van jouw locator (Station en radio). Zonder locator rekent BoltCluster vanaf het midden van het land van je roepnaam, en zonder roepnaam per continent. Bovenaan staan onder **★ aanbevolen** de dichtstbijzijnde nodes die nu antwoorden en bij minstens 80% van de laatste 12 controles antwoordden. Binnen 150 km gaat de stabielste voor.
+
+Bij elke node zie je plaats, afstand, stabiliteit (het percentage van de controles waarbij hij antwoordde), software en of er een skimmer op zit. De tekens betekenen:
 
 - ✓ = antwoordde bij de laatste controle;
 - ✗ = antwoordde niet;
@@ -36,7 +38,7 @@ Bij elke bron kies je een cluster uit de **clusterlijst**, gesorteerd per contin
 
 Met "alleen werkende" verberg je de clusters die niet antwoordden. **Test nu** controleert host en poort vanaf jouw eigen verbinding: BoltCluster maakt verbinding, wacht op de eerste tekst (meestal de login-vraag) en stuurt zelf niets.
 
-De lijst zit in het programma. Elke maandag controleert GitHub Actions in de BoltStation-repo welke clusters nog antwoorden. **Lijst bijwerken** haalt die nieuwste lijst op uit de repo (`raw.githubusercontent.com/pe5jw/BoltStation`). Dat gebeurt alleen als je op de knop drukt, en er gaat niets terug. De opgehaalde lijst komt in `data/clusters.json`.
+De lijst zit in het programma. Elke maandag haalt GitHub Actions in de BoltStation-repo de actieve nodes op uit de DX Cluster Node Directory van AD1C (dxcluster.info), en test daarna zelf welke nog antwoorden. Van AD1C nemen we alleen node, adres, poort, locator, plaats, software en skimmer over; namen en e-mailadressen niet. **Lijst bijwerken** haalt die nieuwste lijst op uit de repo (`raw.githubusercontent.com/pe5jw/BoltStation`). Dat gebeurt alleen als je op de knop drukt, en er gaat niets terug. De opgehaalde lijst komt in `data/clusters.json`.
 
 Het webscherm en TCI blijven op deze pc. Er is geen login, geen account en geen telemetrie.
 
@@ -64,6 +66,10 @@ Andere TCI-programma's krijgen de spots dus ook. Een klik op een spot in BoltSta
 ## Landenlijst
 
 `cty.json` is de landenlijst van de AD1C Country Files (Jim Reisert, https://www.country-files.com), in de vorm die Not1MM meelevert. Wil je een nieuwere lijst, zet dan `cty.dat` van country-files.com in de map `data`. Die wordt dan gebruikt.
+
+## Clusterlijst
+
+De nodes komen uit de DX Cluster Node Directory van Jim Reisert AD1C (https://dxcluster.info/telnet/), aangevuld met het RBN.
 
 ## Licentie
 

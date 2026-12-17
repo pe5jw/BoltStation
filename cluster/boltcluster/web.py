@@ -72,7 +72,7 @@ class WebServer:
             line = json.loads(body or b"{}").get("line", "")
             return await self._send(w, 200, {"ok": a.inject(line, "test")})
         if method == "GET" and path == "/api/clusterlist":
-            return await self._send(w, 200, a.clusters.view())
+            return await self._send(w, 200, a.clusters.view(a.cfg.get("locator", ""), a.cfg.get("mycall", "")))
         if method == "POST" and path == "/api/clusterlist/update":
             try:
                 return await self._send(w, 200, await a.clusters.update())

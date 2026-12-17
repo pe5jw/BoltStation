@@ -70,6 +70,7 @@
       <button id="clupdate" data-t="Lijst bijwerken">Lijst bijwerken</button>
       <span id="clmsg" class="small"></span>
     </div>
+    <div id="clhome" class="small" style="margin-bottom:.5em"></div>
     <div id="sources"></div>
     <button id="addsrc" data-t="+ bron">+ bron</button>
   </section>
@@ -124,7 +125,7 @@
 const I18N = {
   en: {
     "Station en radio":"Station and radio",
-    "alleen werkende":"working only","Lijst bijwerken":"Update list","Test nu":"Test now","vul host en poort in":"fill in host and port","bezig…":"testing…","kies uit de lijst…":"pick from the list…","clusterlijst":"cluster list","clusters":"clusters","werkend op":"working on","nog niet gecontroleerd":"not checked yet","ophalen uit de BoltStation-repo…":"fetching from the BoltStation repo…","Mijn roepnaam":"My callsign","Mijn locator":"My locator","TCI van de radio":"Radio TCI",
+    "alleen werkende":"working only","tot 300 km":"up to 300 km","verder dan 3000 km":"beyond 3000 km","aanbevolen":"recommended","gesorteerd op afstand vanaf je locator":"sorted by distance from your locator","Vul je locator in bij Station en radio: nu wordt de afstand gerekend vanaf het midden van je land.":"Fill in your locator under Station and radio: distances are now measured from the centre of your country.","Vul je roepnaam en locator in bij Station en radio, dan staan de clusters op afstand en zie je de aanbevolen node.":"Fill in your callsign and locator under Station and radio to sort clusters by distance and see the recommended node.","Lijst bijwerken":"Update list","Test nu":"Test now","vul host en poort in":"fill in host and port","bezig…":"testing…","kies uit de lijst…":"pick from the list…","clusterlijst":"cluster list","clusters":"clusters","werkend op":"working on","nog niet gecontroleerd":"not checked yet","ophalen uit de BoltStation-repo…":"fetching from the BoltStation repo…","Mijn roepnaam":"My callsign","Mijn locator":"My locator","TCI van de radio":"Radio TCI",
     "Spots gaan als TCI spot: naar de radio (BoltStation, deskHPSDR, Thetis, ExpertSDR).":"Spots go to the radio as TCI spot: (BoltStation, deskHPSDR, Thetis, ExpertSDR).",
     "Bronnen":"Sources","Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.":"Only these connections go outside, and only when you switch them on. Empty login = your callsign.",
     "+ bron":"+ source","Filters":"Filters","Banden":"Bands","alleen de band van de radio":"only the radio's band","Modes":"Modes","DX-continent":"DX continent","DX-landen":"DX countries","Landen nooit":"Countries never","CQ-zones":"CQ zones",
@@ -144,7 +145,7 @@ const I18N = {
     "Afstand: met de locator uit de spot als het cluster die meegeeft, anders het midden van het land van de spotter.":"Entfernung: mit dem Locator aus dem Spot, wenn der Cluster ihn mitschickt, sonst die Mitte des Landes des Spotters.",
     "Calls en woorden":"Rufzeichen und Wörter","Alleen deze calls":"Nur diese Rufzeichen","Calls nooit":"Rufzeichen nie","Spotters nooit":"Spotter nie","Woord vereist":"Wort nötig","Woord nooit":"Wort nie","mijn eigen call altijd doorlaten":"mein Rufzeichen immer durchlassen","Skimmer min. SNR":"Skimmer min. SNR","Spot blijft staan":"Spot bleibt","minuten":"Minuten","Kleuren":"Farben",
     "Opslaan":"Speichern","Spots van de radio halen":"Spots vom Radio entfernen","Op de radio":"Auf dem Radio","Spotter":"Spotter","Leeftijd":"Alter","Commentaar":"Kommentar","Binnengekomen":"Empfangen","testspot":"Testspot","Tijd":"Zeit","Land":"Land","Bron":"Quelle",
-    "alleen werkende":"nur funktionierende","Lijst bijwerken":"Liste aktualisieren","Test nu":"Jetzt testen","vul host en poort in":"Host und Port eintragen","bezig…":"teste…","kies uit de lijst…":"aus der Liste wählen…","clusterlijst":"Clusterliste","clusters":"Cluster","werkend op":"funktionierend am","nog niet gecontroleerd":"noch nicht geprüft","ophalen uit de BoltStation-repo…":"aus dem BoltStation-Repo holen…",
+    "alleen werkende":"nur funktionierende","tot 300 km":"bis 300 km","verder dan 3000 km":"weiter als 3000 km","aanbevolen":"empfohlen","gesorteerd op afstand vanaf je locator":"nach Entfernung von deinem Locator sortiert","Vul je locator in bij Station en radio: nu wordt de afstand gerekend vanaf het midden van je land.":"Trage deinen Locator unter Station und Radio ein: die Entfernung wird jetzt von der Mitte deines Landes berechnet.","Vul je roepnaam en locator in bij Station en radio, dan staan de clusters op afstand en zie je de aanbevolen node.":"Trage Rufzeichen und Locator unter Station und Radio ein, dann werden die Cluster nach Entfernung sortiert und der empfohlene Knoten angezeigt.","Lijst bijwerken":"Liste aktualisieren","Test nu":"Jetzt testen","vul host en poort in":"Host und Port eintragen","bezig…":"teste…","kies uit de lijst…":"aus der Liste wählen…","clusterlijst":"Clusterliste","clusters":"Cluster","werkend op":"funktionierend am","nog niet gecontroleerd":"noch nicht geprüft","ophalen uit de BoltStation-repo…":"aus dem BoltStation-Repo holen…",
     "opgeslagen":"gespeichert","verbonden":"verbunden","niet verbonden":"nicht verbunden","in":"rein","door":"durch","tegengehouden":"gefiltert","naam":"Name","host":"Host","poort":"Port","login":"Login","commando's na het inloggen (één per regel)":"Befehle nach dem Login (einer pro Zeile)","weg":"entfernen","aan":"an","regels":"Zeilen","spots":"Spots",
     "prefix of naam, bv. JA, VK, Bouvet":"Präfix oder Name, z. B. JA, VK, Bouvet","band":"Band",
   },
@@ -216,21 +217,40 @@ function renderSources() {
 let clusters = { clusters: [] };
 function pickOptions(src) {
   const onlyOk = $("clonlyok").checked;
-  const groups = {};
+  const order = [], groups = {};
+  const band = (c) => c.type === "rbn" ? "RBN" : c.km == null ? (c.continent || "?")
+    : c.km < 300 ? t("tot 300 km") : c.km < 1000 ? "300–1000 km" : c.km < 3000 ? "1000–3000 km" : t("verder dan 3000 km");
+  const add = (g, c, i) => { if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push([c, i]); };
+  clusters.clusters.forEach((c, i) => { if (c.recommended) add("★ " + t("aanbevolen"), c, i); });
   clusters.clusters.forEach((c, i) => {
-    if (onlyOk && c.ok === false && !(c.host === src.host && c.port === src.port)) return;
-    (groups[c.continent || "?"] ??= []).push([c, i]);
+    const mine = c.host === src.host && c.port === src.port;
+    if (onlyOk && c.ok === false && !mine) return;
+    add(band(c), c, i);
   });
   const mark = (c) => (c.ok === true ? "✓ " : c.ok === false ? "✗ " : "· ");
-  return `<option value="">${t("kies uit de lijst…")}</option>` + Object.entries(groups).map(([k, arr]) =>
-    `<optgroup label="${k === "WW" ? "RBN" : k}">${arr.map(([c, i]) =>
-      `<option value="${i}" ${c.host === src.host && c.port === src.port ? "selected" : ""}>${mark(c)}${esc(c.call)}${c.country ? " — " + esc(c.country) : ""} (${esc(c.host)}:${c.port})${c.note ? " · " + esc(c.note) : ""}</option>`).join("")}</optgroup>`).join("");
+  const label = (c) => [
+    `${mark(c)}${esc(c.call)}`,
+    [c.city, c.country].filter(Boolean).map(esc).join(", "),
+    c.km != null ? `${c.km} km` : "",
+    c.stability != null ? `${c.stability}%` : "",
+    esc(c.software || ""), c.skimmer ? "skimmer" : "", esc(c.note || ""),
+  ].filter(Boolean).join(" · ");
+  let picked = false;
+  return `<option value="">${t("kies uit de lijst…")}</option>` + order.map((g) =>
+    `<optgroup label="${esc(g)}">${groups[g].map(([c, i]) => {
+      const sel = !picked && c.host === src.host && c.port === src.port; if (sel) picked = true;
+      return `<option value="${i}" ${sel ? "selected" : ""} title="${esc(c.host)}:${c.port}">${label(c)}</option>`;
+    }).join("")}</optgroup>`).join("");
 }
 async function loadClusters() {
   try { clusters = await (await fetch("/api/clusterlist")).json(); } catch { return; }
   const n = clusters.clusters.length, ok = clusters.clusters.filter((c) => c.ok === true).length;
   $("clinfo").textContent = `${t("clusterlijst")} ${clusters.updated || "?"} · ${n} ${t("clusters")}` +
     (clusters.checked ? ` · ${ok} ${t("werkend op")} ${clusters.checked}` : ` · ${t("nog niet gecontroleerd")}`);
+  $("clhome").className = "small " + (clusters.home === "locator" ? "dim" : "bad");
+  $("clhome").textContent = clusters.home === "locator" ? t("gesorteerd op afstand vanaf je locator")
+    : clusters.home === "land" ? t("Vul je locator in bij Station en radio: nu wordt de afstand gerekend vanaf het midden van je land.")
+    : t("Vul je roepnaam en locator in bij Station en radio, dan staan de clusters op afstand en zie je de aanbevolen node.");
   if (cfg) { readSources(); renderSources(); }
 }
 function readSources() {
@@ -288,7 +308,7 @@ async function refresh(first) {
   $("live").innerHTML = s.live.map((x) => `<tr><td>${x.khz.toFixed(1)}</td><td><b>${esc(x.dx)}</b></td><td>${x.mode}</td><td>${esc(x.spotter)}</td><td>${Math.floor(x.age / 60)}m</td><td class="c">${esc(x.comment)}</td></tr>`).join("");
   $("recent").innerHTML = s.recent.map((x) => `<tr class="${x.ok ? "" : "no"}"><td>${x.t}</td><td>${x.khz.toFixed(1)}</td><td><b>${esc(x.dx)}</b></td><td>${esc(x.country)}</td><td>${x.mode}</td><td>${esc(x.spotter)}</td><td>${esc(x.source)}</td><td class="${x.ok ? "ok" : "bad"}">${x.ok ? "✓" : esc(x.reason)}</td><td class="c">${esc(x.comment)}</td></tr>`).join("");
 }
-$("save").onclick = async () => { readForm(); await post("/api/config", cfg); $("saved").textContent = t("opgeslagen"); setTimeout(() => ($("saved").textContent = ""), 2000); setTimeout(() => refresh(), 600); };
+$("save").onclick = async () => { readForm(); await post("/api/config", cfg); $("saved").textContent = t("opgeslagen"); setTimeout(() => ($("saved").textContent = ""), 2000); setTimeout(() => refresh(), 600); loadClusters(); };
 $("clear").onclick = () => post("/api/clear");
 $("clonlyok").onchange = () => { readSources(); renderSources(); };
 $("clupdate").onclick = async () => {
