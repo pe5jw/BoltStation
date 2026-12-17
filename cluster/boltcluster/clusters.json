@@ -12,9 +12,9 @@
    "note": "Reverse Beacon Network, FT8 en FT4",
    "ok": true,
    "lastOk": "2026-12-17",
-   "ms": 41,
+   "ms": 102,
    "src": "boltcluster",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "6L0NJ",
@@ -28,9 +28,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 627,
+   "ms": 679,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "7N4TWL-7",
@@ -44,9 +44,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 200,
+   "ms": 264,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "9A0DXC",
@@ -60,9 +60,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 164,
+   "ms": 240,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "9M2PJU-2",
@@ -76,9 +76,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 236,
+   "ms": 282,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "9V1GH-2",
@@ -92,9 +92,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 322,
+   "ms": 345,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "AE3N-2",
@@ -108,9 +108,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 278,
+   "ms": 189,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "AE5E",
@@ -124,9 +124,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 157,
+   "ms": 80,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "AI3I-15",
@@ -140,9 +140,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 233,
+   "ms": 154,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "AI9T",
@@ -156,9 +156,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 221,
+   "ms": 192,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "BG2RVL-9",
@@ -172,9 +172,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 115,
+   "ms": 168,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "BG2TFW",
@@ -188,9 +188,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 506,
+   "ms": 537,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "BG8NUD",
@@ -204,9 +204,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 435,
+   "ms": 423,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "BI4SCC",
@@ -220,9 +220,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 491,
+   "ms": 400,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "CS5ARTD-2",
@@ -236,9 +236,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 531,
+   "ms": 503,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "CS5LX-6",
@@ -254,7 +254,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "CT1EBQ",
@@ -270,7 +270,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "CX2SA-8",
@@ -283,10 +283,10 @@
    "skimmer": false,
    "note": "",
    "src": "ad1c",
-   "ok": false,
-   "ms": null,
-   "lastOk": null,
-   "hist": "0"
+   "ok": true,
+   "ms": 504,
+   "lastOk": "2026-12-17",
+   "hist": "01"
   },
   {
    "call": "DA0BCC-7",
@@ -300,9 +300,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 517,
+   "ms": 446,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DA6IT-2",
@@ -316,9 +316,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 482,
+   "ms": 400,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DB0ALG-9",
@@ -334,7 +334,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "DB0LJ-6",
@@ -348,9 +348,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 564,
+   "ms": 473,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DB0OVN-6",
@@ -364,9 +364,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 478,
+   "ms": 525,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DB0PER",
@@ -382,7 +382,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "DB0PRA-9",
@@ -398,7 +398,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "DB0SKF",
@@ -412,9 +412,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 128,
+   "ms": 94,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DD5XX-10",
@@ -428,9 +428,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 789,
+   "ms": 755,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DH8WR-1",
@@ -444,9 +444,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 547,
+   "ms": 493,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DJ5CW-2",
@@ -460,9 +460,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 943,
+   "ms": 842,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DL0HT-5",
@@ -478,7 +478,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "DL1FLW-1",
@@ -492,9 +492,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 601,
+   "ms": 503,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DL2ND-10",
@@ -508,9 +508,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 123,
+   "ms": 99,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DL2ND-8",
@@ -524,9 +524,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 123,
+   "ms": 91,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DL8FCL-7",
@@ -540,9 +540,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 458,
+   "ms": 564,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DL8LAS",
@@ -556,9 +556,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 390,
+   "ms": 359,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DM3KS-9",
@@ -572,9 +572,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 641,
+   "ms": 541,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "DO5ALF-14",
@@ -588,9 +588,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 440,
+   "ms": 396,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "E74C",
@@ -604,9 +604,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 524,
+   "ms": 372,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA1CYZ-5",
@@ -620,9 +620,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 419,
+   "ms": 214,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA1DX",
@@ -636,9 +636,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 523,
+   "ms": 211,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA1EH-2",
@@ -652,9 +652,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 493,
+   "ms": 181,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA1FDD-1",
@@ -668,9 +668,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 125,
+   "ms": 101,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA2CW-1",
@@ -684,9 +684,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 592,
+   "ms": 334,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA2CW-2",
@@ -700,9 +700,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 574,
+   "ms": 308,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA2CW-4",
@@ -716,9 +716,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 443,
+   "ms": 230,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA2RCF-5",
@@ -732,9 +732,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 297,
+   "ms": 154,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA2RKS-2",
@@ -748,9 +748,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 122,
+   "ms": 91,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA3CV-2",
@@ -764,9 +764,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 469,
+   "ms": 366,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA3CV-3",
@@ -780,9 +780,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 399,
+   "ms": 363,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA4FIT-2",
@@ -796,9 +796,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 180,
+   "ms": 115,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA4RCH-5",
@@ -812,9 +812,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 2268,
+   "ms": 2598,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA4URE-2",
@@ -828,9 +828,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 373,
+   "ms": 273,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA5URM-5",
@@ -844,9 +844,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 469,
+   "ms": 299,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA5WU-1",
@@ -860,9 +860,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 168,
+   "ms": 180,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA6VQ-1",
@@ -876,9 +876,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 250,
+   "ms": 196,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA7JXH",
@@ -892,9 +892,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 327,
+   "ms": 190,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA7JXH-6",
@@ -908,9 +908,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 314,
+   "ms": 198,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EA8URL-2",
@@ -926,7 +926,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "ED1ZAC-5",
@@ -940,9 +940,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 320,
+   "ms": 251,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ED1ZAJ-5",
@@ -956,9 +956,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 576,
+   "ms": 517,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ED3ZAK-5",
@@ -972,9 +972,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 196,
+   "ms": 158,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EI7MRE",
@@ -988,9 +988,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 617,
+   "ms": 538,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EI7SDX",
@@ -1004,9 +1004,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 613,
+   "ms": 541,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ES3V-3",
@@ -1020,9 +1020,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 1074,
+   "ms": 387,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "EW8AX-1",
@@ -1036,9 +1036,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 569,
+   "ms": 439,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F1FCA-2",
@@ -1052,9 +1052,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 293,
+   "ms": 319,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F1LED-2",
@@ -1068,9 +1068,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 420,
+   "ms": 323,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F1MAC-6",
@@ -1084,9 +1084,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 131,
+   "ms": 96,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F3KT-3",
@@ -1100,9 +1100,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 219,
+   "ms": 306,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F4BPO-1",
@@ -1116,9 +1116,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 297,
+   "ms": 243,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F4BPO-2",
@@ -1132,9 +1132,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 331,
+   "ms": 245,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F4BWT-3",
@@ -1148,9 +1148,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 115,
+   "ms": 88,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F4BWT-7",
@@ -1166,7 +1166,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "F4ERG-3",
@@ -1180,9 +1180,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 750,
+   "ms": 1138,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F4EYQ-1",
@@ -1196,9 +1196,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 112,
+   "ms": 86,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F4GVE-2",
@@ -1212,9 +1212,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 522,
+   "ms": 322,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F4IAA-3",
@@ -1228,9 +1228,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 508,
+   "ms": 305,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F5LEN-3",
@@ -1244,9 +1244,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 427,
+   "ms": 457,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F5MZN-3",
@@ -1260,9 +1260,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 666,
+   "ms": 452,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F5UGQ-2",
@@ -1276,9 +1276,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 759,
+   "ms": 615,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F6BVP-3",
@@ -1292,9 +1292,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 713,
+   "ms": 545,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F6GCP-3",
@@ -1308,9 +1308,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 116,
+   "ms": 84,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "F6KVP-3",
@@ -1324,9 +1324,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 577,
+   "ms": 660,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "G1FEF-2",
@@ -1340,9 +1340,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 640,
+   "ms": 789,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "G3FCA-4",
@@ -1356,9 +1356,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 431,
+   "ms": 264,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "G3FCA-8",
@@ -1372,9 +1372,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 416,
+   "ms": 269,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "G3LRS-2",
@@ -1388,9 +1388,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 656,
+   "ms": 423,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "G4BFG-9",
@@ -1404,9 +1404,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 445,
+   "ms": 240,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "G5KW",
@@ -1422,7 +1422,7 @@
    "ok": true,
    "ms": 518,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "G6NHU-2",
@@ -1436,9 +1436,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 493,
+   "ms": 307,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "GB7BAA",
@@ -1452,9 +1452,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 603,
+   "ms": 505,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "GB7CAM-3",
@@ -1468,9 +1468,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 441,
+   "ms": 320,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "GB7DJK",
@@ -1484,9 +1484,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 324,
+   "ms": 286,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "GB7DXC-5",
@@ -1500,9 +1500,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 116,
+   "ms": 97,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "GB7DXG",
@@ -1516,9 +1516,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 548,
+   "ms": 361,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "GB7DXG-1",
@@ -1532,9 +1532,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 415,
+   "ms": 459,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "GB7DXS",
@@ -1548,9 +1548,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 181,
+   "ms": 168,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "GB7HTL",
@@ -1564,9 +1564,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 127,
+   "ms": 96,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "GB7MBC",
@@ -1580,9 +1580,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 204,
+   "ms": 240,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "GB7NHR",
@@ -1596,9 +1596,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 452,
+   "ms": 207,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "GB7RAU",
@@ -1612,9 +1612,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 264,
+   "ms": 327,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "GB7VAX",
@@ -1628,9 +1628,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 241,
+   "ms": 232,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "HA2NA-1",
@@ -1644,9 +1644,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 831,
+   "ms": 571,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "HA5KDR-3",
@@ -1662,7 +1662,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "HA8TKS-9",
@@ -1676,9 +1676,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 407,
+   "ms": 368,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "HB9HJI-2",
@@ -1692,9 +1692,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 451,
+   "ms": 349,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "HB9IAC-8",
@@ -1708,9 +1708,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 413,
+   "ms": 321,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "HB9ON-8",
@@ -1724,9 +1724,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 362,
+   "ms": 394,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "HB9VQQ-2",
@@ -1740,9 +1740,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 360,
+   "ms": 247,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "HG8PRC",
@@ -1756,9 +1756,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 129,
+   "ms": 110,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "HI3R-1",
@@ -1772,9 +1772,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 375,
+   "ms": 334,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "HI8S-8",
@@ -1787,10 +1787,10 @@
    "skimmer": false,
    "note": "",
    "src": "ad1c",
-   "ok": false,
-   "ms": null,
-   "lastOk": null,
-   "hist": "0"
+   "ok": true,
+   "ms": 7389,
+   "lastOk": "2026-12-17",
+   "hist": "01"
   },
   {
    "call": "I0OJJ-6",
@@ -1804,9 +1804,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 477,
+   "ms": 262,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "I3ITX-6",
@@ -1820,9 +1820,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 329,
+   "ms": 196,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "I8ZSE-1",
@@ -1836,9 +1836,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 675,
+   "ms": 645,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK2DUW-6",
@@ -1852,9 +1852,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 911,
+   "ms": 595,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK2WAD-6",
@@ -1868,9 +1868,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 393,
+   "ms": 258,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK2XDE-6",
@@ -1884,9 +1884,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 288,
+   "ms": 214,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK4ICZ-5",
@@ -1900,9 +1900,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 295,
+   "ms": 203,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK4ICZ-6",
@@ -1916,9 +1916,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 250,
+   "ms": 195,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK4PKL-6",
@@ -1932,9 +1932,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 315,
+   "ms": 250,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK5PWJ-6",
@@ -1948,9 +1948,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 262,
+   "ms": 166,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK5PWJ-7",
@@ -1964,9 +1964,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 194,
+   "ms": 164,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK5PWJ-8",
@@ -1980,9 +1980,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 179,
+   "ms": 156,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK5ZUK-6",
@@ -1996,9 +1996,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 156,
+   "ms": 126,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK6IHL-6",
@@ -2012,9 +2012,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 185,
+   "ms": 128,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK6XMI-6",
@@ -2028,9 +2028,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 530,
+   "ms": 475,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK7IMO-6",
@@ -2044,9 +2044,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 204,
+   "ms": 153,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK7NXU-6",
@@ -2060,9 +2060,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 223,
+   "ms": 148,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IK8HJC-6",
@@ -2076,9 +2076,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 181,
+   "ms": 167,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IQ1GP-6",
@@ -2094,7 +2094,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "IQ1LA-6",
@@ -2108,9 +2108,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 185,
+   "ms": 188,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IQ8DO-6",
@@ -2124,9 +2124,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 388,
+   "ms": 549,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IQ8PQ-6",
@@ -2142,7 +2142,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "IQ8RB-6",
@@ -2158,7 +2158,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "IR2UGI-6",
@@ -2172,9 +2172,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 370,
+   "ms": 253,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IR4U-6",
@@ -2190,7 +2190,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "IT9FTP-6",
@@ -2204,9 +2204,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 768,
+   "ms": 505,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IT9IJY-6",
@@ -2220,9 +2220,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 539,
+   "ms": 465,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IT9LIZ-2",
@@ -2236,9 +2236,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 114,
+   "ms": 89,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IT9OBK-6",
@@ -2252,9 +2252,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 539,
+   "ms": 524,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IU1BOW-2",
@@ -2268,9 +2268,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 395,
+   "ms": 361,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IU3WJQ-7",
@@ -2284,9 +2284,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 654,
+   "ms": 421,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IV3BVK-5",
@@ -2302,7 +2302,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "IV3JDV-6",
@@ -2316,9 +2316,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 152,
+   "ms": 126,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IV3SCP-6",
@@ -2332,9 +2332,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 185,
+   "ms": 162,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IW0ERQ-6",
@@ -2348,9 +2348,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 424,
+   "ms": 550,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IW0ERQ-8",
@@ -2364,9 +2364,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 362,
+   "ms": 542,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IW0QMN-6",
@@ -2380,9 +2380,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 209,
+   "ms": 158,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IW0QNL-6",
@@ -2396,9 +2396,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 575,
+   "ms": 443,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IW1PSC-6",
@@ -2412,9 +2412,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 184,
+   "ms": 145,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IW1QLH-6",
@@ -2428,9 +2428,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 220,
+   "ms": 141,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IW1QLH-7",
@@ -2444,9 +2444,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 216,
+   "ms": 126,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IW2NOY-2",
@@ -2460,9 +2460,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 334,
+   "ms": 118,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IW5ECF-6",
@@ -2476,9 +2476,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 221,
+   "ms": 312,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IW8PGT-9",
@@ -2494,7 +2494,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "IW9EDP-6",
@@ -2508,9 +2508,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 373,
+   "ms": 325,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IW9FRA-6",
@@ -2524,9 +2524,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 240,
+   "ms": 189,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IW9GTD-6",
@@ -2540,9 +2540,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 590,
+   "ms": 440,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ0AWG-6",
@@ -2556,9 +2556,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 161,
+   "ms": 132,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ0FKE",
@@ -2572,9 +2572,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 200,
+   "ms": 295,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ0FKE-6",
@@ -2588,9 +2588,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 180,
+   "ms": 316,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ0ORT",
@@ -2604,9 +2604,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 191,
+   "ms": 129,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ0ORT-6",
@@ -2620,9 +2620,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 157,
+   "ms": 128,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ0ORT-7",
@@ -2636,9 +2636,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 156,
+   "ms": 130,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ2LSC-99",
@@ -2652,9 +2652,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 361,
+   "ms": 326,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ3LSV-6",
@@ -2668,9 +2668,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 130,
+   "ms": 124,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ3MEZ-6",
@@ -2686,7 +2686,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "IZ3MEZ-8",
@@ -2700,9 +2700,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 568,
+   "ms": 300,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ4GJJ-2",
@@ -2716,9 +2716,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 522,
+   "ms": 476,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ5ILU-6",
@@ -2732,9 +2732,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 511,
+   "ms": 417,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ6RND-6",
@@ -2748,9 +2748,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 152,
+   "ms": 145,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ7AUH-6",
@@ -2764,9 +2764,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 411,
+   "ms": 303,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ8BRI-6",
@@ -2780,9 +2780,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 160,
+   "ms": 126,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ8DMZ-6",
@@ -2796,9 +2796,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 188,
+   "ms": 293,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "IZ8MBW-6",
@@ -2812,9 +2812,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 194,
+   "ms": 163,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "JA2YYF",
@@ -2828,9 +2828,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 317,
+   "ms": 291,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "JA4PXC-11",
@@ -2844,9 +2844,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 376,
+   "ms": 361,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "JE3YEK",
@@ -2860,9 +2860,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 542,
+   "ms": 871,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "JG1VGX-7",
@@ -2876,9 +2876,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 211,
+   "ms": 348,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "JG1VGX-8",
@@ -2892,9 +2892,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 209,
+   "ms": 277,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "JG1VGX-9",
@@ -2908,9 +2908,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 196,
+   "ms": 267,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "JH1RFM-9",
@@ -2924,9 +2924,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 339,
+   "ms": 503,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K0MVH-1",
@@ -2942,7 +2942,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "K0XM-5",
@@ -2956,9 +2956,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 134,
+   "ms": 173,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K1AX-11",
@@ -2972,9 +2972,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 116,
+   "ms": 200,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K1EU",
@@ -2988,9 +2988,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 69,
+   "ms": 45,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K1SA",
@@ -3004,9 +3004,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 70,
+   "ms": 50,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K1TTT",
@@ -3020,9 +3020,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 156,
+   "ms": 100,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K1VU",
@@ -3036,9 +3036,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 329,
+   "ms": 309,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K2CAN",
@@ -3052,9 +3052,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 173,
+   "ms": 93,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K3LR",
@@ -3068,9 +3068,9 @@
    "note": "markeert LoTW-gebruikers",
    "src": "ad1c",
    "ok": true,
-   "ms": 89,
+   "ms": 81,
    "lastOk": "2026-12-17",
-   "hist": "11"
+   "hist": "111"
   },
   {
    "call": "K3NC",
@@ -3084,9 +3084,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 118,
+   "ms": 93,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K4GSO-2",
@@ -3100,9 +3100,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 164,
+   "ms": 91,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K4JW",
@@ -3116,9 +3116,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 101,
+   "ms": 58,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K4MD",
@@ -3132,9 +3132,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 97,
+   "ms": 39,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K4ZR",
@@ -3148,9 +3148,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 239,
+   "ms": 48,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K5DX",
@@ -3164,9 +3164,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 169,
+   "ms": 143,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K7AR",
@@ -3180,9 +3180,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 225,
+   "ms": 184,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K7CO-1",
@@ -3196,9 +3196,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 148,
+   "ms": 123,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K7TJ-1",
@@ -3212,9 +3212,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 134,
+   "ms": 298,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K9AJ",
@@ -3228,9 +3228,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 85,
+   "ms": 79,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K9IMM-1",
@@ -3244,9 +3244,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 143,
+   "ms": 103,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "K9LC",
@@ -3260,9 +3260,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 69,
+   "ms": 71,
    "lastOk": "2026-12-17",
-   "hist": "11"
+   "hist": "111"
   },
   {
    "call": "K9LC-2",
@@ -3276,9 +3276,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 45,
+   "ms": 53,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KA2PBT-1",
@@ -3292,9 +3292,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 117,
+   "ms": 91,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KA3NAM-14",
@@ -3308,9 +3308,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 78,
+   "ms": 159,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KB2FAF-12",
@@ -3324,9 +3324,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 121,
+   "ms": 63,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KB8PMY-3",
@@ -3340,9 +3340,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 219,
+   "ms": 199,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KB8UVN-2",
@@ -3356,9 +3356,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 411,
+   "ms": 619,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KC9AOP-1",
@@ -3372,9 +3372,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 237,
+   "ms": 251,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KD5YCY-2",
@@ -3388,9 +3388,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 117,
+   "ms": 56,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KE2L-5",
@@ -3404,9 +3404,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 345,
+   "ms": 352,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KF2FK-1",
@@ -3422,7 +3422,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "KF4LLF-8",
@@ -3436,9 +3436,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 152,
+   "ms": 54,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KF8I-3",
@@ -3452,9 +3452,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 23,
+   "ms": 30,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KM3T",
@@ -3468,9 +3468,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 149,
+   "ms": 61,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KM3T-10",
@@ -3484,9 +3484,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 124,
+   "ms": 62,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KM3T-3",
@@ -3500,9 +3500,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 149,
+   "ms": 53,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KM8V",
@@ -3516,9 +3516,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 169,
+   "ms": 90,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KN2M",
@@ -3532,9 +3532,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 230,
+   "ms": 167,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KQ8M",
@@ -3548,9 +3548,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 143,
+   "ms": 228,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KQ8M-2",
@@ -3564,9 +3564,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 68,
+   "ms": 219,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KQ8M-3",
@@ -3580,9 +3580,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 58,
+   "ms": 176,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KQ8M-4",
@@ -3596,9 +3596,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 59,
+   "ms": 171,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "KY9J-2",
@@ -3612,9 +3612,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 48,
+   "ms": 31,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "LA3C-6",
@@ -3628,9 +3628,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 131,
+   "ms": 110,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "LA3WAA-6",
@@ -3644,9 +3644,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 142,
+   "ms": 152,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "LA7Q-6",
@@ -3660,9 +3660,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 144,
+   "ms": 116,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "LU9DA-4",
@@ -3676,9 +3676,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 200,
+   "ms": 181,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "LU9DA-6",
@@ -3692,9 +3692,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 190,
+   "ms": 174,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "LZ7A",
@@ -3708,9 +3708,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 475,
+   "ms": 373,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "M0KGX-3",
@@ -3724,9 +3724,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 230,
+   "ms": 252,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "M0MHX-1",
@@ -3740,9 +3740,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 159,
+   "ms": 120,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "M0TRT-2",
@@ -3756,9 +3756,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 292,
+   "ms": 355,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "MB6WV",
@@ -3772,9 +3772,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 152,
+   "ms": 118,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "MX0NCA-2",
@@ -3788,9 +3788,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 505,
+   "ms": 214,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N0VD-7",
@@ -3804,9 +3804,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 110,
+   "ms": 48,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N2KI",
@@ -3820,9 +3820,9 @@
    "note": "DXSpider",
    "src": "ad1c",
    "ok": true,
-   "ms": 114,
+   "ms": 61,
    "lastOk": "2026-12-17",
-   "hist": "11"
+   "hist": "111"
   },
   {
    "call": "N2WLS-5",
@@ -3836,9 +3836,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 111,
+   "ms": 102,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N2WQ-1",
@@ -3852,9 +3852,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 91,
+   "ms": 70,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N2WQ-2",
@@ -3868,9 +3868,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 90,
+   "ms": 51,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N2YO-2",
@@ -3884,9 +3884,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 92,
+   "ms": 95,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N3HYM-4",
@@ -3900,9 +3900,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 97,
+   "ms": 32,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N4VFF-2",
@@ -3916,9 +3916,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 155,
+   "ms": 114,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N4ZKF-1",
@@ -3932,9 +3932,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 109,
+   "ms": 75,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N5UXT",
@@ -3948,9 +3948,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 194,
+   "ms": 277,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N6WS-6",
@@ -3966,7 +3966,7 @@
    "ok": true,
    "ms": 67,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N7OD",
@@ -3980,9 +3980,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 104,
+   "ms": 99,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N8DXE",
@@ -3996,9 +3996,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 149,
+   "ms": 64,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N8DXE-1",
@@ -4012,9 +4012,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 110,
+   "ms": 58,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N8UX",
@@ -4028,9 +4028,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 68,
+   "ms": 56,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "N9LYA-6",
@@ -4046,7 +4046,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "NC7J",
@@ -4060,9 +4060,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 92,
+   "ms": 114,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ND4X",
@@ -4076,9 +4076,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 108,
+   "ms": 168,
    "lastOk": "2026-12-17",
-   "hist": "11"
+   "hist": "111"
   },
   {
    "call": "NN1D",
@@ -4092,9 +4092,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 131,
+   "ms": 77,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "NP3N",
@@ -4108,9 +4108,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 98,
+   "ms": 70,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "NP3N-5",
@@ -4124,9 +4124,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 47,
+   "ms": 85,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "NR1X-3",
@@ -4140,9 +4140,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 162,
+   "ms": 453,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "NX9G",
@@ -4156,9 +4156,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 65,
+   "ms": 52,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "OE3XHQ-1",
@@ -4172,9 +4172,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 1017,
+   "ms": 799,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "OE9XFP",
@@ -4188,9 +4188,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 576,
+   "ms": 495,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "OH1AF",
@@ -4204,9 +4204,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 443,
+   "ms": 256,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "OH2J",
@@ -4220,9 +4220,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 942,
+   "ms": 411,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "OK0DXI",
@@ -4236,9 +4236,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 594,
+   "ms": 454,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "OK2CQR-1",
@@ -4252,9 +4252,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 557,
+   "ms": 354,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ON0DXC",
@@ -4268,9 +4268,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 499,
+   "ms": 314,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ON0DXK-5",
@@ -4284,9 +4284,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 484,
+   "ms": 351,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ON0LLV-5",
@@ -4300,9 +4300,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 691,
+   "ms": 692,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ON0LLV-6",
@@ -4316,9 +4316,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 677,
+   "ms": 518,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ON0NOL-9",
@@ -4332,9 +4332,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 473,
+   "ms": 898,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ON4KST-2",
@@ -4348,9 +4348,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 473,
+   "ms": 243,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ON5MM-2",
@@ -4364,9 +4364,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 680,
+   "ms": 316,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "OP0P",
@@ -4380,9 +4380,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 116,
+   "ms": 312,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "OZ5BBS-7",
@@ -4396,9 +4396,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 355,
+   "ms": 336,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "PA0ESH-3",
@@ -4412,9 +4412,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 560,
+   "ms": 642,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "PA1RBZ",
@@ -4428,9 +4428,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 230,
+   "ms": 223,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "PA4JJ-2",
@@ -4444,9 +4444,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 126,
+   "ms": 106,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "PA4JJ-3",
@@ -4460,9 +4460,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 117,
+   "ms": 97,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "PE1ITR-8",
@@ -4476,9 +4476,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 296,
+   "ms": 205,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "PI1LAP-1",
@@ -4492,9 +4492,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 439,
+   "ms": 394,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "PI1ZTM-7",
@@ -4508,9 +4508,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 186,
+   "ms": 113,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "PI4CC",
@@ -4524,9 +4524,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 451,
+   "ms": 373,
    "lastOk": "2026-12-17",
-   "hist": "11"
+   "hist": "111"
   },
   {
    "call": "PY1TSP-1",
@@ -4540,9 +4540,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 190,
+   "ms": 141,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "PY2ZEN-6",
@@ -4556,9 +4556,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 354,
+   "ms": 179,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "PY3NZ-8",
@@ -4572,9 +4572,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 348,
+   "ms": 232,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "PY5JO-11",
@@ -4588,9 +4588,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 284,
+   "ms": 311,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "R1BET-1",
@@ -4604,9 +4604,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 534,
+   "ms": 413,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "R1BLH-1",
@@ -4620,9 +4620,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 368,
+   "ms": 253,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "R1BLH-2",
@@ -4636,9 +4636,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 344,
+   "ms": 570,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "R2DGO-1",
@@ -4652,9 +4652,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 154,
+   "ms": 126,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "R5ACQ-1",
@@ -4668,9 +4668,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 711,
+   "ms": 669,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "R5ACQ-3",
@@ -4684,9 +4684,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 611,
+   "ms": 482,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "RA3ATX-9",
@@ -4700,9 +4700,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 627,
+   "ms": 527,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "RC3C-2",
@@ -4718,7 +4718,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "RD7T",
@@ -4732,9 +4732,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 435,
+   "ms": 447,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "RW3XA-8",
@@ -4748,9 +4748,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 1037,
+   "ms": 550,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "S50ARX",
@@ -4764,9 +4764,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 343,
+   "ms": 334,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "S50CLX",
@@ -4780,9 +4780,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 610,
+   "ms": 646,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "S50DXS",
@@ -4796,9 +4796,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 526,
+   "ms": 496,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SK3W-6",
@@ -4812,9 +4812,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 592,
+   "ms": 426,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SM4ONW-14",
@@ -4828,9 +4828,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 871,
+   "ms": 720,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SM4UZM-1",
@@ -4844,9 +4844,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 138,
+   "ms": 126,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SM6HOC-2",
@@ -4860,9 +4860,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 526,
+   "ms": 387,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SM6HOC-6",
@@ -4876,9 +4876,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 385,
+   "ms": 300,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SM6YOU-2",
@@ -4892,9 +4892,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 710,
+   "ms": 376,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SM7IUN-1",
@@ -4908,9 +4908,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 446,
+   "ms": 273,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SM7IUN-2",
@@ -4924,9 +4924,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 405,
+   "ms": 208,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SM7IUN-3",
@@ -4940,9 +4940,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 394,
+   "ms": 179,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SM7IUN-4",
@@ -4956,9 +4956,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 510,
+   "ms": 152,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SQ3MZM-3",
@@ -4972,9 +4972,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 588,
+   "ms": 271,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SR4DXC",
@@ -4988,9 +4988,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 714,
+   "ms": 414,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SV1IW-9",
@@ -5004,9 +5004,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 120,
+   "ms": 90,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SV2RIM-3",
@@ -5020,9 +5020,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 380,
+   "ms": 315,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SV5BYR-7",
@@ -5036,9 +5036,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 208,
+   "ms": 336,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SV5FRI-1",
@@ -5052,9 +5052,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 2654,
+   "ms": 5155,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SV5FRZ-2",
@@ -5068,9 +5068,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 249,
+   "ms": 242,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "SV9DJO-1",
@@ -5084,9 +5084,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 615,
+   "ms": 261,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "TA2NC",
@@ -5102,7 +5102,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "TA7OHM-2",
@@ -5116,9 +5116,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 621,
+   "ms": 539,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "UA0APV-1",
@@ -5132,9 +5132,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 426,
+   "ms": 405,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "UA4CC",
@@ -5148,9 +5148,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 663,
+   "ms": 862,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "UF3K-1",
@@ -5166,7 +5166,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "UN1HQ-8",
@@ -5182,7 +5182,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "UT4ULP-5",
@@ -5196,9 +5196,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 253,
+   "ms": 195,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VA3BAL-1",
@@ -5212,9 +5212,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 28,
+   "ms": 26,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VA3MW-7",
@@ -5228,9 +5228,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 199,
+   "ms": 161,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VA3SDX",
@@ -5244,9 +5244,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 180,
+   "ms": 59,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VE1CFB",
@@ -5260,9 +5260,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 82,
+   "ms": 74,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VE2HEW-5",
@@ -5276,9 +5276,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 116,
+   "ms": 79,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VE2PKT-9",
@@ -5292,9 +5292,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 68,
+   "ms": 61,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VE2REA",
@@ -5308,9 +5308,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 144,
+   "ms": 121,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VE3CGR-5",
@@ -5324,9 +5324,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 1122,
+   "ms": 4148,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VE3EID-1",
@@ -5340,9 +5340,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 109,
+   "ms": 63,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VE3EY-7",
@@ -5356,9 +5356,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 137,
+   "ms": 88,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VE3TOK-1",
@@ -5372,9 +5372,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 32,
+   "ms": 41,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VE3ZIN-2",
@@ -5388,9 +5388,9 @@
    "note": "DXSpider",
    "src": "ad1c",
    "ok": true,
-   "ms": 202,
+   "ms": 163,
    "lastOk": "2026-12-17",
-   "hist": "11"
+   "hist": "111"
   },
   {
    "call": "VE6CIC-1",
@@ -5404,9 +5404,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 130,
+   "ms": 225,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VE6DXC",
@@ -5420,9 +5420,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 2043,
+   "ms": 2175,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VE6TN-7",
@@ -5436,9 +5436,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 2015,
+   "ms": 2139,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VE7CC-1",
@@ -5452,9 +5452,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 179,
+   "ms": 199,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VE9SC",
@@ -5468,9 +5468,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 180,
+   "ms": 104,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VK2AZ-2",
@@ -5484,9 +5484,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 308,
+   "ms": 267,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VK4SE-1",
@@ -5500,9 +5500,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 360,
+   "ms": 433,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VK5GR-2",
@@ -5516,9 +5516,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 419,
+   "ms": 349,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "VK7HDM-2",
@@ -5532,9 +5532,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 212,
+   "ms": 220,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W0MU-1",
@@ -5548,9 +5548,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 177,
+   "ms": 157,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W1DX",
@@ -5564,9 +5564,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 106,
+   "ms": 58,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W1NR",
@@ -5580,9 +5580,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 109,
+   "ms": 118,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W1NR-9",
@@ -5596,9 +5596,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 86,
+   "ms": 70,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W1WRA-2",
@@ -5612,9 +5612,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 141,
+   "ms": 66,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W3GQ",
@@ -5628,9 +5628,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 72,
+   "ms": 1104,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W3LPL",
@@ -5644,9 +5644,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 99,
+   "ms": 57,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W3LPL-1",
@@ -5660,9 +5660,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 92,
+   "ms": 45,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W3RGA-1",
@@ -5676,9 +5676,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 124,
+   "ms": 78,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W3RGA-2",
@@ -5692,9 +5692,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 65,
+   "ms": 61,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W4DXA",
@@ -5708,9 +5708,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 93,
+   "ms": 44,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W4MR",
@@ -5724,9 +5724,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 139,
+   "ms": 105,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W4MYA",
@@ -5740,9 +5740,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 104,
+   "ms": 60,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W4MYA-13",
@@ -5756,9 +5756,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 91,
+   "ms": 40,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W6RFU",
@@ -5772,9 +5772,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 237,
+   "ms": 236,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W6RK-2",
@@ -5788,9 +5788,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 105,
+   "ms": 68,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W7CT-10",
@@ -5804,9 +5804,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 89,
+   "ms": 84,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W7JD-1",
@@ -5820,9 +5820,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 140,
+   "ms": 284,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W7OG-2",
@@ -5836,9 +5836,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 66,
+   "ms": 104,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W8BS-2",
@@ -5852,9 +5852,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 136,
+   "ms": 78,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W8WTS-2",
@@ -5868,9 +5868,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 206,
+   "ms": 88,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W8WTS-3",
@@ -5884,9 +5884,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 179,
+   "ms": 97,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W9AEK",
@@ -5899,10 +5899,10 @@
    "skimmer": false,
    "note": "",
    "src": "ad1c",
-   "ok": true,
-   "ms": 5183,
+   "ok": false,
+   "ms": null,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "10"
   },
   {
    "call": "W9BG",
@@ -5916,9 +5916,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 404,
+   "ms": 198,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W9DP",
@@ -5932,9 +5932,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 21,
+   "ms": 51,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "W9TY-1",
@@ -5950,7 +5950,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0"
+   "hist": "00"
   },
   {
    "call": "W9YB",
@@ -5964,9 +5964,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 322,
+   "ms": 141,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "WA9PIE-2",
@@ -5980,9 +5980,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 339,
+   "ms": 138,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "WB3FFV-2",
@@ -5996,9 +5996,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 360,
+   "ms": 130,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "WB4QOJ-8",
@@ -6012,9 +6012,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 243,
+   "ms": 223,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "WB5VZL-1",
@@ -6028,9 +6028,9 @@
    "note": "Reverse Beacon Network, skimmers CW en RTTY",
    "src": "ad1c",
    "ok": true,
-   "ms": 79,
+   "ms": 70,
    "lastOk": "2026-12-17",
-   "hist": "11"
+   "hist": "111"
   },
   {
    "call": "WC2L",
@@ -6044,9 +6044,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 152,
+   "ms": 115,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "WD4IXD",
@@ -6060,9 +6060,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 289,
+   "ms": 232,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "WI3W-2",
@@ -6076,9 +6076,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 138,
+   "ms": 111,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "WP3CW",
@@ -6092,9 +6092,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 119,
+   "ms": 140,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "WS7I-1",
@@ -6108,9 +6108,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 173,
+   "ms": 104,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "WT3Q",
@@ -6124,9 +6124,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 285,
+   "ms": 359,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "XE2B-2",
@@ -6140,9 +6140,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 207,
+   "ms": 253,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "YO3FCA-5",
@@ -6156,9 +6156,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 144,
+   "ms": 115,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "YO3FCA-8",
@@ -6172,9 +6172,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 143,
+   "ms": 121,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "YV5KXE",
@@ -6188,9 +6188,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 333,
+   "ms": 234,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ZL2AQY-10",
@@ -6204,9 +6204,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 1005,
+   "ms": 1001,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ZL2ARN-10",
@@ -6220,9 +6220,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 198,
+   "ms": 212,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   },
   {
    "call": "ZS2EZ-3",
@@ -6236,9 +6236,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 567,
+   "ms": 349,
    "lastOk": "2026-12-17",
-   "hist": "1"
+   "hist": "11"
   }
  ]
 }
