@@ -83,7 +83,7 @@ def merge(old: dict, ad1c: list[dict] | None) -> list[dict]:
         if k in seen:
             continue
         seen.add(k)
-        prev = keep.get(k) or RBN.get(k, {})
+        prev = {**keep.get(k, {}), **RBN.get(k, {})}
         if prev.get("type") == "rbn":  # RBN blijft RBN (AD1C noemt de server naar de sysop)
             n = {**n, "call": prev["call"], "type": "rbn", "grid": "", "city": "", "src": "boltcluster"}
         out.append({**n, "note": prev.get("note", ""), "ok": prev.get("ok"), "ms": prev.get("ms"),
