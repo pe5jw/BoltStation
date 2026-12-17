@@ -133,10 +133,12 @@ async def probe(host: str, port: int, timeout: float = 8.0) -> dict:
             return {"ok": False, "ms": ms, "error": "verbinding direct gesloten"}
     except asyncio.TimeoutError:
         pass  # sommige nodes zeggen pas iets na een toets: verbinding lukte wel
+    except OSError as e:
+        return {"ok": False, "ms": ms, "error": f"verbinding verbroken ({type(e).__name__})"}
     finally:
-        writer.close()
         try:
-            await writer.wait_closed()
+            writer.close()
+            await asyncio.wait_for(writer.wait_closed(), 3)
         except Exception:
             pass
     lines = [x.strip() for x in text.splitlines() if x.strip()]

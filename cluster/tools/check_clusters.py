@@ -91,6 +91,13 @@ def merge(old: dict, ad1c: list[dict] | None) -> list[dict]:
     return out
 
 
+async def safe_probe(c: dict) -> dict:
+    try:
+        return await asyncio.wait_for(probe(c["host"], c["port"], timeout=10), 30)
+    except Exception as e:  # een rare node mag de hele controle niet stoppen
+        return {"ok": False, "error": type(e).__name__}
+
+
 async def main() -> int:
     old = json.loads(LIST.read_text(encoding="utf-8"))
     nodes = merge(old, await asyncio.to_thread(fetch_ad1c))
@@ -99,10 +106,10 @@ async def main() -> int:
 
     async def one(c: dict) -> None:
         async with sem:
-            r = await probe(c["host"], c["port"], timeout=10)
+            r = await safe_probe(c)
             if not r["ok"]:  # één keer opnieuw: nodes hikken soms
                 await asyncio.sleep(3)
-                r = await probe(c["host"], c["port"], timeout=10)
+                r = await safe_probe(c)
         c["ok"] = r["ok"]
         c["ms"] = r.get("ms") if r["ok"] else None
         if r["ok"]:
