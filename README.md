@@ -29,7 +29,7 @@ BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. 
 | Venster | Inhoud |
 |---|---|
 | **TRX** | VFO A/B, split, RIT/XIT, band, mode, filter (ook eSSB tot 6 kHz, randen versleepbaar), MOX/TUNE, TX-filter, panadapter + waterval, meters |
-| **Decoder** | Analyse (USB/LSB/AM/FM: spectrum, signaalherkenning, SSB-afstemhulp), CW (klassiek en DeepCW), RTTY (klassiek en slim), PSK31/63/125 en QPSK31, Hell (Feld Hell, Slow Hell, x5, x9, FSK Hell, Hell 80), SSTV (Martin, Scottie, Robot, PD; ontvangen en zenden), WSPR, FT8/FT4 via WSJT-X |
+| **Decoder** | Analyse (USB/LSB/AM/FM: spectrum, signaalherkenning met kenmerken en zekerheid, breedband-analyse tot 10 kHz met IQ-spectrum, SSB-afstemhulp), CW (klassiek en DeepCW), RTTY (klassiek en slim), PSK31/63/125 en QPSK31, Hell (Feld Hell, Slow Hell, x5, x9, FSK Hell, Hell 80), SSTV (Martin, Scottie, Robot, PD; ontvangen en zenden), WSPR, FT8/FT4 via WSJT-X |
 | **Log** | Logboek met contest-modus, ADIF-export, macro's en F-toetsen |
 | **Instellingen** | Station, Audio, DSP, Hardware, Geheugen, MIDI, Koppelingen, Web, DVK, CW |
 
@@ -233,7 +233,8 @@ BoltStation/
 - [x] Audio-analyse: sample opnemen en afspelen
 - [ ] VOX onderzoeken (zenden op de stem; vraagt een engine-aanpassing)
 - [x] SSTV: Martin M1/M2, Scottie S1/S2/DX, Robot 36/72, PD 50/90/120/180 (VIS, scheefheid automatisch rechtgezet, beelden in data/sstv)
-- [ ] Signalen herkennen in de audio-analyse
+- [x] Signalen herkennen in de audio-analyse: digimodes (PSK, RTTY, Olivia/Contestia, MFSK, DominoEX, FT8, Hell, SSTV, Pactor), utility (NAVTEX/SITOR, weerfax, HFDL, tijdseinen, DRM), militair (STANAG 4285, MIL-STD-188-110A/B, 39-toons, Link-11, ALE) en radar (gepulst, FMCW-veeg)
+- [x] Breedband-analyse: tijdelijk DIGU met 10 kHz filter plus het IQ-spectrum (±12 kHz), zenden geblokkeerd, daarna alles terug
 - [x] TCI: CW-tekst en stoppen zoals ExpertSDR3 (Not1MM en andere TCI-loggers)
 - [x] Not1MM en Renfield als losse builds (Windows/Linux), spraakmacro's via TCI-audio
 - [ ] Contest-monitoring: stand en rate van Renfield (multi-station) en Not1MM (single-station)
@@ -252,6 +253,13 @@ Zonder engine-installatie: zet `BOLTSTATION_ENGINE_BIN` naar een gebouwde `Stati
 of `BOLTSTATION_ENGINE_URL=http://127.0.0.1:<poort>` om een al draaiende engine te gebruiken.
 In een gewone browser kan ook: `npm run dev` en open `http://127.0.0.1:5173/?engine=http://127.0.0.1:<poort>`.
 `<poort>` is de poort van je engine (`config/engine.json`, standaard 4040).
+
+Signaalherkenning testen met nagemaakte signalen (28 soorten, ruis instelbaar; 1 = 0 dB over de hele audioband):
+
+```bash
+cd frontend
+npx tsx scripts/sigid-test.mts 0.3
+```
 
 Elke push naar `main` bouwt engine + app op Windows x64 en Linux x64 via GitHub Actions. Wijzigingen aan de engine-patches worden daarnaast getest op opstarten, TCI, webtoegang (toegangscode, certificaat, Opus), datamappen en uitgaand netwerkverkeer (strace).
 

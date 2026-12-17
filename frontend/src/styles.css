@@ -363,6 +363,19 @@ button.essb:not(.on) { border-style: dashed; }
 .an-section { display: flex; flex-direction: column; gap: 0.25em; }
 .an-head { font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.04em; }
 .an-chip { text-align: left; }
+.an-pick { cursor: crosshair; }
+.an-wide { display: flex; flex-direction: column; gap: 0.2em; }
+.an-iq { width: 100%; height: 90px; border-radius: 4px; background: #0b0f14; display: block; }
+.an-id { display: flex; flex-direction: column; gap: 0.2em; }
+.an-cand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5em; opacity: 0.75; }
+.an-cand.top { opacity: 1; }
+.an-fam { font-size: 0.75em; padding: 0.05em 0.5em; border-radius: 1em; border: 1px solid currentColor; text-transform: uppercase; letter-spacing: 0.04em; }
+.an-fam-amateur { color: #7ee787; }
+.an-fam-utility { color: #4fd1ff; }
+.an-fam-militair { color: #ffb86b; }
+.an-fam-radar { color: #ff7ab6; }
+.an-fam-omroep { color: #c3a6ff; }
+.an-fam-onbekend { color: #8b98a5; }
 .an-good { color: #7ee787; }
 .an-unsure { color: #e0a040; }
 .txfilter select { border-color: #ff4646; }

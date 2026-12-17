@@ -4,6 +4,7 @@ import { getDxCall } from "../engine/cw";
 import { expandStation } from "../engine/station";
 import { StationHint } from "./Station";
 import { afcOn, RttyAfc, rttyAfcStep, setAfc } from "../engine/afc";
+import { wideAnalysis } from "../engine/analyse";
 import { useEngine, useSignal, useStation } from "../engine/hooks";
 import { filterEdges } from "./Trx";
 import { loadRtty, loadRttyMacros, RTTY_MACRO_KEY, RttyDecoder, type RttySettings, saveRtty, sendRtty, tones } from "../engine/rtty";
@@ -511,7 +512,8 @@ export function DigitalPanel() {
     setLast(v);
     localStorage.setItem(LAST_TAB_KEY, v);
   };
-  const tab = isCw ? "cw" : isDig ? digTab : isVoice ? "ana" : last === "cw" ? "cw" : last === "ana" ? "ana" : digTab;
+  const wideOn = useSignal(wideAnalysis);
+  const tab = wideOn ? "ana" : isCw ? "cw" : isDig ? digTab : isVoice ? "ana" : last === "cw" ? "cw" : last === "ana" ? "ana" : digTab;
   useEffect(() => {
     if (!state || !connected) return;
     const cur = isCw ? "cw" : isDig ? "dig" : isVoice ? "ana" : null;

@@ -282,6 +282,23 @@ type Listener = () => void;
 /** Klein reactief store-object; React leest het via useSyncExternalStore. */
 export type FilterPhase = "Linear" | "Minimum";
 
+/** IQ-spectrum van de engine (GET /api/display/bandwidth-spectrum). */
+export interface BandwidthSpectrum {
+  available: boolean;
+  source?: string;
+  receiverIndex?: number;
+  /** dB-waarden van laag naar hoog */
+  bins: number[];
+  width: number;
+  /** Hz van het midden van de bins t.o.v. de VFO */
+  centerHz: number;
+  carrierHz: number;
+  mode?: string;
+  hzPerBin: number;
+  seq?: number;
+  ageMs?: number;
+}
+
 export class Signal<T> {
   private listeners = new Set<Listener>();
   constructor(private value: T) {}
@@ -570,15 +587,25 @@ export class EngineClient {
   };
   setMode = (mode: RxMode, receiver = 0) => this.post("/api/mode", { mode, receiver });
   setFilter = (low: number, high: number) => this.post("/api/bandwidth", { low, high });
+  /** IQ-spectrum rond de VFO (Hz-offsets), uit de engine; los van het audiofilter. */
+  bandwidthSpectrum = (minOffsetHz: number, maxOffsetHz: number, receiver = 0) =>
+    this.get<BandwidthSpectrum>(`/api/display/bandwidth-spectrum?receiver=${receiver}&tx=false&minOffsetHz=${minOffsetHz}&maxOffsetHz=${maxOffsetHz}`);
   setTxFilter = (lowHz: number, highHz: number) => this.post("/api/tx-filter", { lowHz, highHz });
   setZoom = (level: number, centerHz?: number) => this.post("/api/rx/zoom", { level, centerHz });
   // Optimistisch bijwerken: een volgende druk (MIDI aan/uit) ziet meteen de nieuwe stand;
   // de MOX-melding van de engine bevestigt of corrigeert daarna.
+  /**
+   * Zenden tijdelijk geblokkeerd (bv. tijdens de breedband-analyse): reden of null.
+   * MOX/TUNE en TX-audio uit BoltStation weigeren dan; zendt iets anders (TCI), dan zet BoltStation MOX meteen weer uit.
+   */
+  readonly txLock = new Signal<string | null>(null);
   setMox = (on: boolean) => {
+    if (on && this.txLock.get()) return Promise.reject(new Error(this.txLock.get()!));
     this.mox.set({ ...this.mox.get(), mox: on });
     return this.post("/api/tx/mox", { on });
   };
   setTun = (on: boolean) => {
+    if (on && this.txLock.get()) return Promise.reject(new Error(this.txLock.get()!));
     this.mox.set({ ...this.mox.get(), tun: on });
     return this.post("/api/tx/tun", { on });
   };

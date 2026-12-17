@@ -3,13 +3,15 @@
 // SSB-afstemhulp en de bandbreedte van het tegenstation.
 
 import { useEffect, useRef, useState } from "react";
-import { AudioAnalyser, type AnalyseFrame, type AnalyseResult, type Component, kindLabel } from "../engine/analyse";
-import { type EngineClient, type EngineState, isTauri } from "../engine/client";
-import { pskTone, selectDigSub } from "../engine/digmode";
+import { AudioAnalyser, wideAnalysis, type AnalyseFrame, type AnalyseResult, type Component, kindLabel } from "../engine/analyse";
+import { type BandwidthSpectrum, type EngineClient, type EngineState, isTauri } from "../engine/client";
+import { hellTone, pskTone, selectDigSub, sstvSide } from "../engine/digmode";
 import { useEngine, useSignal } from "../engine/hooks";
+import { loadPsk, savePsk } from "../engine/psk";
 import { loadRtty, rttyRfOffsets, saveRtty } from "../engine/rtty";
+import { identify, resampleFor, type SigCandidate, type SigFamily, type SigIdResult } from "../engine/sigid";
 
-import { encodeWav } from "../engine/txaudio";
+import { encodeWav, stopTxAudio } from "../engine/txaudio";
 import { T } from "../i18n";
 const WF_ROWS = 90;
 /** Hoe lang de S-meter-grafiek terugkijkt (s). */
@@ -67,6 +69,78 @@ async function openDecoder(engine: EngineClient, s: EngineState, c: Component) {
   }
 }
 
+/** RF van een audiotoon in elke zijbandmode (ook DIG en CW). */
+function rfAny(s: EngineState, audioHz: number): number | null {
+  if (s.mode === "USB" || s.mode === "DIGU" || s.mode === "CWU") return s.vfoHz + audioHz;
+  if (s.mode === "LSB" || s.mode === "DIGL" || s.mode === "CWL") return s.vfoHz - audioHz;
+  return null;
+}
+
+/** Herkenningsduur (s) en de breedband-instellingen. */
+const ID_SECONDS = 8;
+const WIDE_LO = 100;
+const WIDE_HI = 10_000;
+/** Het signaal komt in het midden van het breedbandfilter. */
+const WIDE_CENTER = (WIDE_LO + WIDE_HI) / 2;
+
+function familyLabel(f: SigFamily) {
+  switch (f) {
+    case "amateur": return T("amateur");
+    case "utility": return T("utility");
+    case "militair": return T("militair");
+    case "radar": return T("radar");
+    case "omroep": return T("omroep");
+    default: return T("onbekend");
+  }
+}
+
+/** Naar de BoltStation-decoder voor een herkend signaal, met het signaal op de juiste plek. */
+async function openSigDecoder(engine: EngineClient, s: EngineState, c: SigCandidate, res: SigIdResult) {
+  const f = res.features;
+  if (!f) return;
+  const rf = rfAny(s, f.hz);
+  if (rf == null) return;
+  switch (c.decoder) {
+    case "rtty": {
+      const cur = loadRtty();
+      const baud = [45.45, 50, 75].find((b) => Math.abs(f.baud - b) < b * 0.06) ?? cur.baud;
+      if (f.shiftHz && (Math.abs(cur.shiftHz - f.shiftHz) > 10 || cur.baud !== baud)) saveRtty({ ...cur, shiftHz: Math.round(f.shiftHz), baud });
+      await selectDigSub(engine, "DIGL", "rtty");
+      const rt = rttyRfOffsets("DIGL");
+      if (rt) await engine.setVfo(Math.round(rf - rt.center));
+      return;
+    }
+    case "psk": {
+      const b = f.baud;
+      const q = /^QPSK/.test(c.name);
+      const id = b > 90 ? "bpsk125" : b > 45 ? "bpsk63" : q ? "qpsk31" : "bpsk31";
+      const cur = loadPsk();
+      if (cur.mode !== id) savePsk({ ...cur, mode: id as typeof cur.mode });
+      await selectDigSub(engine, "DIGU", "psk");
+      await engine.setVfo(Math.round(rf - pskTone.get()));
+      return;
+    }
+    case "hell":
+      await selectDigSub(engine, "DIGU", "hell");
+      await engine.setVfo(Math.round(rf - hellTone.get()));
+      return;
+    case "sstv": {
+      await selectDigSub(engine, "DIGU", "sstv");
+      const side = sstvSide(rf);
+      if (engine.state.get()?.mode !== side) await engine.setMode(side);
+      await engine.setVfo(Math.round(side === "DIGU" ? rf - 1900 : rf + 1900));
+      return;
+    }
+    case "ft8":
+      await selectDigSub(engine, "DIGU", "ft8");
+      return;
+    case "cw":
+      await engine.setMode(s.mode === "LSB" || s.mode === "DIGL" ? "CWL" : "CWU");
+      await engine.setVfo(Math.round(rf));
+      return;
+  }
+}
+
 function canOpen(c: Component, s: EngineState | null) {
   if (!s || (s.mode !== "USB" && s.mode !== "LSB")) return false;
   return c.kind === "cw" || c.kind === "carrier" || c.kind === "rtty" || c.kind === "psk31" || c.kind === "ft8" || c.kind === "ft4";
@@ -88,6 +162,180 @@ export function AnalysePanel() {
   const stateRef = useRef(state);
   stateRef.current = state;
   const smHist = useRef<{ t: number; dbm: number }[]>([]);
+
+  // ---- ringbuffer met de laatste seconden RX-audio (voor de signaalherkenning) ----
+  const RING_S = 12;
+  const ring = useRef<{ buf: Float32Array; pos: number; fill: number; rate: number }>({ buf: new Float32Array(0), pos: 0, fill: 0, rate: 0 });
+  const ringPush = (x: Float32Array, rate: number) => {
+    const r = ring.current;
+    if (r.rate !== rate) {
+      r.buf = new Float32Array(rate * RING_S);
+      r.pos = 0;
+      r.fill = 0;
+      r.rate = rate;
+    }
+    for (let i = 0; i < x.length; i++) {
+      r.buf[r.pos] = x[i];
+      if (++r.pos === r.buf.length) r.pos = 0;
+    }
+    r.fill = Math.min(r.buf.length, r.fill + x.length);
+  };
+  const ringLast = (sec: number): Float32Array | null => {
+    const r = ring.current;
+    const n = Math.floor(sec * r.rate);
+    if (!r.rate || r.fill < n) return null;
+    const out = new Float32Array(n);
+    let k = (r.pos - n + r.buf.length) % r.buf.length;
+    for (let i = 0; i < n; i++) {
+      out[i] = r.buf[k];
+      if (++k === r.buf.length) k = 0;
+    }
+    return out;
+  };
+
+  // ---- signaalherkenning ----
+  /** gekozen audiofrequentie (klik in het spectrum), anders het sterkste signaal */
+  const [focusHz, setFocusHz] = useState<number | null>(null);
+  const focusRef = useRef<number | null>(null);
+  focusRef.current = focusHz;
+  const [idBusy, setIdBusy] = useState<number | null>(null); // seconden nog te gaan, 0 = rekenen
+  const [idRes, setIdRes] = useState<(SigIdResult & { wide: boolean; rate: number; rf: number | null }) | null>(null);
+  const idWait = useRef<{ until: number } | null>(null);
+  const runId = (x: Float32Array, rate: number) => {
+    const wide = !!anRef.current?.wide;
+    setIdBusy(0);
+    // even de interface laten bijwerken; het rekenen duurt een paar honderd ms
+    window.setTimeout(() => {
+      try {
+        const r = resampleFor(x, rate, wide);
+        const s = stateRef.current;
+        const focus = focusRef.current ?? (wideRef.current ? WIDE_CENTER : undefined);
+        const res = identify(r.data, r.rate, { focusHz: focus ?? undefined, band: wide ? [WIDE_LO, WIDE_HI] : undefined });
+        setIdRes({ ...res, wide, rate: r.rate, rf: s && res.features ? rfAny(s, res.features.hz) : null });
+      } finally {
+        setIdBusy(null);
+      }
+    }, 30);
+  };
+  const recognise = () => {
+    // een opname die klaarstaat, gaat voor; anders de laatste seconden live audio
+    if (sample && !rec.current) {
+      const n = Math.min(sample.data.length, Math.floor(20 * sample.rate));
+      runId(sample.data.subarray(0, n), sample.rate);
+      return;
+    }
+    const x = ringLast(ID_SECONDS);
+    if (x) runId(x, ring.current.rate);
+    else {
+      idWait.current = { until: 0 };
+      setIdBusy(ID_SECONDS);
+    }
+  };
+
+  // ---- breedband-analyse: DIGU met 10 kHz filter, het signaal in het midden, TX geblokkeerd ----
+  type Saved = { mode: EngineState["mode"]; lo: number; hi: number; vfo: number; af: number | undefined };
+  const [wide, setWide] = useState<{ saved: Saved; rf: number; quiet: boolean } | null>(null);
+  const wideRef = useRef(wide);
+  wideRef.current = wide;
+  const [quiet, setQuiet] = useState(() => localStorage.getItem("boltstation.wideQuiet") === "1");
+  const [wideErr, setWideErr] = useState<string | null>(null);
+  const [iq, setIq] = useState<BandwidthSpectrum | null>(null);
+  const iqRef = useRef<HTMLCanvasElement>(null);
+  /** RF van het signaal dat we breed willen bekijken */
+  const wideTarget = (s: EngineState): number => {
+    const f = focusRef.current;
+    if (f != null) {
+      const rf = rfAny(s, f);
+      if (rf != null) return rf;
+    }
+    const comps = (resRef.current?.components ?? []).filter((c) => c.kind !== "voice");
+    const best = comps.sort((a, b) => b.snrDb - a.snrDb)[0];
+    if (best) {
+      const rf = rfAny(s, best.hz);
+      if (rf != null) return rf;
+    }
+    const [lo, hi] = audioFilter(s);
+    return rfAny(s, (lo + hi) / 2) ?? s.vfoHz;
+  };
+  const enterWide = async () => {
+    const s = stateRef.current;
+    if (!s || wideRef.current) return;
+    setWideErr(null);
+    const saved: Saved = { mode: s.mode, lo: s.filterLowHz, hi: s.filterHighHz, vfo: s.vfoHz, af: s.rxAfGainDb };
+    const rf = wideTarget(s);
+    engine.txLock.set(T("Zenden geblokkeerd: breedband-analyse loopt"));
+    stopTxAudio();
+    if (engine.mox.get().mox || engine.mox.get().tun) {
+      await engine.setMox(false).catch(() => {});
+      await engine.setTun(false).catch(() => {});
+    }
+    setWide({ saved, rf, quiet });
+    wideAnalysis.set(true);
+    setFocusHz(null);
+    setIdRes(null);
+    try {
+      if (s.mode !== "DIGU") await engine.setMode("DIGU");
+      await engine.setFilter(WIDE_LO, WIDE_HI);
+      await engine.setVfo(Math.round(rf - WIDE_CENTER));
+      if (quiet && saved.af != null) await engine.setAfGain(saved.af - 20);
+      anRef.current?.setWide(true);
+      ring.current.fill = 0;
+    } catch (e) {
+      setWideErr(String((e as Error).message ?? e));
+    }
+  };
+  const exitWide = async () => {
+    const w = wideRef.current;
+    if (!w) return;
+    setWide(null);
+    wideAnalysis.set(false);
+    setIq(null);
+    anRef.current?.setWide(false);
+    ring.current.fill = 0;
+    try {
+      const sv = w.saved;
+      if (engine.state.get()?.mode !== sv.mode) await engine.setMode(sv.mode);
+      await engine.setFilter(sv.lo, sv.hi);
+      await engine.setVfo(sv.vfo);
+      if (w.quiet && sv.af != null) await engine.setAfGain(sv.af);
+    } catch (e) {
+      setWideErr(String((e as Error).message ?? e));
+    } finally {
+      engine.txLock.set(null);
+    }
+  };
+  // bij het verlaten van het tabblad alles terugzetten
+  const exitRef = useRef(exitWide);
+  exitRef.current = exitWide;
+  useEffect(() => () => void exitRef.current(), []);
+  // zendt er toch iets (bv. via TCI), dan meteen weer uit
+  const mox = useSignal(engine.mox);
+  useEffect(() => {
+    if (wide && (mox.mox || mox.tun)) {
+      void engine.setMox(false).catch(() => {});
+      void engine.setTun(false).catch(() => {});
+    }
+  }, [wide, mox.mox, mox.tun]); // eslint-disable-line react-hooks/exhaustive-deps
+  // IQ-spectrum (±12 kHz rond de VFO) zolang breedband aanstaat
+  useEffect(() => {
+    if (!wide) return;
+    let alive = true;
+    const tick = async () => {
+      try {
+        const r = await engine.bandwidthSpectrum(-12_000, 12_000);
+        if (alive) setIq(r);
+      } catch {
+        if (alive) setIq(null);
+      }
+    };
+    void tick();
+    const t = window.setInterval(tick, 400);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [wide, engine]);
+  useEffect(() => drawIq(), [iq]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- sample opnemen en afspelen (de ontvangen audio, alleen lokaal) ----
   const MAX_REC_S = 60;
@@ -223,6 +471,15 @@ export function AnalysePanel() {
       }
       // tijdens het afspelen van een opname analyseren we die, niet de live audio
       if (!play.current) an.push(s, rate);
+      ringPush(s, rate);
+      if (idWait.current) {
+        const left = ID_SECONDS - ring.current.fill / rate;
+        if (left <= 0) {
+          idWait.current = null;
+          const x = ringLast(ID_SECONDS);
+          if (x) runId(x, rate);
+        } else setIdBusy(Math.ceil(left));
+      }
     });
     return () => {
       off();
@@ -235,10 +492,12 @@ export function AnalysePanel() {
   useEffect(() => {
     anRef.current?.reset();
     setRes(null);
+    ring.current.fill = 0;
   }, [fKey]);
   useEffect(() => {
     anRef.current?.tuner.reset();
     anRef.current?.bw.reset();
+    ring.current.fill = 0;
   }, [state?.vfoHz]);
   useEffect(() => {
     if (state && anRef.current) anRef.current.filter = audioFilter(state);
@@ -258,11 +517,13 @@ export function AnalysePanel() {
   function fmaxFor(f: AnalyseFrame): number {
     const s = stateRef.current;
     const hi = s ? audioFilter(s)[1] : 3000;
-    return Math.min(f.rate / 2 - 50, 6000, Math.max(3000, Math.ceil((hi + 400) / 500) * 500));
+    return Math.min(f.rate / 2 - 50, wideRef.current ? 10_500 : 6000, Math.max(3000, Math.ceil((hi + 400) / 500) * 500));
   }
 
+  const fmaxRef = useRef(3000);
   function draw(f: AnalyseFrame) {
     const fmax = fmaxFor(f);
+    fmaxRef.current = fmax;
     const s = stateRef.current;
     const filt = s ? audioFilter(s) : null;
     const floor = f.noiseDb - 10;
@@ -324,6 +585,17 @@ export function AnalysePanel() {
           g.fillText(kindLabel(comp).split(" ")[0], cx + 3, 10 * (window.devicePixelRatio || 1));
         }
       }
+      // gekozen signaal (klik)
+      const fz = focusRef.current;
+      if (fz != null) {
+        g.strokeStyle = "#ff7ab6";
+        g.setLineDash([4, 3]);
+        g.beginPath();
+        g.moveTo(x(fz), 0);
+        g.lineTo(x(fz), H);
+        g.stroke();
+        g.setLineDash([]);
+      }
     }
 
     // mini-waterval: één regel per frame, naar beneden schuiven
@@ -344,6 +616,63 @@ export function AnalysePanel() {
       }
       wg.putImageData(row, 0, 0);
     }
+  }
+
+  function drawIq() {
+    const c = iqRef.current;
+    const g = c?.getContext("2d");
+    if (!c || !g) return;
+    {
+      const dpr = window.devicePixelRatio || 1;
+      const r = c.getBoundingClientRect();
+      const w = Math.max(1, Math.round(r.width * dpr));
+      const h = Math.max(1, Math.round(r.height * dpr));
+      if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+      }
+    }
+    const W = c.width;
+    const H = c.height;
+    g.fillStyle = "#0b0f14";
+    g.fillRect(0, 0, W, H);
+    const sp = iq;
+    if (!sp || !sp.available || !sp.bins?.length) return;
+    const lin = sp.bins.every((v) => v >= 0) && Math.max(...sp.bins) > 1000;
+    const vals = lin ? sp.bins.map((v) => 10 * Math.log10(v + 1e-12)) : sp.bins;
+    const sorted = [...vals].sort((a, b) => a - b);
+    const lo = sorted[Math.floor(sorted.length * 0.1)] - 6;
+    const hi = Math.max(lo + 30, sorted[sorted.length - 1] + 3);
+    const span = 24_000;
+    const x = (off: number) => ((off + span / 2) / span) * W;
+    const first = sp.centerHz - ((vals.length - 1) / 2) * sp.hzPerBin;
+    // doorlaatband en midden
+    g.fillStyle = "rgba(255,196,0,0.10)";
+    g.fillRect(x(WIDE_LO), 0, x(WIDE_HI) - x(WIDE_LO), H);
+    g.strokeStyle = "#1c2733";
+    g.fillStyle = "#5b6b7c";
+    g.font = `${Math.round(10 * (window.devicePixelRatio || 1))}px sans-serif`;
+    for (let k = -12; k <= 12; k += 2) {
+      g.beginPath();
+      g.moveTo(x(k * 1000), 0);
+      g.lineTo(x(k * 1000), H);
+      g.stroke();
+      if (k % 4 === 0) g.fillText(`${k > 0 ? "+" : ""}${k}k`, x(k * 1000) + 2, H - 3);
+    }
+    g.strokeStyle = "#ff7ab6";
+    g.beginPath();
+    g.moveTo(x(WIDE_CENTER), 0);
+    g.lineTo(x(WIDE_CENTER), H);
+    g.stroke();
+    g.strokeStyle = "#4fd1ff";
+    g.beginPath();
+    vals.forEach((v, i) => {
+      const px = x(first + i * sp.hzPerBin);
+      const py = H - Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * H;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    });
+    g.stroke();
   }
 
   function drawSm() {
@@ -407,7 +736,16 @@ export function AnalysePanel() {
     <div className="analyse">
       {!connected && <p className="dim">{T("Niet verbonden met de radio.")}</p>}
       <div className="an-specwrap">
-        <canvas ref={specRef} className="an-spec" />
+        <canvas
+          ref={specRef}
+          className="an-spec an-pick"
+          title={T("Klik op een signaal om het te kiezen voor herkenning en breedband-analyse")}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            const hz = Math.round(((e.clientX - r.left) / r.width) * fmaxRef.current);
+            setFocusHz((cur) => (cur != null && Math.abs(cur - hz) < fmaxRef.current / 80 ? null : hz));
+          }}
+        />
         <canvas ref={wfRef} className="an-wf" style={{ height: WF_ROWS }} />
       </div>
 
@@ -485,6 +823,99 @@ export function AnalysePanel() {
                 </button>
               );
             })}
+          </div>
+        )}
+      </div>
+
+      <div className="an-section">
+        <div className="dim an-head">{T("Signaalherkenning")}</div>
+        <div className="row wrap">
+          <button disabled={idBusy !== null || (!connected && !sample)} onClick={recognise} title={T("Kenmerken meten over {0} s audio en vergelijken met bekende signalen (digimodes, utility, militair, radar)", ID_SECONDS)}>
+            {idBusy === null ? T("🔍 Herken signaal") : idBusy > 0 ? T("verzamelen… {0} s", idBusy) : T("rekenen…")}
+          </button>
+          {!wide ? (
+            <button
+              className="ghost"
+              disabled={!connected || !state}
+              onClick={() => enterWide().catch((e) => setWideErr(String((e as Error)?.message ?? e)))}
+              title={T("Tijdelijk naar DIGU met een filter van 10 kHz, het signaal in het midden; zenden is geblokkeerd. Met Klaar gaat alles terug.")}
+            >
+              {T("⇔ Breedband analyse")}
+            </button>
+          ) : (
+            <button className="on" onClick={() => void exitWide()} title={T("Mode, filter en VFO terugzetten")}>
+              {T("✓ Klaar")}
+            </button>
+          )}
+          <label className="small" title={T("Tijdens de breedband-analyse het volume 20 dB lager zetten")}>
+            <input
+              type="checkbox"
+              checked={quiet}
+              disabled={!!wide}
+              onChange={(e) => {
+                setQuiet(e.target.checked);
+                localStorage.setItem("boltstation.wideQuiet", e.target.checked ? "1" : "0");
+              }}
+            />{" "}
+            {T("audio zachter")}
+          </label>
+          {focusHz != null && (
+            <span className="dim small">
+              {T("gekozen: {0} Hz", focusHz)}{" "}
+              <button className="ghost small" onClick={() => setFocusHz(null)}>{T("wissen")}</button>
+            </span>
+          )}
+          {!focusHz && !wide && <span className="dim small">{T("tip: klik in het spectrum op het signaal")}</span>}
+        </div>
+        {wide && (
+          <div className="an-wide">
+            <span className="warn small">
+              {T("Breedband: DIGU {0}–{1} Hz rond {2} kHz · zenden geblokkeerd", WIDE_LO, WIDE_HI, (wide.rf / 1000).toFixed(2))}
+            </span>
+            <canvas ref={iqRef} className="an-iq" title={T("IQ-spectrum van de engine, ±12 kHz rond de VFO; geel = wat de audio-analyse ziet")} />
+            {iq && !iq.available && <span className="dim small">{T("IQ-spectrum niet beschikbaar")}</span>}
+          </div>
+        )}
+        {wideErr && <span className="error small">{wideErr}</span>}
+        {idRes && (
+          <div className="an-id">
+            {idRes.features && (
+              <div className="dim small">
+                {T("{0}–{1} Hz, midden {2} Hz", Math.round(idRes.features.lowHz), Math.round(idRes.features.highHz), Math.round(idRes.features.hz))}
+                {idRes.rf != null && <> · {T("RF {0} kHz", (idRes.rf / 1000).toFixed(2))}</>}
+                {" · "}
+                {T("SNR {0} dB", Math.round(idRes.features.snrDb))}
+                {idRes.wide && <> · {T("breedband")}</>}
+              </div>
+            )}
+            {idRes.candidates.length === 0 && <span className="dim">{T("geen signaal gevonden")}</span>}
+            {idRes.candidates.slice(0, 4).map((c, i) => (
+              <div key={i} className={`an-cand ${i === 0 ? "top" : ""}`}>
+                <span className={`an-fam an-fam-${c.family}`}>{familyLabel(c.family)}</span>
+                <b>{c.name}</b>
+                <span className="dim">{Math.round(c.confidence * 100)} %</span>
+                <span className="dim small">{c.detail}</span>
+                {c.decoder && state && idRes.rf != null && (
+                  <button
+                    className="ghost small"
+                    title={T("Naar de decoder voor dit signaal, met het signaal op de juiste plek")}
+                    onClick={async () => {
+                      const res = idRes;
+                      const s0 = stateRef.current;
+                      if (!s0) return;
+                      const rf = res.rf!;
+                      if (wideRef.current) await exitWide();
+                      // na het terugzetten staat de VFO ergens anders: rekenen vanaf de RF
+                      const s1 = engine.state.get() ?? s0;
+                      const fake = { ...s1, mode: "USB" as const, vfoHz: rf - (res.features?.hz ?? 0) };
+                      await openSigDecoder(engine, fake, c, res).catch(() => {});
+                    }}
+                  >
+                    {T("naar decoder")}
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
         )}
       </div>

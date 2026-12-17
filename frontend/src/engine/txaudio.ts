@@ -31,6 +31,11 @@ export function playToAir(
   opts: { label: string; keyMox?: boolean; preMs?: number; tailMs?: number } = { label: "" },
 ): Promise<boolean> {
   stopTxAudio();
+  const lock = engine.txLock.get();
+  if (lock) {
+    txFailure.set(lock);
+    return Promise.resolve(false);
+  }
   const keyMox = opts.keyMox ?? true;
   const preMs = opts.preMs ?? 60;
   const tailMs = opts.tailMs ?? 120;

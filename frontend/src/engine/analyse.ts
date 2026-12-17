@@ -3,6 +3,10 @@
 // het tegenstation. Alles op audio-frequenties (Hz boven de draaggolf/LO).
 
 import { fftInPlace } from "./afc";
+import { Signal } from "./client";
+
+/** Breedband-analyse loopt (DIGU 10 kHz): het tabblad Analyse blijft dan open, ook al staat de mode op DIGU. */
+export const wideAnalysis = new Signal<boolean>(false);
 
 /** Interne samplerate na decimatie: genoeg voor eSSB tot 6 kHz. */
 const TARGET_RATE = 12_000;
@@ -101,7 +105,7 @@ function percentile(a: Float32Array, from: number, to: number, q: number): numbe
  * Buiten het filter is de audio vrijwel stil; dat mag niet als ruisvloer tellen.
  */
 function passBins(filter: [number, number], binHz: number, rate: number, B: number): [number, number] {
-  const top = Math.min(6000, rate / 2 - 100, filter[1] > 0 ? filter[1] : 3000);
+  const top = Math.min(11_000, rate / 2 - 100, filter[1] > 0 ? filter[1] : 3000);
   const bot = Math.max(80, filter[0]);
   const margin = Math.min(100, (top - bot) * 0.06);
   let k0 = Math.max(2, Math.ceil((bot + margin) / binHz));
@@ -136,6 +140,7 @@ function noiseFromHist(hist: Float32Array[], k0: number, k1: number): number {
 
 export class AudioAnalyser {
   rate = TARGET_RATE;
+  private target = TARGET_RATE;
   private inRate = 0;
   private decim = 1;
   private fir: Float32Array = new Float32Array([1]);
@@ -190,9 +195,21 @@ export class AudioAnalyser {
     this.bw.reset();
   }
 
+  /** Breedband: analyse op 24 kHz (tot ≈ 11 kHz audio) in plaats van 12 kHz. */
+  setWide(on: boolean) {
+    const t = on ? 2 * TARGET_RATE : TARGET_RATE;
+    if (t === this.target) return;
+    this.target = t;
+    this.inRate = 0; // bij het volgende blok opnieuw instellen
+  }
+
+  get wide() {
+    return this.target > TARGET_RATE;
+  }
+
   private setRate(r: number) {
     this.inRate = r;
-    this.decim = Math.max(1, Math.round(r / TARGET_RATE));
+    this.decim = Math.max(1, Math.round(r / this.target));
     this.rate = r / this.decim;
     const taps = this.decim > 1 ? 16 * this.decim + 1 : 1;
     this.fir = this.decim > 1 ? lowpass(taps, 0.45 / this.decim) : new Float32Array([1]);
@@ -273,7 +290,7 @@ export class AudioAnalyser {
     if (this.hist.length > HIST) this.hist.shift();
 
     const binHz = this.binHz;
-    const kMax = Math.min(B - 1, Math.floor(Math.min(6000, this.rate / 2 - 100) / binHz));
+    const kMax = Math.min(B - 1, Math.floor(Math.min(11_000, this.rate / 2 - 100) / binHz));
     const spec = new Float32Array(B);
     for (let k = 0; k < B; k++) spec[k] = db(this.avg[k]);
     const [pk0, pk1] = passBins(this.filter, binHz, this.rate, B);
