@@ -1,4 +1,4 @@
-# BoltStation — installatie op Windows x64
+﻿# BoltStation — installatie op Windows x64
 #
 #   .\scripts\install.ps1 [-Dir C:\BoltStation] [-Port 4040] [-EngineOnly] [-AppOnly] [-ForceEngine]
 #                         [-NoContest] [-ContestOnly] [-ForceContest]
@@ -36,7 +36,9 @@ function Need($cmd, $hint) {
     if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) { throw "'$cmd' niet gevonden. $hint" }
 }
 function Run($exe, [string[]]$argv) {
-    & $exe @argv
+    # Meldingen op stderr (pip, PyInstaller) zijn geen fouten; alleen de exitcode telt.
+    $eap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    try { & $exe @argv } finally { $ErrorActionPreference = $eap }
     if ($LASTEXITCODE -ne 0) { throw "$exe $($argv -join ' ') mislukt (exit $LASTEXITCODE)" }
 }
 
@@ -235,14 +237,19 @@ if ($NoContest -or $EngineOnly) {
         New-Item -ItemType Directory -Force -Path $Build | Out-Null
         $Venv    = Join-Path $Build "venv"
         $VPy     = Join-Path $Venv "Scripts\python.exe"
-        if (-not (Test-Path $VPy)) { Run $Py[0] (@($Py | Select-Object -Skip 1) + @("-m", "venv", $Venv)) }
-        Run $VPy @("-m", "pip", "install", "-q", "--upgrade", "pip", "pyinstaller")
+        $VenvReady = $false
+        function EnsureVenv {
+            if ($script:VenvReady) { return }
+            if (-not (Test-Path $VPy)) { Run $Py[0] (@($Py | Select-Object -Skip 1) + @("-m", "venv", $Venv)) }
+            Run $VPy @("-m", "pip", "install", "-q", "--disable-pip-version-check", "--upgrade", "pip", "pyinstaller")
+            $script:VenvReady = $true
+        }
 
         # Vingerafdruk van een map in de repo (alle bestanden behalve caches en build-mappen)
         function SrcStamp([string[]]$paths) {
             $parts = @()
             foreach ($p in $paths) {
-                Get-ChildItem $p -Recurse -File | Where-Object { $_.FullName -notmatch '\\(__pycache__|build|dist|data|\.pytest_cache)\\' } |
+                Get-ChildItem $p -Recurse -File | Where-Object { $_.FullName -notmatch '\\(__pycache__|build|dist|data|\.pytest_cache|[^\\]+\.egg-info)\\' } |
                     Sort-Object FullName | ForEach-Object { $parts += "$($_.FullName.Substring($RepoDir.Path.Length))=$((Get-FileHash $_.FullName).Hash)" }
             }
             (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($parts -join ";")))).Hash
@@ -294,6 +301,7 @@ if ($NoContest -or $EngineOnly) {
                 continue
             }
             Write-Host "   $app bouwen"
+            EnsureVenv
             $work = Join-Path $Build "work"
             if (Test-Path $work) { Remove-Item -Recurse -Force $work }
             $dist = Join-Path $Build "dist"
