@@ -15,7 +15,7 @@ from .cty import clean_call, distance_km, grid_to_latlon
 
 log = logging.getLogger("boltcluster.list")
 
-UPDATE_URL = "https://raw.githubusercontent.com/pe5jw/BoltStation/main/cluster/boltcluster/clusters.json"
+UPDATE_URL = "https://raw.githubusercontent.com/pe5jw/BoltStation/main/contest/boltcluster/boltcluster/clusters.json"
 MAX_BYTES = 2_000_000
 
 

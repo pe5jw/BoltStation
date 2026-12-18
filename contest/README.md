@@ -1,4 +1,4 @@
-# contest/ — Not1MM en Renfield voor BoltStation
+# contest/ — BoltContestSuite: Not1MM, Renfield en BoltCluster voor BoltStation
 
 Los van de BoltStation-app: eigen patches, eigen build (`.github/workflows/contest.yml`) en eigen
 releases (tags `contest-v…`, niet als "latest"). Elke BoltStation-release bouwt de contest-suite
@@ -11,6 +11,7 @@ ook en zet de zips erbij (`release.yml` → job `contest`). Voor gebruikers: zie
 | `renfield/lock` | upstream-commit van mbridak/renfield |
 | `renfield/patches/` | R1 data-map |
 | `*/launcher.py` | startpunt voor PyInstaller (Renfield: ook `--web`) |
+| `boltcluster/` | BoltCluster: eigen code (geen upstream), build `.github/workflows/cluster.yml`, uitleg [boltcluster/LEES-MIJ.md](boltcluster/LEES-MIJ.md) |
 | `fetch.sh` | `bash contest/fetch.sh not1mm|renfield <map>`: ophalen + patchen |
 
 Bijwerken naar een nieuwe upstream-versie: commit in `lock` aanpassen, `fetch.sh` draaien; als een

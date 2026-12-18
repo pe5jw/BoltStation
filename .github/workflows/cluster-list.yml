@@ -1,5 +1,5 @@
 # Wekelijkse controle van de BoltCluster-clusterlijst: welke nodes antwoorden nog?
-# Werkt cluster/boltcluster/clusters.json bij in de repo. BoltCluster haalt die lijst
+# Werkt contest/boltcluster/boltcluster/clusters.json bij in de repo. BoltCluster haalt die lijst
 # alleen op als je in het programma op "Lijst bijwerken" drukt.
 name: cluster-list
 
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [cluster/boltcluster/clusters.json, cluster/tools/check_clusters.py]
+    paths: [contest/boltcluster/boltcluster/clusters.json, contest/boltcluster/tools/check_clusters.py]
 
 permissions:
   contents: write
@@ -25,13 +25,13 @@ jobs:
         with:
           python-version: "3.12"
       - name: Nodes controleren
-        run: python cluster/tools/check_clusters.py
+        run: python contest/boltcluster/tools/check_clusters.py
       - name: Lijst bijwerken in de repo
         run: |
-          git diff --quiet -- cluster/boltcluster/clusters.json && { echo "niets veranderd"; exit 0; }
+          git diff --quiet -- contest/boltcluster/boltcluster/clusters.json && { echo "niets veranderd"; exit 0; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add cluster/boltcluster/clusters.json
+          git add contest/boltcluster/boltcluster/clusters.json
           git commit -m "Clusterlijst: bereikbaarheid gecontroleerd"
           git pull --rebase -q origin main
           git push origin HEAD:main

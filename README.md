@@ -154,7 +154,7 @@ en meldt de klik aan TCI-programma's (`clicked_on_spot`, een logger kan de call 
 **spots** in de spectrumbalk zet ze aan of uit. Elke spot die een TCI-programma met `spot:` naar de
 engine stuurt, komt in het spectrum. Dat kan een logger zijn, maar ook BoltCluster.
 
-**BoltCluster** is een los programma (map [`cluster/`](cluster/LEES-MIJ.md), in elke release als
+**BoltCluster** is een los programma (onderdeel van de BoltContestSuite, map [`contest/boltcluster/`](contest/boltcluster/LEES-MIJ.md), in elke release als
 `boltcluster-…-boltstation-…`). Het haalt spots van een DX-cluster (telnet), het RBN/CW-skimmer of een
 cluster/skimmer op je LAN en filtert op:
 
@@ -227,8 +227,10 @@ BoltStation/
 │   └── src-tauri/     native shell (Rust): vensters, tray, engine starten/stoppen
 ├── engine-patches/    kleine aanpassingen op de engine (GPL-2.0-or-later)
 ├── engine.lock        geteste engine-versie
-├── contest/           losse builds van Not1MM en Renfield voor gebruik met BoltStation (GPL-3)
-├── cluster/           BoltCluster: DX-spots filteren en via TCI doorgeven (Python, MIT)
+├── contest/           BoltContestSuite: losse programma's naast BoltStation
+│   ├── not1mm/        Not1MM-BoltStation: patches op Not1MM (GPL-3)
+│   ├── renfield/      Renfield-BoltStation: patches op Renfield (GPL-3)
+│   └── boltcluster/   BoltCluster: DX-spots filteren en via TCI doorgeven (Python, MIT)
 ├── scripts/           install.sh / install.ps1
 ├── docs/release-notes/  notities per release
 ├── LICENSE            MIT (frontend en scripts)

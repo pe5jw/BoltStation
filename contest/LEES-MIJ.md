@@ -1,4 +1,4 @@
-# Not1MM en Renfield voor BoltStation
+# BoltContestSuite: Not1MM, Renfield en BoltCluster voor BoltStation
 
 Losse builds van de contest-logger **Not1MM** en de multi-op-server **Renfield** (beide van K6GTE,
 GPL-3), om samen met BoltStation te gebruiken. BoltStation gedraagt zich als een gewone radio: Not1MM
@@ -73,3 +73,7 @@ Not1MM en Renfield: GNU GPL v3, © Michael Bridak (K6GTE) en bijdragers. Bron: d
 plus de `.diff`-bestanden; de bouwstappen staan in `.github/workflows/contest.yml` van
 [pe5jw/BoltStation](https://github.com/pe5jw/BoltStation) (map `contest/`). Dit is geen officiële
 release van Not1MM of Renfield; meld problemen met deze builds bij BoltStation, niet bij K6GTE.
+
+## BoltCluster
+
+BoltCluster hoort ook bij de BoltContestSuite: een los programma dat DX-spots van een DX-cluster, het RBN of een skimmer op je LAN filtert en via TCI in het BoltStation-spectrum zet. Uitleg: [boltcluster/LEES-MIJ.md](boltcluster/LEES-MIJ.md).

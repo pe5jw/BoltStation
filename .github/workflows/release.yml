@@ -162,11 +162,11 @@ jobs:
           path: BoltStation-*
           if-no-files-found: error
 
-  # Contest-suite (Not1MM en Renfield, map contest/) gaat mee in elke BoltStation-release
+  # BoltContestSuite (Not1MM, Renfield en BoltCluster, map contest/) gaat mee in elke BoltStation-release
   contest:
     uses: ./.github/workflows/contest.yml
 
-  # BoltCluster (map cluster/): DX-spots via TCI, gaat ook mee in elke release
+  # BoltCluster (map contest/boltcluster/): DX-spots via TCI, onderdeel van de BoltContestSuite
   cluster:
     uses: ./.github/workflows/cluster.yml
 
@@ -193,7 +193,7 @@ jobs:
           cp "$NOTES" /tmp/notes-full.md; NOTES=/tmp/notes-full.md
           {
             echo
-            echo "## Contest-suite"
+            echo "## BoltContestSuite"
             echo
             echo "Ook in deze release: **Not1MM $n1** en **Renfield $rf**, gebouwd voor gebruik met BoltStation (bestanden \`not1mm-…-boltstation-…\` en \`renfield-…-boltstation-…\`). Uitpakken en starten, alles in een \`data\`-map naast het programma. In Not1MM: File → Setup BoltStation (local)."
             echo
@@ -204,7 +204,7 @@ jobs:
             echo
             echo "## BoltCluster"
             echo
-            echo "**BoltCluster $bc** (bestanden \`boltcluster-…-boltstation-…\`): los programma dat DX-spots van een DX-cluster, het RBN/een skimmer of een cluster op je LAN filtert en via TCI in het BoltStation-spectrum zet. Bronnen staan standaard uit; BoltCluster maakt alleen verbinding met de servers die je zelf invult. Uitpakken, starten, instellen in de browser op http://127.0.0.1:8075. Uitleg: [cluster/LEES-MIJ.md](https://github.com/${{ github.repository }}/blob/main/cluster/LEES-MIJ.md)."
+            echo "**BoltCluster $bc** (bestanden \`boltcluster-…-boltstation-…\`): los programma dat DX-spots van een DX-cluster, het RBN/een skimmer of een cluster op je LAN filtert en via TCI in het BoltStation-spectrum zet. Bronnen staan standaard uit; BoltCluster maakt alleen verbinding met de servers die je zelf invult. Uitpakken, starten, instellen in de browser op http://127.0.0.1:8075. Uitleg: [contest/boltcluster/LEES-MIJ.md](https://github.com/${{ github.repository }}/blob/main/contest/boltcluster/LEES-MIJ.md)."
           } >> "$NOTES"
           (cd dist && sha256sum * > SHA256SUMS.txt)
           PRE=""; [ "${{ github.event.inputs.prerelease }}" = "true" ] && PRE="--prerelease"
