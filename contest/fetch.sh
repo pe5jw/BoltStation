@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Bron ophalen op de commit uit <app>/lock en de patches uit <app>/patches toepassen.
 #   bash contest/fetch.sh not1mm|renfield <doelmap> [--no-patches]
-# Bron: de fork pe5jw/<app> (alleen Not1MM heeft er een). Staat de commit daar (nog) niet in,
+# Bron: de fork pe5jw/<app> (not1mm, renfield). Staat de commit daar (nog) niet in,
 # bv. omdat de fork nog niet is gesynchroniseerd, dan van upstream (mbridak) met een waarschuwing.
 set -euo pipefail
 app="$1"; dest="$2"
@@ -10,7 +10,8 @@ here="$(cd "$(dirname "$0")" && pwd)"
 commit=$(awk '{print $1; exit}' "$here/$app/lock")
 UPSTREAM="https://github.com/mbridak/$app.git"
 case "$app" in
-  not1mm) FORK="https://github.com/pe5jw/not1mm.git" ;;
+  not1mm)   FORK="https://github.com/pe5jw/not1mm.git" ;;
+  renfield) FORK="https://github.com/pe5jw/renfield.git" ;;
   *)      FORK="" ;;
 esac
 rm -rf "$dest"

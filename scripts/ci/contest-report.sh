@@ -63,7 +63,7 @@ else
 fi
 echo
 
-echo "### Nieuwe netwerkcode (N3: geen automatisch internet)"
+echo "### Nieuwe netwerkcode (geen automatisch internet)"
 echo
 net=$(g diff -U0 "$OLD" "$NEW" -- '*.py' | awk '/^\+\+\+ b\//{f=substr($0,7)} /^\+[^+]/{print f": "substr($0,2)}' \
       | grep -E 'requests\.|urllib|urlopen|http\.client|socket\.|websocket|QNetwork|https?://' | sed -E 's/^([^:]+): +/\1: /' | head -40)
