@@ -310,9 +310,17 @@ if ($NoContest -or $EngineOnly) {
             if ($app -eq "boltcluster") {
                 Run $VPy @("-m", "pip", "install", "-q", "websockets", "certifi")
                 $cl = Join-Path $Contest "boltcluster"
-                Run $VPy ($pyi + @("--name", "boltcluster", "--paths", $cl,
-                    "--collect-submodules", "boltcluster", "--collect-data", "boltcluster", "--collect-all", "websockets", "--collect-data", "certifi",
-                    (Join-Path $cl "launcher.py")))
+                # Vanuit de BoltCluster-map bouwen: --collect-data zoekt het pakket via de huidige map
+                # (--paths geldt daar niet voor). Anders ontbreken index.html, cty.json en clusters.json.
+                Push-Location $cl
+                try {
+                    Run $VPy ($pyi + @("--name", "boltcluster", "--paths", $cl,
+                        "--collect-submodules", "boltcluster", "--collect-data", "boltcluster", "--collect-all", "websockets", "--collect-data", "certifi",
+                        (Join-Path $cl "launcher.py")))
+                } finally { Pop-Location }
+                foreach ($f in "index.html", "cty.json", "clusters.json") {
+                    if (-not (Test-Path (Join-Path $dist "boltcluster\_internal\boltcluster\$f"))) { throw "BoltCluster-build mist $f" }
+                }
                 Copy-Item (Join-Path $cl "LEES-MIJ.md"), (Join-Path $RepoDir "LICENSE") (Join-Path $dist "boltcluster")
             } else {
                 $src = Join-Path $Build "src-$app"
