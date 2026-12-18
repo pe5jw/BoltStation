@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { passbandHz, type SpotInfo } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
-import { clickSpot, setSpotsEnabled, spotTitle, useSpots, useSpotsEnabled } from "../engine/spots";
+import { clickSpot, spotTitle, useSpots } from "../engine/spots";
 import { BANDS, type Band } from "../engine/tuning";
 import { T } from "../i18n";
 
@@ -41,8 +41,8 @@ const ageText = (s: number) => (s < 60 ? T("{0} s", Math.floor(s)) : T("{0} min"
 export function BandmapPanel() {
   const engine = useEngine();
   const state = useSignal(engine.state);
-  const on = useSpotsEnabled();
-  const { spots, hasSpots } = useSpots(engine, on);
+  // de bandmap toont de spots altijd; "TCI-spots in het spectrum" (Weergave) geldt alleen voor het spectrum
+  const { spots, hasSpots } = useSpots(engine, true);
 
   const [zoom, setZoom] = useState(() => {
     const z = Number(localStorage.getItem(ZOOM_KEY));
@@ -138,19 +138,11 @@ export function BandmapPanel() {
         </label>
         <span className="spacer" />
         <span className="dim small">
-          {on ? T("{0} spots op deze band, {1} totaal", inBand.length, spots.length) : ""}
+          {T("{0} spots op deze band, {1} totaal", inBand.length, spots.length)}
         </span>
-        <button className={on ? "on" : ""} onClick={() => setSpotsEnabled(!on)} title={T("TCI-spots aan/uit (ook in het spectrum)")}>
-          {T("spots")}
-        </button>
       </div>
 
-      {!on ? (
-        <div className="bandmap-empty dim">
-          {T("TCI-spots staan uit.")}{" "}
-          <button onClick={() => setSpotsEnabled(true)}>{T("aanzetten")}</button>
-        </div>
-      ) : !band ? (
+      {!band ? (
         <div className="bandmap-empty dim">{T("De radio staat niet op een amateurband. Kies hierboven een band.")}</div>
       ) : (
         <div className="bandmap-scroll" ref={scrollRef}>

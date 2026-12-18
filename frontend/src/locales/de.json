@@ -1116,5 +1116,7 @@
  "Geen spots op deze band.": "Keine Spots auf diesem Band.",
  "De radio staat niet op een amateurband. Kies hierboven een band.": "Das Radio ist auf keinem Amateurband. Wähle oben ein Band.",
  "{0} spots op deze band, {1} totaal": "{0} Spots auf diesem Band, {1} gesamt",
- "Nog geen spots. Start BoltCluster of een logger die spots via TCI stuurt.": "Noch keine Spots. Starte BoltCluster oder einen Logger, der Spots per TCI sendet."
+ "Nog geen spots. Start BoltCluster of een logger die spots via TCI stuurt.": "Noch keine Spots. Starte BoltCluster oder einen Logger, der Spots per TCI sendet.",
+ "TCI-spots in het spectrum": "TCI-Spots im Spektrum",
+ "DX-spots die BoltCluster of je logger via TCI stuurt, als calls in het spectrum. Uit: het spectrum blijft rustig, de bandmap toont de spots wel (en de engine en andere TCI-programma's krijgen ze gewoon).": "DX-Spots, die BoltCluster oder dein Logger per TCI sendet, als Rufzeichen im Spektrum. Aus: das Spektrum bleibt ruhig, die Bandmap zeigt die Spots trotzdem (und die Engine und andere TCI-Programme bekommen sie weiterhin)."
 }

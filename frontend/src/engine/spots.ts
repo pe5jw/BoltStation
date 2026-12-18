@@ -40,7 +40,7 @@ const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
 };
-/** TCI-spots aan/uit (Weergave, knop "spots" in het spectrum). */
+/** TCI-spots in het spectrum aan/uit (Weergave, knop "spots" in het spectrum). De bandmap toont ze altijd. */
 export const useSpotsEnabled = () => useSyncExternalStore(subscribe, spotsEnabled);
 
 /**

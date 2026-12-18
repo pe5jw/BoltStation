@@ -30,7 +30,7 @@ export function AppearancePanel() {
         {T("Compact: band, mode, filter, AGC en stap als één regel die je openklapt (met vastzetten), één meter en de spectrum-instellingen onder het tandwiel. Uitgebreid: alle knoppen zichtbaar, zoals vroeger.")}
       </p>
 
-      <h3>{T("TCI-spots")}</h3>
+      <h3>{T("TCI-spots in het spectrum")}</h3>
       <div className="row">
         <button className={spotsOn ? "on" : ""} onClick={() => setSpotsEnabled(true)}>
           {T("Aan")}
@@ -43,7 +43,7 @@ export function AppearancePanel() {
         </button>
       </div>
       <p className="dim small">
-        {T("DX-spots die BoltCluster of je logger via TCI stuurt, in het spectrum en in de bandmap. Uit: ze worden niet getoond (de engine en andere TCI-programma's krijgen ze nog wel).")}
+        {T("DX-spots die BoltCluster of je logger via TCI stuurt, als calls in het spectrum. Uit: het spectrum blijft rustig, de bandmap toont de spots wel (en de engine en andere TCI-programma's krijgen ze gewoon).")}
       </p>
 
       <h3>{T("Taal")}</h3>
