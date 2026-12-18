@@ -6,16 +6,22 @@ ook en zet de zips erbij (`release.yml` → job `contest`). Voor gebruikers: zie
 
 | Map | Inhoud |
 |---|---|
-| `not1mm/lock` | upstream-commit van mbridak/not1mm (ook in de fork pe5jw/not1mm) |
+| `not1mm/lock` | commit van Not1MM; opgehaald uit de fork pe5jw/not1mm, met mbridak/not1mm als terugval |
 | `not1mm/patches/` | N1 data-map, N2 spraak via TCI-audio, N3 geen automatisch internet, N4 spraakbestanden uit BoltStation, N5 menu Setup BoltStation (local), N6 RTTY via TCI (`rtty_text`) |
 | `renfield/lock` | upstream-commit van mbridak/renfield |
 | `renfield/patches/` | R1 data-map |
 | `*/launcher.py` | startpunt voor PyInstaller (Renfield: ook `--web`) |
 | `boltcluster/` | BoltCluster: eigen code (geen upstream), build `.github/workflows/cluster.yml`, uitleg [boltcluster/LEES-MIJ.md](boltcluster/LEES-MIJ.md) |
-| `fetch.sh` | `bash contest/fetch.sh not1mm|renfield <map>`: ophalen + patchen |
+| `fetch.sh` | `bash contest/fetch.sh not1mm|renfield <map> [--no-patches]`: ophalen (Not1MM uit de fork) + patchen |
 
-Bijwerken naar een nieuwe upstream-versie: commit in `lock` aanpassen, `fetch.sh` draaien; als een
-patch niet meer past, opnieuw maken in de fork en de `.diff` vervangen.
+Bijwerken naar een nieuwe upstream-versie gaat voor Not1MM automatisch, net als bij de engine:
+`.github/workflows/not1mm-update.yml` kijkt elke maandag of mbridak/not1mm een nieuwere tag heeft.
+Passen alle patches, dan komt er een branch `not1mm/<versie>` met een pull request (rapport:
+patches, veranderde bestanden die wij patchen, nieuwe netwerkcode, afhankelijkheden) en draait de
+contest-build erop. Passen ze niet, dan een issue met het rapport. Daarna de fork `pe5jw/not1mm`
+op GitHub syncen (*Sync fork*); tot die tijd halen de builds de commit bij upstream, met een waarschuwing.
+Met de hand: Actions → not1mm-update → Run workflow (met een tag), of commit in `lock` aanpassen en
+`fetch.sh` draaien. Past een patch niet meer, opnieuw maken en de `.diff` vervangen.
 
 BoltStation zelf heeft hiervoor engine-patch 14 (CW-tekst en stoppen via TCI) en 15 (RTTY uit de engine
 met de `rtty_*`-commando's van deskHPSDR, en de CW-uitbreidingen); TCI-zendaudio zat al in de engine.

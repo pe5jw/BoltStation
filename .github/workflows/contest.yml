@@ -65,7 +65,8 @@ jobs:
           cp contest/LEES-MIJ.md "dist/$APP/LEES-MIJ.md"
           {
             echo "$APP $ver, gebouwd voor gebruik met BoltStation"
-            echo "Bron: https://github.com/mbridak/$APP commit $(awk '{print $1; exit}' contest/$APP/lock)"
+            src=https://github.com/mbridak/$APP; [ "$APP" = not1mm ] && src="https://github.com/pe5jw/not1mm (fork van mbridak/not1mm)"
+            echo "Bron: $src commit $(awk '{print $1; exit}' contest/$APP/lock)"
             echo "Met de patches die hier naast staan (*.diff). Licentie: GNU GPL v3."
           } > "dist/$APP/BRON.txt"
       - name: Starttest (Windows)

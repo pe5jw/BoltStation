@@ -1,0 +1,105 @@
+# Not1MM-update: kijkt of upstream (mbridak/not1mm) een nieuwere release-tag heeft dan
+# contest/not1mm/lock. Zo ja:
+#   1. rapport: passen de patches N1–N…, wat is er veranderd in bestanden die wij patchen,
+#      nieuwe netwerkcode (N3), afhankelijkheden, lijst van commits
+#   2. branch not1mm/<versie> met de nieuwe lock
+#   3. pull request (of issue als dat niet mag) met het rapport en een checklist
+#   4. contest-build op die branch (Windows + Linux, starttest) met de zips als artifacts
+# Passen niet alle patches, dan alleen een issue met het rapport (geen branch).
+# Werkt zoals engine-update.yml voor de station-engine.
+name: not1mm-update
+
+on:
+  schedule:
+    - cron: "37 5 * * 1"   # maandag 05:37 UTC
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Upstream-tag (bv. 26.12.17); leeg = nieuwste"
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Nieuwe upstream-versie?
+        id: v
+        run: |
+          UP=https://github.com/mbridak/not1mm
+          CUR=$(awk '{print $1; exit}' contest/not1mm/lock)
+          WANT="${{ github.event.inputs.version }}"
+          if [ -z "$WANT" ]; then
+            WANT=$(git ls-remote --tags "$UP" | grep -o 'refs/tags/[0-9][0-9.]*$' | sed 's|refs/tags/||' | sort -V | tail -1)
+          fi
+          echo "huidig: $CUR  gewenst: $WANT"
+          git clone -q "$UP" up
+          NEW=$(git -C up rev-parse "$WANT^{commit}")
+          if git -C up merge-base --is-ancestor "$NEW" "$CUR" 2>/dev/null; then
+            echo "Not1MM is al bij of voorbij $WANT."; echo "todo=0" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          BR="not1mm/$WANT"
+          if git ls-remote --exit-code --heads origin "$BR" >/dev/null; then
+            echo "Branch $BR bestaat al (al voorgesteld)."; echo "todo=0" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          { echo "todo=1"; echo "cur=$CUR"; echo "new=$NEW"; echo "ver=$WANT"; echo "branch=$BR"; } >> "$GITHUB_OUTPUT"
+
+      - name: Rapport
+        if: steps.v.outputs.todo == '1'
+        id: r
+        run: |
+          set +e
+          bash scripts/ci/contest-report.sh not1mm up "${{ steps.v.outputs.cur }}" "${{ steps.v.outputs.new }}" "${{ steps.v.outputs.ver }}" > report.md
+          echo "ok=$([ $? = 0 ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Branch, pull request en build
+        if: steps.v.outputs.todo == '1' && steps.r.outputs.ok == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="${{ steps.v.outputs.ver }}"; BR="${{ steps.v.outputs.branch }}"; NEW="${{ steps.v.outputs.new }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898900+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BR"
+          echo "$NEW  # Not1MM $VER (mbridak/not1mm, ook in de fork pe5jw/not1mm)" > contest/not1mm/lock
+          git commit -qam "Not1MM $VER (contest/not1mm/lock)"
+          git push -q origin "$BR"
+          cat > body.md <<EOF
+          $(cat report.md)
+
+          ### Checklist
+          - [ ] **Fork bijwerken:** op GitHub \`pe5jw/not1mm\` → *Sync fork* (de builds halen de commit tot die tijd bij upstream)
+          - [ ] Contest-build op deze branch groen (Windows + Linux, starttest) — zie *Actions* → contest, branch \`$BR\`; de zips staan daar als artifacts
+          - [ ] Bestanden die wij patchen en nieuwe netwerkcode nagelopen (lijsten hierboven)
+          - [ ] Met BoltStation en de radio geprobeerd: Setup BoltStation (local), CW, spraak via TCI, RTTY
+          - [ ] Samenvoegen; daarna een nieuwe release (tag \`contest-v…\` of een BoltStation-release)
+          EOF
+          sed -i 's/^          //' body.md
+          if ! gh pr create --base main --head "$BR" --title "Not1MM-update naar $VER" --body-file body.md; then
+            echo "::warning::Pull request maken mocht niet (instelling 'Allow GitHub Actions to create pull requests'); issue gemaakt."
+            gh issue create --title "Not1MM-update naar $VER (branch $BR)" --body-file body.md
+          fi
+          gh workflow run contest.yml --ref "$BR"
+
+      - name: Issue als patches niet passen
+        if: steps.v.outputs.todo == '1' && steps.r.outputs.ok != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="${{ steps.v.outputs.ver }}"
+          TITLE="Not1MM $VER: patches passen niet"
+          if gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq 'length' | grep -qv '^0$'; then
+            echo "Issue bestaat al."; exit 0
+          fi
+          { cat report.md; echo; echo "Niet alle patches passen op $VER. Werk de patches met ❌ bij (in de fork of met \`bash contest/fetch.sh not1mm src --no-patches\`) en start deze workflow opnieuw (Actions → not1mm-update → Run workflow, versie $VER)."; } > body.md
+          gh issue create --title "$TITLE" --body-file body.md
