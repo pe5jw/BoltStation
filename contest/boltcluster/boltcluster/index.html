@@ -62,6 +62,15 @@
   </section>
 
   <section>
+    <h2 data-t="Telnet-cluster voor loggers">Telnet-cluster voor loggers</h2>
+    <label><span data-t="Telnet-cluster">Telnet-cluster</span><input type="checkbox" id="telon"> <span data-t="aan">aan</span>
+      <span class="dim" style="margin-left:1em" data-t="poort">poort</span><input type="number" id="telport" min="1" max="65535" style="width:6em"></label>
+    <label><span></span><input type="checkbox" id="tellan"><span data-t="ook voor andere pc's op het LAN">ook voor andere pc's op het LAN</span></label>
+    <div class="small" id="telstate"></div>
+    <p class="hint" data-t="Loggers zoals Not1MM of N1MM verbinden hiermee als met een gewoon DX-cluster en krijgen dezelfde spots als de radio. In Not1MM: cluster-server 127.0.0.1, poort zoals hierboven.">Loggers zoals Not1MM of N1MM verbinden hiermee als met een gewoon DX-cluster en krijgen dezelfde spots als de radio. In Not1MM: cluster-server 127.0.0.1, poort zoals hierboven.</p>
+  </section>
+
+  <section>
     <h2 data-t="Bronnen">Bronnen</h2>
     <p class="hint" data-t="Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.">Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.</p>
     <div class="row small" style="margin-bottom:.5em;align-items:center;gap:.6em">
@@ -135,6 +144,9 @@ const I18N = {
     "Opslaan":"Save","Spots van de radio halen":"Remove spots from radio","Op de radio":"On the radio","Spotter":"Spotter","Leeftijd":"Age","Commentaar":"Comment","Binnengekomen":"Received","testspot":"test spot","Tijd":"Time","Land":"Country","Bron":"Source",
     "opgeslagen":"saved","verbonden":"connected","niet verbonden":"not connected","in":"in","door":"passed","tegengehouden":"filtered","naam":"name","host":"host","poort":"port","login":"login","commando's na het inloggen (één per regel)":"commands after login (one per line)","weg":"remove","aan":"on","regels":"lines","spots":"spots",
     "prefix of naam, bv. JA, VK, Bouvet":"prefix or name, e.g. JA, VK, Bouvet","band":"band",
+    "Telnet-cluster voor loggers":"Telnet cluster for loggers","Telnet-cluster":"Telnet cluster","ook voor andere pc's op het LAN":"also for other PCs on the LAN",
+    "Loggers zoals Not1MM of N1MM verbinden hiermee als met een gewoon DX-cluster en krijgen dezelfde spots als de radio. In Not1MM: cluster-server 127.0.0.1, poort zoals hierboven.":"Loggers such as Not1MM or N1MM connect to this like to an ordinary DX cluster and get the same spots as the radio. In Not1MM: cluster server 127.0.0.1, port as above.",
+    "luistert op":"listening on","uit":"off","verbonden loggers":"connected loggers","geen logger verbonden":"no logger connected",
   },
   de: {
     "Station en radio":"Station und Radio","Mijn roepnaam":"Mein Rufzeichen","Mijn locator":"Mein Locator","TCI van de radio":"TCI des Radios",
@@ -148,6 +160,9 @@ const I18N = {
     "alleen werkende":"nur funktionierende","tot 300 km":"bis 300 km","verder dan 3000 km":"weiter als 3000 km","aanbevolen":"empfohlen","gesorteerd op afstand vanaf je locator":"nach Entfernung von deinem Locator sortiert","Vul je locator in bij Station en radio: nu wordt de afstand gerekend vanaf het midden van je land.":"Trage deinen Locator unter Station und Radio ein: die Entfernung wird jetzt von der Mitte deines Landes berechnet.","Vul je roepnaam en locator in bij Station en radio, dan staan de clusters op afstand en zie je de aanbevolen node.":"Trage Rufzeichen und Locator unter Station und Radio ein, dann werden die Cluster nach Entfernung sortiert und der empfohlene Knoten angezeigt.","Lijst bijwerken":"Liste aktualisieren","Test nu":"Jetzt testen","vul host en poort in":"Host und Port eintragen","bezig…":"teste…","kies uit de lijst…":"aus der Liste wählen…","clusterlijst":"Clusterliste","clusters":"Cluster","werkend op":"funktionierend am","nog niet gecontroleerd":"noch nicht geprüft","ophalen uit de BoltStation-repo…":"aus dem BoltStation-Repo holen…",
     "opgeslagen":"gespeichert","verbonden":"verbunden","niet verbonden":"nicht verbunden","in":"rein","door":"durch","tegengehouden":"gefiltert","naam":"Name","host":"Host","poort":"Port","login":"Login","commando's na het inloggen (één per regel)":"Befehle nach dem Login (einer pro Zeile)","weg":"entfernen","aan":"an","regels":"Zeilen","spots":"Spots",
     "prefix of naam, bv. JA, VK, Bouvet":"Präfix oder Name, z. B. JA, VK, Bouvet","band":"Band",
+    "Telnet-cluster voor loggers":"Telnet-Cluster für Logger","Telnet-cluster":"Telnet-Cluster","ook voor andere pc's op het LAN":"auch für andere PCs im LAN",
+    "Loggers zoals Not1MM of N1MM verbinden hiermee als met een gewoon DX-cluster en krijgen dezelfde spots als de radio. In Not1MM: cluster-server 127.0.0.1, poort zoals hierboven.":"Logger wie Not1MM oder N1MM verbinden sich damit wie mit einem normalen DX-Cluster und bekommen dieselben Spots wie das Radio. In Not1MM: Cluster-Server 127.0.0.1, Port wie oben.",
+    "luistert op":"hört auf","uit":"aus","verbonden loggers":"verbundene Logger","geen logger verbonden":"kein Logger verbunden",
   },
 };
 let lang = localStorage.getItem("boltcluster.lang") || "nl";
@@ -267,6 +282,7 @@ function fillForm() {
   const f = cfg.filters;
   $("mycall").value = cfg.mycall || ""; $("locator").value = cfg.locator || "";
   $("tciurl").value = cfg.tci.url; $("tcion").checked = cfg.tci.enabled !== false;
+  const tel = cfg.telnet || {}; $("telon").checked = tel.enabled !== false; $("telport").value = tel.port || 7373; $("tellan").checked = !!tel.lan;
   chips("bands", BANDS, f.bands); chips("modes", MODES, f.modes); chips("dxContinents", CONT, f.dxContinents); chips("spotterContinents", CONT, f.spotterContinents);
   for (const k of ["dxEntities","dxEntitiesBlock","dxCqZones","callsAllow","callsBlock","spottersBlock","wordsRequire","wordsBlock"]) $(k).value = (f[k] || []).join(", ");
   for (const k of ["radioBandOnly","spotterSameEntity","spotterSameCqZone","alwaysMyCall"]) $(k).checked = !!f[k];
@@ -279,6 +295,7 @@ function readForm() {
   const f = cfg.filters;
   cfg.mycall = $("mycall").value.trim().toUpperCase(); cfg.locator = $("locator").value.trim().toUpperCase();
   cfg.tci = { url: $("tciurl").value.trim(), enabled: $("tcion").checked };
+  cfg.telnet = { enabled: $("telon").checked, port: +$("telport").value || 7373, lan: $("tellan").checked };
   f.bands = chipVals("bands"); f.modes = chipVals("modes"); f.dxContinents = chipVals("dxContinents"); f.spotterContinents = chipVals("spotterContinents");
   for (const k of ["dxEntities","dxEntitiesBlock","callsAllow","callsBlock","spottersBlock","wordsRequire","wordsBlock"]) f[k] = list($(k).value);
   f.dxCqZones = list($("dxCqZones").value).map(Number).filter((x) => x > 0);
@@ -299,6 +316,11 @@ async function refresh(first) {
   $("ver").textContent = "v" + s.version;
   $("tcistate").innerHTML = `<span class="dot ${s.tci.connected ? "on" : ""}"></span>TCI ${s.tci.connected ? t("verbonden") : t("niet verbonden")}` +
     (s.tci.radioBand ? ` · ${s.tci.radioBand}` : "") + (s.tci.error && !s.tci.connected ? ` <span class="dim small">${esc(s.tci.error)}</span>` : "");
+  const tl = s.telnet || {};
+  $("telstate").innerHTML = !tl.running
+    ? (tl.error ? `<span class="dot"></span><span class="bad">${esc(tl.error)}</span>` : `<span class="dot"></span>${t("uit")}`)
+    : `<span class="dot on"></span>${t("luistert op")} ${esc(tl.host)}:${tl.port} · ` +
+      (tl.clients.length ? `${t("verbonden loggers")}: ${tl.clients.map((c) => esc(c.call) + " (" + esc(c.peer.split(":")[0]) + ")").join(", ")}` : t("geen logger verbonden"));
   $("counts").textContent = `${t("in")} ${s.counts.in} · ${t("door")} ${s.counts.ok} · ${t("tegengehouden")} ${s.counts.weg}`;
   s.sources.forEach((src, i) => {
     const el = document.querySelector(`[data-status="${i}"]`);

@@ -16,6 +16,7 @@ from . import __version__
 from .clusterlist import ClusterList
 from .cty import Cty, clean_call
 from .filters import DEFAULT_FILTERS, SpotFilter
+from .server import TelnetServer
 from .source import TelnetSource
 from .spots import Spot, band_of, parse_line, tci_mode
 from .tci import TciLink
@@ -28,6 +29,8 @@ DEFAULT_CONFIG: dict = {
     "language": "nl",
     "http": {"host": "127.0.0.1", "port": 8075},
     "tci": {"enabled": True, "url": "ws://127.0.0.1:40001"},
+    # BoltCluster als telnet-cluster voor loggers (Not1MM e.d.): standaard alleen op deze pc.
+    "telnet": {"enabled": True, "port": 7373, "lan": False},
     # Niets staat aan: zelf een host invullen en aanzetten (dit is het enige dat naar internet kan gaan).
     "sources": [
         {"name": "DX-cluster", "type": "cluster", "enabled": False, "host": "", "port": 7300, "login": "",
@@ -86,6 +89,7 @@ class BoltCluster:
         self.tci.on_connect = self.resend_all
         self.tci.on_vfo = self._on_vfo
         self._tci_task: asyncio.Task | None = None
+        self.telnet = TelnetServer(self)
         # op de radio: call → (spot, verzonden-tijd)
         self.live: dict[str, tuple[Spot, float]] = {}
         self.recent: deque[dict] = deque(maxlen=300)
@@ -142,6 +146,13 @@ class BoltCluster:
             self.tci.on_vfo = self._on_vfo
             if self.cfg["tci"].get("enabled", True):
                 self._tci_task = asyncio.ensure_future(self.tci.run())
+        # telnet-cluster voor loggers
+        if old is None or old.get("telnet") != self.cfg.get("telnet"):
+            tc = self.cfg.get("telnet") or {}
+            if tc.get("enabled", True):
+                await self.telnet.start("0.0.0.0" if tc.get("lan") else "127.0.0.1", int(tc.get("port") or 7373))
+            else:
+                await self.telnet.stop()
         # bronnen: alles opnieuw opzetten als er iets veranderde
         if old is None or old["sources"] != self.cfg["sources"] or old.get("mycall") != self.cfg.get("mycall"):
             for s in self.sources:
@@ -217,6 +228,7 @@ class BoltCluster:
         # zelfde call, zelfde plek, kort geleden al gestuurd: alleen de tijd bijwerken
         if prev and abs(prev[0].khz - spot.khz) < 0.5 and prev[0].mode == spot.mode and time.time() - prev[1] < 120:
             return
+        self.telnet.broadcast(spot)
         await self.send_spot(spot)
 
     def color(self, spot: Spot) -> int:
@@ -263,6 +275,7 @@ class BoltCluster:
             "cty": self.cty.source or "",
             "tci": {"url": self.tci.url, "connected": self.tci.connected, "error": self.tci.last_error,
                     "radioBand": self.filter.radio_band, "sent": self.tci.sent},
+            "telnet": self.telnet.state(),
             "sources": [
                 {"name": s.name, "enabled": bool(s.cfg.get("enabled")), "state": s.state, "error": s.last_error,
                  "lines": s.lines, "spots": s.spots,

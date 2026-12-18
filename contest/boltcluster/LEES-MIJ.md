@@ -40,7 +40,7 @@ Met "alleen werkende" verberg je de clusters die niet antwoordden. **Test nu** c
 
 De lijst zit in het programma. Elke maandag haalt GitHub Actions in de BoltStation-repo de actieve nodes op uit de DX Cluster Node Directory van AD1C (dxcluster.info), en test daarna zelf welke nog antwoorden. Van AD1C nemen we alleen node, adres, poort, locator, plaats, software en skimmer over; namen en e-mailadressen niet. **Lijst bijwerken** haalt die nieuwste lijst op uit de repo (`raw.githubusercontent.com/pe5jw/BoltStation`). Dat gebeurt alleen als je op de knop drukt, en er gaat niets terug. De opgehaalde lijst komt in `data/clusters.json`.
 
-Het webscherm en TCI blijven op deze pc. Er is geen login, geen account en geen telemetrie.
+Het webscherm, TCI en de telnet-cluster blijven op deze pc (de telnet-cluster alleen op het LAN als je dat zelf aanzet). Er is geen login, geen account en geen telemetrie.
 
 ## Filters
 
@@ -62,6 +62,18 @@ BoltCluster verbindt standaard met `ws://127.0.0.1:40001`, de TCI-poort van de e
 - `spot_delete:CALL;` als een spot te oud is of niet meer door het filter komt.
 
 Andere TCI-programma's krijgen de spots dus ook. Een klik op een spot in BoltStation stuurt `clicked_on_spot:CALL,FREQ;` naar alle TCI-programma's. Een logger kan die call dan meteen invullen.
+
+## Telnet-cluster voor loggers
+
+BoltCluster is zelf ook een eenvoudig DX-cluster. Loggers zoals **Not1MM**, N1MM of andere programma's verbinden ermee zoals met elk ander telnet-cluster en krijgen **dezelfde gefilterde spots** als het spectrum van BoltStation.
+
+- Standaard staat hij **aan** op poort **7373**, alleen voor deze pc (`127.0.0.1`).
+- Met "ook voor andere pc's op het LAN" luistert hij op alle netwerkkaarten, zodat een logger op een andere pc in huis ook kan verbinden. Er is geen wachtwoord, zet dit dus alleen aan op je eigen netwerk.
+- Inloggen gaat zoals bij elk cluster: op `login:` geef je je roepnaam. Daarna krijg je eerst de spots die nu op de radio staan, en daarna elke nieuwe spot die door het filter komt.
+- Commando's van de logger (filters, `set/dx`, `sh/wwv`) negeert BoltCluster: het filteren doe je in het webscherm. `sh/dx` geeft de spots die nu op de radio staan, `bye` sluit af.
+- In het webscherm zie je onder "Telnet-cluster voor loggers" welke loggers verbonden zijn.
+
+**Not1MM:** zet in de instellingen op het tabblad **Cluster** de server op `127.0.0.1` en de poort op `7373` (dat is ook de standaardpoort van Not1MM), en de mode op OPEN. Login mag leeg blijven, dan gebruikt Not1MM de operator. Open daarna het clustervenster en klik op Connect. De bandmap van Not1MM vult zich met dezelfde spots.
 
 ## Landenlijst
 
