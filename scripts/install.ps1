@@ -329,8 +329,12 @@ if ($NoContest -or $EngineOnly) {
                 if ($app -eq "not1mm") {
                     Run $VPy ($pyi + @("--name", "not1mm", "--windowed",
                         "--collect-submodules", "not1mm", "--collect-data", "not1mm",
+                        # De contestlijst komt uit plugins\*.py op schijf; --collect-data neemt geen .py mee
+                        "--add-data", "$(Join-Path $src 'not1mm\plugins');not1mm\plugins",
                         "--collect-all", "notctyparser", "--collect-all", "sounddevice", "--collect-all", "soundfile", "--collect-all", "adif_io",
                         (Join-Path $Contest "not1mm\launcher.py")))
+                    $n = @(Get-ChildItem (Join-Path $dist "not1mm\_internal\not1mm\plugins") -Filter *.py -ErrorAction SilentlyContinue).Count
+                    if ($n -lt 50) { throw "Not1MM-build mist de contest-plugins ($n gevonden)" }
                 } else {
                     Run $VPy @("-m", "pip", "install", "-q", "textual-serve")
                     Run $VPy @("-m", "pip", "install", "-q", "--no-deps", (Join-Path $Contest "renfield\plus"))

@@ -47,10 +47,14 @@ jobs:
         run: |
           python -m pip install -q ./src pyinstaller
           if [ "$APP" = not1mm ]; then
+            # De contestlijst komt uit plugins/*.py op schijf (glob); --collect-data neemt geen .py mee.
+            sep=":"; [ "$RUNNER_OS" = Windows ] && sep=";"
             python -m PyInstaller --noconfirm --clean --log-level WARN --name not1mm --windowed \
-              --collect-submodules not1mm --collect-data not1mm \
+              --collect-submodules not1mm --collect-data not1mm --add-data "src/not1mm/plugins${sep}not1mm/plugins" \
               --collect-all notctyparser --collect-all sounddevice --collect-all soundfile --collect-all adif_io \
               --distpath dist --workpath build contest/not1mm/launcher.py
+            n=$(ls dist/not1mm/_internal/not1mm/plugins/*.py | wc -l)
+            echo "contest-plugins: $n"; [ "$n" -ge 50 ] || { echo "FOUT: contest-plugins ontbreken"; exit 1; }
           else
             python -m pip install -q textual-serve pytest
             # renfield-plus bovenop de gepatchte Renfield; eerst de tests (incl. upstream-vingerafdruk)
