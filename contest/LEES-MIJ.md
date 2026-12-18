@@ -64,6 +64,14 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 - De Not1MM-stations en Renfield moeten op hetzelfde LAN zitten (multicast 239.1.1.1). Het webscherm
   kan wel via het tailnet.
 
+Dit is **renfield-plus**: het originele Renfield met een veiligere verwerking erbovenop.
+- Een QSO wordt pas bevestigd als het echt is opgeslagen; anders stuurt Not1MM het vanzelf opnieuw.
+- Kapotte of kwaadaardige pakketten op het LAN kunnen het log niet meer wissen of de server laten crashen.
+- Twee operators die dezelfde call in dezelfde seconde loggen houden allebei hun QSO.
+- Een bestaande database wordt bij de eerste start omgebouwd, met een back-up ernaast.
+- `renfield.exe --origineel` start het ongewijzigde Renfield op dezelfde data, voor als er iets mis lijkt.
+- Not1MM hoeft hiervoor niet aangepast te worden.
+
 Aanpassing (R1): alle data (`server_database.db`, exports) in `data\` naast het programma of in
 `RENFIELD_HOME`.
 

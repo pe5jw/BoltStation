@@ -10,7 +10,8 @@ ook en zet de zips erbij (`release.yml` → job `contest`). Voor gebruikers: zie
 | `not1mm/patches/` | N1 data-map, N2 spraak via TCI-audio, N3 geen automatisch internet, N4 spraakbestanden uit BoltStation, N5 menu Setup BoltStation (local), N6 RTTY via TCI (`rtty_text`) |
 | `renfield/lock` | commit van Renfield; opgehaald uit de fork pe5jw/renfield, met mbridak/renfield als terugval |
 | `renfield/patches/` | R1 data-map |
-| `*/launcher.py` | startpunt voor PyInstaller (Renfield: ook `--web`) |
+| `renfield/plus/` | renfield-plus: laag bovenop Renfield (veilige database, ACK pas na opslaan, tests met upstream-vingerafdruk); zit in de build |
+| `*/launcher.py` | startpunt voor PyInstaller (Renfield: start renfield-plus; ook `--web` en `--origineel`) |
 | `boltcluster/` | BoltCluster: eigen code (geen upstream), build `.github/workflows/cluster.yml`, uitleg [boltcluster/LEES-MIJ.md](boltcluster/LEES-MIJ.md) |
 | `fetch.sh` | `bash contest/fetch.sh not1mm|renfield <map> [--no-patches]`: ophalen (uit de fork) + patchen |
 

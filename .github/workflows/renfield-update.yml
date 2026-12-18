@@ -1,7 +1,7 @@
 # Renfield-update: kijkt of upstream (mbridak/renfield) een nieuwere versie op main heeft dan
 # contest/renfield/lock. Renfield heeft geen git-tags; de versie staat in pyproject.toml
 # (dezelfde die op PyPI komt). Is die hoger dan de versie in de lock, dan:
-#   1. rapport: passen de patches R1–R…, wat is er veranderd in bestanden die wij patchen,
+#   1. rapport: passen de patches R1–R…, slagen de renfield-plus-tests (vingerafdruk), wat is er veranderd in bestanden die wij patchen,
 #      nieuwe netwerkcode, afhankelijkheden, lijst van commits
 #   2. branch renfield/<versie> met de nieuwe lock (commit = main van upstream)
 #   3. pull request (of issue als dat niet mag) met het rapport en een checklist
@@ -65,6 +65,27 @@ jobs:
           echo "ok=$([ $? = 0 ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
           cat report.md >> "$GITHUB_STEP_SUMMARY"
 
+      - name: renfield-plus testen op de nieuwe versie
+        if: steps.v.outputs.todo == '1' && steps.r.outputs.ok == '1'
+        run: |
+          set +e
+          python3 -m venv /tmp/v && . /tmp/v/bin/activate
+          git -C up worktree add -q --detach ../new "${{ steps.v.outputs.new }}"
+          for p in contest/renfield/patches/*.diff; do git -C new apply --whitespace=nowarn "$p"; done
+          pip install -q ./new pytest && pip install -q --no-deps ./contest/renfield/plus
+          python -m pytest -q contest/renfield/plus > plus.txt 2>&1; code=$?
+          {
+            echo "### renfield-plus"
+            echo
+            if [ $code = 0 ]; then echo "✅ Alle tests slagen, ook de upstream-vingerafdruk."
+            else
+              echo "❌ Tests falen. Een fout in \`test_upstream_drift\` betekent: upstream veranderde iets waar renfield-plus op steunt. Loop die functies na, pas \`contest/renfield/plus\` aan en draai \`scripts/update_fingerprint.py\` (zie \`contest/renfield/plus/UPSTREAM.md\`). De contest-build op de branch blijft rood tot dat gedaan is."
+              echo; echo '<details><summary>pytest</summary>'; echo; echo '```'; tail -40 plus.txt; echo '```'; echo '</details>'
+            fi
+            echo
+          } >> report.md
+          tail -20 plus.txt
+
       - name: Branch, pull request en build
         if: steps.v.outputs.todo == '1' && steps.r.outputs.ok == '1'
         env:
@@ -82,6 +103,7 @@ jobs:
 
           ### Checklist
           - [ ] **Fork bijwerken:** op GitHub \`pe5jw/renfield\` → *Sync fork* (de builds halen de commit tot die tijd bij upstream)
+          - [ ] renfield-plus-tests groen (zie hierboven); zo niet: aanpassen en vingerafdruk bijwerken op deze branch
           - [ ] Contest-build op deze branch groen (Windows + Linux, starttest) — zie *Actions* → contest, branch \`$BR\`; de zips staan daar als artifacts
           - [ ] Bestanden die wij patchen en nieuwe netwerkcode nagelopen (lijsten hierboven)
           - [ ] Met Not1MM geprobeerd: QSO's komen binnen en worden bevestigd, webscherm (\`--web\`) werkt, data in de data-map

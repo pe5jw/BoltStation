@@ -52,9 +52,12 @@ jobs:
               --collect-all notctyparser --collect-all sounddevice --collect-all soundfile --collect-all adif_io \
               --distpath dist --workpath build contest/not1mm/launcher.py
           else
-            python -m pip install -q textual-serve
+            python -m pip install -q textual-serve pytest
+            # renfield-plus bovenop de gepatchte Renfield; eerst de tests (incl. upstream-vingerafdruk)
+            python -m pip install -q --no-deps ./contest/renfield/plus
+            python -m pytest -q contest/renfield/plus
             python -m PyInstaller --noconfirm --clean --log-level WARN --name renfield \
-              --collect-submodules renfield --collect-data renfield \
+              --collect-submodules renfield --collect-data renfield --collect-submodules renfield_plus \
               --collect-all textual --collect-all textual_serve --collect-all rich \
               --distpath dist --workpath build contest/renfield/launcher.py
           fi
@@ -65,8 +68,8 @@ jobs:
           cp contest/LEES-MIJ.md "dist/$APP/LEES-MIJ.md"
           {
             echo "$APP $ver, gebouwd voor gebruik met BoltStation"
-            src=https://github.com/mbridak/$APP; [ "$APP" = not1mm ] && src="https://github.com/pe5jw/not1mm (fork van mbridak/not1mm)"
-            echo "Bron: $src commit $(awk '{print $1; exit}' contest/$APP/lock)"
+            echo "Bron: https://github.com/pe5jw/$APP (fork van mbridak/$APP) commit $(awk '{print $1; exit}' contest/$APP/lock)"
+            [ "$APP" = renfield ] && echo "Met renfield-plus $(python -c 'import renfield_plus as p; print(p.__version__)') (contest/renfield/plus in pe5jw/BoltStation); --origineel start het ongewijzigde Renfield."
             echo "Met de patches die hier naast staan (*.diff). Licentie: GNU GPL v3."
           } > "dist/$APP/BRON.txt"
       - name: Starttest (Windows)
@@ -108,6 +111,10 @@ jobs:
             code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:18800/ || true)
             kill $pid || true
             echo "webscherm: $code"; [ "$code" = 200 ] || exit 1
+            # TUI met renfield-plus in een pseudo-terminal: moet blijven draaien en de plus-log maken
+            set +e; TERM=xterm timeout 10 script -qc "$dir/renfield" /dev/null >/dev/null; code=$?; set -e
+            [ "$code" = 124 ] || { echo "FOUT: renfield gestopt (exit $code)"; exit 1; }
+            [ -f "$dir/data/renfield_plus.log" ] || { echo "FOUT: renfield-plus niet gestart (geen data/renfield_plus.log)"; exit 1; }
           fi
           ls "$dir/data"
           [ ! -e ~/.config/$APP ] && [ ! -e ~/.local/share/$APP ] || { echo "FOUT: schreef naar het profiel"; exit 1; }

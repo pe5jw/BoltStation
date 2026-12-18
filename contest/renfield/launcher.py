@@ -1,6 +1,8 @@
 """Startpunt voor de BoltStation-build van Renfield (PyInstaller).
 
-  renfield            terminal-scherm (TUI)
+  renfield            terminal-scherm (TUI), met renfield-plus (veilige database, ACK na opslaan)
+  renfield --origineel
+                      het ongewijzigde Renfield, voor als er iets mis lijkt
   renfield --web [host] [poort]
                       hetzelfde scherm als webpagina (standaard 127.0.0.1 8000;
                       0.0.0.0 voor het LAN/tailnet)
@@ -28,7 +30,10 @@ def main() -> None:
         command = f'"{sys.executable}"' if frozen else f'"{sys.executable}" "{Path(__file__).resolve()}"'
         Server(command, host=host, port=port, title="Renfield").serve()
         return
-    from renfield.__main__ import run
+    if args and args[0] == "--origineel":
+        from renfield.__main__ import run
+    else:
+        from renfield_plus.__main__ import run
 
     run()
 
