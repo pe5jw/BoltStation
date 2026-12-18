@@ -23,7 +23,7 @@ PROMPT_LOGIN = b"\r\nBoltCluster " + __version__.encode() + b"\r\nlogin: "
 
 def format_spot(spot: Spot) -> str:
     """DX-cluster-regel in het gangbare formaat (zoals DXSpider), 75 tekens + tijd."""
-    spotter = (spot.spotter or "?").rstrip(":")[:9] + ":"
+    spotter = (spot.spotter or "?").rstrip(":") + ":"  # niet inkorten: anders valt "-#" (skimmer) weg
     utc = spot.utc or time.strftime("%H%M", time.gmtime(spot.received))
     comment = (spot.comment or "").replace("\r", " ").replace("\n", " ")
     return f"DX de {spotter:<10}{spot.khz:>8.1f}  {spot.dx[:12]:<12} {comment[:30]:<30} {utc[:4]}Z"
