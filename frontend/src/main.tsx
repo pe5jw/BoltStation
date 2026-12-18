@@ -11,6 +11,7 @@ import { Placeholder } from "./panels/Placeholder";
 import { CwPanel } from "./panels/Cw";
 import { DigitalPanel } from "./panels/Digital";
 import { LogPanel } from "./panels/Log";
+import { BandmapPanel } from "./panels/Bandmap";
 import { HardwarePanel } from "./panels/Hardware";
 import { MemoryPanel } from "./panels/Memory";
 import { DspPanel, SettingsPanel } from "./panels/Settings";
@@ -196,6 +197,8 @@ function App() {
             <DigitalPanel />
           ) : panel === "log" ? (
             <LogPanel />
+          ) : panel === "bandmap" ? (
+            <BandmapPanel />
           ) : panel === "cw" ? (
             <CwPanel />
           ) : panel === "memory" ? (

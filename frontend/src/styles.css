@@ -494,3 +494,28 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .hell-strip { border: 1px solid var(--line); border-radius: 4px; line-height: 0; overflow: hidden; }
 .hell-strip canvas { width: 100%; height: auto; image-rendering: pixelated; }
 .psk-wf-mark.sub { opacity: 0.55; }
+
+/* Bandmap (DX-spots op een verticale frequentieschaal) */
+.bandmap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bandmap-bar { padding: 0.4em 0.6em; border-bottom: 1px solid var(--line); background: var(--panel); }
+.bandmap-empty { padding: 1.5em 1em; }
+.bandmap-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; position: relative; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
+.bandmap-canvas { position: relative; min-width: 100%; }
+.bandmap-scale { position: absolute; left: 0; top: 0; bottom: 0; width: 5.2em; border-right: 1px solid var(--line); cursor: pointer; }
+.bandmap-tick { position: absolute; right: 0; width: 0.4em; border-top: 1px solid var(--line); }
+.bandmap-tick.major { width: 0.8em; border-top-color: var(--dim); }
+.bandmap-tick span { position: absolute; right: 1.1em; top: -0.65em; font-size: 0.75em; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bandmap-pass { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--accent) 12%, transparent); pointer-events: none; }
+.bandmap-vfo { position: absolute; left: 0; right: 0; border-top: 1px solid var(--accent); pointer-events: none; z-index: 2; }
+.bandmap-vfo span { position: absolute; left: 0.2em; top: -0.75em; font-size: 0.75em; font-weight: 700; color: var(--bg); background: var(--accent); padding: 0 0.3em; border-radius: 2px; font-variant-numeric: tabular-nums; }
+.bandmap-leaders { position: absolute; left: 5.2em; top: 0; pointer-events: none; }
+.bandmap-spot { position: absolute; left: calc(5.2em + 24px); right: 0.4em; height: 16px; padding: 0 0.4em; margin: 0; display: flex; align-items: center; gap: 0.6em; font-size: 12px; line-height: 16px; text-align: left; border: none; border-left: 2px solid; border-radius: 0; white-space: nowrap; overflow: hidden; cursor: pointer; font-family: inherit; background: var(--bg); z-index: 3; }
+.bandmap-spot:hover { background: color-mix(in srgb, var(--text) 10%, var(--bg)); }
+.bandmap-spot.near { background: color-mix(in srgb, var(--accent) 22%, var(--bg)); }
+.bandmap-spot.old > * { opacity: 0.55; }
+.bandmap-spot .bm-f { color: var(--dim); font-variant-numeric: tabular-nums; min-width: 5.5em; }
+.bandmap-spot b { min-width: 6.5em; letter-spacing: 0.02em; }
+.bandmap-spot .bm-m { color: var(--dim); min-width: 3em; }
+.bandmap-spot .bm-a { color: var(--dim); min-width: 3.5em; }
+.bandmap-spot .bm-c { color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+.bandmap-note { position: sticky; bottom: 0; padding: 0.6em 1em; background: var(--panel); border-top: 1px solid var(--line); }

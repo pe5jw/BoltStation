@@ -1,5 +1,7 @@
-// Instellingen → Weergave: taal en kleurthema.
+// Instellingen → Weergave: hoofdscherm, TCI-spots, taal en kleurthema.
 import { useState } from "react";
+import { setSpotsEnabled, useSpotsEnabled } from "../engine/spots";
+import { openPanel } from "../ui/windows";
 import { getTheme, getTrxLayout, lang, setLang, setTheme, setTrxLayout, T, type Lang, type Theme, type TrxLayout } from "../i18n";
 
 const THEMES: { id: Theme; label: string; sw: [string, string, string] }[] = [
@@ -13,6 +15,7 @@ const THEMES: { id: Theme; label: string; sw: [string, string, string] }[] = [
 export function AppearancePanel() {
   const [theme, setT] = useState<Theme>(getTheme);
   const [layout, setL] = useState<TrxLayout>(getTrxLayout);
+  const spotsOn = useSpotsEnabled();
   return (
     <div className="panel-body appearance">
       <h3>{T("Hoofdscherm")}</h3>
@@ -25,6 +28,22 @@ export function AppearancePanel() {
       </div>
       <p className="dim small">
         {T("Compact: band, mode, filter, AGC en stap als één regel die je openklapt (met vastzetten), één meter en de spectrum-instellingen onder het tandwiel. Uitgebreid: alle knoppen zichtbaar, zoals vroeger.")}
+      </p>
+
+      <h3>{T("TCI-spots")}</h3>
+      <div className="row">
+        <button className={spotsOn ? "on" : ""} onClick={() => setSpotsEnabled(true)}>
+          {T("Aan")}
+        </button>
+        <button className={!spotsOn ? "on" : ""} onClick={() => setSpotsEnabled(false)}>
+          {T("Uit")}
+        </button>
+        <button className="ghost" onClick={() => void openPanel("bandmap")}>
+          {T("Bandmap openen")}
+        </button>
+      </div>
+      <p className="dim small">
+        {T("DX-spots die BoltCluster of je logger via TCI stuurt, in het spectrum en in de bandmap. Uit: ze worden niet getoond (de engine en andere TCI-programma's krijgen ze nog wel).")}
       </p>
 
       <h3>{T("Taal")}</h3>

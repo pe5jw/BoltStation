@@ -2,10 +2,10 @@ import { T } from "../i18n";
 // Losse vensters per paneel. In Tauri: echte native vensters (vrij over alle
 // monitoren, positie/grootte onthouden in <data>/windows.json). In een browser: popup.
 
-export type PanelId = "trx" | "audio" | "dsp" | "cw" | "digital" | "memory" | "hardware" | "log" | "settings";
+export type PanelId = "trx" | "audio" | "dsp" | "cw" | "digital" | "memory" | "hardware" | "log" | "bandmap" | "settings";
 
 /** Vensters die in de menubalk staan; Audio, DSP, Hardware en Geheugen zitten in Instellingen; CW is een tabblad in de Decoder. */
-export const MENU: PanelId[] = ["trx", "digital", "log", "settings"];
+export const MENU: PanelId[] = ["trx", "digital", "bandmap", "log", "settings"];
 
 export const PANELS: { id: PanelId; title: string; w: number; h: number }[] = [
   { id: "trx", title: T("TRX"), w: 1280, h: 800 },
@@ -16,6 +16,7 @@ export const PANELS: { id: PanelId; title: string; w: number; h: number }[] = [
   { id: "memory", title: T("Geheugen"), w: 640, h: 560 },
   { id: "hardware", title: T("Hardware"), w: 820, h: 820 },
   { id: "log", title: T("Log"), w: 1000, h: 820 },
+  { id: "bandmap", title: T("Bandmap"), w: 520, h: 820 },
   { id: "settings", title: T("Instellingen"), w: 960, h: 860 },
 ];
 
