@@ -1,0 +1,43 @@
+# Test van scripts/install.ps1 stap 6 (BoltContestSuite) op Windows: bouwen, en een tweede
+# run moet alles overslaan. De engine en de app worden hier niet gebouwd (-ContestOnly).
+name: install-test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/install.ps1, .github/workflows/install-test.yml]
+
+jobs:
+  contest:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install.ps1 -ContestOnly
+        shell: powershell
+        run: .\scripts\install.ps1 -ContestOnly -Dir "$env:RUNNER_TEMP\bs"
+      - name: Resultaat
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\bs"
+          foreach ($f in "not1mm\not1mm.exe", "renfield\renfield.exe", "boltcluster\boltcluster.exe") {
+            if (-not (Test-Path (Join-Path $d $f))) { throw "ontbreekt: $f" }
+            Write-Host "ok: $f"
+          }
+          New-Item -ItemType Directory -Force "$d\boltcluster\data" | Out-Null
+          Set-Content "$d\boltcluster\data\blijft.txt" "x"
+      - name: Tweede run slaat alles over en laat data staan
+        shell: powershell
+        run: |
+          $out = .\scripts\install.ps1 -ContestOnly -Dir "$env:RUNNER_TEMP\bs" *>&1 | Out-String
+          Write-Host $out
+          if (($out | Select-String "ongewijzigd, overgeslagen" -AllMatches).Matches.Count -ne 3) { throw "niet alles overgeslagen" }
+      - name: Opnieuw bouwen met -ForceContest bewaart data
+        shell: powershell
+        run: |
+          .\scripts\install.ps1 -ContestOnly -ForceContest -Dir "$env:RUNNER_TEMP\bs"
+          if (-not (Test-Path "$env:RUNNER_TEMP\bs\boltcluster\data\blijft.txt")) { throw "data-map is weg" }
+          & "$env:RUNNER_TEMP\bs\boltcluster\boltcluster.exe" --version

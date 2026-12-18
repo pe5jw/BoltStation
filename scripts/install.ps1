@@ -1,6 +1,7 @@
 # BoltStation — installatie op Windows x64
 #
 #   .\scripts\install.ps1 [-Dir C:\BoltStation] [-Port 4040] [-EngineOnly] [-AppOnly] [-ForceEngine]
+#                         [-NoContest] [-ContestOnly] [-ForceContest]
 #
 # De engine wordt alleen opnieuw gebouwd als engine.lock of engine-patches\ veranderd
 # zijn sinds de vorige keer (of met -ForceEngine). -AppOnly slaat de engine altijd over.
@@ -10,12 +11,20 @@
 # 3. bouwt de engine (self-contained, .NET 10 SDK nodig)
 # 4. bouwt de BoltStation-app (Node 20+, Rust en VS Build Tools nodig; overslaan met -EngineOnly)
 # 5. schrijft config\engine.json, start.bat en een snelkoppeling in het Startmenu
+# 6. bouwt de BoltContestSuite (Python 3.11+ nodig; overslaan met -NoContest):
+#    Not1MM-BoltStation, Renfield-plus en BoltCluster in <Dir>\not1mm, \renfield en \boltcluster.
+#    -ContestOnly: alleen stap 6 (engine en app blijven zoals ze zijn).
+#    Alleen opnieuw gebouwd als hun bron in de repo veranderd is (of met -ForceContest).
+#    De data-map van elk programma blijft staan.
 param(
     [string]$Dir = "C:\BoltStation",
     [int]$Port = 4040,
     [switch]$EngineOnly,
     [switch]$AppOnly,
-    [switch]$ForceEngine
+    [switch]$ForceEngine,
+    [switch]$NoContest,
+    [switch]$ContestOnly,
+    [switch]$ForceContest
 )
 $ErrorActionPreference = "Stop"
 
@@ -32,6 +41,7 @@ function Run($exe, [string[]]$argv) {
 }
 
 if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64") { throw "Alleen Windows x64 wordt ondersteund." }
+if ($ContestOnly -and ($NoContest -or $EngineOnly -or $AppOnly)) { throw "-ContestOnly gaat niet samen met -NoContest, -EngineOnly of -AppOnly." }
 if ($AppOnly -and ($EngineOnly -or $ForceEngine)) { throw "-AppOnly gaat niet samen met -EngineOnly of -ForceEngine." }
 
 $Publish  = Join-Path $Dir "engine\publish"
@@ -49,7 +59,9 @@ $Stamp = EngineStamp
 $EngineCurrent = (Test-Path (Join-Path $Publish "StationEngine.exe")) -and
                  (Test-Path $StampFile) -and ((Get-Content $StampFile -Raw).Trim() -eq $Stamp)
 
-if ($AppOnly) {
+if ($ContestOnly) {
+    $BuildEngine = $false
+} elseif ($AppOnly) {
     if (-not (Test-Path (Join-Path $Publish "StationEngine.exe"))) { throw "Geen engine in $Publish; draai eerst zonder -AppOnly." }
     $BuildEngine = $false
 } elseif ($EngineOnly -or $ForceEngine) {
@@ -60,7 +72,7 @@ if ($AppOnly) {
 
 Write-Host "=== BoltStation installatie ===" -ForegroundColor Cyan
 Write-Host "map: $Dir   poort: $Port   engine: $EngineRef"
-"engine", "frontend", "config" | ForEach-Object { New-Item -ItemType Directory -Force -Path (Join-Path $Dir $_) | Out-Null }
+if (-not $ContestOnly) { "engine", "frontend", "config" | ForEach-Object { New-Item -ItemType Directory -Force -Path (Join-Path $Dir $_) | Out-Null } }
 
 # Draaiende BoltStation/engine houdt bestanden vast; eerst netjes stoppen.
 $running = Get-Process -Name "BoltStation", "StationEngine" -ErrorAction SilentlyContinue |
@@ -71,15 +83,18 @@ if ($running) {
     Start-Sleep -Seconds 1
 }
 
+if ($ContestOnly) {
+    Write-Host "`n── 1-5/6 engine, app en configuratie overgeslagen (-ContestOnly)" -ForegroundColor Yellow
+} else {
 if (-not $BuildEngine) {
-    Write-Host "`n── 1-3/5 engine overgeslagen ($(if ($AppOnly) { '-AppOnly' } else { 'engine.lock en patches ongewijzigd' }))" -ForegroundColor Yellow
+    Write-Host "`n── 1-3/6 engine overgeslagen ($(if ($AppOnly) { '-AppOnly' } else { 'engine.lock en patches ongewijzigd' }))" -ForegroundColor Yellow
 } else {
 Need git "Installeer Git for Windows."
 Need dotnet "Installeer de .NET 10 SDK: https://dot.net"
 if ([int]((dotnet --version).Split('.')[0]) -lt 10) { throw ".NET 10 SDK nodig (gevonden $(dotnet --version))." }
 
 # ── 1. engine-broncode ────────────────────────────────────────────────────
-Write-Host "`n── 1/5 engine-broncode ophalen" -ForegroundColor Yellow
+Write-Host "`n── 1/6 engine-broncode ophalen" -ForegroundColor Yellow
 $Src = Join-Path $Dir "engine-src"
 if (Test-Path (Join-Path $Src ".git")) { Run git @("-C", $Src, "fetch", "-q", "origin") }
 else { Run git @("-c", "core.autocrlf=false", "clone", "-q", $EngineRepo, $Src) }
@@ -88,7 +103,7 @@ Run git @("-C", $Src, "checkout", "-q", "--force", $EngineRef)
 Run git @("-C", $Src, "clean", "-fdq")
 
 # ── 2. patches ────────────────────────────────────────────────────────────
-Write-Host "── 2/5 patches toepassen" -ForegroundColor Yellow
+Write-Host "── 2/6 patches toepassen" -ForegroundColor Yellow
 # Let op: -Filter kent geen [0-9]; daarom filteren met een regex.
 $Patches = Get-ChildItem (Join-Path $RepoDir "engine-patches") -File |
     Where-Object { $_.Name -match '^\d\d-.+\.diff$' } | Sort-Object Name
@@ -100,7 +115,7 @@ foreach ($patch in $Patches) {
 }
 
 # ── 3. engine bouwen ──────────────────────────────────────────────────────
-Write-Host "── 3/5 engine bouwen (kan enkele minuten duren)" -ForegroundColor Yellow
+Write-Host "── 3/6 engine bouwen (kan enkele minuten duren)" -ForegroundColor Yellow
 if (Test-Path $Publish) { Remove-Item -Recurse -Force $Publish }
 Run dotnet @("publish", (Join-Path $Src "StationEngine\StationEngine.csproj"),
     "-c", "Release", "-r", "win-x64", "--self-contained", "true", "-o", $Publish, "--nologo", "-v", "q")
@@ -133,7 +148,7 @@ Set-Content -Encoding ASCII $StampFile $Stamp
 # ── 4. BoltStation-app bouwen ─────────────────────────────────────────────
 $App = Join-Path $Dir "frontend\BoltStation.exe"
 if (-not $EngineOnly) {
-    Write-Host "── 4/5 BoltStation bouwen" -ForegroundColor Yellow
+    Write-Host "── 4/6 BoltStation bouwen" -ForegroundColor Yellow
     Need npm "Installeer Node.js 20 of nieuwer."
     Need cargo "Installeer Rust via https://rustup.rs (met de MSVC-toolchain)."
     Push-Location (Join-Path $RepoDir "frontend")
@@ -147,11 +162,11 @@ if (-not $EngineOnly) {
     if (Test-Path $Dist) { Remove-Item -Recurse -Force $Dist }
     Copy-Item (Join-Path $RepoDir "frontend\dist") $Dist -Recurse
 } else {
-    Write-Host "── 4/5 BoltStation overgeslagen (-EngineOnly)" -ForegroundColor Yellow
+    Write-Host "── 4/6 BoltStation overgeslagen (-EngineOnly)" -ForegroundColor Yellow
 }
 
 # ── 5. config + start ─────────────────────────────────────────────────────
-Write-Host "── 5/5 configuratie" -ForegroundColor Yellow
+Write-Host "── 5/6 configuratie" -ForegroundColor Yellow
 $Cfg = Join-Path $Dir "config\engine.json"
 if (-not (Test-Path $Cfg)) {
     [ordered]@{
@@ -190,4 +205,135 @@ if (Test-Path $App) {
     Write-Host "   snelkoppeling in het Startmenu aangemaakt"
 }
 
-Write-Host "`nKlaar. Starten: $Dir\start.bat of via het Startmenu." -ForegroundColor Green
+}  # einde -not $ContestOnly
+
+# ── 6. BoltContestSuite ───────────────────────────────────────────────────
+if ($NoContest -or $EngineOnly) {
+    Write-Host "── 6/6 BoltContestSuite overgeslagen" -ForegroundColor Yellow
+} else {
+    Write-Host "── 6/6 BoltContestSuite (Not1MM, Renfield-plus, BoltCluster)" -ForegroundColor Yellow
+    # Python 3.11 of nieuwer: liefst via de py-launcher
+    $Py = $null
+    $oldEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    foreach ($v in "3.13", "3.12", "3.11") {
+        if (Get-Command py -ErrorAction SilentlyContinue) {
+            & py "-$v" -c "import sys" 2>$null
+            if ($LASTEXITCODE -eq 0) { $Py = @("py", "-$v"); break }
+        }
+    }
+    if (-not $Py -and (Get-Command python -ErrorAction SilentlyContinue)) {
+        & python -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)" 2>$null
+        if ($LASTEXITCODE -eq 0) { $Py = @("python") }
+    }
+    $ErrorActionPreference = $oldEap
+    if (-not $Py) {
+        Write-Host "   Python 3.11+ niet gevonden: BoltContestSuite overgeslagen (https://www.python.org, of: winget install Python.Python.3.12)" -ForegroundColor Red
+    } else {
+        Need git "Installeer Git for Windows."
+        $Contest = Join-Path $RepoDir "contest"
+        $Build   = Join-Path $Dir "build\contest"
+        New-Item -ItemType Directory -Force -Path $Build | Out-Null
+        $Venv    = Join-Path $Build "venv"
+        $VPy     = Join-Path $Venv "Scripts\python.exe"
+        if (-not (Test-Path $VPy)) { Run $Py[0] (@($Py | Select-Object -Skip 1) + @("-m", "venv", $Venv)) }
+        Run $VPy @("-m", "pip", "install", "-q", "--upgrade", "pip", "pyinstaller")
+
+        # Vingerafdruk van een map in de repo (alle bestanden behalve caches en build-mappen)
+        function SrcStamp([string[]]$paths) {
+            $parts = @()
+            foreach ($p in $paths) {
+                Get-ChildItem $p -Recurse -File | Where-Object { $_.FullName -notmatch '\\(__pycache__|build|dist|data|\.pytest_cache)\\' } |
+                    Sort-Object FullName | ForEach-Object { $parts += "$($_.FullName.Substring($RepoDir.Path.Length))=$((Get-FileHash $_.FullName).Hash)" }
+            }
+            (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($parts -join ";")))).Hash
+        }
+
+        # Bron ophalen op de commit uit <app>\lock (fork pe5jw/<app>, anders upstream) en patches toepassen
+        function FetchApp($app, $dest) {
+            $commit = ((Get-Content (Join-Path $Contest "$app\lock") -TotalCount 1) -split "\s+")[0]
+            if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
+            Run git @("init", "-q", $dest)
+            $oldEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+            & git -C $dest fetch -q --depth 1 "https://github.com/pe5jw/$app.git" $commit 2>$null
+            $ok = $LASTEXITCODE -eq 0
+            $ErrorActionPreference = $oldEap
+            if (-not $ok) {
+                Write-Host "   ${app}: commit niet in de fork, van upstream (mbridak)" -ForegroundColor Yellow
+                Run git @("-C", $dest, "fetch", "-q", "--depth", "1", "https://github.com/mbridak/$app.git", $commit)
+            }
+            Run git @("-C", $dest, "checkout", "-q", "FETCH_HEAD")
+            Get-ChildItem (Join-Path $Contest "$app\patches") -Filter *.diff | Sort-Object Name | ForEach-Object {
+                Write-Host "   patch: $($_.Name)"
+                Run git @("-C", $dest, "apply", "--whitespace=nowarn", $_.FullName)
+            }
+        }
+
+        # PyInstaller-uitvoer naar <Dir>\<app>, de data-map laten staan
+        function Deploy($app, $exeName) {
+            $target = Join-Path $Dir $app
+            Get-Process -Name $exeName -ErrorAction SilentlyContinue |
+                Where-Object { $_.Path -and $_.Path.StartsWith($target, [StringComparison]::OrdinalIgnoreCase) } |
+                ForEach-Object { Write-Host "   $exeName draait nog; wordt gestopt" -ForegroundColor Yellow; $_ | Stop-Process -Force; Start-Sleep -Seconds 1 }
+            New-Item -ItemType Directory -Force -Path $target | Out-Null
+            Get-ChildItem $target -Force | Where-Object { $_.Name -ne "data" } | Remove-Item -Recurse -Force
+            Copy-Item (Join-Path $Build "dist\$app\*") $target -Recurse -Force
+        }
+
+        $apps = @(
+            @{ name = "not1mm";      exe = "not1mm";      src = @("contest\not1mm") },
+            @{ name = "renfield";    exe = "renfield";    src = @("contest\renfield") },
+            @{ name = "boltcluster"; exe = "boltcluster"; src = @("contest\boltcluster") }
+        )
+        foreach ($a in $apps) {
+            $app = $a.name
+            $stampFile = Join-Path $Dir "$app\.boltstation-build"
+            $stamp = SrcStamp ($a.src | ForEach-Object { Join-Path $RepoDir $_ })
+            $exe = Join-Path $Dir "$app\$($a.exe).exe"
+            if (-not $ForceContest -and (Test-Path $exe) -and (Test-Path $stampFile) -and ((Get-Content $stampFile -Raw).Trim() -eq $stamp)) {
+                Write-Host "   ${app}: ongewijzigd, overgeslagen"
+                continue
+            }
+            Write-Host "   $app bouwen"
+            $work = Join-Path $Build "work"
+            if (Test-Path $work) { Remove-Item -Recurse -Force $work }
+            $dist = Join-Path $Build "dist"
+            if (Test-Path (Join-Path $dist $app)) { Remove-Item -Recurse -Force (Join-Path $dist $app) }
+            $pyi = @("-m", "PyInstaller", "--noconfirm", "--clean", "--log-level", "WARN", "--distpath", $dist, "--workpath", $work, "--specpath", $work)
+            if ($app -eq "boltcluster") {
+                Run $VPy @("-m", "pip", "install", "-q", "websockets", "certifi")
+                $cl = Join-Path $Contest "boltcluster"
+                Run $VPy ($pyi + @("--name", "boltcluster", "--paths", $cl,
+                    "--collect-submodules", "boltcluster", "--collect-data", "boltcluster", "--collect-all", "websockets", "--collect-data", "certifi",
+                    (Join-Path $cl "launcher.py")))
+                Copy-Item (Join-Path $cl "LEES-MIJ.md"), (Join-Path $RepoDir "LICENSE") (Join-Path $dist "boltcluster")
+            } else {
+                $src = Join-Path $Build "src-$app"
+                FetchApp $app $src
+                Run $VPy @("-m", "pip", "install", "-q", $src)
+                if ($app -eq "not1mm") {
+                    Run $VPy ($pyi + @("--name", "not1mm", "--windowed",
+                        "--collect-submodules", "not1mm", "--collect-data", "not1mm",
+                        "--collect-all", "notctyparser", "--collect-all", "sounddevice", "--collect-all", "soundfile", "--collect-all", "adif_io",
+                        (Join-Path $Contest "not1mm\launcher.py")))
+                } else {
+                    Run $VPy @("-m", "pip", "install", "-q", "textual-serve")
+                    Run $VPy @("-m", "pip", "install", "-q", "--no-deps", (Join-Path $Contest "renfield\plus"))
+                    Run $VPy ($pyi + @("--name", "renfield",
+                        "--collect-submodules", "renfield", "--collect-data", "renfield", "--collect-submodules", "renfield_plus",
+                        "--collect-all", "textual", "--collect-all", "textual_serve", "--collect-all", "rich",
+                        (Join-Path $Contest "renfield\launcher.py")))
+                }
+                Get-ChildItem $src -Filter "LICENSE*" | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName (Join-Path $dist "$app\LICENSE-$app.txt") }
+                Copy-Item (Join-Path $Contest "$app\patches\*.diff"), (Join-Path $Contest "LEES-MIJ.md") (Join-Path $dist $app)
+            }
+            Deploy $app $a.exe
+            Set-Content -Encoding ASCII $stampFile $stamp
+            Write-Host "   $app -> $exe"
+        }
+    }
+}
+
+if (-not $ContestOnly) { Write-Host "`nKlaar. Starten: $Dir\start.bat of via het Startmenu." -ForegroundColor Green } else { Write-Host "`nKlaar." -ForegroundColor Green }
+if (-not $NoContest -and -not $EngineOnly) {
+    Write-Host "Contest-programma's: $Dir\not1mm\not1mm.exe, $Dir\renfield\renfield.exe, $Dir\boltcluster\boltcluster.exe" -ForegroundColor Green
+}
