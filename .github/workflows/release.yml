@@ -195,7 +195,7 @@ jobs:
             echo
             echo "## BoltContestSuite"
             echo
-            echo "Ook in deze release: **Not1MM $n1** en **Renfield $rf**, gebouwd voor gebruik met BoltStation (bestanden \`not1mm-…-boltstation-…\` en \`renfield-…-boltstation-…\`). Uitpakken en starten, alles in een \`data\`-map naast het programma. In Not1MM: File → Setup BoltStation (local)."
+            echo "Ook in deze release: **Not1MM $n1** en **Renfield $rf** (met Renfield-plus), gebouwd voor gebruik met BoltStation (bestanden \`not1mm-…-boltstation-…\` en \`renfield-…-boltstation-…\`). Uitpakken en starten, alles in een \`data\`-map naast het programma. In Not1MM: File → Setup BoltStation (local)."
             echo
             echo "Patches: $(ls contest/not1mm/patches | sed 's/-.*//' | tr '\n' ' ')(Not1MM), $(ls contest/renfield/patches | sed 's/-.*//' | tr '\n' ' ')(Renfield). Uitleg: [contest/LEES-MIJ.md](https://github.com/${{ github.repository }}/blob/main/contest/LEES-MIJ.md). Not1MM en Renfield: GNU GPL v3, © K6GTE en bijdragers; bron en patches zitten in elke zip."
           } >> "$NOTES"
