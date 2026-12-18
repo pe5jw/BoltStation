@@ -803,31 +803,6 @@ export function AnalysePanel() {
       </div>
 
       <div className="an-section">
-        <div className="dim an-head">{T("In de doorlaatband")}</div>
-        {!res || res.components.length === 0 ? (
-          <span className="dim">{res ? T("niets herkend (alleen ruis?)") : T("meten…")}</span>
-        ) : (
-          <div className="row wrap">
-            {res.components.map((c, i) => {
-              const ok = canOpen(c, state);
-              const range = c.lowHz != null && c.highHz != null ? `${Math.round(c.lowHz)}–${Math.round(c.highHz)} Hz` : `${Math.round(c.hz)} Hz`;
-              return (
-                <button
-                  key={`${c.kind}${i}`}
-                  className={`an-chip ${ok ? "" : "ghost"}`}
-                  disabled={!ok || !state}
-                  title={ok ? T("Naar de decoder voor dit signaal, met het signaal op de juiste plek") : c.kind === "psk63" ? T("PSK63 wordt (nog) niet gedecodeerd") : undefined}
-                  onClick={() => state && void openDecoder(engine, state, c).catch(() => {})}
-                >
-                  <b>{kindLabel(c)}</b> <span className="dim">{range} · {Math.round(c.snrDb)} dB</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <div className="an-section">
         <div className="dim an-head">{T("Signaalherkenning")}</div>
         <div className="row wrap">
           <button disabled={idBusy !== null || (!connected && !sample)} onClick={recognise} title={T("Kenmerken meten over {0} s audio en vergelijken met bekende signalen (digimodes, utility, militair, radar)", ID_SECONDS)}>
@@ -970,6 +945,31 @@ export function AnalysePanel() {
           )}
         </div>
       )}
+      {/* onderaan: deze lijst verandert steeds van lengte, zo springen de vaste onderdelen erboven niet mee */}
+      <div className="an-section">
+        <div className="dim an-head">{T("In de doorlaatband")}</div>
+        {!res || res.components.length === 0 ? (
+          <span className="dim">{res ? T("niets herkend (alleen ruis?)") : T("meten…")}</span>
+        ) : (
+          <div className="row wrap">
+            {[...res.components].sort((a, b) => a.hz - b.hz).map((c, i) => {
+              const ok = canOpen(c, state);
+              const range = c.lowHz != null && c.highHz != null ? `${Math.round(c.lowHz)}–${Math.round(c.highHz)} Hz` : `${Math.round(c.hz)} Hz`;
+              return (
+                <button
+                  key={`${c.kind}${i}`}
+                  className={`an-chip ${ok ? "" : "ghost"}`}
+                  disabled={!ok || !state}
+                  title={ok ? T("Naar de decoder voor dit signaal, met het signaal op de juiste plek") : c.kind === "psk63" ? T("PSK63 wordt (nog) niet gedecodeerd") : undefined}
+                  onClick={() => state && void openDecoder(engine, state, c).catch(() => {})}
+                >
+                  <b>{kindLabel(c)}</b> <span className="dim">{range} · {Math.round(c.snrDb)} dB</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
