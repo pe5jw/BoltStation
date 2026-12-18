@@ -519,3 +519,7 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .bandmap-spot .bm-a { color: var(--dim); min-width: 3.5em; }
 .bandmap-spot .bm-c { color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
 .bandmap-note { position: sticky; bottom: 0; padding: 0.6em 1em; background: var(--panel); border-top: 1px solid var(--line); }
+.wf-sw { display: inline-block; width: 3.2em; height: 1.1em; border: 1px solid var(--line); border-radius: 3px; }
+.line-sw { width: 1.8em; height: 1.4em; padding: 0; border: 2px solid var(--line); border-radius: 3px; }
+.line-sw.on { border-color: var(--text); outline: 2px solid var(--accent); }
+.spec-label { display: block; margin-top: 0.7em; margin-bottom: 0.3em; }

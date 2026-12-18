@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { specColors, wfPixel } from "../engine/specColors";
 import { getDxCall } from "../engine/cw";
 import { expandStation } from "../engine/station";
 import { StationHint } from "./Station";
@@ -109,8 +110,13 @@ export function PskPanel() {
       }
       const sorted = [...db].sort((a, b) => a - b);
       const floor = sorted[Math.floor(sorted.length * 0.3)];
+      const ownColors = specColors().decoder;
       for (let x = 0; x < w; x++) {
         const v = Math.max(0, Math.min(1, (db[x] - floor) / 30));
+        if (ownColors) {
+          wfPixel(row.data, x, v);
+          continue;
+        }
         row.data[x * 4] = Math.round(255 * Math.min(1, v * 2));
         row.data[x * 4 + 1] = Math.round(255 * Math.max(0, v * 2 - 0.6));
         row.data[x * 4 + 2] = Math.round(80 + 120 * (1 - v));

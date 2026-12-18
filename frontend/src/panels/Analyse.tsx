@@ -3,6 +3,7 @@
 // SSB-afstemhulp en de bandbreedte van het tegenstation.
 
 import { useEffect, useRef, useState } from "react";
+import { specColors, wfPixel } from "../engine/specColors";
 import { AudioAnalyser, wideAnalysis, type AnalyseFrame, type AnalyseResult, type Component, kindLabel } from "../engine/analyse";
 import { type BandwidthSpectrum, type EngineClient, type EngineState, isTauri } from "../engine/client";
 import { hellTone, pskTone, selectDigSub, sstvSide } from "../engine/digmode";
@@ -606,9 +607,14 @@ export function AnalysePanel() {
       const H = w.height;
       wg.drawImage(w, 0, 0, W, H - 1, 0, 1, W, H - 1);
       const row = wg.createImageData(W, 1);
+      const ownColors = specColors().decoder;
       for (let px = 0; px < W; px++) {
         const k = Math.min(f.raw.length - 1, Math.round(((px / W) * fmax) / f.binHz));
         const t = Math.max(0, Math.min(1, norm(f.raw[k])));
+        if (ownColors) {
+          wfPixel(row.data, px, t);
+          continue;
+        }
         row.data[px * 4] = Math.round(255 * Math.min(1, t * 2 - 0.6 > 0 ? t * 2 - 0.6 : 0));
         row.data[px * 4 + 1] = Math.round(255 * Math.min(1, t * 1.4));
         row.data[px * 4 + 2] = Math.round(80 + 175 * t);

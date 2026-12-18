@@ -3,6 +3,7 @@ import { rttyRfOffsets } from "../engine/rtty";
 import { digSub, pskTone, setPskTone } from "../engine/digmode";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useEngine, useSignal } from "../engine/hooks";
+import { specColors, wfLut, wfPixel } from "../engine/specColors";
 import { clickSpot, setSpotsEnabled, spotTitle, useSpots, useSpotsEnabled } from "../engine/spots";
 import { useLayout } from "../ui/layout";
 import { Slider } from "../ui/Slider";
@@ -25,18 +26,6 @@ const loadSplit = () => {
   }
 };
 
-function wfColor(t: number): [number, number, number] {
-  // zwart → blauw → cyaan → geel → rood → wit
-  const stops: [number, number, number][] = [
-    [0, 0, 0], [0, 0, 140], [0, 170, 220], [240, 230, 0], [230, 30, 0], [255, 255, 255],
-  ];
-  const x = Math.min(0.9999, Math.max(0, t)) * (stops.length - 1);
-  const i = Math.floor(x);
-  const f = x - i;
-  const a = stops[i], b = stops[i + 1];
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
-}
-const PALETTE = Array.from({ length: 256 }, (_, i) => wfColor(i / 255));
 
 /**
  * Ruisvloer: het 20e percentiel van alle bins. Signalen beslaan maar een klein
@@ -355,14 +344,28 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
           if (x === 0) sx.moveTo(x, y);
           else sx.lineTo(x, y);
         }
-        sx.strokeStyle = "#7fd4ff";
+        const sc2 = specColors();
+        sx.strokeStyle = sc2.line;
         sx.lineWidth = Math.max(1, window.devicePixelRatio);
         sx.stroke();
-        sx.lineTo(W, H);
-        sx.lineTo(0, H);
-        sx.closePath();
-        sx.fillStyle = "rgba(127,212,255,0.12)";
-        sx.fill();
+        if (sc2.fill !== "none") {
+          sx.lineTo(W, H);
+          sx.lineTo(0, H);
+          sx.closePath();
+          if (sc2.fill === "light") {
+            sx.fillStyle = sc2.line + "1f"; // ~12 % dekking
+          } else {
+            // verloop in de waterval-kleuren: onderaan zwak, bovenaan de sterkste kleur
+            const lut = wfLut();
+            const g = sx.createLinearGradient(0, H, 0, 0);
+            for (let k = 0; k <= 4; k++) {
+              const i = Math.round((0.15 + 0.85 * (k / 4)) * 255) * 3;
+              g.addColorStop(k / 4, `rgba(${lut[i]},${lut[i + 1]},${lut[i + 2]},${(0.25 + 0.45 * (k / 4)).toFixed(2)})`);
+            }
+            sx.fillStyle = g;
+          }
+          sx.fill();
+        }
       }
 
       // Waterval: één regel erbij bovenaan, rest schuift omlaag
@@ -373,13 +376,8 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
         if (H > 1) wx.drawImage(wc, 0, 0, W, H - 1, 0, 1, W, H - 1);
         const row = wx.createImageData(W, 1);
         const wf = resample(f.wf, W);
-        for (let x = 0; x < W; x++) {
-          const c = PALETTE[Math.max(0, Math.min(255, Math.round(norm(wf[x]) * 255)))];
-          row.data[x * 4] = c[0];
-          row.data[x * 4 + 1] = c[1];
-          row.data[x * 4 + 2] = c[2];
-          row.data[x * 4 + 3] = 255;
-        }
+        const lut = wfLut();
+        for (let x = 0; x < W; x++) wfPixel(row.data, x, norm(wf[x]), lut);
         wx.putImageData(row, 0, 0);
       }
     }

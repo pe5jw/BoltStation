@@ -1116,5 +1116,21 @@
  "{0} spots op deze band, {1} totaal": "{0} spots on this band, {1} total",
  "Nog geen spots. Start BoltCluster of een logger die spots via TCI stuurt.": "No spots yet. Start BoltCluster or a logger that sends spots via TCI.",
  "TCI-spots in het spectrum": "TCI spots in the spectrum",
- "DX-spots die BoltCluster of je logger via TCI stuurt, als calls in het spectrum. Uit: het spectrum blijft rustig, de bandmap toont de spots wel (en de engine en andere TCI-programma's krijgen ze gewoon).": "DX spots sent by BoltCluster or your logger via TCI, as calls in the spectrum. Off: the spectrum stays clean, the band map still shows the spots (and the engine and other TCI programs still get them)."
+ "DX-spots die BoltCluster of je logger via TCI stuurt, als calls in het spectrum. Uit: het spectrum blijft rustig, de bandmap toont de spots wel (en de engine en andere TCI-programma's krijgen ze gewoon).": "DX spots sent by BoltCluster or your logger via TCI, as calls in the spectrum. Off: the spectrum stays clean, the band map still shows the spots (and the engine and other TCI programs still get them).",
+ "Klassiek": "Classic",
+ "Groen": "Green",
+ "Vuur": "Fire",
+ "Grijs": "Gray",
+ "Regenboog": "Rainbow",
+ "Nacht (rood)": "Night (red)",
+ "Spectrum en waterval": "Spectrum and waterfall",
+ "Watervalkleuren": "Waterfall colours",
+ "Lijn van het spectrum": "Spectrum line",
+ "Eigen kleur": "Custom colour",
+ "eigen kleur": "custom colour",
+ "Vulling onder de lijn": "Fill below the line",
+ "licht": "light",
+ "in de watervalkleuren": "in the waterfall colours",
+ "dezelfde watervalkleuren ook in de Decoder (CW, RTTY, PSK, Analyse)": "same waterfall colours in the Decoder too (CW, RTTY, PSK, Analysis)",
+ "Geldt meteen in alle vensters. De achtergrond volgt het kleurthema.": "Applies immediately in all windows. The background follows the colour theme."
 }

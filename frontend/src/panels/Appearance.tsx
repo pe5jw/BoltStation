@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { setSpotsEnabled, useSpotsEnabled } from "../engine/spots";
 import { openPanel } from "../ui/windows";
+import { paletteCss, setSpecColors, SPEC_LINES, useSpecColors, WF_PALETTES, type SpecFill } from "../engine/specColors";
 import { getTheme, getTrxLayout, lang, setLang, setTheme, setTrxLayout, T, type Lang, type Theme, type TrxLayout } from "../i18n";
 
 const THEMES: { id: Theme; label: string; sw: [string, string, string] }[] = [
@@ -16,6 +17,7 @@ export function AppearancePanel() {
   const [theme, setT] = useState<Theme>(getTheme);
   const [layout, setL] = useState<TrxLayout>(getTrxLayout);
   const spotsOn = useSpotsEnabled();
+  const sc = useSpecColors();
   return (
     <div className="panel-body appearance">
       <h3>{T("Hoofdscherm")}</h3>
@@ -79,6 +81,49 @@ export function AppearancePanel() {
         ))}
       </div>
       <p className="dim small">{T("Het thema geldt meteen voor alle vensters. Nacht is rood en gedimd, zodat je ogen in het donker gewend blijven.")}</p>
+
+      <h3>{T("Spectrum en waterval")}</h3>
+      <div className="dim small">{T("Watervalkleuren")}</div>
+      <div className="theme-grid">
+        {WF_PALETTES.map((p) => (
+          <button key={p.id} className={`theme-choice ${sc.palette === p.id ? "on" : ""}`} onClick={() => setSpecColors({ palette: p.id })}>
+            <span className="wf-sw" style={{ background: paletteCss(p.id) }} />
+            {T(p.label)}
+          </button>
+        ))}
+      </div>
+      <div className="dim small spec-label">{T("Lijn van het spectrum")}</div>
+      <div className="row wrap">
+        {SPEC_LINES.map((c) => (
+          <button
+            key={c}
+            className={`line-sw ${sc.line.toLowerCase() === c ? "on" : ""}`}
+            style={{ background: c }}
+            title={c}
+            onClick={() => setSpecColors({ line: c })}
+          />
+        ))}
+        <label className="small" title={T("Eigen kleur")}>
+          <input type="color" value={sc.line} onChange={(e) => setSpecColors({ line: e.target.value })} /> {T("eigen kleur")}
+        </label>
+      </div>
+      <div className="dim small spec-label">{T("Vulling onder de lijn")}</div>
+      <div className="row">
+        {([
+          ["none", T("geen")],
+          ["light", T("licht")],
+          ["palette", T("in de watervalkleuren")],
+        ] as [SpecFill, string][]).map(([id, label]) => (
+          <button key={id} className={sc.fill === id ? "on" : ""} onClick={() => setSpecColors({ fill: id })}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <label className="small spec-label">
+        <input type="checkbox" checked={sc.decoder} onChange={(e) => setSpecColors({ decoder: e.target.checked })} />{" "}
+        {T("dezelfde watervalkleuren ook in de Decoder (CW, RTTY, PSK, Analyse)")}
+      </label>
+      <p className="dim small">{T("Geldt meteen in alle vensters. De achtergrond volgt het kleurthema.")}</p>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { specColors, wfPixel } from "../engine/specColors";
 import { useEngine } from "../engine/hooks";
 import { txPlaying } from "../engine/txaudio";
 import { T } from "../i18n";
@@ -66,8 +67,13 @@ export function AudioWaterfall({ tone, marks = [], onPick, title }: { tone: numb
         db.push(10 * Math.log10(re[b] * re[b] + im[b] * im[b] + 1e-12));
       }
       const floor = [...db].sort((a, b) => a - b)[Math.floor(db.length * 0.3)];
+      const ownColors = specColors().decoder;
       for (let x = 0; x < w; x++) {
         const v = Math.max(0, Math.min(1, (db[x] - floor) / 30));
+        if (ownColors) {
+          wfPixel(row.data, x, v);
+          continue;
+        }
         row.data[x * 4] = Math.round(255 * Math.min(1, v * 2));
         row.data[x * 4 + 1] = Math.round(255 * Math.max(0, v * 2 - 0.6));
         row.data[x * 4 + 2] = Math.round(80 + 120 * (1 - v));
