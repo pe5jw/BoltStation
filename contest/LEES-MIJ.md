@@ -54,6 +54,7 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N4 | Spraakbestanden uit BoltStation (`data\dvk` en `data\dvk\letters`), vóór de eigen map; hoofdletters maken niet uit. Map zelf gevonden of één keer gevraagd; menu File → BoltStation voice folder…. |
 | N5 | Menu File → Setup BoltStation (local): leest de TCI-poort bij de BoltStation-engine op `127.0.0.1` en zet radio, CW en spraak goed. |
 | N6 | RTTY via TCI: met TCI maakt de radio (BoltStation-engine of deskHPSDR) de RTTY zelf; fldigi is niet meer nodig om te zenden (ontvangen: fldigi of het RTTY-venster van BoltStation). Esc stopt. RTTY-mode wordt DIGL als de radio geen eigen rtty-mode heeft. Uit met `"rtty_via_tci": false` in de instellingen. |
+| N7 | BoltStation vinden: zoeken zonder proxy, eerst de map van een draaiende BoltStation en daarna de bekende plekken. Lukt het niet, dan vraagt een venster om de BoltStation-map, een poort, of alleen TCI. |
 
 ## Renfield (multi-op)
 

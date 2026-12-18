@@ -1,0 +1,240 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index fdc881d..f1426de 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -3090,26 +3090,92 @@ class MainWindow(QtWidgets.QMainWindow):
+         else:
+             voice_keying.extra_voice_dirs = []
+ 
++    @staticmethod
++    def boltstation_dir_ok(cand) -> bool:
++        """True when cand looks like a BoltStation folder (has a data folder)."""
++        try:
++            return bool(cand) and (Path(cand) / "data").is_dir()
++        except OSError:
++            return False
++
++    @staticmethod
++    def running_boltstation_dirs() -> list:
++        """Folders of a running BoltStation program (process list; psutil when present)."""
++        exes = []
++        try:
++            import psutil  # noqa: PLC0415
++
++            for proc in psutil.process_iter(["name", "exe"]):
++                if "boltstation" in (proc.info.get("name") or "").lower() and proc.info.get("exe"):
++                    exes.append(proc.info["exe"])
++        except Exception:  # noqa: BLE001 - psutil missing or access denied: use the fallbacks
++            exes = []
++            try:
++                if sys.platform == "win32":
++                    import subprocess  # noqa: PLC0415
++
++                    out = subprocess.run(  # noqa: S603
++                        [
++                            "powershell",
++                            "-NoProfile",
++                            "-Command",
++                            "Get-CimInstance Win32_Process -Filter \"Name like 'BoltStation%'\" "
++                            "| ForEach-Object { $_.ExecutablePath }",
++                        ],
++                        capture_output=True,
++                        text=True,
++                        timeout=8,
++                        creationflags=0x08000000,  # CREATE_NO_WINDOW
++                        check=False,
++                    ).stdout
++                    exes = [line.strip() for line in out.splitlines() if line.strip()]
++                else:
++                    for link in Path("/proc").glob("[0-9]*/exe"):
++                        try:
++                            target = os.readlink(link)
++                        except OSError:
++                            continue
++                        if "boltstation" in Path(target).name.lower():
++                            exes.append(target)
++            except Exception:  # noqa: BLE001
++                exes = []
++        found = []
++        for exe in exes:
++            here = Path(exe).resolve().parent
++            for cand in (here, here.parent, here.parent.parent):
++                if (cand / "data").is_dir():
++                    found.append(cand)
++                    break
++        return found
++
+     def find_boltstation_root(self):
+-        """BoltStation folder on this pc (the one with data/), or None."""
+-        saved = self.boltstation_dvk_dir(self.pref.get("boltstation_dvk", ""))
+-        if saved is not None and saved.parent.name.lower() == "data":
+-            return saved.parent.parent
+-        exe = Path(sys.executable).resolve()
+-        candidates = [os.environ.get("BOLTSTATION_HOME", ""), exe.parent.parent]
++        """BoltStation folder on this pc (the one with data/), or None.
++        Order: remembered folder, BOLTSTATION_HOME, running BoltStation, usual places."""
++        saved = self.pref.get("boltstation_home", "")
++        if self.boltstation_dir_ok(saved):
++            return Path(saved)
++        dvk = self.boltstation_dvk_dir(self.pref.get("boltstation_dvk", ""))
++        if dvk is not None and dvk.parent.name.lower() == "data":
++            return dvk.parent.parent
++        candidates = [os.environ.get("BOLTSTATION_HOME", "")]
++        candidates += self.running_boltstation_dirs()
++        candidates.append(Path(sys.executable).resolve().parent.parent)
+         if sys.platform == "win32":
+             candidates.append(Path("C:/BoltStation"))
+         else:
+             candidates += [Path.home() / "BoltStation", Path("/opt/boltstation")]
+         for cand in candidates:
+-            if cand and (Path(cand) / "data").is_dir():
++            if self.boltstation_dir_ok(cand):
+                 return Path(cand)
+         return None
+ 
+     @staticmethod
+-    def boltstation_engine_ports(root) -> list:
+-        """Ports to try for BoltStation's engine: data/engine-port, config/engine.json, 4040…4060."""
++    def boltstation_engine_ports(root, extra=None) -> list:
++        """Ports to try for BoltStation's engine: manual port, data/engine-port,
++        config/engine.json, 4040…4060."""
+         ports = []
++        if extra:
++            ports.append(extra)
+         if root is not None:
+             try:
+                 ports.append(int((Path(root) / "data" / "engine-port").read_text().strip()))
+@@ -3121,11 +3187,20 @@ class MainWindow(QtWidgets.QMainWindow):
+             except (OSError, ValueError, TypeError, AttributeError):
+                 pass
+         ports += list(range(4040, 4061))
+-        return list(dict.fromkeys(p for p in ports if 0 < p < 65536))
++        out = []
++        for port in ports:
++            try:
++                port = int(port)
++            except (TypeError, ValueError):
++                continue
++            if 0 < port < 65536 and port not in out:
++                out.append(port)
++        return out
+ 
+     @staticmethod
+     def boltstation_api(port: int, path: str, body=None, timeout: float = 0.4):
+-        """JSON from BoltStation's engine on 127.0.0.1 (local only), or None."""
++        """JSON from BoltStation's engine on 127.0.0.1 (local only), or None.
++        Never goes through a (Windows) proxy."""
+         import urllib.request  # noqa: PLC0415
+ 
+         req = urllib.request.Request(
+@@ -3134,34 +3209,95 @@ class MainWindow(QtWidgets.QMainWindow):
+             headers={"Content-Type": "application/json"},
+             method="POST" if body is not None else "GET",
+         )
++        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+         try:
+-            with urllib.request.urlopen(req, timeout=timeout) as resp:
++            with opener.open(req, timeout=timeout) as resp:
+                 return loads(resp.read().decode())
+         except (OSError, ValueError):
+             return None
+ 
++    @staticmethod
++    def tci_port_alive(port: int) -> bool:
++        """True when a TCI server answers a WebSocket handshake on 127.0.0.1:port."""
++        request = (
++            f"GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\n"
++            "Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
++            "Sec-WebSocket-Version: 13\r\n\r\n"
++        )
++        try:
++            with socket.create_connection(("127.0.0.1", int(port)), timeout=0.5) as sock:
++                sock.settimeout(0.8)
++                sock.sendall(request.encode())
++                return b" 101 " in sock.recv(256).split(b"\r\n")[0] + b" "
++        except (OSError, ValueError):
++            return False
++
+     def setup_boltstation_local(self) -> None:
+         """BoltStation build: set radio, CW and voice for BoltStation on this pc.
+         Reads the TCI port from BoltStation's engine (127.0.0.1 only)."""
+         title = "Setup BoltStation (local)"
+-        root = self.find_boltstation_root()
+-        status, engine_port = None, None
+-        for port in self.boltstation_engine_ports(root):
+-            status = self.boltstation_api(port, "/api/tci/status")
+-            if isinstance(status, dict) and "currentPort" in status:
+-                engine_port = port
++        status, engine_port, direct_tci = None, None, None
++        while True:
++            root = self.find_boltstation_root()
++            ports = self.boltstation_engine_ports(root, self.pref.get("boltstation_engine_port"))
++            for port in ports:
++                status = self.boltstation_api(port, "/api/tci/status")
++                if isinstance(status, dict) and "currentPort" in status:
++                    engine_port = port
++                    break
++                status = None
++            if status is not None:
+                 break
+-            status = None
+-        if status is None:
+-            QtWidgets.QMessageBox.warning(
+-                self,
+-                title,
+-                "BoltStation is not running on this pc (no engine found on 127.0.0.1).\n\n"
+-                "Start BoltStation and try again.",
++            tci_try = [p for p in (self.pref.get("CAT_port"), 40001) if p]
++            tci_ok = next((int(p) for p in tci_try if self.tci_port_alive(p)), None)
++            box = QtWidgets.QMessageBox(self)
++            box.setIcon(QtWidgets.QMessageBox.Icon.Warning)
++            box.setWindowTitle(title)
++            box.setText(
++                "No BoltStation engine found on 127.0.0.1.\n\n"
++                f"BoltStation folder: {root if root else 'not found'}\n"
++                f"Engine ports tried: {ports[0]}"
++                + (f"…{ports[-1]}" if len(ports) > 1 else "")
++                + f" ({len(ports)} ports)\n"
++                + (f"TCI answers on 127.0.0.1:{tci_ok}.\n" if tci_ok else "TCI does not answer.\n")
++                + "\nIs BoltStation running? If it is, point Not1MM to its folder "
++                "(the one with data\\engine-port) or enter the engine port."
+             )
+-            return
++            b_dir = box.addButton("Choose BoltStation folder…", QtWidgets.QMessageBox.ButtonRole.ActionRole)
++            b_port = box.addButton("Enter engine port…", QtWidgets.QMessageBox.ButtonRole.ActionRole)
++            b_tci = (
++                box.addButton(f"Use TCI {tci_ok} only", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
++                if tci_ok
++                else None
++            )
++            box.addButton(QtWidgets.QMessageBox.StandardButton.Cancel)
++            box.exec()
++            clicked = box.clickedButton()
++            if clicked is b_dir:
++                chosen = QFileDialog.getExistingDirectory(self, "Where is BoltStation? (folder with data)")
++                if chosen and self.boltstation_dir_ok(chosen):
++                    self.pref["boltstation_home"] = chosen
++                    Preferences.save()
++                elif chosen:
++                    QtWidgets.QMessageBox.warning(self, title, f"No data folder found in {chosen}.")
++            elif clicked is b_port:
++                value, ok = QtWidgets.QInputDialog.getInt(
++                    self, title, "BoltStation engine port:", int(ports[0]), 1, 65535
++                )
++                if ok:
++                    self.pref["boltstation_engine_port"] = value
++                    Preferences.save()
++            elif b_tci is not None and clicked is b_tci:
++                direct_tci = tci_ok
++                break
++            else:
++                return
++        if status is None:
++            status = {"currentlyEnabled": True, "currentPort": direct_tci}
+         tci_port = int(status.get("pendingPort") or status.get("currentPort") or 40001)
+         notes = []
++        if direct_tci:
++            notes.append("Engine not found: only TCI was set. Voice files and TCI on/off were not checked.")
+         if not status.get("currentlyEnabled"):
+             answer = QtWidgets.QMessageBox.question(
+                 self,
