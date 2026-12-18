@@ -115,13 +115,17 @@ class SafeDataBase(DataBase):
         return conn
 
     def reset_database(self):
-        """Wis de database, inclusief de WAL-bestanden."""
+        """Wis de database: tabellen weggooien en opnieuw maken.
+
+        Niet het bestand verwijderen: op Windows lukt dat niet zolang er nog een
+        verbinding open is, en dan bleef de oude log stil staan.
+        """
         log.info("Resetting database: %s", self.database)
-        for suffix in ("", "-wal", "-shm"):
-            try:
-                os.remove(self.database + suffix)
-            except OSError:
-                pass
+        with closing(sqlite3.connect(self.database, timeout=10)) as conn:
+            conn.isolation_level = None
+            conn.execute("DROP TABLE IF EXISTS DXLOG")
+            conn.execute("DROP TABLE IF EXISTS SN")
+            conn.execute("VACUUM")
         self.create_dxlog_table()
         self.create_sn_table()
 

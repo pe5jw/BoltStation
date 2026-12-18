@@ -55,7 +55,7 @@ jobs:
             python -m pip install -q textual-serve pytest
             # renfield-plus bovenop de gepatchte Renfield; eerst de tests (incl. upstream-vingerafdruk)
             python -m pip install -q --no-deps ./contest/renfield/plus
-            python -m pytest -q contest/renfield/plus
+            RENFIELD_HOME="$RUNNER_TEMP/renfield-test" python -m pytest -q -p no:cacheprovider contest/renfield/plus
             python -m PyInstaller --noconfirm --clean --log-level WARN --name renfield \
               --collect-submodules renfield --collect-data renfield --collect-submodules renfield_plus \
               --collect-all textual --collect-all textual_serve --collect-all rich \
