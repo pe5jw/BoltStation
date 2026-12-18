@@ -120,8 +120,33 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
     localStorage.setItem(RANGE_KEY + ".follow", follow ? "1" : "0");
   }, [follow]);
 
+  const rangeRef = useRef(range);
+  rangeRef.current = range;
+  // Zenden: "volg" pauzeert (de ruisvloer in het beeld klopt dan niet) en na het zenden komt
+  // direct het bereik van vóór het zenden terug. Daarna nog even wachten tot de ontvanger en
+  // de beeldmiddeling weer rustig zijn, pas dan volgt de vloer weer.
+  const TX_HOLDOFF_MS = 2500;
+  const moxState = useSignal(engine.mox);
+  const transmitting = moxState.mox || moxState.tun;
+  const txHold = useRef({ tx: false, until: 0, rx: null as { floor: number; ceil: number } | null });
+  useEffect(() => {
+    const h = txHold.current;
+    if (transmitting && !h.tx) {
+      h.tx = true;
+      h.rx = rangeRef.current;
+    } else if (!transmitting && h.tx) {
+      h.tx = false;
+      h.until = Date.now() + TX_HOLDOFF_MS;
+      const rx = h.rx;
+      h.rx = null;
+      if (rx) setRange(rx);
+    }
+  }, [transmitting]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /** Zet de vloer net onder de ruis; het bereik (top − vloer) blijft gelijk. */
   const autoFloor = (smooth: boolean) => {
+    const h = txHold.current;
+    if (smooth && (h.tx || Date.now() < h.until)) return; // tijdens en net na zenden niet volgen
     const f = lastFrame.current;
     const nf = f && noiseFloorDb(f.pan);
     if (nf == null) return;
@@ -140,8 +165,6 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
     const t = window.setInterval(() => autoFloor(true), 1000);
     return () => window.clearInterval(t);
   }, [follow]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rangeRef = useRef(range);
-  rangeRef.current = range;
   const stateRef = useRef(state);
   stateRef.current = state;
   const notches = useSignal(engine.notches);
