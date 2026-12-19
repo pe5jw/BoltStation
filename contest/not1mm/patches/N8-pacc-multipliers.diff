@@ -1,0 +1,174 @@
+diff --git a/not1mm/plugins/pacc.py b/not1mm/plugins/pacc.py
+index eab72d3..d475586 100644
+--- a/not1mm/plugins/pacc.py
++++ b/not1mm/plugins/pacc.py
+@@ -6,9 +6,11 @@ Find rules at: https://veron.nl/vereniging/commissies-en-werkgroepen/traffic-bur
+ its province, everyone else a serial number.  A Dutch entrant scores one point
+ for every contact; a foreign entrant only for the Dutch stations it works.
+ 
+-A Dutch entrant counts each DXCC country once per band and mode, a foreign
+-entrant each Dutch province (which is why the serial a non-Dutch station sends
+-is not a multiplier).
++A Dutch entrant counts each DXCC country (PA included) once per band and mode,
++and for UA8/UA9/UA0, CE, JA, LU, PY, VE, USA, VK, ZS and ZL each call area
++instead of the country.  A foreign entrant counts each Dutch province once per
++band and mode (which is why the serial a non-Dutch station sends is not a
++multiplier).
+ 
+ Only the parts that differ from :mod:`not1mm.lib.contest` are here.
+ """
+@@ -17,6 +19,7 @@ import logging
+ 
+ from not1mm.lib.contest import ContestBase
+ from not1mm.lib.fields import DEFAULT_ENTRY_WINDOW
++from not1mm.lib.ham_utility import calculate_wpx_prefix
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -39,6 +42,24 @@ PROV_SEC = [
+ PROVINCE_LIST = ", ".join(f"'{province}'" for province in PROV_SEC)
+ 
+ 
++# Countries whose call areas count as separate multipliers for a Dutch entrant,
++# by their primary prefix in cty.  Asiatic Russia's areas are 8, 9 and 0.
++CALL_AREA_COUNTRIES = ("UA9", "CE", "JA", "LU", "PY", "VE", "K", "VK", "ZS", "ZL")
++CALL_AREA_LIST = ", ".join(f"'{country}'" for country in CALL_AREA_COUNTRIES)
++
++
++def call_area_mult(country: str, wpx_prefix: str):
++    """The Dutch side's key: the country, or country plus call area."""
++    country = str(country or "").upper()
++    if not country:
++        return None
++    if country in CALL_AREA_COUNTRIES:
++        prefix = str(wpx_prefix or "")
++        if prefix and prefix[-1].isdigit():
++            return f"{country}-{prefix[-1]}"
++    return country
++
++
+ def _is_pa(prefix) -> bool:
+     """True when the country prefix belongs to a Dutch station."""
+     return prefix == "PA"
+@@ -64,9 +85,10 @@ class Contest(ContestBase):
+         "Sent Number",
+         "Province code or Serial Number",
+     )
+-    # The country for a Dutch entrant, the provinces for everyone else.
++    # The country (or call area) for a Dutch entrant, the provinces for
++    # everyone else.
+     NumMults = 1
+-    Multiplier1Name = "State"
++    Multiplier1Name = "Mult"
+     MultSqlString = "NR"
+     IsMult1Per = 3
+ 
+@@ -86,7 +108,9 @@ class Contest(ContestBase):
+         """The country for a Dutch entrant, the province for everyone else."""
+         if slot == 1:
+             if self.im_dutch():
+-                return contact.get("CountryPrefix", "")
++                call = contact.get("Call", "")
++                wpx = contact.get("WPXPrefix") or calculate_wpx_prefix(call)
++                return call_area_mult(self._contact_country(contact), wpx)
+             province = contact.get("NR")
+             return province if province in PROV_SEC else None
+         return super().mult_value(slot, contact)
+@@ -95,20 +119,23 @@ class Contest(ContestBase):
+         """The same side-dependent key as SQL, for counting the log."""
+         if slot == 1:
+             if self.im_dutch():
+-                return "CountryPrefix"
++                return (
++                    f"CASE WHEN CountryPrefix IN ({CALL_AREA_LIST}) "
++                    "AND substr(WPXPrefix, -1) BETWEEN '0' AND '9' "
++                    "THEN CountryPrefix || '-' || substr(WPXPrefix, -1) "
++                    "WHEN CountryPrefix != '' THEN CountryPrefix END"
++                )
+             return f"CASE WHEN NR IN ({PROVINCE_LIST}) THEN NR END"
+         return super().mult_sql(slot)
+ 
+     def set_contact_vars(self):
+-        """The reports and the exchange; this contest marks no multipliers."""
++        """The reports and the exchange, then the new-multiplier mark."""
+         parent = self.parent
+         parent.contact["SNT"] = parent.fields.SNTText.text()
+         parent.contact["RCV"] = parent.fields.RCVText.text()
+         parent.contact["NR"] = parent.fields.RcvNrText.text().upper()
+         parent.contact["SentNr"] = parent.fields.SntNrText.text()
+-
+-    def recalculate_mults(self):
+-        """Nothing to mark: the count comes from the log, not the M column."""
++        self.mark_multipliers()
+ 
+     def populate_history_info_line(self):
+         """Show what call history knows about the station."""
+diff --git a/test/plugin_pacc_tests.py b/test/plugin_pacc_tests.py
+index 9cf26d3..93120b1 100644
+--- a/test/plugin_pacc_tests.py
++++ b/test/plugin_pacc_tests.py
+@@ -43,3 +43,64 @@ def _ctx(mycall, hiscall, is_dupe=0):
+ )
+ def test_points(mycall, hiscall, expected):
+     assert points_of(load_contest("pacc", _ctx(mycall, hiscall))) == expected
++
++
++@pytest.mark.parametrize(
++    "hiscall,expected",
++    [
++        # A Dutch entrant: the DXCC country, PA included ...
++        ("DL1ABC", "DL"),
++        ("PA2DEF", "PA"),
++        ("G4ABC", "G"),
++        # ... and the call area for the listed countries (rule: UA8/9/0, CE,
++        # JA, LU, PY, VE, USA, VK, ZS, ZL).
++        ("W1AW", "K-1"),
++        ("K6GTE", "K-6"),
++        ("W1AW/4", "K-4"),
++        ("JA1ABC", "JA-1"),
++        ("VE3ABC", "VE-3"),
++        ("UA9ABC", "UA9-9"),
++        ("R0AA", "UA9-0"),
++        ("UA3ABC", "UA"),
++        ("VK2ABC", "VK-2"),
++        ("ZL1ABC", "ZL-1"),
++        ("ZS6ABC", "ZS-6"),
++        ("PY2ABC", "PY-2"),
++        ("LU1ABC", "LU-1"),
++        ("CE3ABC", "CE-3"),
++        ("KH6ABC", "KH6"),
++    ],
++)
++def test_dutch_multiplier(hiscall, expected):
++    contest = load_contest("pacc", _ctx("PE5JW", hiscall))
++    assert contest.mult_value(1, contest.parent.contact) == expected
++
++
++def test_foreign_multiplier_is_the_province():
++    contest = load_contest("pacc", _ctx("DL1ABC", "PA2DEF"))
++    assert contest.mult_value(1, {"Call": "PA2DEF", "NR": "GD"}) == "GD"
++    assert contest.mult_value(1, {"Call": "PA2DEF", "NR": "001"}) is None
++
++
++def test_dutch_multiplier_sql_matches_python():
++    """Counting the log (SQL) and marking a contact (Python) agree."""
++    import sqlite3
++
++    from not1mm.lib.ham_utility import calculate_wpx_prefix
++
++    calls = ["W1AW", "K6GTE", "W1XYZ", "JA1ABC", "DL1ABC", "PA2DEF", "UA9ABC", "R0AA", "KH6ABC"]
++    contest = load_contest("pacc", _ctx("PE5JW", "DL1ABC"))
++    db = sqlite3.connect(":memory:")
++    db.execute("create table dxlog (Call, CountryPrefix, WPXPrefix)")
++    for call in calls:
++        db.execute(
++            "insert into dxlog values (?, ?, ?)",
++            (call, cty_facts(call).get("CountryPrefix", ""), calculate_wpx_prefix(call)),
++        )
++    sql = contest.mult_sql(1)
++    rows = db.execute(f"select Call, {sql} from dxlog").fetchall()
++    for call, key in rows:
++        contact = {"Call": call, **cty_facts(call)}
++        assert key == contest.mult_value(1, contact), call
++    count = db.execute(f"select count(distinct {sql}) from dxlog").fetchone()[0]
++    assert count == 8  # K-1 (twice), K-6, JA-1, DL, PA, UA9-9, UA9-0, KH6

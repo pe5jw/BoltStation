@@ -1,0 +1,4921 @@
+diff --git a/not1mm/data/translations/not1mm_nl.qm b/not1mm/data/translations/not1mm_nl.qm
+new file mode 100644
+index 0000000000000000000000000000000000000000..75e11bc98dd25bbde30668d98dcb322068ac1327
+GIT binary patch
+literal 60228
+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
+B*pvVO
+
+literal 0
+HcmV?d00001
+
+diff --git a/not1mm/data/translations/not1mm_nl.ts b/not1mm/data/translations/not1mm_nl.ts
+new file mode 100644
+index 0000000..65d06b5
+--- /dev/null
++++ b/not1mm/data/translations/not1mm_nl.ts
+@@ -0,0 +1,4479 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!DOCTYPE TS>
++<TS version="2.1" language="nl_NL">
++  <context>
++    <name>BandMapWindow</name>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>BandMap</source>
++      <translation>Bandmap</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>spots</source>
++      <translation>spots</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>spots from cluster.</source>
++      <translation>spots van de cluster.</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>Erase All Spots</source>
++      <translation>Alle spots wissen</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <location filename="../bandmap.ui" line="0" />
++      <source>clear spots</source>
++      <translation>spots wissen</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>Spots</source>
++      <translation>Spots</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>Erase Marked Spots</source>
++      <translation>Gemarkeerde spots wissen</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>Marked</source>
++      <translation>Gemarkeerd</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>Zoom In</source>
++      <translation>Inzoomen</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <location filename="../bandmap.ui" line="0" />
++      <source>zoom in</source>
++      <translation>inzoomen</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>Zoom Out</source>
++      <translation>Uitzoomen</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <location filename="../bandmap.ui" line="0" />
++      <source>zoom out</source>
++      <translation>uitzoomen</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>Clear older than </source>
++      <translation>Wissen ouder dan </translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>Clear spots older than x minutes old</source>
++      <translation>Spots ouder dan x minuten wissen</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>clear spots older than</source>
++      <translation>spots wissen ouder dan</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>removes spots older than x amount of minutes ago.</source>
++      <translation>verwijdert spots ouder dan x minuten.</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source>Never</source>
++      <translation>Nooit</translation>
++    </message>
++    <message>
++      <location filename="../bandmap.ui" line="0" />
++      <source> min(s)</source>
++      <translation> min</translation>
++    </message>
++  </context>
++  <context>
++    <name>CheckPartialWindow</name>
++    <message>
++      <location filename="../checkwindow.ui" line="0" />
++      <source>CheckPartial</source>
++      <translation>Deelcontrole</translation>
++    </message>
++    <message>
++      <location filename="../checkwindow.ui" line="0" />
++      <source>Log</source>
++      <translation>Log</translation>
++    </message>
++    <message>
++      <location filename="../checkwindow.ui" line="0" />
++      <source>Master</source>
++      <translation>Master</translation>
++    </message>
++    <message>
++      <location filename="../checkwindow.ui" line="0" />
++      <source>Telnet</source>
++      <translation>Telnet</translation>
++    </message>
++  </context>
++  <context>
++    <name>Cluster</name>
++    <message>
++      <location filename="../clusterwindow.ui" line="0" />
++      <source>Cluster</source>
++      <translation>Cluster</translation>
++    </message>
++    <message>
++      <location filename="../clusterwindow.ui" line="0" />
++      <source>Connect</source>
++      <translation>Verbinden</translation>
++    </message>
++  </context>
++  <context>
++    <name>ContestPlugin</name>
++    <message>
++      <location filename="../../plugins/10_10_winter_phone.py" line="55" />
++      <location filename="../../plugins/10_10_summer_phone.py" line="55" />
++      <location filename="../../plugins/10_10_spring_cw.py" line="53" />
++      <location filename="../../plugins/10_10_fall_cw.py" line="54" />
++      <source>Name 1010# SPC</source>
++      <translation>Name 1010# SPC</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/trans_tasman.py" line="155" />
++      <location filename="../../plugins/spdx.py" line="56" />
++      <location filename="../../plugins/sac_ssb.py" line="104" />
++      <location filename="../../plugins/sac_cw.py" line="104" />
++      <location filename="../../plugins/rsgb_commonwealth_beru.py" line="252" />
++      <location filename="../../plugins/rsgb_80m_cc.py" line="78" />
++      <location filename="../../plugins/rdxc.py" line="100" />
++      <location filename="../../plugins/pacc.py" line="72" />
++      <location filename="../../plugins/ok1wc.py" line="63" />
++      <location filename="../../plugins/oceania_dx_ssb.py" line="111" />
++      <location filename="../../plugins/oceania_dx_cw.py" line="111" />
++      <location filename="../../plugins/labre_rs_digi.py" line="81" />
++      <location filename="../../plugins/john_moyle_field_day.py" line="183" />
++      <location filename="../../plugins/jidx_ph.py" line="57" />
++      <location filename="../../plugins/iaru_fieldday_r1_ssb.py" line="88" />
++      <location filename="../../plugins/iaru_fieldday_r1_cw.py" line="88" />
++      <location filename="../../plugins/hadx.py" line="125" />
++      <location filename="../../plugins/eudx.py" line="90" />
++      <location filename="../../plugins/ea_rtty.py" line="102" />
++      <location filename="../../plugins/ea_majestad_ssb.py" line="98" />
++      <location filename="../../plugins/ea_majestad_cw.py" line="98" />
++      <location filename="../../plugins/darc_vhf.py" line="79" />
++      <location filename="../../plugins/cwo.py" line="81" />
++      <location filename="../../plugins/cq_wpx_ssb.py" line="58" />
++      <location filename="../../plugins/cq_wpx_rtty.py" line="97" />
++      <location filename="../../plugins/cq_wpx_cw.py" line="95" />
++      <location filename="../../plugins/canada_day.py" line="90" />
++      <location filename="../../plugins/arrl_ss_phone.py" line="63" />
++      <location filename="../../plugins/arrl_ss_cw.py" line="63" />
++      <location filename="../../plugins/arrl_rtty_ru.py" line="86" />
++      <location filename="../../plugins/arrl_10m.py" line="104" />
++      <location filename="../../plugins/aadx_ssb.py" line="116" />
++      <location filename="../../plugins/aadx_cw.py" line="117" />
++      <source>SentNR</source>
++      <translation>Verz.Nr</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/trans_tasman.py" line="157" />
++      <location filename="../../plugins/sac_ssb.py" line="106" />
++      <location filename="../../plugins/sac_cw.py" line="106" />
++      <location filename="../../plugins/rsgb_commonwealth_beru.py" line="255" />
++      <location filename="../../plugins/rsgb_80m_cc.py" line="80" />
++      <location filename="../../plugins/ok1wc.py" line="65" />
++      <location filename="../../plugins/oceania_dx_ssb.py" line="113" />
++      <location filename="../../plugins/oceania_dx_cw.py" line="113" />
++      <location filename="../../plugins/john_moyle_field_day.py" line="185" />
++      <location filename="../../plugins/jidx_ph.py" line="59" />
++      <location filename="../../plugins/iaru_fieldday_r1_ssb.py" line="90" />
++      <location filename="../../plugins/iaru_fieldday_r1_cw.py" line="90" />
++      <location filename="../../plugins/cq_wpx_ssb.py" line="60" />
++      <location filename="../../plugins/cq_wpx_rtty.py" line="99" />
++      <location filename="../../plugins/cq_wpx_cw.py" line="97" />
++      <location filename="../../plugins/aadx_ssb.py" line="118" />
++      <location filename="../../plugins/aadx_cw.py" line="119" />
++      <source>RcvNR</source>
++      <translation>Ontv.Nr</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/wia_remembrance.py" line="65" />
++      <location filename="../../plugins/ref_ssb.py" line="111" />
++      <location filename="../../plugins/ref_cw.py" line="96" />
++      <location filename="../../plugins/lz-dx.py" line="119" />
++      <location filename="../../plugins/helvetia.py" line="121" />
++      <location filename="../../plugins/es_open.py" line="156" />
++      <location filename="../../plugins/es_manual_key.py" line="147" />
++      <location filename="../../plugins/es_ll_kv.py" line="156" />
++      <location filename="../../plugins/es_field_day.py" line="190" />
++      <location filename="../../plugins/agcw_qrp.py" line="180" />
++      <source>Sent</source>
++      <translation>Verzonden</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/agcw_qrp.py" line="182" />
++      <source>SN Pwr MbrNr</source>
++      <translation>SN Pwr MbrNr</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/ari_40_80.py" line="57" />
++      <source>Automobile Code</source>
++      <translation>Autocode</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/spdx.py" line="58" />
++      <location filename="../../plugins/pacc.py" line="74" />
++      <location filename="../../plugins/ea_rtty.py" line="104" />
++      <location filename="../../plugins/ea_majestad_ssb.py" line="100" />
++      <location filename="../../plugins/ea_majestad_cw.py" line="100" />
++      <location filename="../../plugins/ari_dx.py" line="93" />
++      <source>Prov or SN</source>
++      <translation>Prov of SN</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/arrl_10m.py" line="107" />
++      <source>State|Prov|SN|ITU</source>
++      <translation>Staat|Prov|SN|ITU</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/arrl_160m.py" line="57" />
++      <source>ARRL/RAC Section</source>
++      <translation>ARRL/RAC-sectie</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/arrl_dx_ssb.py" line="58" />
++      <location filename="../../plugins/arrl_dx_cw.py" line="58" />
++      <source>Power/State/Province</source>
++      <translation>Vermogen/staat/provincie</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/winter_field_day.py" line="66" />
++      <location filename="../../plugins/arrl_field_day.py" line="57" />
++      <source>Class</source>
++      <translation>Klasse</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/winter_field_day.py" line="68" />
++      <location filename="../../plugins/arrl_field_day.py" line="60" />
++      <source>Section</source>
++      <translation>Sectie</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/arrl_rtty_ru.py" line="89" />
++      <source>State|Prov|SN</source>
++      <translation>Staat|Prov|SN</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/arrl_ss_phone.py" line="71" />
++      <location filename="../../plugins/arrl_ss_phone.py" line="65" />
++      <location filename="../../plugins/arrl_ss_cw.py" line="71" />
++      <location filename="../../plugins/arrl_ss_cw.py" line="65" />
++      <source>sn prec ck sec</source>
++      <translation>sn prec ck sec</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/vhf_sprint.py" line="60" />
++      <location filename="../../plugins/cq_ww_vhf.py" line="76" />
++      <location filename="../../plugins/arrl_vhf_sep.py" line="59" />
++      <location filename="../../plugins/arrl_vhf_jun.py" line="59" />
++      <location filename="../../plugins/arrl_vhf_jan.py" line="91" />
++      <source>Sent Grid</source>
++      <translation>Verz. locator</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/vhf_sprint.py" line="62" />
++      <location filename="../../plugins/stew_perry_topband.py" line="79" />
++      <location filename="../../plugins/labre_rs_digi.py" line="83" />
++      <location filename="../../plugins/cq_ww_vhf.py" line="79" />
++      <location filename="../../plugins/arrl_vhf_sep.py" line="61" />
++      <location filename="../../plugins/arrl_vhf_jun.py" line="61" />
++      <location filename="../../plugins/arrl_vhf_jan.py" line="93" />
++      <source>Grid</source>
++      <translation>Locator</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/canada_day.py" line="92" />
++      <source>Prov/territory or SN</source>
++      <translation>Prov/terr. of SN</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/cq_160_ssb.py" line="58" />
++      <location filename="../../plugins/cq_160_cw.py" line="58" />
++      <source>ST/Prov/CQ Zone</source>
++      <translation>Staat/Prov/CQ-zone</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/cq_ww_ssb.py" line="90" />
++      <location filename="../../plugins/cq_ww_rtty.py" line="96" />
++      <location filename="../../plugins/cq_ww_cw.py" line="95" />
++      <source>CQ Zone</source>
++      <translation>CQ-zone</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/cq_ww_rtty.py" line="98" />
++      <source>State/Prov</source>
++      <translation>Staat/Prov</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/cqws.py" line="74" />
++      <source>Station type</source>
++      <translation>Stationstype</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/cwo.py" line="83" />
++      <source>Recd Number and Name</source>
++      <translation>Ontv. nummer en naam</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/weekly_rtty.py" line="79" />
++      <location filename="../../plugins/phone_weekly_test.py" line="76" />
++      <location filename="../../plugins/naqp_ssb.py" line="56" />
++      <location filename="../../plugins/naqp_rtty.py" line="89" />
++      <location filename="../../plugins/naqp_cw.py" line="86" />
++      <location filename="../../plugins/k1usn_sst.py" line="72" />
++      <location filename="../../plugins/general_logging.py" line="50" />
++      <location filename="../../plugins/cwt.py" line="82" />
++      <source>Name</source>
++      <translation>Naam</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/cwt.py" line="84" />
++      <source>Number or State</source>
++      <translation>Nummer of staat</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/wag.py" line="103" />
++      <location filename="../../plugins/darc_xmas.py" line="80" />
++      <location filename="../../plugins/darc_schwaben.py" line="70" />
++      <source>DOK/# Sent</source>
++      <translation>DOK/# verz.</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/wag.py" line="105" />
++      <location filename="../../plugins/darc_xmas.py" line="82" />
++      <location filename="../../plugins/darc_schwaben.py" line="74" />
++      <source>DOK/# RCVD</source>
++      <translation>DOK/# ontv.</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/darc_vhf.py" line="87" />
++      <location filename="../../plugins/darc_vhf.py" line="81" />
++      <source># Grid</source>
++      <translation># Locator</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/es_open.py" line="158" />
++      <location filename="../../plugins/es_manual_key.py" line="149" />
++      <location filename="../../plugins/es_ll_kv.py" line="158" />
++      <location filename="../../plugins/es_field_day.py" line="192" />
++      <source>SN</source>
++      <translation>SN</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/eudx.py" line="93" />
++      <source>ITU/EU Union Region</source>
++      <translation>ITU/EU-regio</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/euhfc.py" line="74" />
++      <source>Lic Year</source>
++      <translation>Lic.jaar</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/general_logging.py" line="52" />
++      <source>Comment</source>
++      <translation>Opmerking</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/hadx.py" line="127" />
++      <source>HA County or SN</source>
++      <translation>HA-county of SN</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/helvetia.py" line="123" />
++      <source>Canton/SN</source>
++      <translation>Kanton/SN</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/iaru_hf.py" line="72" />
++      <source>ITU Zone</source>
++      <translation>ITU-zone</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/icwc_mst.py" line="80" />
++      <source>Sent S/N</source>
++      <translation>Verz. S/N</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/icwc_mst.py" line="82" />
++      <source>Name + S/N</source>
++      <translation>Naam + S/N</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/weekly_rtty.py" line="81" />
++      <location filename="../../plugins/k1usn_sst.py" line="74" />
++      <source>SPC</source>
++      <translation>SPC</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/lz-dx.py" line="121" />
++      <source>District/ITU</source>
++      <translation>District/ITU</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/phone_weekly_test.py" line="78" />
++      <location filename="../../plugins/naqp_ssb.py" line="58" />
++      <location filename="../../plugins/naqp_rtty.py" line="91" />
++      <location filename="../../plugins/naqp_cw.py" line="88" />
++      <source>State</source>
++      <translation>Staat</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/qso_party_sn.py" line="91" />
++      <location filename="../../plugins/qso_party_rst.py" line="91" />
++      <source>County/State/DX</source>
++      <translation>County/staat/DX</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/raem.py" line="100" />
++      <source>Rcv S/N</source>
++      <translation>Ontv. S/N</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/raem.py" line="102" />
++      <source>Exchange</source>
++      <translation>Uitwisseling</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/randomgram.py" line="58" />
++      <source>SentRG</source>
++      <translation>SentRG</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/randomgram.py" line="60" />
++      <source>RcvRG</source>
++      <translation>RcvRG</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/rdxc.py" line="102" />
++      <source>Serial or Oblast</source>
++      <translation>Serienr of oblast</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/ref_ssb.py" line="113" />
++      <location filename="../../plugins/ref_cw.py" line="98" />
++      <source>Dep/Pfx/SN</source>
++      <translation>Dep/Pfx/SN</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/ukeidx.py" line="65" />
++      <location filename="../../plugins/rsgb_iota.py" line="97" />
++      <source>Sent Nr</source>
++      <translation>Verz.Nr</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/ukeidx.py" line="67" />
++      <location filename="../../plugins/rsgb_iota.py" line="99" />
++      <source># and Dist</source>
++      <translation># en district</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/ssa_mt_ssb.py" line="132" />
++      <location filename="../../plugins/ssa_mt_cw.py" line="130" />
++      <source>Nr</source>
++      <translation>Nr</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/ssa_mt_ssb.py" line="134" />
++      <location filename="../../plugins/ssa_mt_cw.py" line="132" />
++      <source>Locator</source>
++      <translation>Locator</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/ta_vhf_uhf_contest.py" line="62" />
++      <source>SNTNR</source>
++      <translation>SNTNR</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/ta_vhf_uhf_contest.py" line="63" />
++      <source>RCV NR + GRID</source>
++      <translation>ONTV NR + LOC</translation>
++    </message>
++    <message>
++      <location filename="../../plugins/wia_remembrance.py" line="67" />
++      <source>Years Licenced</source>
++      <translation>Jaren gelicentieerd</translation>
++    </message>
++  </context>
++  <context>
++    <name>Dialog</name>
++    <message>
++      <location filename="../about.ui" line="0" />
++      <source>About</source>
++      <translation>Over</translation>
++    </message>
++    <message>
++      <location filename="../about.ui" line="0" />
++      <source>Not1MM</source>
++      <translation>Not1MM</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Configuration Settings</source>
++      <translation>Instellingen</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Lookup</source>
++      <translation>Opzoeken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>use ham q t h</source>
++      <translation>ham q t h gebruiken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Use HamQTH</source>
++      <translation>HamQTH gebruiken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>use q r z</source>
++      <translation>q r z gebruiken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Use QRZ</source>
++      <translation>QRZ gebruiken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>none</source>
++      <translation>geen</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>None</source>
++      <translation>Geen</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>user name</source>
++      <translation>gebruikersnaam</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>user name for look up service.</source>
++      <translation>gebruikersnaam voor de opzoekdienst.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>W1AW</source>
++      <translation>W1AW</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>use ham d b</source>
++      <translation>ham d b gebruiken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Use HamDB</source>
++      <translation>HamDB gebruiken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>Password:</source>
++      <translation>Wachtwoord:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>User Name:</source>
++      <translation>Gebruikersnaam:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>password</source>
++      <translation>wachtwoord</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>lookup service password.</source>
++      <translation>wachtwoord van de opzoekdienst.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Sound</source>
++      <translation>Geluid</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Output Sound Device</source>
++      <translation>Geluidsuitvoer</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>output sound device</source>
++      <translation>geluidsuitvoer</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>available output sound devices.</source>
++      <translation>beschikbare geluidsuitvoerapparaten.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>CAT</source>
++      <translation>CAT</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>port number</source>
++      <translation>poortnummer</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>port number of rig control d or f l rig.</source>
++      <translation>poortnummer van rig control d of f l rig.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>4532</source>
++      <translation>4532</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>cat control i p address</source>
++      <translation>i p-adres cat-besturing</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>i p address of rig control d or f l rig.</source>
++      <translation>i p-adres van rig control d of f l rig.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>127.0.0.1</source>
++      <translation>127.0.0.1</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Rig Control IP:</source>
++      <translation>IP rigbesturing:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>rig control d</source>
++      <translation>rig control d</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>use rig control d</source>
++      <translation>rig control d gebruiken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>rigctld</source>
++      <translation>rigctld</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>f l rig</source>
++      <translation>f l rig</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>use f l rig</source>
++      <translation>f l rig gebruiken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>flrig</source>
++      <translation>flrig</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>t c i</source>
++      <translation>t c i</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>use t c i</source>
++      <translation>t c i gebruiken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>TCI</source>
++      <translation>TCI</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>none.</source>
++      <translation>geen.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>Port:</source>
++      <translation>Poort:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>CAT Poll Interval (ms):</source>
++      <translation>CAT-pollinterval (ms):</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>CW</source>
++      <translation>CW</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>c w port number</source>
++      <translation>c w-poortnummer</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>port number of c w keyer.</source>
++      <translation>poortnummer van de c w-keyer.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>6789</source>
++      <translation>6789</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Send 599 as 5NN&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;599 zenden als 5NN&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>5 n n</source>
++      <translation>5 n n</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send 5 9 9 as 5 n n</source>
++      <translation>5 9 9 zenden als 5 n n</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>5NN</source>
++      <translation>5NN</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Send 0 as O (oscar) in serial numbers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;0 zenden als O (oscar) in volgnummers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>o</source>
++      <translation>o</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send 0 in serials as o</source>
++      <translation>0 in volgnummers zenden als o</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>O</source>
++      <translation>O</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Send 1 as A in serial numbers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;1 zenden als A in volgnummers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>a</source>
++      <translation>a</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send 1 in serials as a</source>
++      <translation>1 in volgnummers zenden als a</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>A</source>
++      <translation>A</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Pad serial number with 0 (zeros)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Volgnummer aanvullen met 0 (nullen)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>0</source>
++      <translation>0</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>pad serial numbers with zero</source>
++      <translation>volgnummers aanvullen met nul</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>pywinkeyer</source>
++      <translation>pywinkeyer</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>use pie win keyer.</source>
++      <translation>pie win keyer gebruiken.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>PyWinkeyer</source>
++      <translation>PyWinkeyer</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Serial Number Padding Character:</source>
++      <translation>Opvulteken volgnummer:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Network Address:</source>
++      <translation>Netwerkadres:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>cwdaemon</source>
++      <translation>cwdaemon</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>use c w daemon</source>
++      <translation>c w daemon gebruiken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>use cat for c w</source>
++      <translation>cat gebruiken voor c w</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Pad serial number with T&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Volgnummer aanvullen met T&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>t</source>
++      <translation>t</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>pad serial numbers with letter t</source>
++      <translation>volgnummers aanvullen met de letter t</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>T</source>
++      <translation>T</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Send 1 in Serial Number as:</source>
++      <translation>1 in volgnummer zenden als:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Network Port:</source>
++      <translation>Netwerkpoort:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Send 0 as 0 (zero) in serial numbers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;0 zenden als 0 (nul) in volgnummers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send 0 in serials as-is</source>
++      <translation>0 in volgnummers ongewijzigd zenden</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Speed Increment for PgUp/PgDown:</source>
++      <translation>Snelheidsstap voor PgUp/PgDown:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Send 1 as 1 in serial numbers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;1 zenden als 1 in volgnummers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>1</source>
++      <translation>1</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send 1 in serials as-is</source>
++      <translation>1 in volgnummers ongewijzigd zenden</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Send 0 in Serial Number as:</source>
++      <translation>0 in volgnummer zenden als:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Keying Method:</source>
++      <translation>Seinmethode:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Send 0 as T in serial numbers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;0 zenden als T in volgnummers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send 0 in serials as t</source>
++      <translation>0 in volgnummers zenden als t</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Send 9 as N in serial numbers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;9 zenden als N in volgnummers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>n</source>
++      <translation>n</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send 9 in serials as n</source>
++      <translation>9 in volgnummers zenden als n</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>N</source>
++      <translation>N</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Send 9 as 9 in serial numbers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;9 zenden als 9 in volgnummers&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>9</source>
++      <translation>9</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send 9 in serials as-is</source>
++      <translation>9 in volgnummers ongewijzigd zenden</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Send 9 in Serial Number as:</source>
++      <translation>9 in volgnummer zenden als:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>c w address</source>
++      <translation>c w-adres</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>i p address or hostname of c w keyer.</source>
++      <translation>i p-adres of hostnaam van de c w-keyer.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>localhost</source>
++      <translation>localhost</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Send 599 as ENN&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;599 zenden als ENN&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>e n n</source>
++      <translation>e n n</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send 5 9 9 as e n n</source>
++      <translation>5 9 9 zenden als e n n</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>ENN</source>
++      <translation>ENN</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Send 599 RST as:</source>
++      <translation>599-RST zenden als:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Send 599 as 599&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;599 zenden als 599&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>5 9 9</source>
++      <translation>5 9 9</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send 5 9 9 as-is</source>
++      <translation>5 9 9 ongewijzigd zenden</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>599</source>
++      <translation>599</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>c w padding character</source>
++      <translation>c w-opvulteken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>number of padding characters to send when sending c w exchange number.</source>
++      <translation>aantal opvultekens bij het zenden van het c w-uitwisselingsnummer.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Padding Length (1 for none):</source>
++      <translation>Opvullengte (1 voor geen):</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Pad serial number with O (oscar)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Volgnummer aanvullen met O (oscar)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>pad serial numbers with letter o</source>
++      <translation>volgnummers aanvullen met de letter o</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>c w page up/down stepping</source>
++      <translation>c w page up/down-stap</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>The page up/down keys change the sending speed by this many w p m.</source>
++      <translation>De toetsen page up/down veranderen de seinsnelheid met zoveel w p m.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>± </source>
++      <translation>± </translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source> wpm</source>
++      <translation> wpm</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Rotator</source>
++      <translation>Rotor</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>rotctld address:</source>
++      <translation>rotctld-adres:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>rotctld port:</source>
++      <translation>rotctld-poort:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>4533</source>
++      <translation>4533</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Cluster</source>
++      <translation>Cluster</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>port</source>
++      <translation>poort</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>network port of the d x cluster server.</source>
++      <translation>netwerkpoort van de d x-clusterserver.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>filter</source>
++      <translation>filter</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>cluster filter.</source>
++      <translation>clusterfilter.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Filter:</source>
++      <translation>Filter:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Mode:</source>
++      <translation>Modus:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Server:</source>
++      <translation>Server:</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>mode</source>
++      <translation>modus</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>cluster mode.</source>
++      <translation>clustermodus.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>OPEN</source>
++      <translation>OPEN</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>FILTER</source>
++      <translation>FILTER</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>server</source>
++      <translation>server</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>address of d x cluster server.</source>
++      <translation>adres van de d x-clusterserver.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Only If Needed</source>
++      <translation>Alleen indien nodig</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Login:</source>
++      <translation>Login:</translation>
++    </message>
++    <message>
++      <location filename="../opon.ui" line="0" />
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>Operator</source>
++      <translation>Operator</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Group</source>
++      <translation>Groep</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>2239</source>
++      <translation>2239</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Interface IP:</source>
++      <translation>Interface-IP:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>This is not functional ignore this tab, Just move along.</source>
++      <translation>Dit werkt nog niet; sla dit tabblad over.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>224.1.1.1</source>
++      <translation>224.1.1.1</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>0.0.0.0</source>
++      <translation>0.0.0.0</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Multicast Port:</source>
++      <translation>Multicastpoort:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Multicast Group:</source>
++      <translation>Multicastgroep:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Be the master</source>
++      <translation>Master zijn</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Connect to server</source>
++      <translation>Verbinden met server</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>N1MM</source>
++      <translation>N1MM</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Lookup:</source>
++      <translation>Opzoeken:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>station name</source>
++      <translation>stationsnaam</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>n 1 m m station name</source>
++      <translation>n 1 m m stationsnaam</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send score packets</source>
++      <translation>scorepakketten zenden</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send n 1 m m score packets.</source>
++      <translation>n 1 m m-scorepakketten zenden.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Operator Name:</source>
++      <translation>Naam operator:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send n 1 m m packets.</source>
++      <translation>n 1 m m-pakketten zenden.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send n 1 m m packets</source>
++      <translation>n 1 m m-pakketten zenden</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Send N1MM packets</source>
++      <translation>N1MM-pakketten zenden</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Score:</source>
++      <translation>Score:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>score packet address and port</source>
++      <translation>adres en poort scorepakketten</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>lookup packet address and port</source>
++      <translation>adres en poort opzoekpakketten</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Radio:</source>
++      <translation>Radio:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>operator name</source>
++      <translation>naam operator</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>n 1 m m operator name</source>
++      <translation>n 1 m m naam operator</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send lookup packets</source>
++      <translation>opzoekpakketten zenden</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send n 1 m m lookup packets.</source>
++      <translation>n 1 m m-opzoekpakketten zenden.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Station Name:</source>
++      <translation>Stationsnaam:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send radio packets</source>
++      <translation>radiopakketten zenden</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>send n 1 m m radio packets.</source>
++      <translation>n 1 m m-radiopakketten zenden.</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>radio packet address and port</source>
++      <translation>adres en poort radiopakketten</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Contact:</source>
++      <translation>Verbinding:</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Bands</source>
++      <translation>Banden</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>160M</source>
++      <translation>160M</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>80M</source>
++      <translation>80M</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>60M</source>
++      <translation>60M</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>40M</source>
++      <translation>40M</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>30M</source>
++      <translation>30M</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>20M</source>
++      <translation>20M</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>17M</source>
++      <translation>17M</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>15M</source>
++      <translation>15M</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>12M</source>
++      <translation>12M</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>10M</source>
++      <translation>10M</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>6M</source>
++      <translation>6M</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>4M</source>
++      <translation>4M</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>2M</source>
++      <translation>2M</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>1.25M</source>
++      <translation>1.25M</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>70cm</source>
++      <translation>70cm</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>33cm</source>
++      <translation>33cm</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>23cm</source>
++      <translation>23cm</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Options</source>
++      <translation>Opties</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Enable ESM</source>
++      <translation>ESM aan</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>CQ</source>
++      <translation>CQ</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>F1</source>
++      <translation>F1</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>F2</source>
++      <translation>F2</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>F3</source>
++      <translation>F3</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>F4</source>
++      <translation>F4</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>F5</source>
++      <translation>F5</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>F6</source>
++      <translation>F6</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>F7</source>
++      <translation>F7</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>F8</source>
++      <translation>F8</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>F9</source>
++      <translation>F9</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>F10</source>
++      <translation>F10</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>F11</source>
++      <translation>F11</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>F12</source>
++      <translation>F12</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>DISABLED</source>
++      <translation>UIT</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>My Call</source>
++      <translation>Mijn call</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>His Call</source>
++      <translation>Zijn call</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <location filename="../configuration.ui" line="0" />
++      <source>Exchange</source>
++      <translation>Uitwisseling</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>AGN</source>
++      <translation>AGN</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>QRZ</source>
++      <translation>QRZ</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>QSO B4</source>
++      <translation>QSO B4</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Interface Language</source>
++      <translation>Taal</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Use Call History</source>
++      <translation>Call-history gebruiken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Use RTC score reporting</source>
++      <translation>RTC-scorerapportage gebruiken</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>https://hamscore.com/postxml/</source>
++      <translation>https://hamscore.com/postxml/</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>https://contestonlinescore.com/post/</source>
++      <translation>https://contestonlinescore.com/post/</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>http://contest.run</source>
++      <translation>http://contest.run</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>username</source>
++      <translation>gebruikersnaam</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Post Interval (minutes)</source>
++      <translation>Interval (minuten)</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>2</source>
++      <translation>2</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Auto CQ Delay (Seconds)</source>
++      <translation>Auto-CQ-pauze (seconden)</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>15</source>
++      <translation>15</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>S&amp;&amp;P QSY on Freq Change</source>
++      <translation>S&amp;&amp;P: QSY bij frequentiewijziging</translation>
++    </message>
++    <message>
++      <location filename="../configuration.ui" line="0" />
++      <source>Select the S in RST when field entered</source>
++      <translation>De S in RST selecteren bij het invullen</translation>
++    </message>
++    <message>
++      <location filename="../edit_keys.ui" line="0" />
++      <source>Edit Keys</source>
++      <translation>Toetsen bewerken</translation>
++    </message>
++    <message>
++      <location filename="../edit_keys.ui" line="0" />
++      <source>Context</source>
++      <translation>Context</translation>
++    </message>
++    <message>
++      <location filename="../edit_keys.ui" line="0" />
++      <source>Key</source>
++      <translation>Toets</translation>
++    </message>
++    <message>
++      <location filename="../edit_keys.ui" line="0" />
++      <source>Action</source>
++      <translation>Actie</translation>
++    </message>
++    <message>
++      <location filename="../edit_keys.ui" line="0" />
++      <source>Description</source>
++      <translation>Omschrijving</translation>
++    </message>
++    <message>
++      <location filename="../edit_keys.ui" line="0" />
++      <source>Add</source>
++      <translation>Toevoegen</translation>
++    </message>
++    <message>
++      <location filename="../edit_keys.ui" line="0" />
++      <source>Remove</source>
++      <translation>Verwijderen</translation>
++    </message>
++    <message>
++      <location filename="../edit_keys.ui" line="0" />
++      <source>Reset all</source>
++      <translation>Alles terugzetten</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Edit Contact</source>
++      <translation>Verbinding bewerken</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Call</source>
++      <translation>Call</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>TimeStamp</source>
++      <translation>Tijdstip</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <location filename="../editcontact.ui" line="0" />
++      <source>timestamp</source>
++      <translation>tijdstip</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Rx</source>
++      <translation>Rx</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>r x frequency</source>
++      <translation>r x-frequentie</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>received frequency</source>
++      <translation>ontvangstfrequentie</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Tx Freq</source>
++      <translation>Tx-freq</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>t x frequency</source>
++      <translation>t x-frequentie</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>transmitter frequency</source>
++      <translation>zendfrequentie</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../editcontact.ui" line="0" />
++      <source>Mode</source>
++      <translation>Modus</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>mode used.</source>
++      <translation>gebruikte modus.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Contest</source>
++      <translation>Contest</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>contest</source>
++      <translation>contest</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>cabrillo name of the contest.</source>
++      <translation>cabrillo-naam van de contest.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>RST Sent</source>
++      <translation>RST verz.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <location filename="../editcontact.ui" line="0" />
++      <source>r s t sent</source>
++      <translation>r s t verzonden</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>RST RCV</source>
++      <translation>RST ontv.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <location filename="../editcontact.ui" line="0" />
++      <source>r s t received</source>
++      <translation>r s t ontvangen</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Country</source>
++      <translation>Land</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>country</source>
++      <translation>land</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>country of contact.</source>
++      <translation>land van het tegenstation.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Station Call</source>
++      <translation>Stationscall</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>station call</source>
++      <translation>stationscall</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>callsign of the station.</source>
++      <translation>roepnaam van het station.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Name</source>
++      <translation>Naam</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>name</source>
++      <translation>naam</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>name of contact</source>
++      <translation>naam van het tegenstation</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>QTH</source>
++      <translation>QTH</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>q t h</source>
++      <translation>q t h</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>q t h of contact.</source>
++      <translation>q t h van het tegenstation.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Comment</source>
++      <translation>Opmerking</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>comment</source>
++      <translation>opmerking</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>logged comment.</source>
++      <translation>gelogde opmerking.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>call</source>
++      <translation>call</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>callsign of contact.</source>
++      <translation>roepnaam van het tegenstation.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>number</source>
++      <translation>nummer</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>number received.</source>
++      <translation>ontvangen nummer.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>check field</source>
++      <translation>controleveld</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>logged check.</source>
++      <translation>gelogde check.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <location filename="../editcontact.ui" line="0" />
++      <location filename="../editcontact.ui" line="0" />
++      <source>Mult</source>
++      <translation>Mult</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>mult 3</source>
++      <translation>mult 3</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>multiplier three not editable.</source>
++      <translation>multiplier drie, niet te bewerken.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>section</source>
++      <translation>sectie</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>logged section</source>
++      <translation>gelogde sectie</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Nr Sent</source>
++      <translation>Nr verz.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>mult 1</source>
++      <translation>mult 1</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>multiplier one not editable.</source>
++      <translation>multiplier één, niet te bewerken.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <location filename="../editcontact.ui" line="0" />
++      <source>run 1/2</source>
++      <translation>run 1/2</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <location filename="../editcontact.ui" line="0" />
++      <source>number sent</source>
++      <translation>verzonden nummer</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>precidence</source>
++      <translation>precedence</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>logged precidence.</source>
++      <translation>gelogde precedence.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Points</source>
++      <translation>Punten</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>op</source>
++      <translation>op</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>logging operators callsign.</source>
++      <translation>roepnaam van de loggende operator.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>power</source>
++      <translation>vermogen</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>logged power.</source>
++      <translation>gelogd vermogen.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Prec</source>
++      <translation>Prec</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Op</source>
++      <translation>Op</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>grid</source>
++      <translation>locator</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>logged grid square.</source>
++      <translation>gelogde locator.</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../editcontact.ui" line="0" />
++      <source>Band</source>
++      <translation>Band</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Run 1/2</source>
++      <translation>Run 1/2</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>WPX</source>
++      <translation>WPX</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>band</source>
++      <translation>band</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>logged band.</source>
++      <translation>gelogde band.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>points</source>
++      <translation>punten</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>points for contact.</source>
++      <translation>punten voor de verbinding.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>zone</source>
++      <translation>zone</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>logged zone.</source>
++      <translation>gelogde zone.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Zone</source>
++      <translation>Zone</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <location filename="../editcontact.ui" line="0" />
++      <source>radio</source>
++      <translation>radio</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../editcontact.ui" line="0" />
++      <source>Power</source>
++      <translation>Vermogen</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>mult 2</source>
++      <translation>mult 2</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>multiplier two not editable.</source>
++      <translation>multiplier twee, niet te bewerken.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Misc</source>
++      <translation>Overig</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>misc</source>
++      <translation>overig</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>miscellaneous</source>
++      <translation>overig</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>w p x</source>
++      <translation>w p x</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>logged w p x.</source>
++      <translation>gelogde w p x.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Nr</source>
++      <translation>Nr</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Grid</source>
++      <translation>Locator</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Section</source>
++      <translation>Sectie</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Check</source>
++      <translation>Check</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>exchange</source>
++      <translation>uitwisseling</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>logged exchanged.</source>
++      <translation>gelogde uitwisseling.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Radio</source>
++      <translation>Radio</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Rover QTH</source>
++      <translation>Rover-QTH</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <location filename="../editcontact.ui" line="0" />
++      <source>rover q t h</source>
++      <translation>rover q t h</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>delete</source>
++      <translation>verwijderen</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>delete contact.</source>
++      <translation>verbinding verwijderen.</translation>
++    </message>
++    <message>
++      <location filename="../editcontact.ui" line="0" />
++      <source>Delete</source>
++      <translation>Verwijderen</translation>
++    </message>
++    <message>
++      <location filename="../editmacro.ui" line="0" />
++      <source>Edit Macro</source>
++      <translation>Macro bewerken</translation>
++    </message>
++    <message>
++      <location filename="../editmacro.ui" line="0" />
++      <source>Edit macro dialog</source>
++      <translation>Dialoog macro bewerken</translation>
++    </message>
++    <message>
++      <location filename="../editmacro.ui" line="0" />
++      <source>Macro Label</source>
++      <translation>Label macro</translation>
++    </message>
++    <message>
++      <location filename="../editmacro.ui" line="0" />
++      <source>Macro</source>
++      <translation>Macro</translation>
++    </message>
++    <message>
++      <location filename="../editmacro.ui" line="0" />
++      <location filename="../editmacro.ui" line="0" />
++      <source>macro label</source>
++      <translation>label macro</translation>
++    </message>
++    <message>
++      <location filename="../editmacro.ui" line="0" />
++      <location filename="../editmacro.ui" line="0" />
++      <source>macro</source>
++      <translation>macro</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>New Contest</source>
++      <translation>Nieuwe contest</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Soap Box</source>
++      <translation>Soapbox</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>The soap box</source>
++      <translation>De soapbox</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Start UTC</source>
++      <translation>Start UTC</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../new_contest.ui" line="0" />
++      <source>Assisted</source>
++      <translation>Assisted</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Assisted category.</source>
++      <translation>Assisted-categorie.</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ASSISTED</source>
++      <translation>ASSISTED</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>NON-ASSISTED</source>
++      <translation>NON-ASSISTED</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Sent exchange</source>
++      <translation>Verzonden uitwisseling</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>sent exchange, excluding r s t.</source>
++      <translation>verzonden uitwisseling, zonder r s t.</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Operating mode</source>
++      <translation>Modus</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Mode category</source>
++      <translation>Moduscategorie</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>SSB</source>
++      <translation>SSB</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>RTTY</source>
++      <translation>RTTY</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>PSK</source>
++      <translation>PSK</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>SSB+CW</source>
++      <translation>SSB+CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>DIGITAL</source>
++      <translation>DIGITAL</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>SSB+CW+DIGITAL</source>
++      <translation>SSB+CW+DIGITAL</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>FM</source>
++      <translation>FM</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Sent Exchange</source>
++      <translation>Verzonden uitwisseling</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Station</source>
++      <translation>Station</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Select Contest Type for New Log</source>
++      <translation>Kies het contesttype voor het nieuwe log</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Contest Selector</source>
++      <translation>Contestkeuze</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Contest or log type.</source>
++      <translation>Contest of logtype.</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>General Logging</source>
++      <translation>Algemeen loggen</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>10 10 FALL CW</source>
++      <translation>10 10 FALL CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>10 10 SPRING CW</source>
++      <translation>10 10 SPRING CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>10 10 SUMMER PHONE</source>
++      <translation>10 10 SUMMER PHONE</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>10 10 WINTER PHONE</source>
++      <translation>10 10 WINTER PHONE</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>AADX CW</source>
++      <translation>AADX CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>AADX SSB</source>
++      <translation>AADX SSB</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>AGCW QRP</source>
++      <translation>AGCW QRP</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ARI 40 80</source>
++      <translation>ARI 40 80</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ARI DX</source>
++      <translation>ARI DX</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ARRL 10M</source>
++      <translation>ARRL 10M</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ARRL 160M</source>
++      <translation>ARRL 160M</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ARRL DX CW</source>
++      <translation>ARRL DX CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ARRL DX SSB</source>
++      <translation>ARRL DX SSB</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ARRL FIELD DAY</source>
++      <translation>ARRL FIELD DAY</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ARRL RTTY RU</source>
++      <translation>ARRL RTTY RU</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ARRL SS CW</source>
++      <translation>ARRL SS CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ARRL SS PHONE</source>
++      <translation>ARRL SS PHONE</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ARRL VHF JAN</source>
++      <translation>ARRL VHF JAN</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ARRL VHF JUN</source>
++      <translation>ARRL VHF JUN</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ARRL VHF SEP</source>
++      <translation>ARRL VHF SEP</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>VHF SPRINT</source>
++      <translation>VHF SPRINT</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CANADA DAY</source>
++      <translation>CANADA DAY</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CQ 160 CW</source>
++      <translation>CQ 160 CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CQ 160 SSB</source>
++      <translation>CQ 160 SSB</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CQ WPX CW</source>
++      <translation>CQ WPX CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CQ WPX RTTY</source>
++      <translation>CQ WPX RTTY</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CQ WPX SSB</source>
++      <translation>CQ WPX SSB</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CQ WW CW</source>
++      <translation>CQ WW CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CQ WW RTTY</source>
++      <translation>CQ WW RTTY</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CQ WW SSB</source>
++      <translation>CQ WW SSB</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CQ WW VHF</source>
++      <translation>CQ WW VHF</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CQWS</source>
++      <translation>CQWS</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CWT</source>
++      <translation>CWT</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CWO</source>
++      <translation>CWO</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>DARC XMAS</source>
++      <translation>DARC XMAS</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>DARC VHF</source>
++      <translation>DARC VHF</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>DARC SCHWABEN</source>
++      <translation>DARC SCHWABEN</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>DXPEDITION</source>
++      <translation>DXPEDITION</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>EA MAJESTAD CW</source>
++      <translation>EA MAJESTAD CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>EA MAJESTAD SSB</source>
++      <translation>EA MAJESTAD SSB</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>EA RTTY</source>
++      <translation>EA RTTY</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ES LL KV</source>
++      <translation>ES LL KV</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ES OPEN</source>
++      <translation>ES OPEN</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ES FIELD DAY</source>
++      <translation>ES FIELD DAY</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ES MANUAL KEY</source>
++      <translation>ES MANUAL KEY</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>EUDX</source>
++      <translation>EUDX</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>EUHFC</source>
++      <translation>EUHFC</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>HADX</source>
++      <translation>HADX</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>HELVETIA</source>
++      <translation>HELVETIA</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ICWC MST</source>
++      <translation>ICWC MST</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>IARU FIELDDAY R1 CW</source>
++      <translation>IARU FIELDDAY R1 CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>IARU FIELDDAY R1 SSB</source>
++      <translation>IARU FIELDDAY R1 SSB</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>IARU HF</source>
++      <translation>IARU HF</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>JIDX CW</source>
++      <translation>JIDX CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>JIDX PH</source>
++      <translation>JIDX PH</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>JOHN MOYLE FIELD DAY</source>
++      <translation>JOHN MOYLE FIELD DAY</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>K1USN SST</source>
++      <translation>K1USN SST</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>LABRE RS DIGI</source>
++      <translation>LABRE RS DIGI</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>LZ-DX</source>
++      <translation>LZ-DX</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>NAQP CW</source>
++      <translation>NAQP CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>NAQP RTTY</source>
++      <translation>NAQP RTTY</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>NAQP SSB</source>
++      <translation>NAQP SSB</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>OCEANIA DX CW</source>
++      <translation>OCEANIA DX CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>OCEANIA DX SSB</source>
++      <translation>OCEANIA DX SSB</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>OK1WC</source>
++      <translation>OK1WC</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>PACC</source>
++      <translation>PACC</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>PHONE WEEKLY TEST</source>
++      <translation>PHONE WEEKLY TEST</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>QSO PARTY RST</source>
++      <translation>QSO PARTY RST</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>QSO PARTY SN</source>
++      <translation>QSO PARTY SN</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>RAEM</source>
++      <translation>RAEM</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>RANDOMGRAM</source>
++      <translation>RANDOMGRAM</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>RDXC</source>
++      <translation>RDXC</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>REF CW</source>
++      <translation>REF CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>REF SSB</source>
++      <translation>REF SSB</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>RSGB 80M CC</source>
++      <translation>RSGB 80M CC</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>RSGB COMMONWEALTH BERU</source>
++      <translation>RSGB COMMONWEALTH BERU</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>RSGB IOTA</source>
++      <translation>RSGB IOTA</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>SAC CW</source>
++      <translation>SAC CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>SAC SSB</source>
++      <translation>SAC SSB</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>SPDX</source>
++      <translation>SPDX</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>SSA MT CW</source>
++      <translation>SSA MT CW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>SSA MT SSB</source>
++      <translation>SSA MT SSB</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>STEW PERRY TOPBAND</source>
++      <translation>STEW PERRY TOPBAND</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>TA VHF UHF CONTEST</source>
++      <translation>TA VHF UHF CONTEST</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>TRANS TASMAN</source>
++      <translation>TRANS TASMAN</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>UKEIDX</source>
++      <translation>UKEIDX</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>WAG</source>
++      <translation>WAG</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>WEEKLY RTTY</source>
++      <translation>WEEKLY RTTY</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>WIA REMEMBRANCE</source>
++      <translation>WIA REMEMBRANCE</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>WINTER FIELD DAY</source>
++      <translation>WINTER FIELD DAY</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Start of contest Date and U T C Time</source>
++      <translation>Start van de contest, datum en U T C-tijd</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>yyyy-MM-dd HH:mm:ss</source>
++      <translation>yyyy-MM-dd HH:mm:ss</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Overlay</source>
++      <translation>Overlay</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../new_contest.ui" line="0" />
++      <source>Operators</source>
++      <translation>Operators</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Log Type</source>
++      <translation>Logtype</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Operator Category</source>
++      <translation>Operatorcategorie</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Operator category.</source>
++      <translation>Operatorcategorie.</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>SINGLE-OP</source>
++      <translation>SINGLE-OP</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>MULTI-OP</source>
++      <translation>MULTI-OP</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CHECKLOG</source>
++      <translation>CHECKLOG</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Power Category</source>
++      <translation>Vermogenscategorie</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Power category</source>
++      <translation>Vermogenscategorie</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>HIGH</source>
++      <translation>HIGH</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>LOW</source>
++      <translation>LOW</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>QRP</source>
++      <translation>QRP</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../new_contest.ui" line="0" />
++      <source>Transmitter</source>
++      <translation>Zender</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Soapbox</source>
++      <translation>Soapbox</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Transmitter category.</source>
++      <translation>Zendercategorie.</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ONE</source>
++      <translation>ONE</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>TWO</source>
++      <translation>TWO</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>LIMITED</source>
++      <translation>LIMITED</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>UNLIMITED</source>
++      <translation>UNLIMITED</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>SWL</source>
++      <translation>SWL</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Band Category</source>
++      <translation>Bandcategorie</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Band category.</source>
++      <translation>Bandcategorie.</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ALL</source>
++      <translation>ALL</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>222</source>
++      <translation>222</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>432</source>
++      <translation>432</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>902</source>
++      <translation>902</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>1.2G</source>
++      <translation>1.2G</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>2.3G</source>
++      <translation>2.3G</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>3.4G</source>
++      <translation>3.4G</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>5.7G</source>
++      <translation>5.7G</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>10G</source>
++      <translation>10G</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>24G</source>
++      <translation>24G</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>47G</source>
++      <translation>47G</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>75G</source>
++      <translation>75G</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>119G</source>
++      <translation>119G</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>142G</source>
++      <translation>142G</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>241G</source>
++      <translation>241G</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>LIGHT</source>
++      <translation>LIGHT</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>VHF-3-BAND</source>
++      <translation>VHF-3-BAND</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>VHF-FM-ONLY</source>
++      <translation>VHF-FM-ONLY</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Exclude RST</source>
++      <translation>RST weglaten</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <location filename="../new_contest.ui" line="0" />
++      <source>Overlay category</source>
++      <translation>Overlaycategorie</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>N/A</source>
++      <translation>N/A</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>CLASSIC</source>
++      <translation>CLASSIC</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>NOVICE-TECH</source>
++      <translation>NOVICE-TECH</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>OVER-50</source>
++      <translation>OVER-50</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ROOKIE</source>
++      <translation>ROOKIE</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>TB-WIRES</source>
++      <translation>TB-WIRES</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>YOUTH</source>
++      <translation>YOUTH</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>YL</source>
++      <translation>YL</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>operators in contest.</source>
++      <translation>operators in de contest.</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Station type</source>
++      <translation>Stationstype</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>Station type.</source>
++      <translation>Stationstype.</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>DISTRIBUTED</source>
++      <translation>DISTRIBUTED</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>EXPEDITION</source>
++      <translation>EXPEDITION</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>FIXED</source>
++      <translation>FIXED</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>HQ</source>
++      <translation>HQ</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>MOBILE</source>
++      <translation>MOBILE</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>PORTABLE</source>
++      <translation>PORTABLE</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ROVER</source>
++      <translation>ROVER</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ROVER-LIMITED</source>
++      <translation>ROVER-LIMITED</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>ROVER-UNLIMITED</source>
++      <translation>ROVER-UNLIMITED</translation>
++    </message>
++    <message>
++      <location filename="../new_contest.ui" line="0" />
++      <source>SCHOOL</source>
++      <translation>SCHOOL</translation>
++    </message>
++    <message>
++      <location filename="../rover.ui" line="0" />
++      <location filename="../opon.ui" line="0" />
++      <source>Dialog</source>
++      <translation>Dialoog</translation>
++    </message>
++    <message>
++      <location filename="../opon.ui" line="0" />
++      <source>Operator:</source>
++      <translation>Operator:</translation>
++    </message>
++    <message>
++      <location filename="../opon.ui" line="0" />
++      <source>Callsign of current operator.</source>
++      <translation>Roepnaam van de huidige operator.</translation>
++    </message>
++    <message>
++      <location filename="../pickcontest.ui" line="0" />
++      <source>Choose a Contest</source>
++      <translation>Kies een contest</translation>
++    </message>
++    <message>
++      <location filename="../rover.ui" line="0" />
++      <source>Rove Location:</source>
++      <translation>Rover-locatie:</translation>
++    </message>
++    <message>
++      <location filename="../rover.ui" line="0" />
++      <source>Location</source>
++      <translation>Locatie</translation>
++    </message>
++    <message>
++      <location filename="../rover.ui" line="0" />
++      <source>Current Rove Location.</source>
++      <translation>Huidige rover-locatie.</translation>
++    </message>
++  </context>
++  <context>
++    <name>DockWidget</name>
++    <message>
++      <location filename="../chat.ui" line="0" />
++      <source>Chat</source>
++      <translation>Chat</translation>
++    </message>
++    <message>
++      <location filename="../chat.ui" line="0" />
++      <source>Type chat stuff and press Enter.</source>
++      <translation>Typ een bericht en druk op Enter.</translation>
++    </message>
++    <message>
++      <location filename="../dxcc_tracker.ui" line="0" />
++      <source>DXCC Multiplier Tracker</source>
++      <translation>DXCC-multipliers</translation>
++    </message>
++    <message>
++      <location filename="../zone_tracker.ui" line="0" />
++      <location filename="../dxcc_tracker.ui" line="0" />
++      <source>Scroll to</source>
++      <translation>Scrollen naar</translation>
++    </message>
++    <message>
++      <location filename="../vfo.ui" line="0" />
++      <location filename="../logwindow.ui" line="0" />
++      <source>DockWidget</source>
++      <translation>DockWidget</translation>
++    </message>
++    <message>
++      <location filename="../ratewindow.ui" line="0" />
++      <source>RateWindow</source>
++      <translation>Rate</translation>
++    </message>
++    <message>
++      <location filename="../ratewindow.ui" line="0" />
++      <source>All bands - All modes</source>
++      <translation>Alle banden - alle modi</translation>
++    </message>
++    <message>
++      <location filename="../ratewindow.ui" line="0" />
++      <source>Last Hour:</source>
++      <translation>Laatste uur:</translation>
++    </message>
++    <message>
++      <location filename="../ratewindow.ui" line="0" />
++      <location filename="../ratewindow.ui" line="0" />
++      <location filename="../ratewindow.ui" line="0" />
++      <source>0 Q/h</source>
++      <translation>0 Q/h</translation>
++    </message>
++    <message>
++      <location filename="../ratewindow.ui" line="0" />
++      <source>10 Last QSO:</source>
++      <translation>Laatste 10 QSO's:</translation>
++    </message>
++    <message>
++      <location filename="../ratewindow.ui" line="0" />
++      <source>100 Last QSO:</source>
++      <translation>Laatste 100 QSO's:</translation>
++    </message>
++    <message>
++      <location filename="../ratewindow.ui" line="0" />
++      <source>Since 1400z:</source>
++      <translation>Sinds 1400z:</translation>
++    </message>
++    <message>
++      <location filename="../ratewindow.ui" line="0" />
++      <source>0 QSO</source>
++      <translation>0 QSO</translation>
++    </message>
++    <message>
++      <location filename="../ratewindow.ui" line="0" />
++      <source>Run QSO:</source>
++      <translation>Run-QSO's:</translation>
++    </message>
++    <message>
++      <location filename="../ratewindow.ui" line="0" />
++      <location filename="../ratewindow.ui" line="0" />
++      <location filename="../ratewindow.ui" line="0" />
++      <location filename="../ratewindow.ui" line="0" />
++      <source>0</source>
++      <translation>0</translation>
++    </message>
++    <message>
++      <location filename="../ratewindow.ui" line="0" />
++      <source>S&amp;P QSO:</source>
++      <translation>S&amp;P-QSO's:</translation>
++    </message>
++    <message>
++      <location filename="../ratewindow.ui" line="0" />
++      <source> Hour Run QSO:</source>
++      <translation> uur run-QSO's:</translation>
++    </message>
++    <message>
++      <location filename="../ratewindow.ui" line="0" />
++      <source> Hour S&amp;P QSO:</source>
++      <translation> uur S&amp;P-QSO's:</translation>
++    </message>
++    <message>
++      <location filename="../statistics.ui" line="0" />
++      <source>Stats</source>
++      <translation>Statistiek</translation>
++    </message>
++    <message>
++      <location filename="../zone_tracker.ui" line="0" />
++      <source>Zone Multiplier Tracker</source>
++      <translation>Zone-multipliers</translation>
++    </message>
++    <message>
++      <location filename="../zone_tracker.ui" line="0" />
++      <source>CQ</source>
++      <translation>CQ</translation>
++    </message>
++    <message>
++      <location filename="../zone_tracker.ui" line="0" />
++      <source>ITU</source>
++      <translation>ITU</translation>
++    </message>
++  </context>
++  <context>
++    <name>LogWindow</name>
++    <message>
++      <location filename="../logwindowx.ui" line="0" />
++      <source>QSO Logs</source>
++      <translation>QSO-logs</translation>
++    </message>
++  </context>
++  <context>
++    <name>MainWindow</name>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Not1MM</source>
++      <translation>Not1MM</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>CW</source>
++      <translation>CW</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>160</source>
++      <translation>160</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>80</source>
++      <translation>80</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>60</source>
++      <translation>60</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>40</source>
++      <translation>40</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>30</source>
++      <translation>30</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>20</source>
++      <translation>20</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>17</source>
++      <translation>17</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>15</source>
++      <translation>15</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>12</source>
++      <translation>12</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>10</source>
++      <translation>10</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>6</source>
++      <translation>6</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>4</source>
++      <translation>4</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>2</source>
++      <translation>2</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>1.25</source>
++      <translation>1.25</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>70cm</source>
++      <translation>70cm</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>33cm</source>
++      <translation>33cm</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>23cm</source>
++      <translation>23cm</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>SSB</source>
++      <translation>SSB</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>RTTY</source>
++      <translation>RTTY</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Callsign</source>
++      <translation>Roepnaam</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>callsign</source>
++      <translation>roepnaam</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>enter callsign here</source>
++      <translation>vul hier de roepnaam in</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>SNT</source>
++      <translation>SNT</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>RST Sent</source>
++      <translation>RST verz.</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>RCV</source>
++      <translation>RCV</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>RST Received</source>
++      <translation>RST ontvangen</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>OTHER_1</source>
++      <translation>OTHER_1</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>OTHER_2</source>
++      <translation>OTHER_2</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Run Mode</source>
++      <translation>Runmodus</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Run</source>
++      <translation>Run</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Search and Pounce</source>
++      <translation>Search and pounce</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>S&amp;&amp;P</source>
++      <translation>S&amp;&amp;P</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>CW Keyer Speed</source>
++      <translation>CW-seinsnelheid</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Dupe</source>
++      <translation>Dubbel</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F1</source>
++      <translation>F1</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F1:</source>
++      <translation>F1:</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F2</source>
++      <translation>F2</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F2:</source>
++      <translation>F2:</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F3</source>
++      <translation>F3</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F3:</source>
++      <translation>F3:</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F4</source>
++      <translation>F4</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F4:</source>
++      <translation>F4:</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F5</source>
++      <translation>F5</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F5:</source>
++      <translation>F5:</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F6</source>
++      <translation>F6</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F6:</source>
++      <translation>F6:</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F7</source>
++      <translation>F7</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F7:</source>
++      <translation>F7:</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F8</source>
++      <translation>F8</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F8:</source>
++      <translation>F8:</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F9</source>
++      <translation>F9</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F9:</source>
++      <translation>F9:</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F10</source>
++      <translation>F10</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F10:</source>
++      <translation>F10:</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F11</source>
++      <translation>F11</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F11:</source>
++      <translation>F11:</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F12</source>
++      <translation>F12</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>F12:</source>
++      <translation>F12:</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Esc: STOP</source>
++      <translation>Esc: STOP</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Wipe</source>
++      <translation>Wissen</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Log It</source>
++      <translation>Loggen</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>---</source>
++      <translation>---</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Mark</source>
++      <translation>Markeren</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Spot It</source>
++      <translation>Spotten</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Heading and Distance</source>
++      <translation>Richting en afstand</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>dxentity</source>
++      <translation>dxentity</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>QSOs/Mults</source>
++      <translation>QSO's/mults</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>mults</source>
++      <translation>mults</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Points</source>
++      <translation>Punten</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Score</source>
++      <translation>Score</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Type here to send CW, press Enter to close.</source>
++      <translation>Typ hier om CW te zenden, Enter om te sluiten.</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>File</source>
++      <translation>Bestand</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>Help</source>
++      <translation>Help</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>View</source>
++      <translation>Beeld</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Window</source>
++      <translation>Venster</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Misc</source>
++      <translation>Overig</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Language</source>
++      <translation>Taal</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>About</source>
++      <translation>Over</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <location filename="../main.ui" line="0" />
++      <source>Command Buttons</source>
++      <translation>Opdrachtknoppen</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Macros</source>
++      <translation>Macro's</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Mode and Bands</source>
++      <translation>Modus en banden</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Force Dark Mode</source>
++      <translation>Donkere modus forceren</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Station Settings</source>
++      <translation>Stationsinstellingen</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>QRZ Settings</source>
++      <translation>QRZ-instellingen</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Configuration Settings</source>
++      <translation>Instellingen</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Generate Cabrillo ASCII</source>
++      <translation>Cabrillo maken (ASCII)</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Generate Cabrillo UTF-8</source>
++      <translation>Cabrillo maken (UTF-8)</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>QSO Log</source>
++      <translation>QSO-log</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Alt+L</source>
++      <translation>Alt+L</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Generate ADIF</source>
++      <translation>ADIF maken</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Generate EDI</source>
++      <translation>EDI maken</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Import ADIF</source>
++      <translation>ADIF importeren</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Recalculate Mults</source>
++      <translation>Mults opnieuw berekenen</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>New Contest</source>
++      <translation>Nieuwe contest</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>New Database</source>
++      <translation>Nieuwe database</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Open Database</source>
++      <translation>Database openen</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Open Contest</source>
++      <translation>Contest openen</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Edit Macros</source>
++      <translation>Macro's bewerken</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Edit Current Contest</source>
++      <translation>Huidige contest bewerken</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Edit Keys</source>
++      <translation>Toetsen bewerken</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Bandmap</source>
++      <translation>Bandmap</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Alt+B</source>
++      <translation>Alt+B</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Cluster</source>
++      <translation>Cluster</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Quit</source>
++      <translation>Afsluiten</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>HotKeys</source>
++      <translation>Sneltoetsen</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Update MASTER.SCP</source>
++      <translation>MASTER.SCP bijwerken</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Update CTY</source>
++      <translation>CTY bijwerken</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Check Partial</source>
++      <translation>Deelcontrole</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Alt+C</source>
++      <translation>Alt+C</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Rate Window</source>
++      <translation>Ratevenster</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Alt+R</source>
++      <translation>Alt+R</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>VFO</source>
++      <translation>VFO</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Alt+V</source>
++      <translation>Alt+V</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Dark Mode</source>
++      <translation>Donkere modus</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Load Call History File</source>
++      <translation>Call-historybestand laden</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Statistics</source>
++      <translation>Statistiek</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Alt+S</source>
++      <translation>Alt+S</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>DXCC</source>
++      <translation>DXCC</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Alt+D</source>
++      <translation>Alt+D</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Rotator</source>
++      <translation>Rotor</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Alt+P</source>
++      <translation>Alt+P</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Mark Contacts Dirty</source>
++      <translation>Verbindingen als gewijzigd markeren</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Group Chat</source>
++      <translation>Groepschat</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Zone</source>
++      <translation>Zone</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Alt+Z</source>
++      <translation>Alt+Z</translation>
++    </message>
++    <message>
++      <location filename="../main.ui" line="0" />
++      <source>Synchronize VFOs</source>
++      <translation>VFO's synchroniseren</translation>
++    </message>
++  </context>
++  <context>
++    <name>RotatorWidget</name>
++    <message>
++      <location filename="../rotator.ui" line="0" />
++      <source>Rotator</source>
++      <translation>Rotor</translation>
++    </message>
++    <message>
++      <location filename="../rotator.ui" line="0" />
++      <source>Stop</source>
++      <translation>Stop</translation>
++    </message>
++    <message>
++      <location filename="../rotator.ui" line="0" />
++      <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Left-click to rotate antenna towards selected station. Right-click to rotate to long-path direction.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
++      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Linksklik: antenne naar het gekozen station draaien. Rechtsklik: naar de long path-richting.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
++    </message>
++    <message>
++      <location filename="../rotator.ui" line="0" />
++      <source>Move</source>
++      <translation>Draaien</translation>
++    </message>
++    <message>
++      <location filename="../rotator.ui" line="0" />
++      <source>Park</source>
++      <translation>Parkeren</translation>
++    </message>
++    <message>
++      <location filename="../rotator.ui" line="0" />
++      <source>Rotate 30° left (counter-clockwise)</source>
++      <translation>30° naar links draaien (tegen de klok in)</translation>
++    </message>
++    <message>
++      <location filename="../rotator.ui" line="0" />
++      <source>↶</source>
++      <translation>↶</translation>
++    </message>
++    <message>
++      <location filename="../rotator.ui" line="0" />
++      <source>N</source>
++      <translation>N</translation>
++    </message>
++    <message>
++      <location filename="../rotator.ui" line="0" />
++      <source>S</source>
++      <translation>Z</translation>
++    </message>
++    <message>
++      <location filename="../rotator.ui" line="0" />
++      <source>W</source>
++      <translation>W</translation>
++    </message>
++    <message>
++      <location filename="../rotator.ui" line="0" />
++      <source>E</source>
++      <translation>O</translation>
++    </message>
++    <message>
++      <location filename="../rotator.ui" line="0" />
++      <source>Rotate 30° right (clockwise)</source>
++      <translation>30° naar rechts draaien (met de klok mee)</translation>
++    </message>
++    <message>
++      <location filename="../rotator.ui" line="0" />
++      <source>↷</source>
++      <translation>↷</translation>
++    </message>
++  </context>
++  <context>
++    <name>Settings</name>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Station Settings</source>
++      <translation>Stationsinstellingen</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>State</source>
++      <translation>Staat</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Ant. Height</source>
++      <translation>Antennehoogte</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>Name</source>
++      <translation>Naam</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Name of the person submitting the cabrillo.</source>
++      <translation>Naam van wie de cabrillo indient.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Hiram Percy Maxim</source>
++      <translation>Hiram Percy Maxim</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>rover q t h</source>
++      <translation>rover q t h</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Longitude</source>
++      <translation>Lengtegraad</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>CQ Zone</source>
++      <translation>CQ-zone</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Email address</source>
++      <translation>E-mailadres</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>City</source>
++      <translation>Plaats</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>license</source>
++      <translation>licentie</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>license class of the station.</source>
++      <translation>licentieklasse van het station.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Extra</source>
++      <translation>Extra</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Address line 2</source>
++      <translation>Adresregel 2</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Optional second address line.</source>
++      <translation>Optionele tweede adresregel.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>ARRL Section</source>
++      <translation>ARRL-sectie</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>Country</source>
++      <translation>Land</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Country of the station.</source>
++      <translation>Land van het station.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>United States</source>
++      <translation>United States</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>Grid Square</source>
++      <translation>Locator</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>4 to 6 character maidenhead grid square.</source>
++      <translation>maidenhead-locator van 4 tot 6 tekens.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>DM13at</source>
++      <translation>DM13at</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>City of the station.</source>
++      <translation>Plaats van het station.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Newington</source>
++      <translation>Newington</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>longitude</source>
++      <translation>lengtegraad</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>station longitude.</source>
++      <translation>lengtegraad van het station.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>power</source>
++      <translation>vermogen</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>station power</source>
++      <translation>zendvermogen</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>antenna</source>
++      <translation>antenne</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>Address</source>
++      <translation>Adres</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>License</source>
++      <translation>Licentie</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Club</source>
++      <translation>Club</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>station t x. r x.</source>
++      <translation>station t x. r x.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Antenna</source>
++      <translation>Antenne</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Zip</source>
++      <translation>Postcode</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>State of the station.</source>
++      <translation>Staat van het station.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>CT</source>
++      <translation>CT</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Street Address</source>
++      <translation>Straat en huisnummer</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Street Address of the station.</source>
++      <translation>Straat en huisnummer van het station.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>225 Main Street</source>
++      <translation>225 Main Street</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>ITU Zone</source>
++      <translation>ITU-zone</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>antenna height</source>
++      <translation>antennehoogte</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>a r r l section</source>
++      <translation>a r r l-sectie</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Rover QTH</source>
++      <translation>Rover-QTH</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Call</source>
++      <translation>Call</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>Station callsign.</source>
++      <translation>Roepnaam van het station.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>W1AW</source>
++      <translation>W1AW</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>a.s.l.</source>
++      <translation>boven zeeniveau</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>i t u zone</source>
++      <translation>i t u-zone</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>email</source>
++      <translation>e-mail</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>email address of log submitter.</source>
++      <translation>e-mailadres van de indiener.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Hiram.P.Maxim@ARRL.NET</source>
++      <translation>Hiram.P.Maxim@ARRL.NET</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Zip Code</source>
++      <translation>Postcode</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Zip code portion of the address.</source>
++      <translation>Postcodedeel van het adres.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>06111</source>
++      <translation>06111</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Station TX/RX</source>
++      <translation>Station TX/RX</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>club</source>
++      <translation>club</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>club name</source>
++      <translation>clubnaam</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>American Radio Relay League</source>
++      <translation>American Radio Relay League</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Power</source>
++      <translation>Vermogen</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>c q zone</source>
++      <translation>c q-zone</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Latitude</source>
++      <translation>Breedtegraad</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>latitude</source>
++      <translation>breedtegraad</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>station latitude</source>
++      <translation>breedtegraad van het station</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <location filename="../settings.ui" line="0" />
++      <source>a s l</source>
++      <translation>b z n</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Station operator</source>
++      <translation>Operator</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Station operator. Leave blank when same as Call.</source>
++      <translation>Operator. Leeg laten als die gelijk is aan de call.</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>K6GTE</source>
++      <translation>K6GTE</translation>
++    </message>
++    <message>
++      <location filename="../settings.ui" line="0" />
++      <source>Operator</source>
++      <translation>Operator</translation>
++    </message>
++  </context>
++</TS>
+\ No newline at end of file
+diff --git a/not1mm/lib/i18n.py b/not1mm/lib/i18n.py
+index 4789f5a..2531be3 100644
+--- a/not1mm/lib/i18n.py
++++ b/not1mm/lib/i18n.py
+@@ -34,6 +34,7 @@ SUPPORTED_LANGUAGES = {
+     "es": "Español",
+     "fr": "Français",
+     "it": "Italiano",
++    "nl": "Nederlands",
+     "ja": "日本語",
+     "ko": "한국어",
+     "pt_PT": "Português",

@@ -55,6 +55,8 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N5 | Menu File → Setup BoltStation (local): leest de TCI-poort bij de BoltStation-engine op `127.0.0.1` en zet radio, CW en spraak goed. |
 | N6 | RTTY via TCI: met TCI maakt de radio (BoltStation-engine of deskHPSDR) de RTTY zelf; fldigi is niet meer nodig om te zenden (ontvangen: fldigi of het RTTY-venster van BoltStation). Esc stopt. RTTY-mode wordt DIGL als de radio geen eigen rtty-mode heeft. Uit met `"rtty_via_tci": false` in de instellingen. |
 | N7 | BoltStation vinden: zoeken zonder proxy, eerst de map van een draaiende BoltStation en daarna de bekende plekken. Lukt het niet, dan vraagt een venster om de BoltStation-map, een poort, of alleen TCI. |
+| N8 | PACC: als Nederlands station telt elk DXCC-land (ook PA) als multiplier per band en mode, en bij UA8/9/0, CE, JA, LU, PY, VE, USA, VK, ZS en ZL elk call-gebied apart (zoals het reglement). Nieuwe multipliers worden in het log gemarkeerd. |
+| N9 | Nederlands als taal: Language → Nederlands (of in de instellingen, Options). |
 
 ## Renfield (multi-op)
 
