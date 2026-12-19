@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useStoredMacros } from "../engine/macros";
+import { openMacroSettings } from "./Macros";
 import { specColors, wfPixel } from "../engine/specColors";
 import { getDxCall } from "../engine/cw";
 import { expandStation } from "../engine/station";
@@ -61,8 +63,7 @@ export function PskPanel() {
   sRef.current = s;
   const [rx, setRx] = useState("");
   const [text, setText] = useState("");
-  const [macros, setMacros] = useState(loadMacros());
-  const [editMacros, setEditMacros] = useState(false);
+  const macros = useStoredMacros(PSK_MACRO_KEY, loadMacros);
   const st = useStation();
   const [rxOn, setRxOn] = useState(true);
   const [stat, setStat] = useState({ quality: 0, hz: tone, err: 0 });
@@ -187,7 +188,7 @@ export function PskPanel() {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const n = /^F([1-8])$/.exec(e.key);
-      if (n && !editMacros) {
+      if (n) {
         e.preventDefault();
         void send(macros[Number(n[1]) - 1]);
       } else if (e.key === "Escape") {
@@ -300,26 +301,11 @@ export function PskPanel() {
       </div>
 
       <div className="log-fkeys">
-        {macros.map((m, i) =>
-          editMacros ? (
-            <label key={i} className="log-fkey-edit">
-              <span className="dim">F{i + 1}</span>
-              <input
-                value={m}
-                onChange={(e) => {
-                  const n = [...macros];
-                  n[i] = e.target.value;
-                  setMacros(n);
-                  localStorage.setItem(PSK_MACRO_KEY, JSON.stringify(n));
-                }}
-              />
-            </label>
-          ) : (
+        {macros.map((m, i) => (
             <button key={i} disabled={!connected || !m.trim() || !!playing} onClick={() => void send(m)} title={expand(m)}>
               <span className="dim">F{i + 1}</span> {m.slice(0, 14) || T("(leeg)")}
             </button>
-          ),
-        )}
+        ))}
       </div>
       <div className="row cw-send">
         <input
@@ -341,8 +327,8 @@ export function PskPanel() {
         <button className="warn" disabled={!playing} onClick={() => stopTxAudio()} title={T("Stoppen (Esc)")}>
           {T("stop")}
         </button>
-        <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
-          {editMacros ? T("klaar") : T("macro's")}
+        <button className="ghost" onClick={() => openMacroSettings("psk")} title={T("Macro's beheren in Instellingen → Macro's")}>
+          {T("macro's")}
         </button>
       </div>
       <p className="dim small">

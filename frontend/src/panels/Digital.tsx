@@ -1,4 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useStoredMacros } from "../engine/macros";
+import { openMacroSettings } from "./Macros";
 import { SmartRttyDecoder } from "../engine/rttysmart";
 import { getDxCall } from "../engine/cw";
 import { expandStation } from "../engine/station";
@@ -76,8 +78,7 @@ function RttyPanel() {
   const [rx, setRx] = useState("");
   const [level, setLevel] = useState({ mark: 0, space: 0, quality: 0 });
   const [text, setText] = useState("");
-  const [macros, setMacros] = useState(loadMacros());
-  const [editMacros, setEditMacros] = useState(false);
+  const macros = useStoredMacros(MACRO_KEY, loadMacros);
   const st = useStation();
   const [rxOn, setRxOn] = useState(true);
   const rxRef = useRef<HTMLDivElement>(null);
@@ -171,7 +172,7 @@ function RttyPanel() {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const n = /^F([1-8])$/.exec(e.key);
-      if (n && !editMacros) {
+      if (n) {
         e.preventDefault();
         void send(macros[Number(n[1]) - 1]);
       } else if (e.key === "Escape") {
@@ -319,26 +320,11 @@ function RttyPanel() {
       </div>
 
       <div className="log-fkeys">
-        {macros.map((m, i) =>
-          editMacros ? (
-            <label key={i} className="log-fkey-edit">
-              <span className="dim">F{i + 1}</span>
-              <input
-                value={m}
-                onChange={(e) => {
-                  const n = [...macros];
-                  n[i] = e.target.value;
-                  setMacros(n);
-                  localStorage.setItem(MACRO_KEY, JSON.stringify(n));
-                }}
-              />
-            </label>
-          ) : (
+        {macros.map((m, i) => (
             <button key={i} disabled={!connected || !m.trim() || !!playing} onClick={() => void send(m)} title={expand(m)}>
               <span className="dim">F{i + 1}</span> {m.slice(0, 14) || T("(leeg)")}
             </button>
-          ),
-        )}
+        ))}
       </div>
       <div className="row cw-send">
         <input
@@ -360,8 +346,8 @@ function RttyPanel() {
         <button className="warn" disabled={!playing} onClick={() => stopTxAudio()} title={T("Stoppen (Esc)")}>
           {T("stop")}
         </button>
-        <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
-          {editMacros ? T("klaar") : T("macro's")}
+        <button className="ghost" onClick={() => openMacroSettings("rtty")} title={T("Macro's beheren in Instellingen → Macro's")}>
+          {T("macro's")}
         </button>
       </div>
       <p className="dim small">

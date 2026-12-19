@@ -15,7 +15,6 @@ import {
   bandOf,
   CONTESTS,
   contestDef,
-  DEFAULT_MACROS,
   defaultRst,
   deleteLog,
   deleteQso,
@@ -47,6 +46,8 @@ import {
 } from "../engine/logbook";
 
 import { T } from "../i18n";
+import { hasLogMacros, loadLogMacros, LOG_MACRO_KEY, saveList, useStoredMacros } from "../engine/macros";
+import { openMacroSettings } from "./Macros";
 // Logboek met contest mode. Toetsen: Enter = ESM (volgende logische stap),
 // Ctrl+Enter = loggen zonder te seinen, spatie in call = naar uitwisseling,
 // F1…F8 = macro's, Esc = seinen stoppen, Alt+W = invoer wissen.
@@ -78,12 +79,17 @@ export function LogPanel() {
 
   const [logs, setLogs] = useState<LogMeta[]>([]);
   const [meta, setMeta] = useState<LogMeta | null>(null);
+  // Eenmalig: macro's die vroeger per log werden bewaard, worden de gedeelde set (Instellingen → Macro's)
+  useEffect(() => {
+    if (meta?.macros && !hasLogMacros()) saveList(LOG_MACRO_KEY, meta.macros);
+  }, [meta?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [qsos, setQsos] = useState<Qso[]>([]);
   const [entry, setEntry] = useState<Entry>(emptyEntry(mode));
   const [run, setRun] = useState(true);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [creating, setCreating] = useState(false);
-  const [editMacros, setEditMacros] = useState(false);
+  const [editMacros, setEditMacros] = useState(false); // alleen nog voor het spraakgeheugen (DVK)
+  const macros = useStoredMacros(LOG_MACRO_KEY, loadLogMacros);
   const [armDel, setArmDel] = useState<string | null>(null);
   const [, tick] = useState(0);
   const callRef = useRef<HTMLInputElement>(null);
@@ -247,7 +253,6 @@ export function LogPanel() {
       return false;
     }
   };
-  const macros = meta?.macros ?? DEFAULT_MACROS;
   const fkey = (i: number) => void sendSlot(i);
 
   // ── loggen ──
@@ -390,7 +395,6 @@ export function LogPanel() {
       category: d.modes.length === 1 ? d.modes[0] : form.category,
       operators: form.operators.trim().toUpperCase() || undefined,
       created: new Date().toISOString(),
-      macros: DEFAULT_MACROS,
     };
     if (!m.mycall) return setMsg({ ok: false, text: T("Vul je eigen call in.") });
     if ((d.sent === "myexch" || d.sent === "pacc") && d.id !== "log" && d.id !== "free" && !m.myExch)
@@ -449,15 +453,6 @@ export function LogPanel() {
     callRef.current?.focus();
   };
 
-  const setMacro = (i: number, v: string) => {
-    if (!meta) return;
-    const m = { ...(meta.macros ?? DEFAULT_MACROS) };
-    const list = [...(run ? m.run : m.sp)];
-    list[i] = v;
-    const next = { ...meta, macros: run ? { ...m, run: list } : { ...m, sp: list } };
-    setMeta(next);
-    void saveMeta(next);
-  };
 
   const perBand = useMemo(() => {
     const r: Record<string, number> = {};
@@ -666,24 +661,23 @@ export function LogPanel() {
           </div>
         ) : (
         <div className="log-fkeys">
-          {(run || !contest ? macros.run : macros.sp).map((m, i) =>
-            editMacros ? (
-              <label key={i} className="log-fkey-edit">
-                <span className="dim">F{i + 1}</span>
-                <input value={m} onChange={(e) => setMacro(i, e.target.value)} />
-              </label>
-            ) : (
+          {(run || !contest ? macros.run : macros.sp).map((m, i) => (
               <button key={i} onClick={() => fkey(i)} disabled={(mode !== "CW" && mode !== "RTTY") || !connected} title={expand(m)}>
                 <span className="dim">F{i + 1}</span> {MACRO_LABELS[i]}
               </button>
-            ),
-          )}
+          ))}
         </div>
         )}
         <div className="row wrap">
-          <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
-            {editMacros ? T("klaar") : voice ? T("spraakgeheugen bewerken") : T("macro's bewerken ({0})", run || !contest ? "run" : "S&P")}
-          </button>
+          {voice ? (
+            <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
+              {editMacros ? T("klaar") : T("spraakgeheugen bewerken")}
+            </button>
+          ) : (
+            <button className="ghost" onClick={() => openMacroSettings("log")} title={T("Macro's beheren in Instellingen → Macro's")}>
+              {T("macro's")}
+            </button>
+          )}
           <span className="dim small">
             {T("Enter = volgende stap · Ctrl+Enter = alleen loggen · spatie = volgend veld · Esc = stop · Alt+W = wissen")}
             {mode === "RTTY" ? T(" · ontvangen tekst: venster Decoder (dubbelklik op een call zet hem hier)") : ""}

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useStoredMacros } from "../engine/macros";
+import { openMacroSettings } from "./Macros";
 import { getDxCall } from "../engine/cw";
 import { hellTone, setHellTone } from "../engine/digmode";
 import { HELL_MODES, HellDecoder, hellMode, type HellModeId, ROWS, sendHell } from "../engine/hell";
@@ -6,6 +8,7 @@ import { useEngine, useSignal, useStation } from "../engine/hooks";
 import { expandStation } from "../engine/station";
 import { stopTxAudio, txFailure, txPlaying } from "../engine/txaudio";
 import { T } from "../i18n";
+import { HELL_MACRO_KEY as MACRO_KEY, loadHellMacros } from "../engine/macros";
 import { AudioWaterfall } from "../ui/AudioWaterfall";
 import { StationHint } from "./Station";
 
@@ -13,7 +16,6 @@ import { StationHint } from "./Station";
 // elkaar, zodat schuin lopende tekst leesbaar blijft), zenden met macro's.
 
 const KEY = "boltstation.hell";
-const MACRO_KEY = "boltstation.hellMacros";
 interface HellSettings {
   mode: HellModeId;
   reverse: boolean;
@@ -28,21 +30,7 @@ const load = (): HellSettings => {
     return DEFAULTS;
   }
 };
-const DEFAULT_MACROS = [
-  "CQ CQ CQ de {MYCALL} {MYCALL} pse k",
-  "{CALL} de {MYCALL} ",
-  "{CALL} de {MYCALL} tnx ur rst 599 name {NAME} qth {QTH} ",
-  "{CALL} de {MYCALL} tnx qso 73 sk",
-  "", "", "", "",
-];
-const loadMacros = (): string[] => {
-  try {
-    const m = JSON.parse(localStorage.getItem(MACRO_KEY) ?? "null");
-    return Array.isArray(m) && m.length === 8 ? m : DEFAULT_MACROS;
-  } catch {
-    return DEFAULT_MACROS;
-  }
-};
+const loadMacros = loadHellMacros;
 
 const STRIP_LINES = 4;
 
@@ -58,8 +46,7 @@ export function HellPanel() {
   sRef.current = s;
   const [rxOn, setRxOn] = useState(true);
   const [text, setText] = useState("");
-  const [macros, setMacros] = useState(loadMacros);
-  const [editMacros, setEditMacros] = useState(false);
+  const macros = useStoredMacros(MACRO_KEY, loadMacros);
   const [note, setNote] = useState<string | null>(null);
   const stripRef = useRef<HTMLCanvasElement>(null);
   const x = useRef(0);
@@ -149,7 +136,7 @@ export function HellPanel() {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const n = /^F([1-8])$/.exec(e.key);
-      if (n && !editMacros) {
+      if (n) {
         e.preventDefault();
         void send(macros[Number(n[1]) - 1]);
       } else if (e.key === "Escape") {
@@ -225,26 +212,11 @@ export function HellPanel() {
       </div>
 
       <div className="log-fkeys">
-        {macros.map((mm, i) =>
-          editMacros ? (
-            <label key={i} className="log-fkey-edit">
-              <span className="dim">F{i + 1}</span>
-              <input
-                value={mm}
-                onChange={(e) => {
-                  const n = [...macros];
-                  n[i] = e.target.value;
-                  setMacros(n);
-                  localStorage.setItem(MACRO_KEY, JSON.stringify(n));
-                }}
-              />
-            </label>
-          ) : (
+        {macros.map((mm, i) => (
             <button key={i} disabled={!connected || !mm.trim() || !!playing} onClick={() => void send(mm)} title={expand(mm)}>
               <span className="dim">F{i + 1}</span> {mm.slice(0, 14) || T("(leeg)")}
             </button>
-          ),
-        )}
+        ))}
       </div>
       <div className="row cw-send">
         <input
@@ -266,8 +238,8 @@ export function HellPanel() {
         <button className="warn" disabled={!playing} onClick={() => stopTxAudio()} title={T("Stoppen (Esc)")}>
           {T("stop")}
         </button>
-        <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
-          {editMacros ? T("klaar") : T("macro's")}
+        <button className="ghost" onClick={() => openMacroSettings("hell")} title={T("Macro's beheren in Instellingen → Macro's")}>
+          {T("macro's")}
         </button>
       </div>
       {note && <div className="error">{note}</div>}

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { CW_MACRO_REV_KEY } from "../engine/macros";
+import { openMacroSettings } from "./Macros";
 import {
   abortCw,
   type CwSettings,
@@ -39,12 +41,17 @@ export function CwPanel() {
   const [text, setText] = useState("");
   const [sent, setSent] = useState<string[]>([]);
   const [msg, setMsg] = useState<string>("");
-  const [editMacros, setEditMacros] = useState(false);
   const saveTimer = useRef<number>(0);
   const pending = useRef<Partial<CwSettings>>({});
 
   useEffect(() => {
     getCwSettings(engine).then(setS).catch((e) => setMsg(e.message));
+    // macro's gewijzigd in Instellingen → Macro's: opnieuw ophalen
+    const h = (e: StorageEvent) => {
+      if (e.key === CW_MACRO_REV_KEY) getCwSettings(engine).then((n) => setS((cur) => (cur ? { ...cur, macros: n.macros } : n))).catch(() => {});
+    };
+    window.addEventListener("storage", h);
+    return () => window.removeEventListener("storage", h);
   }, [engine, off]);
 
   // Call uit de decoder (dubbelklik) of het Log-venster overnemen als tegenstation
@@ -121,7 +128,7 @@ export function CwPanel() {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const n = /^F([1-6])$/.exec(e.key);
-      if (n && !editMacros) {
+      if (n) {
         e.preventDefault();
         macro(Number(n[1]) - 1);
       } else if (e.key === "Escape") {
@@ -170,31 +177,16 @@ export function CwPanel() {
       </div>
 
       <div className="cw-macros">
-        {s.macros.map((m, i) =>
-          editMacros ? (
-            <label key={i} className="cw-macro-edit">
-              <span className="dim">F{i + 1}</span>
-              <input
-                value={m}
-                onChange={(e) => {
-                  const macros = [...s.macros];
-                  macros[i] = e.target.value;
-                  set({ macros });
-                }}
-              />
-            </label>
-          ) : (
-            <button key={i} disabled={off || !m.trim()} onClick={() => macro(i)} title={m ? expandMacro(m, vars) : T("leeg — klik op 'macro's bewerken'")}>
+        {s.macros.map((m, i) => (
+            <button key={i} disabled={off || !m.trim()} onClick={() => macro(i)} title={m ? expandMacro(m, vars) : T("leeg — beheer de macro's in Instellingen → Macro's")}>
               <span className="dim">F{i + 1}</span> {m ? m.slice(0, 22) : T("(leeg)")}
             </button>
-          ),
-        )}
+        ))}
       </div>
       <div className="row">
-        <button className="ghost" onClick={() => setEditMacros(!editMacros)}>
-          {editMacros ? T("klaar") : T("macro's bewerken")}
+        <button className="ghost" onClick={() => openMacroSettings("cw")} title={T("Macro's beheren in Instellingen → Macro's")}>
+          {T("macro's")}
         </button>
-        {editMacros && <span className="dim small">{T("{MYCALL} {NAME} {QTH} {LOC} {CALL} {RST}")} {T("worden ingevuld. Prosigns: <AR> <SK> <KN> <BT> <BK>")}</span>}
       </div>
 
       <div className="row cw-send">

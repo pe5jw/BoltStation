@@ -1,6 +1,7 @@
 import { WebPanel } from "./Web";
 import { AboutPanel } from "./About";
 import { AppearancePanel } from "./Appearance";
+import { MacrosPanel } from "./Macros";
 import { T } from "../i18n";
 import { RadeMicSettings } from "./Rade";
 import { useEffect, useState } from "react";
@@ -45,6 +46,7 @@ const TABS = [
   { id: "links", title: T("Koppelingen") },
   { id: "web", title: T("Web") },
   { id: "dvk", title: T("DVK") },
+  { id: "macros", title: T("Macro's") },
   { id: "cw", title: T("CW") },
   { id: "look", title: T("Weergave") },
   { id: "about", title: T("Over") },
@@ -121,6 +123,8 @@ export function SettingsPanel() {
             <h3>{T("Spraakgeheugen (DVK)")}</h3>
             <DvkEditor />
           </div>
+        ) : tab === "macros" ? (
+          <MacrosPanel />
         ) : tab === "look" ? (
           <AppearancePanel />
         ) : tab === "about" ? (
