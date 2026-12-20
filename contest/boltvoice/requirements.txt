@@ -1,0 +1,3 @@
+# Chatterbox (Resemble AI, MIT). Vaste versie: die pint zelf torch/torchaudio 2.6.0.
+# install.ps1 zet met een NVIDIA-kaart eerst de CUDA-build van torch neer.
+chatterbox-tts==0.1.7

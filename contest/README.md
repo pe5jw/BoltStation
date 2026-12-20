@@ -1,4 +1,4 @@
-# contest/ — BoltContestSuite: Not1MM, Renfield en BoltCluster voor BoltStation
+# contest/ — BoltContestSuite: Not1MM, Renfield, BoltCluster en BoltVoice voor BoltStation
 
 Los van de BoltStation-app: eigen patches, eigen build (`.github/workflows/contest.yml`) en eigen
 releases (tags `contest-v…`, niet als "latest"). Elke BoltStation-release bouwt de contest-suite
@@ -13,6 +13,7 @@ ook en zet de zips erbij (`release.yml` → job `contest`). Voor gebruikers: zie
 | `renfield/plus/` | renfield-plus: laag bovenop Renfield (veilige database, ACK pas na opslaan, tests met upstream-vingerafdruk); zit in de build |
 | `*/launcher.py` | startpunt voor PyInstaller (Renfield: start renfield-plus; ook `--web` en `--origineel`) |
 | `boltcluster/` | BoltCluster: eigen code (geen upstream), build `.github/workflows/cluster.yml`, uitleg [boltcluster/LEES-MIJ.md](boltcluster/LEES-MIJ.md) |
+| `boltvoice/` | BoltVoice: Chatterbox-spraak (Engels, eigen stem) voor de DVK van BoltStation en de letters van Not1MM. Eigen code, geen PyInstaller (PyTorch is te groot): `install.ps1 -Voice` zet een venv in `<Dir>\boltvoice`. Tests: `.github/workflows/boltvoice.yml`. Uitleg [boltvoice/LEES-MIJ.md](boltvoice/LEES-MIJ.md) |
 | `fetch.sh` | `bash contest/fetch.sh not1mm|renfield <map> [--no-patches]`: ophalen (uit de fork) + patchen |
 
 Bijwerken naar een nieuwe upstream-versie gaat voor Not1MM automatisch, net als bij de engine:

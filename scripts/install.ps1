@@ -16,6 +16,10 @@
 #    -ContestOnly: alleen stap 6 (engine en app blijven zoals ze zijn).
 #    Alleen opnieuw gebouwd als hun bron in de repo veranderd is (of met -ForceContest).
 #    De data-map van elk programma blijft staan.
+# 7. BoltVoice (Chatterbox-spraak voor de DVK-macro's), alleen op verzoek: -Voice.
+#    Groot (PyTorch + ~3 GB model bij de eerste start), daarom niet standaard. Staat het er eenmaal
+#    (<Dir>\boltvoice\venv), dan wordt het bij elke install bijgewerkt; -NoVoice slaat het over.
+#    Met een NVIDIA-kaart (nvidia-smi gevonden) komt de CUDA-build van PyTorch erin.
 param(
     [string]$Dir = "C:\BoltStation",
     [int]$Port = 4040,
@@ -24,7 +28,9 @@ param(
     [switch]$ForceEngine,
     [switch]$NoContest,
     [switch]$ContestOnly,
-    [switch]$ForceContest
+    [switch]$ForceContest,
+    [switch]$Voice,
+    [switch]$NoVoice
 )
 $ErrorActionPreference = "Stop"
 
@@ -353,7 +359,77 @@ if ($NoContest -or $EngineOnly) {
     }
 }
 
+# ── 7. BoltVoice (Chatterbox) ─────────────────────────────────────────────
+$VoiceDir = Join-Path $Dir "boltvoice"
+$VoiceVenv = Join-Path $VoiceDir "venv"
+if ($Voice -and $NoVoice) { throw "-Voice gaat niet samen met -NoVoice." }
+if (-not $NoVoice -and -not $EngineOnly -and ($Voice -or (Test-Path $VoiceVenv))) {
+    Write-Host "── 7 BoltVoice (Chatterbox-spraak, Engels)" -ForegroundColor Yellow
+    $VSrc = Join-Path $RepoDir "contest\boltvoice"
+    $VPyw = Join-Path $VoiceVenv "Scripts\pythonw.exe"
+    $VPy2 = Join-Path $VoiceVenv "Scripts\python.exe"
+    # PyTorch 2.6 (vast in chatterbox-tts): Python 3.10 t/m 3.12; 3.11 heeft de voorkeur
+    $VoicePy = $null
+    $oldEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    foreach ($v in "3.11", "3.12", "3.10") {
+        if (Get-Command py -ErrorAction SilentlyContinue) {
+            & py "-$v" -c "import sys" 2>$null
+            if ($LASTEXITCODE -eq 0) { $VoicePy = @("py", "-$v"); break }
+        }
+    }
+    if (-not $VoicePy -and (Get-Command python -ErrorAction SilentlyContinue)) {
+        & python -c "import sys; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 12) else 1)" 2>$null
+        if ($LASTEXITCODE -eq 0) { $VoicePy = @("python") }
+    }
+    $ErrorActionPreference = $oldEap
+    $vstampFile = Join-Path $VoiceDir ".boltstation-build"
+    $vstamp = (Get-ChildItem $VSrc -Recurse -File | Where-Object { $_.FullName -notmatch '\\(__pycache__|build|\.pytest_cache|[^\\]+\.egg-info)\\' } |
+        Sort-Object FullName | ForEach-Object { "$($_.Name)=$((Get-FileHash $_.FullName).Hash)" }) -join ";"
+    if (-not (Test-Path $VPy2) -and -not $VoicePy) {
+        Write-Host "   Python 3.10, 3.11 of 3.12 niet gevonden: BoltVoice overgeslagen (winget install Python.Python.3.11)" -ForegroundColor Red
+    } elseif ((Test-Path $VPy2) -and (Test-Path $vstampFile) -and ((Get-Content $vstampFile -Raw).Trim() -eq $vstamp)) {
+        Write-Host "   boltvoice: ongewijzigd, overgeslagen"
+    } else {
+        Get-CimInstance Win32_Process -Filter "Name = 'pythonw.exe' OR Name = 'python.exe'" -ErrorAction SilentlyContinue |
+            Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($VoiceVenv, [StringComparison]::OrdinalIgnoreCase) } |
+            ForEach-Object { Write-Host "   BoltVoice draait nog; wordt gestopt" -ForegroundColor Yellow; Stop-Process -Id $_.ProcessId -Force; Start-Sleep -Seconds 1 }
+        New-Item -ItemType Directory -Force -Path $VoiceDir | Out-Null
+        if (-not (Test-Path $VPy2)) {
+            Write-Host "   venv maken in $VoiceVenv"
+            Run $VoicePy[0] (@($VoicePy | Select-Object -Skip 1) + @("-m", "venv", $VoiceVenv))
+        }
+        Run $VPy2 @("-m", "pip", "install", "-q", "--disable-pip-version-check", "--upgrade", "pip")
+        # NVIDIA-kaart: CUDA-build van PyTorch (de gewone uit PyPI rekent op Windows alleen op de processor)
+        if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
+            Write-Host "   NVIDIA-kaart gevonden: PyTorch met CUDA (download ~2,5 GB, even geduld)"
+            Run $VPy2 @("-m", "pip", "install", "-q", "--disable-pip-version-check", "torch==2.6.0", "torchaudio==2.6.0",
+                "--index-url", "https://download.pytorch.org/whl/cu124")
+        } else {
+            Write-Host "   geen NVIDIA-kaart gevonden: PyTorch voor de processor (werkt, maar traag)" -ForegroundColor Yellow
+        }
+        Write-Host "   Chatterbox installeren (dit duurt de eerste keer lang)"
+        Run $VPy2 @("-m", "pip", "install", "-q", "--disable-pip-version-check", "-r", (Join-Path $VSrc "requirements.txt"))
+        Run $VPy2 @("-m", "pip", "install", "-q", "--disable-pip-version-check", "--no-deps", "--force-reinstall", $VSrc)
+        # Starten zonder consolevenster; de data-map (instellingen, eigen stem, model) blijft altijd staan
+        Set-Content -Encoding ASCII (Join-Path $VoiceDir "boltvoice.bat") @(
+            "@echo off",
+            "cd /d ""%~dp0""",
+            "start """" ""%~dp0venv\Scripts\pythonw.exe"" -m boltvoice %*"
+        )
+        Copy-Item (Join-Path $VSrc "LEES-MIJ.md") $VoiceDir -Force
+        $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "BoltVoice.lnk"
+        $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+        $sh.TargetPath = $VPyw
+        $sh.Arguments = "-m boltvoice"
+        $sh.WorkingDirectory = $VoiceDir
+        $sh.Save()
+        Set-Content -Encoding ASCII $vstampFile $vstamp
+        Write-Host "   boltvoice -> $VoiceDir\boltvoice.bat (Startmenu: BoltVoice)"
+    }
+}
+
 if (-not $ContestOnly) { Write-Host "`nKlaar. Starten: $Dir\start.bat of via het Startmenu." -ForegroundColor Green } else { Write-Host "`nKlaar." -ForegroundColor Green }
 if (-not $NoContest -and -not $EngineOnly) {
     Write-Host "Contest-programma's: $Dir\not1mm\not1mm.exe, $Dir\renfield\renfield.exe, $Dir\boltcluster\boltcluster.exe" -ForegroundColor Green
 }
+if (Test-Path (Join-Path $Dir "boltvoice\boltvoice.bat")) { Write-Host "Spraak (Chatterbox): $Dir\boltvoice\boltvoice.bat" -ForegroundColor Green }

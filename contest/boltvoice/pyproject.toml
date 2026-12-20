@@ -1,0 +1,31 @@
+[project]
+name = "boltvoice"
+dynamic = ["version"]
+description = "Lokale Chatterbox-spraak (Engels, eigen stem) voor de DVK-macro's van BoltStation en de letters van Not1MM."
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "PE5JW" }]
+# chatterbox-tts staat in requirements.txt: de app start ook zonder (alleen dan geen spraak maken)
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+boltvoice = "boltvoice.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["boltvoice"]
+
+[tool.setuptools.dynamic]
+version = { attr = "boltvoice.__version__" }
+
+[tool.setuptools.package-data]
+boltvoice = ["index.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
