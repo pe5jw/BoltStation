@@ -39,6 +39,8 @@
   .val { min-width:2.6em; text-align:right; font-variant-numeric: tabular-nums; }
   progress { width: 100%; }
   .rec { color: var(--bad); font-weight: 600; }
+  .readme { background:#0b0f14; border:1px solid var(--line); border-radius:6px; padding:.6em .8em; margin:.5em 0; font-size:1.15em; line-height:1.5; }
+  .readme.on { border-color: var(--bad); font-size:1.35em; }
 </style>
 </head>
 <body>
@@ -72,12 +74,15 @@
   <section>
     <h2>Stem</h2>
     <div class="refs" id="refs"></div>
+    <div class="row" style="margin-top:.6em"><span class="small dim">Voorleestekst bij het opnemen (Engels, in contest-tempo):</span>
+      <span style="flex:1"></span><button id="nexttext" title="andere tekst">↻ andere</button></div>
+    <div class="readme" id="readme"></div>
     <div class="row" style="margin-top:.5em">
       <input type="text" id="refname" placeholder="naam, bv. joeri" style="max-width:10em">
       <button id="rec">Opnemen (10 s)</button>
       <label style="margin:0"><input type="file" id="reffile" accept=".wav,.flac,.mp3,.ogg" style="max-width:14em"></label>
     </div>
-    <p class="hint">Voor je eigen stem: 5 tot 10 seconden gewoon praten, in een stille kamer, zonder galm en zonder
+    <p class="hint">Voor je eigen stem: lees de tekst hierboven voor zodra het aftellen begint. 5 tot 10 seconden gewoon praten, in een stille kamer, zonder galm en zonder
       muziek. Praat zoals je de macro's wilt horen (rustig of contest-tempo). Kloon alleen je eigen stem, of een stem
       waarvoor je toestemming hebt.</p>
     <label><span>Emotie <span class="val" id="exv"></span></span><input type="range" id="exaggeration" min="0.25" max="2" step="0.05"></label>
@@ -226,12 +231,31 @@ async function make(text, out, onSave, saveText, btn) {
   finally { btn.disabled = false; btn.textContent = old; }
 }
 
+// Voorleesteksten: NAVO-letters en cijfers (wat de macro's en de Not1MM-letters zeggen),
+// contestwoorden, en open en gesloten klinkers. Elk ~10 s in normaal tempo.
+const READ_TEXTS = [
+  "CQ contest, CQ contest, this is {call}. Thank you, five nine, zero two seven. Quebec, X-ray, Juliet, Zulu, Whiskey. Again please?",
+  "QRZ? {call} contest. You are five nine, one three eight. Golf, Hotel, Uniform, Victor, Yankee, Kilo. Thanks, seventy-three!",
+  "Good evening, {call} calling. Copy your report, five nine, number four six nine. Foxtrot, India, Lima, Oscar, Papa, Sierra. Good luck!",
+];
+let readIdx = 0;
+function spellCall(c) {
+  const N = { A: "Alpha", B: "Bravo", C: "Charlie", D: "Delta", E: "Echo", F: "Foxtrot", G: "Golf", H: "Hotel", I: "India", J: "Juliet", K: "Kilo", L: "Lima", M: "Mike", N: "November", O: "Oscar", P: "Papa", Q: "Quebec", R: "Romeo", S: "Sierra", T: "Tango", U: "Uniform", V: "Victor", W: "Whiskey", X: "X-ray", Y: "Yankee", Z: "Zulu" };
+  const D = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+  return [...c.toUpperCase()].map((ch) => (ch === "/" ? "stroke" : /[0-9]/.test(ch) ? D[+ch] : N[ch] || ch)).join(" ");
+}
+function renderReadme() {
+  const call = (S?.settings.call || "").trim();
+  $("readme").textContent = READ_TEXTS[readIdx].replaceAll("{call}", call ? spellCall(call) : "Papa Alpha Six Delta");
+}
+
 function renderSettings() {
   const c = S.settings;
   $("model").value = c.model; $("device").value = c.device;
   for (const [id, v] of [["exaggeration", "exv"], ["cfg_weight", "cfgv"], ["temperature", "tv"]]) { $(id).value = c[id]; $(v).textContent = Number(c[id]).toFixed(2); }
   $("spell").checked = !!c.spell; $("replace").value = c.replace || ""; $("call").value = c.call || "";
   $("nato_letters").value = String(!!c.nato_letters);
+  renderReadme();
 }
 
 function renderJob() {
@@ -272,7 +296,8 @@ for (const [id, v] of [["exaggeration", "exv"], ["cfg_weight", "cfgv"], ["temper
 }
 $("spell").onchange = (e) => settingsChanged({ spell: e.target.checked });
 $("replace").oninput = (e) => settingsChanged({ replace: e.target.value });
-$("call").oninput = (e) => { const p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); e.target.setSelectionRange(p, p); settingsChanged({ call: e.target.value }); };
+$("call").oninput = (e) => { const p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); e.target.setSelectionRange(p, p); settingsChanged({ call: e.target.value }); renderReadme(); };
+$("nexttext").onclick = () => { readIdx = (readIdx + 1) % READ_TEXTS.length; renderReadme(); };
 $("nato_letters").onchange = (e) => settingsChanged({ nato_letters: e.target.value === "true" });
 $("opendvk").onclick = () => post("/api/open-dvk").catch(err);
 $("letters").onclick = async () => { if (S.dvk.letters && !confirm("Bestaande letters en cijfers overschrijven?")) return;
@@ -305,8 +330,9 @@ $("rec").onclick = async () => {
   const chunks = [];
   proc.onaudioprocess = (ev) => chunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
   src.connect(proc); proc.connect(ctx.destination);
-  btn.disabled = true;
+  btn.disabled = true; $("readme").classList.add("on");
   for (let s = 10; s > 0; s--) { btn.innerHTML = `<span class="rec">● ${s}</span>`; await new Promise((r) => setTimeout(r, 1000)); }
+  $("readme").classList.remove("on");
   proc.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop());
   const n = chunks.reduce((a, c) => a + c.length, 0), x = new Float32Array(n);
   let o = 0; for (const c of chunks) { x.set(c, o); o += c.length; }
