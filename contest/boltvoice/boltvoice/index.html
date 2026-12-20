@@ -47,6 +47,7 @@
   <span id="mstate"></span>
   <span style="flex:1"></span>
   <span class="dim small" id="dvkdir"></span>
+  <a href="/api/export.zip" download><button title="F1-F8, labels en letters als zip, om uit te pakken in C:\BoltStation\data\dvk">Zip downloaden</button></a>
   <button id="opendvk" title="Map met de DVK-bestanden van BoltStation openen">DVK-map</button>
 </header>
 <main>
@@ -107,7 +108,7 @@
     <label><span>Mijn roepnaam</span><input type="text" id="call" placeholder="PE5JW" style="max-width:10em"><span class="small dim">voor <code>{call}</code> in de teksten</span></label>
     <div id="slots"></div>
     <div class="row"><button id="all">Alles maken en opslaan</button><span id="allinfo" class="small dim"></span></div>
-    <p class="hint">Maak = proef om te beluisteren; pas met <b>Opslaan</b> komt hij in BoltStation (overschrijft het
+    <p class="hint" id="savehint">Maak = proef om te beluisteren; pas met <b>Opslaan</b> komt hij in BoltStation (overschrijft het
       bestaande geheugen). In BoltStation verschijnt hij in het DVK-venster na openen of verversen.</p>
   </section>
 
@@ -245,9 +246,18 @@ async function refresh(full) {
     const prev = S;
     S = await api("/api/state");
     $("ver").textContent = S.version;
-    $("dvkdir").textContent = S.dvk.found ? S.dvk.dir : "BoltStation-map niet gevonden: " + S.dvk.dir;
-    $("dvkdir").className = "small " + (S.dvk.found ? "dim" : "bad");
-    if (full) { renderSettings(); renderRefs(); renderSlots(); }
+    $("dvkdir").textContent = S.dvk.found ? S.dvk.dir : "geen BoltStation hier; uitvoer in " + S.dvk.dir;
+    $("dvkdir").className = "small " + (S.dvk.found || !S.local ? "dim" : "warn");
+    if (full) {
+      renderSettings(); renderRefs(); renderSlots();
+      if (!S.local) {
+        // Op een server: opslaan gaat naar de map op de server; ophalen met de zip
+        $("opendvk").style.display = "none";
+        $("savehint").innerHTML = "BoltVoice draait op een server: <b>Opslaan</b> bewaart op de server. Haal alles op met " +
+          "<b>Zip downloaden</b> (rechtsboven) en pak die uit in <code>C:\\BoltStation\\data\\dvk</code>.";
+        if (!window.isSecureContext) $("rec").title = "Opnemen kan de browser alleen op de server zelf (of via https); kies hier een bestand";
+      }
+    }
     else if (prev && prev.job.running && !S.job.running) renderSlots();
     renderModel(); renderJob();
   } catch (e) { $("mstate").className = "bad"; $("mstate").textContent = "● BoltVoice draait niet meer"; }
@@ -286,6 +296,7 @@ $("reffile").onchange = async (e) => {
 $("rec").onclick = async () => {
   const btn = $("rec");
   let stream;
+  if (!navigator.mediaDevices) return err("Opnemen in de browser kan alleen op de server zelf (of via https). Neem op met een ander programma en kies het bestand.");
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
   catch (e) { return err("Geen toegang tot de microfoon: " + e.message); }
   const ctx = new AudioContext();

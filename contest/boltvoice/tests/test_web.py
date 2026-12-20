@@ -102,3 +102,61 @@ def test_other_origin_refused(server):
     with pytest.raises(urllib.error.HTTPError) as e:
         call(base, "/api/settings", {"call": "X"}, headers={"Origin": "http://evil.example"})
     assert e.value.code == 403
+
+
+def test_export_zip(server):
+    import io
+    import zipfile
+    base, app, bs = server
+    j = call(base, "/api/generate", {"text": "CQ"})
+    call(base, "/api/save", {"id": j["id"], "slot": 1, "label": "CQ"})
+    app.store.save_letter("a", b"RIFF....WAVE")
+    z = zipfile.ZipFile(io.BytesIO(call(base, "/api/export.zip", raw=True)))
+    assert {"F1.wav", "labels.json", "letters/a.wav", "LEES-MIJ.txt"} <= set(z.namelist())
+
+
+@pytest.fixture()
+def locked(server):
+    from boltvoice.web import hash_password
+    base, app, bs = server
+    app.store.update({"password": hash_password("geheim")})
+    return base, app
+
+
+def auth(pw):
+    import base64
+    return {"Authorization": "Basic " + base64.b64encode(f"x:{pw}".encode()).decode()}
+
+
+def test_password_required(locked):
+    base, app = locked
+    with pytest.raises(urllib.error.HTTPError) as e:
+        call(base, "/api/state")
+    assert e.value.code == 401
+    with pytest.raises(urllib.error.HTTPError):
+        call(base, "/api/state", headers=auth("fout"))
+    threading.Event().wait(1.1)  # na een foute poging even wachten
+    s = call(base, "/api/state", headers=auth("geheim"))
+    assert "password" not in s["settings"]
+    # Wachtwoord niet via de pagina te veranderen of te wissen
+    call(base, "/api/settings", {"password": "", "call": "PA6D"}, headers=auth("geheim"))
+    assert app.store.cfg["password"].startswith("pbkdf2$") and app.store.cfg["call"] == "PA6D"
+
+
+def test_no_boltstation_uses_own_folder(tmp_path, monkeypatch):
+    from boltvoice.store import Store
+    monkeypatch.delenv("BOLTSTATION_DATA_DIR", raising=False)
+    monkeypatch.setenv("BOLTVOICE_APP", str(tmp_path / "srv" / "boltvoice"))
+    st = Store(tmp_path / "srv" / "boltvoice" / "data")
+    assert st.dvk_dir() == tmp_path / "srv" / "boltvoice" / "data" / "uitvoer" / "dvk"
+    assert not st.dvk_state()["found"]
+    (tmp_path / "srv" / "data").mkdir()
+    assert st.dvk_dir() == tmp_path / "srv" / "data" / "dvk"
+
+
+def test_lan_needs_password(tmp_path, monkeypatch):
+    import sys
+    from boltvoice.__main__ import main
+    monkeypatch.setenv("BOLTVOICE_HOME", str(tmp_path))
+    monkeypatch.setattr(sys, "argv", ["boltvoice", "--lan", "--no-browser"])
+    assert main() == 2

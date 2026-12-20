@@ -39,6 +39,24 @@ De WAV's zijn mono, 16 bit, 48 kHz, stilte aan begin en eind weg, genormaliseerd
 in BoltStation. Chatterbox zet een onhoorbaar watermerk (PerTh) in alles wat hij maakt.
 Kloon alleen je eigen stem, of een stem waarvoor je toestemming hebt.
 
+## Als server thuis (LAN)
+
+Handig als de pc met de NVIDIA-kaart niet de shack-pc is: BoltVoice draait daar, en je maakt de
+macro's vanuit de browser op elke pc in huis.
+
+- **Windows-server**: `.\scripts\install.ps1 -ContestOnly -Voice` (of alleen `-Voice`), daarna
+  `C:\BoltStation\boltvoice\venv\Scripts\python.exe -m boltvoice --set-password` en starten met
+  `boltvoice.bat --lan --no-browser --load`. Windows vraagt de eerste keer of de firewall poort 8076 mag openzetten.
+- **Linux-server**: `bash contest/boltvoice/server/install-linux.sh` (venv in `~/boltvoice`, systemd-dienst),
+  dan `~/boltvoice/venv/bin/python -m boltvoice --set-password` en `systemctl --user enable --now boltvoice`.
+- In de browser: `http://<server>:8076/`, inloggen met het wachtwoord (gebruikersnaam maakt niet uit).
+- **Opslaan** bewaart op de server. Haal alles op met **Zip downloaden** (F1–F8, `labels.json`, `letters\`)
+  en pak die uit in `C:\BoltStation\data\dvk`. BoltStation zelf hoeft daarvoor niets.
+- Zonder wachtwoord weigert BoltVoice op het LAN te starten. Het wachtwoord gaat zonder https over je
+  netwerk: niet openzetten naar internet.
+- Opnemen in de browser kan alleen op de server zelf (browsers geven de microfoon alleen aan https of
+  localhost). Neem je stem op een andere pc op met bv. Audacity (WAV) en kies het bestand.
+
 ## Ontwikkelen
 
     cd contest\boltvoice

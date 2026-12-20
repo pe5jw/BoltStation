@@ -35,6 +35,8 @@ DEFAULTS: dict = {
     "texts": {"1": "CQ contest, CQ contest, {call}, {call}, contest", "2": "", "3": "Thank you, {call}, contest",
               "4": "{call}", "5": "", "6": "Again?", "7": "", "8": ""},
     "call": "",
+    # pbkdf2-hash; zetten met: boltvoice --set-password. Verplicht als BoltVoice op het LAN luistert.
+    "password": "",
 }
 
 SLOTS = range(1, 9)
@@ -96,7 +98,9 @@ class Store:
             return Path(self.cfg["boltstation_data"])
         if os.environ.get("BOLTSTATION_DATA_DIR"):
             return Path(os.environ["BOLTSTATION_DATA_DIR"])
-        return app_dir().parent / "data"
+        bs = app_dir().parent / "data"
+        # Geen BoltStation ernaast (bv. op een server): in de eigen data-map, ophalen met de zip
+        return bs if bs.is_dir() else self.dir / "uitvoer"
 
     def dvk_dir(self) -> Path:
         d = self.boltstation_data() / "dvk"
@@ -149,7 +153,7 @@ class Store:
             p = self.dvk_dir() / f"F{s}.wav"
             slots[str(s)] = {"bytes": p.stat().st_size if p.is_file() else 0, "label": labels.get(str(s), "")}
         return {"dir": str(self.dvk_dir()), "slots": slots, "letters": self.letters_count(),
-                "found": (self.boltstation_data()).is_dir()}
+                "found": self.boltstation_data() != self.dir / "uitvoer"}
 
     # ── eigen stemmen (referentie-opnames) ────────────────────────────────
     def ref_list(self) -> list[dict]:

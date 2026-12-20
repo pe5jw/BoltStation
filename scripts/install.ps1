@@ -394,6 +394,8 @@ if (-not $NoVoice -and -not $EngineOnly -and ($Voice -or (Test-Path $VoiceVenv))
             Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($VoiceVenv, [StringComparison]::OrdinalIgnoreCase) } |
             ForEach-Object { Write-Host "   BoltVoice draait nog; wordt gestopt" -ForegroundColor Yellow; Stop-Process -Id $_.ProcessId -Force; Start-Sleep -Seconds 1 }
         New-Item -ItemType Directory -Force -Path $VoiceDir | Out-Null
+        # BoltVoice vindt BoltStation aan de map data ernaast (daar komen F1.wav … en letters\)
+        New-Item -ItemType Directory -Force -Path (Join-Path $Dir "data") | Out-Null
         if (-not (Test-Path $VPy2)) {
             Write-Host "   venv maken in $VoiceVenv"
             Run $VoicePy[0] (@($VoicePy | Select-Object -Skip 1) + @("-m", "venv", $VoiceVenv))

@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
+import io
 import json
 import logging
 import os
@@ -10,6 +14,7 @@ import sys
 import threading
 import time
 import uuid
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import unquote
@@ -33,9 +38,27 @@ class App:
         self.previews: dict[str, bytes] = {}
         self.job = {"running": False, "done": 0, "total": 0, "error": "", "what": ""}
 
-    def state(self) -> dict:
-        return {"version": __version__, "model": self.engine.status(), "settings": self.store.cfg,
+    def state(self, local: bool = True) -> dict:
+        cfg = {k: v for k, v in self.store.cfg.items() if k != "password"}
+        return {"version": __version__, "model": self.engine.status(), "settings": cfg, "local": local,
                 "dvk": self.store.dvk_state(), "refs": self.store.ref_list(), "job": self.job}
+
+    def export_zip(self) -> bytes:
+        """F1-F8, labels.json en letters\\ in één zip, zelfde indeling als <BoltStation>\\data\\dvk."""
+        d = self.store.dvk_dir()
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
+            for s in SLOTS:
+                if (d / f"F{s}.wav").is_file():
+                    z.write(d / f"F{s}.wav", f"F{s}.wav")
+            if (d / "labels.json").is_file():
+                z.write(d / "labels.json", "labels.json")
+            for c in LETTER_CHARS:
+                if (d / "letters" / f"{c}.wav").is_file():
+                    z.write(d / "letters" / f"{c}.wav", f"letters/{c}.wav")
+            z.writestr("LEES-MIJ.txt", "Uitpakken in C:\\BoltStation\\data\\dvk (bestaande bestanden overschrijven).\r\n"
+                       "F1.wav ... F8.wav zijn de spraakgeheugens van BoltStation, letters\\ is voor Not1MM.\r\n")
+        return b.getvalue()
 
     def _ref(self, name: str | None):
         name = self.store.cfg.get("ref", "") if name is None else name
@@ -100,7 +123,23 @@ class App:
         threading.Thread(target=run, daemon=True).start()
 
 
+def hash_password(pw: str, salt: bytes | None = None) -> str:
+    salt = salt or os.urandom(16)
+    h = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), salt, 200_000)
+    return f"pbkdf2${salt.hex()}${h.hex()}"
+
+
+def check_password(pw: str, stored: str) -> bool:
+    try:
+        _, salt, _ = stored.split("$")
+        return hmac.compare_digest(hash_password(pw, bytes.fromhex(salt)), stored)
+    except ValueError:
+        return False
+
+
 def make_handler(app: App):
+    tried: dict[str, float] = {}  # ip → tijd van de laatste foute poging (tegen raden)
+
     class Handler(BaseHTTPRequestHandler):
         server_version = f"BoltVoice/{__version__}"
 
@@ -134,8 +173,35 @@ def make_handler(app: App):
             origin = self.headers.get("Origin")
             return not origin or origin.endswith("//" + self.headers.get("Host", ""))
 
+        def _local(self) -> bool:
+            return self.client_address[0] in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+
+        def _authorized(self) -> bool:
+            stored = app.store.cfg.get("password", "")
+            if not stored:
+                return True
+            h = self.headers.get("Authorization", "")
+            ip = self.client_address[0]
+            if h.startswith("Basic "):
+                if time.time() - tried.get(ip, 0) < 1.0:
+                    return False
+                try:
+                    pw = base64.b64decode(h[6:]).decode("utf-8").partition(":")[2]
+                except ValueError:
+                    pw = ""
+                if check_password(pw, stored):
+                    return True
+                tried[ip] = time.time()
+            return False
+
         def _wrap(self, fn) -> None:
             try:
+                if not self._authorized():
+                    self.send_response(401)
+                    self.send_header("WWW-Authenticate", 'Basic realm="BoltVoice", charset="UTF-8"')
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 if self.command != "GET" and not self._same_origin():
                     return self._send(403, {"error": "andere herkomst"})
                 fn(unquote(self.path.split("?")[0]))
@@ -164,7 +230,16 @@ def make_handler(app: App):
                 html = resources.files(__package__).joinpath("index.html").read_bytes()
                 return self._raw(200, "text/html; charset=utf-8", html)
             if path == "/api/state":
-                return self._send(200, app.state())
+                return self._send(200, app.state(self._local()))
+            if path == "/api/export.zip":
+                data = app.export_zip()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/zip")
+                self.send_header("Content-Disposition", 'attachment; filename="boltvoice-dvk.zip"')
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             if path.startswith("/api/preview/"):
                 wav = app.previews.get(path.rsplit("/", 1)[1].removesuffix(".wav"))
                 if wav is None:
@@ -186,7 +261,13 @@ def make_handler(app: App):
 
         def _post(self, path: str) -> None:
             if path == "/api/settings":
-                return self._send(200, app.store.update(self._json()))
+                changes = self._json()
+                changes.pop("password", None)  # alleen via --set-password op de server zelf
+                if not self._local():
+                    changes.pop("http", None)
+                    changes.pop("boltstation_data", None)
+                app.store.update(changes)
+                return self._send(200, app.state(self._local())["settings"])
             if path == "/api/load":
                 c = app.store.cfg
                 app.engine.load_async(c.get("model", "standard"), c.get("device", "auto"))
@@ -216,6 +297,8 @@ def make_handler(app: App):
                     decode_wav(body)  # controleren dat het een bruikbare WAV is
                 return self._send(200, {"name": app.store.ref_save(name, body), "refs": app.store.ref_list()})
             if path == "/api/open-dvk":
+                if not self._local():
+                    raise ValueError("alleen op de computer waar BoltVoice draait")
                 open_dir(app.store.dvk_dir())
                 return self._send(200, {})
             raise FileNotFoundError(path)
@@ -223,7 +306,7 @@ def make_handler(app: App):
         def _delete(self, path: str) -> None:
             if path.startswith("/api/refs/"):
                 app.store.ref_delete(path.rsplit("/", 1)[1])
-                return self._send(200, {"refs": app.store.ref_list(), "settings": app.store.cfg})
+                return self._send(200, {"refs": app.store.ref_list(), "settings": app.state()["settings"]})
             raise FileNotFoundError(path)
 
     return Handler
