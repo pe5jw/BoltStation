@@ -20,7 +20,7 @@ from importlib import resources
 from urllib.parse import unquote
 
 from . import __version__
-from .audio import decode_wav, encode_wav, for_dvk
+from .audio import clean_reference, encode_wav, for_dvk
 from .engine import Engine
 from .store import SLOTS, Store, fill_call
 from .text import LETTER_CHARS, letter_text, spoken_text
@@ -294,7 +294,7 @@ def make_handler(app: App):
                 body = self._body()
                 name = unquote(self.headers.get("X-Name", "stem.wav"))
                 if name.lower().endswith(".wav"):
-                    decode_wav(body)  # controleren dat het een bruikbare WAV is
+                    body = clean_reference(body)  # stiltes eraf, lange pauzes korter
                 return self._send(200, {"name": app.store.ref_save(name, body), "refs": app.store.ref_list()})
             if path == "/api/quit":
                 # BoltVoice draait zonder venster (pythonw): afsluiten vanaf de pagina

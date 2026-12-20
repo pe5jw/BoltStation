@@ -40,7 +40,9 @@
   progress { width: 100%; }
   .rec { color: var(--bad); font-weight: 600; }
   .readme { background:#0b0f14; border:1px solid var(--line); border-radius:6px; padding:.6em .8em; margin:.5em 0; font-size:1.15em; line-height:1.5; }
+  .readme.ready { border-color: var(--ok); font-size:1.35em; }
   .readme.on { border-color: var(--bad); font-size:1.35em; }
+  .go { color: var(--ok); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -80,10 +82,10 @@
     <div class="readme" id="readme"></div>
     <div class="row" style="margin-top:.5em">
       <input type="text" id="refname" placeholder="naam, bv. joeri" style="max-width:10em">
-      <button id="rec">Opnemen (10 s)</button>
+      <button id="rec">Opnemen (12 s)</button>
       <label style="margin:0"><input type="file" id="reffile" accept=".wav,.flac,.mp3,.ogg" style="max-width:14em"></label>
     </div>
-    <p class="hint">Voor je eigen stem: lees de tekst hierboven voor zodra het aftellen begint. 5 tot 10 seconden gewoon praten, in een stille kamer, zonder galm en zonder
+    <p class="hint">Voor je eigen stem: 2 s groen om klaar te gaan zitten, bij rood begint de opname: lees dan de tekst hierboven voor. Stiltes aan begin en eind en lange pauzes haalt BoltVoice er zelf af. Gewoon praten, in een stille kamer, zonder galm en zonder
       muziek. Praat zoals je de macro's wilt horen (rustig of contest-tempo). Kloon alleen je eigen stem, of een stem
       waarvoor je toestemming hebt.</p>
     <label><span>Emotie <span class="val" id="exv"></span></span><input type="range" id="exaggeration" min="0.25" max="2" step="0.05"></label>
@@ -337,16 +339,22 @@ $("rec").onclick = async () => {
   const src = ctx.createMediaStreamSource(stream);
   const proc = ctx.createScriptProcessor(4096, 1, 1);
   const chunks = [];
-  proc.onaudioprocess = (ev) => chunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
+  let recording = false;
+  proc.onaudioprocess = (ev) => { if (recording) chunks.push(new Float32Array(ev.inputBuffer.getChannelData(0))); };
   src.connect(proc); proc.connect(ctx.destination);
-  btn.disabled = true; $("readme").classList.add("on");
-  for (let s = 10; s > 0; s--) { btn.innerHTML = `<span class="rec">● ${s}</span>`; await new Promise((r) => setTimeout(r, 1000)); }
-  $("readme").classList.remove("on");
+  const rm = $("readme"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  btn.disabled = true;
+  // 2 s groen: klaarzitten (niet opgenomen); dan rood: 12 s opnemen
+  rm.classList.add("ready");
+  for (let s = 2; s > 0; s--) { btn.innerHTML = `<span class="go">● klaar… ${s}</span>`; await wait(1000); }
+  rm.classList.remove("ready"); rm.classList.add("on"); recording = true;
+  for (let s = 12; s > 0; s--) { btn.innerHTML = `<span class="rec">● ${s}</span>`; await wait(1000); }
+  recording = false; rm.classList.remove("on");
   proc.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop());
   const n = chunks.reduce((a, c) => a + c.length, 0), x = new Float32Array(n);
   let o = 0; for (const c of chunks) { x.set(c, o); o += c.length; }
   const rate = ctx.sampleRate; await ctx.close();
-  btn.disabled = false; btn.textContent = "Opnemen (10 s)";
+  btn.disabled = false; btn.textContent = "Opnemen (12 s)";
   const name = ($("refname").value.trim() || "mijn-stem") + ".wav";
   try { await uploadRef(name, wav(x, rate)); } catch (e) { err(e); }
 };

@@ -66,6 +66,43 @@ def fade(x: np.ndarray, rate: int = RATE, ms: int = 5) -> np.ndarray:
     return x
 
 
+def shorten_pauses(x: np.ndarray, rate: int, max_ms: int = 300, frame_ms: int = 20,
+                   threshold: float = 0.03) -> np.ndarray:
+    """Pauzes langer dan max_ms inkorten tot max_ms (stilte = frame met RMS onder threshold × piek-RMS)."""
+    x = np.asarray(x, dtype=np.float32)
+    fl = max(1, rate * frame_ms // 1000)
+    n = x.size // fl
+    if n == 0:
+        return x
+    rms = np.sqrt(np.mean(x[: n * fl].reshape(n, fl) ** 2, axis=1))
+    quiet = rms < threshold * max(float(rms.max()), 1e-9)
+    keep_frames = max(1, max_ms // frame_ms)
+    parts, i = [], 0
+    while i < n:
+        j = i
+        while j < n and quiet[j] == quiet[i]:
+            j += 1
+        if quiet[i] and j - i > keep_frames:
+            half = keep_frames // 2
+            parts.append(x[i * fl : (i + half) * fl])
+            parts.append(x[(j - (keep_frames - half)) * fl : j * fl])
+        else:
+            parts.append(x[i * fl : j * fl])
+        i = j
+    parts.append(x[n * fl :])
+    return np.concatenate(parts).astype(np.float32)
+
+
+def clean_reference(data: bytes) -> bytes:
+    """Eigen stemopname (WAV) klaarmaken: stilte aan begin en eind weg, lange pauzes korter.
+    Chatterbox gebruikt alleen de eerste 6 s (tempo) en 10 s (klank): die moeten spraak zijn."""
+    x, rate = decode_wav(data)
+    y = shorten_pauses(trim_silence(x, rate, threshold=0.03, keep_ms=80), rate)
+    if y.size < rate:  # minder dan 1 s spraak: dan liever het origineel
+        raise ValueError("bijna geen spraak in de opname; staat de microfoon aan?")
+    return encode_wav(fade(y, rate), rate)
+
+
 def for_dvk(x: np.ndarray, src_rate: int) -> np.ndarray:
     """Chatterbox-uitvoer klaarmaken voor BoltStation: 48 kHz, stilte weg, genormaliseerd."""
     return fade(normalize(trim_silence(resample(x, src_rate, RATE))))

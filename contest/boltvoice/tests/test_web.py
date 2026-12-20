@@ -73,7 +73,7 @@ def test_generate_save_slot(server):
 def test_refs_upload_and_use(server):
     base, app, _ = server
     from boltvoice.audio import encode_wav
-    j = call(base, "/api/refs", encode_wav(np.zeros(4800, dtype=np.float32)), headers={"X-Name": "joeri%20stem.wav"})
+    j = call(base, "/api/refs", encode_wav((0.3 * np.sin(np.arange(96000) / 10)).astype(np.float32)), headers={"X-Name": "joeri%20stem.wav"})
     assert j["name"] == "joeri stem.wav"
     call(base, "/api/generate", {"text": "hello", "ref": "joeri stem.wav"})
     assert app.engine.calls[-1][1].name == "joeri stem.wav"
