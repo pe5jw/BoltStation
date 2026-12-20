@@ -160,3 +160,17 @@ def test_lan_needs_password(tmp_path, monkeypatch):
     monkeypatch.setenv("BOLTVOICE_HOME", str(tmp_path))
     monkeypatch.setattr(sys, "argv", ["boltvoice", "--lan", "--no-browser"])
     assert main() == 2
+
+
+def test_old_gpu_uses_cpu():
+    from types import SimpleNamespace
+    from boltvoice.engine import usable_gpu
+
+    def fake(major, minor, gb, avail=True):
+        props = SimpleNamespace(name="GPU", major=major, minor=minor, total_memory=gb * 1024**3)
+        return SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: avail, get_device_properties=lambda i: props))
+
+    assert not usable_gpu(fake(3, 5, 2))  # GeForce 720M-klasse
+    assert not usable_gpu(fake(8, 6, 2))  # nieuw maar te weinig geheugen
+    assert usable_gpu(fake(8, 6, 8))
+    assert not usable_gpu(fake(8, 6, 8, avail=False))

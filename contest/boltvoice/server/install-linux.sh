@@ -18,7 +18,12 @@ mkdir -p "$dir"
 [ -x "$dir/venv/bin/python" ] || "$py" -m venv "$dir/venv"
 pip=("$dir/venv/bin/python" -m pip install -q --disable-pip-version-check)
 "${pip[@]}" --upgrade pip
-if command -v nvidia-smi >/dev/null; then
+gpu_ok() {  # PyTorch 2.6: compute 5.0+ en 4 GB of meer
+  command -v nvidia-smi >/dev/null || return 1
+  nvidia-smi --query-gpu=compute_cap,memory.total --format=csv,noheader,nounits 2>/dev/null | head -1 |
+    awk -F', *' '{ exit !($1 >= 5.0 && $2 >= 3500) }'
+}
+if gpu_ok; then
   echo "NVIDIA-kaart gevonden: PyTorch met CUDA"
   "${pip[@]}" torch==2.6.0 torchaudio==2.6.0
 else

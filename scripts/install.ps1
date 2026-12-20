@@ -402,12 +402,26 @@ if (-not $NoVoice -and -not $EngineOnly -and ($Voice -or (Test-Path $VoiceVenv))
         }
         Run $VPy2 @("-m", "pip", "install", "-q", "--disable-pip-version-check", "--upgrade", "pip")
         # NVIDIA-kaart: CUDA-build van PyTorch (de gewone uit PyPI rekent op Windows alleen op de processor)
+        # Alleen een kaart die PyTorch 2.6 aankan: compute 5.0+ (Maxwell of nieuwer) en 4 GB of meer
+        $gpuOk = $false
         if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
-            Write-Host "   NVIDIA-kaart gevonden: PyTorch met CUDA (download ~2,5 GB, even geduld)"
+            $oldEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+            $q = & nvidia-smi --query-gpu=name,compute_cap,memory.total --format=csv,noheader,nounits 2>$null | Select-Object -First 1
+            $ErrorActionPreference = $oldEap
+            if ($LASTEXITCODE -eq 0 -and $q) {
+                $f = $q -split ",\s*"
+                $gpuOk = ([double]::Parse($f[1], [Globalization.CultureInfo]::InvariantCulture) -ge 5.0) -and ([int]$f[2] -ge 3500)
+                Write-Host "   NVIDIA-kaart: $($f[0]) (compute $($f[1]), $($f[2]) MB)$(if (-not $gpuOk) { ': te oud of te klein, dus de processor' })"
+            } else {
+                Write-Host "   NVIDIA-kaart te oud voor PyTorch (driver kent compute_cap niet): de processor" -ForegroundColor Yellow
+            }
+        }
+        if ($gpuOk) {
+            Write-Host "   PyTorch met CUDA (download ~2,5 GB, even geduld)"
             Run $VPy2 @("-m", "pip", "install", "-q", "--disable-pip-version-check", "torch==2.6.0", "torchaudio==2.6.0",
                 "--index-url", "https://download.pytorch.org/whl/cu124")
         } else {
-            Write-Host "   geen NVIDIA-kaart gevonden: PyTorch voor de processor (werkt, maar traag)" -ForegroundColor Yellow
+            Write-Host "   PyTorch voor de processor (werkt, maar traag)" -ForegroundColor Yellow
         }
         Write-Host "   Chatterbox installeren (dit duurt de eerste keer lang)"
         Run $VPy2 @("-m", "pip", "install", "-q", "--disable-pip-version-check", "-r", (Join-Path $VSrc "requirements.txt"))

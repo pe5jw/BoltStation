@@ -19,6 +19,22 @@ def installed() -> bool:
     return importlib.util.find_spec("chatterbox") is not None and importlib.util.find_spec("torch") is not None
 
 
+def usable_gpu(torch) -> bool:
+    """NVIDIA-kaart die PyTorch 2.6 aankan (Maxwell of nieuwer, compute 5.0+) met genoeg geheugen.
+    Oudere kaarten (bv. GeForce 720M) melden zich wel, maar rekenen dan niet: dan de processor."""
+    try:
+        if not torch.cuda.is_available():
+            return False
+        p = torch.cuda.get_device_properties(0)
+        ok = (p.major, p.minor) >= (5, 0) and p.total_memory >= 3.5 * 1024**3
+        if not ok:
+            log.info("%s (compute %d.%d, %.1f GB) te oud of te klein: processor", p.name, p.major, p.minor,
+                     p.total_memory / 1024**3)
+        return ok
+    except Exception:  # noqa: BLE001
+        return False
+
+
 class Engine:
     """Eén model tegelijk; generate() is thread-safe (één tegelijk)."""
 
@@ -64,7 +80,7 @@ class Engine:
             import torch
 
             if device == "auto":
-                device = "cuda" if torch.cuda.is_available() else "cpu"
+                device = "cuda" if usable_gpu(torch) else "cpu"
             if kind == "turbo":
                 from chatterbox.tts_turbo import ChatterboxTurboTTS as Model
             else:
