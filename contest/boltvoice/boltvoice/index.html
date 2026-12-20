@@ -51,6 +51,7 @@
   <span class="dim small" id="dvkdir"></span>
   <a href="/api/export.zip" download><button title="F1-F8, labels en letters als zip, om uit te pakken in C:\BoltStation\data\dvk">Zip downloaden</button></a>
   <button id="opendvk" title="Map met de DVK-bestanden van BoltStation openen">DVK-map</button>
+  <button id="quit" title="BoltVoice stoppen (draait anders op de achtergrond door)">Afsluiten</button>
 </header>
 <main>
 <div>
@@ -300,6 +301,14 @@ $("call").oninput = (e) => { const p = e.target.selectionStart; e.target.value =
 $("nexttext").onclick = () => { readIdx = (readIdx + 1) % READ_TEXTS.length; renderReadme(); };
 $("nato_letters").onchange = (e) => settingsChanged({ nato_letters: e.target.value === "true" });
 $("opendvk").onclick = () => post("/api/open-dvk").catch(err);
+$("quit").onclick = async () => {
+  if (S.job.running && !confirm("Er loopt nog een taak. Toch afsluiten?")) return;
+  if (!S.job.running && !confirm("BoltVoice afsluiten? Het geladen model is daarna weg uit het geheugen.")) return;
+  clearTimeout(saveTimer); await post("/api/settings", S.settings).catch(() => {});
+  await post("/api/quit").catch(() => {});
+  clearInterval(poll);
+  document.body.innerHTML = '<p style="padding:2em">BoltVoice is afgesloten. Opnieuw starten: Startmenu → BoltVoice. Dit tabblad kun je sluiten.</p>';
+};
 $("letters").onclick = async () => { if (S.dvk.letters && !confirm("Bestaande letters en cijfers overschrijven?")) return;
   clearTimeout(saveTimer); await post("/api/settings", S.settings); post("/api/letters").then(() => refresh()).catch(err); };
 $("all").onclick = async () => { if (!confirm("Alle F-toetsen met tekst maken en meteen opslaan in BoltStation?")) return;
@@ -352,7 +361,7 @@ function wav(x, rate) {
 }
 
 refresh(true);
-setInterval(() => refresh(false), 1500);
+const poll = setInterval(() => refresh(false), 1500);
 </script>
 </body>
 </html>

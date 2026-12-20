@@ -296,6 +296,12 @@ def make_handler(app: App):
                 if name.lower().endswith(".wav"):
                     decode_wav(body)  # controleren dat het een bruikbare WAV is
                 return self._send(200, {"name": app.store.ref_save(name, body), "refs": app.store.ref_list()})
+            if path == "/api/quit":
+                # BoltVoice draait zonder venster (pythonw): afsluiten vanaf de pagina
+                log.info("afsluiten via de webpagina")
+                self._send(200, {})
+                threading.Timer(0.3, lambda: os._exit(0)).start()
+                return
             if path == "/api/open-dvk":
                 if not self._local():
                     raise ValueError("alleen op de computer waar BoltVoice draait")

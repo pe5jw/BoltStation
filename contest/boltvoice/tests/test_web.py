@@ -174,3 +174,13 @@ def test_old_gpu_uses_cpu():
     assert not usable_gpu(fake(8, 6, 2))  # nieuw maar te weinig geheugen
     assert usable_gpu(fake(8, 6, 8))
     assert not usable_gpu(fake(8, 6, 8, avail=False))
+
+
+def test_quit(server, monkeypatch):
+    import boltvoice.web as web
+    base, _, _ = server
+    exits = []
+    monkeypatch.setattr(web.os, "_exit", lambda code: exits.append(code))
+    call(base, "/api/quit", {})
+    threading.Event().wait(0.5)
+    assert exits == [0]
