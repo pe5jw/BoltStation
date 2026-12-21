@@ -7,3 +7,5 @@ __pycache__/
 *.db-shm
 *.bak
 build/
+.coverage
+.ruff_cache/
