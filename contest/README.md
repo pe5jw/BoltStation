@@ -1,4 +1,7 @@
-# contest/ — BoltContestSuite: Not1MM, Renfield en BoltCluster voor BoltStation
+# contest/ — BoltContestSuite: Not1MM-plus, Renfield-plus en BoltCluster voor BoltStation
+
+Not1MM-plus en Renfield-plus zijn versies van Not1MM en Renfield (K6GTE), aangepast voor gebruik met
+BoltStation: de originele code uit de forks, met de patches hieronder (en voor Renfield de laag `plus/`).
 
 Los van de BoltStation-app: eigen patches, eigen build (`.github/workflows/contest.yml`) en eigen
 releases (tags `contest-v…`, niet als "latest"). Elke BoltStation-release bouwt de contest-suite
