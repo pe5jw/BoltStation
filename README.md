@@ -275,6 +275,7 @@ BoltStation/
 - [x] Not1MM-plus en Renfield-plus (aangepast voor BoltStation) als losse builds (Windows/Linux), spraakmacro's via TCI-audio
 - [x] DX-spots in het spectrum (klik = afstemmen) en BoltCluster: DX-cluster, RBN en LAN-skimmer met filters, via TCI
 - [ ] Contest-monitoring: stand en rate van Renfield (multi-station) en Not1MM (single-station)
+- [ ] Geheugens: importeren en exporteren, en meer beheer (sorteren, groepen, meerdere tegelijk bewerken of wissen)
 - [x] Hell: Feld Hell, Slow Hell, Hell x5/x9, FSK Hell 245/105, Hell 80
 - [x] PSK63, PSK125 en QPSK31 (met Viterbi-foutcorrectie)
 
