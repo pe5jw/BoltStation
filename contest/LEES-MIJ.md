@@ -84,6 +84,10 @@ Dit is **renfield-plus**: het originele Renfield met een veiligere verwerking er
 Aanpassing (R1): alle data (`server_database.db`, exports) in `data\` naast het programma of in
 `RENFIELD_HOME`.
 
+Aanpassing (R2): PACC telt de multipliers zoals Not1MM-plus (N8): als Nederlands station elk DXCC-land
+(ook PA) per band en mode, en bij UA8/9/0, CE, JA, LU, PY, VE, USA, VK, ZS en ZL elk call-gebied apart.
+De score is punten × multipliers (Renfield rekende × (multipliers + 1)).
+
 ## Broncode en licentie
 
 Not1MM en Renfield: GNU GPL v3, © Michael Bridak (K6GTE) en bijdragers. Bron: de commit in `BRON.txt`
