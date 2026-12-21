@@ -262,7 +262,7 @@ if ($NoContest -or $EngineOnly) {
                 Run git @("-C", $dest, "fetch", "-q", "--depth", "1", "https://github.com/mbridak/$app.git", $commit)
             }
             Run git @("-C", $dest, "checkout", "-q", "FETCH_HEAD")
-            Get-ChildItem (Join-Path $Contest "$app\patches") -Filter *.diff | Sort-Object Name | ForEach-Object {
+            Get-ChildItem (Join-Path $Contest "$app\patches") -Filter *.diff | Sort-Object { [int]($_.Name -replace '^[A-Za-z]*(\d+).*$', '$1') } | ForEach-Object {
                 Write-Host "   patch: $($_.Name)"
                 Run git @("-C", $dest, "apply", "--whitespace=nowarn", $_.FullName)
             }

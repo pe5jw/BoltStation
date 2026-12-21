@@ -26,7 +26,8 @@ fi
 git -C "$dest" checkout -q FETCH_HEAD
 echo "$app: $(git -C "$dest" log -1 --format='%h %s')"
 if [[ $PATCH == 1 ]]; then
-  for p in "$here/$app/patches/"*.diff; do
+  # op nummer (N1, N2, …, N10), niet alfabetisch
+  for p in $(ls "$here/$app/patches/"*.diff | sort -V); do
     echo "patch: $(basename "$p")"
     git -C "$dest" apply --whitespace=nowarn "$p"
   done

@@ -30,7 +30,7 @@ g worktree add -q --detach "$tmp/wt" "$NEW"
 allok=0
 echo "| Patch | Resultaat |"
 echo "|---|---|"
-for p in "$PATCHES"/*.diff; do
+for p in $(ls "$PATCHES"/*.diff | sort -V); do
   n=$(basename "$p")
   if git -C "$tmp/wt" apply --check --whitespace=nowarn "$p" 2>"$tmp/err"; then
     git -C "$tmp/wt" apply --whitespace=nowarn "$p"
