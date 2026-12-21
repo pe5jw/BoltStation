@@ -14,17 +14,17 @@ gebruikersprofiel. Bijwerken: nieuwe zip uitpakken over de oude; `data` blijft s
 ### Snelkoppelingen
 
 Pak alle zips uit in dezelfde map, waar je maar wilt (bv. `D:\Radio\` geeft `D:\Radio\BoltStation\`,
-`D:\Radio\not1mm\`, …), of de contest-programma's ín de BoltStation-map. Eén script in de
+`D:\Radio\not1mm-plus\`, …), of de contest-programma's ín de BoltStation-map. Eén script in de
 BoltStation-map maakt dan de snelkoppelingen, met de paden van waar alles staat:
 
 - **Windows:** dubbelklik `snelkoppelingen.cmd` in de BoltStation-map (een installatie met `install.ps1`
   krijgt ze vanzelf).
   Startmenu-map *BoltContestSuite* en het bureaublad.
 - **Linux:** `./snelkoppelingen.sh` in de BoltStation-map (of `--dir MAP`). Menu-items en het bureaublad,
-  alleen in je eigen profiel. Renfield opent in een terminalvenster.
+  alleen in je eigen profiel. Renfield-plus opent in een terminalvenster.
 
-Je krijgt BoltStation, Not1MM, Renfield, BoltCluster en **Contest starten**: dat start BoltStation,
-wacht tot de engine luistert, en start dan BoltCluster en Not1MM. Wat al draait wordt overgeslagen.
+Je krijgt BoltStation, Not1MM-plus, Renfield-plus, BoltCluster en **Contest starten**: dat start BoltStation,
+wacht tot de engine luistert, en start dan BoltCluster en Not1MM-plus. Wat al draait wordt overgeslagen.
 `-GeenBureaublad` / `--geen-bureaublad`: alleen het menu. `-Verwijder` / `--verwijder`: alles weer weg.
 
 ## Not1MM met BoltStation

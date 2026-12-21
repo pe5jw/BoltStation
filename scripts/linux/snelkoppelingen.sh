@@ -49,18 +49,23 @@ fi
 if [[ -z "$DIR" ]]; then
   here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
   for d in "$here" "$HOME/BoltStation" "$HOME/boltstation" /opt/boltstation /opt/BoltStation; do
-    if [[ -x "$d/start.sh" || -d "$d/not1mm" || -d "$d/renfield" || -d "$d/boltcluster" ]]; then DIR="$d"; break; fi
+    if [[ -x "$d/start.sh" || -d "$d/not1mm" || -d "$d/not1mm-plus" || -d "$d/renfield" || -d "$d/renfield-plus" || -d "$d/boltcluster" ]]; then DIR="$d"; break; fi
   done
   [[ -n "$DIR" ]] || { echo "FOUT: geen BoltStation-map gevonden. Geef hem op met --dir MAP."; exit 1; }
 fi
 DIR="$(cd "$DIR" && pwd)"
 PARENT="$(dirname "$DIR")"
 
-# programma zoeken in <map>/<app>/<app> of <map>/../<app>/<app>
+# programma zoeken in <map>/<app>/<app> of <map>/../<app>/<app>;
+# Not1MM en Renfield heten in de suite ook not1mm-plus / renfield-plus: beide namen accepteren.
 find_app() {
-  local app="$1" d
-  for d in "$DIR/$app" "$PARENT/$app"; do
-    [[ -x "$d/$app" && -f "$d/$app" ]] && { echo "$d/$app"; return 0; }
+  local app="$1" base d e
+  for base in "$DIR" "$PARENT"; do
+    for d in "$app-plus" "$app"; do
+      for e in "$app-plus" "$app"; do
+        [[ -x "$base/$d/$e" && -f "$base/$d/$e" ]] && { echo "$base/$d/$e"; return 0; }
+      done
+    done
   done
   return 1
 }
@@ -99,20 +104,20 @@ if [[ -n "$RF" ]]; then
 RF="$RF"
 if [[ "\${1:-}" == --binnen ]]; then
   shift; cd "\$(dirname "\$RF")"; "\$RF" "\$@"; code=\$?
-  if [[ \$code -ne 0 ]]; then echo; echo "Renfield stopte met code \$code."; read -rp "Enter om te sluiten " _; fi
+  if [[ \$code -ne 0 ]]; then echo; echo "Renfield-plus stopte met code \$code."; read -rp "Enter om te sluiten " _; fi
   exit \$code
 fi
 self="\$(readlink -f "\$0")"
 for t in x-terminal-emulator gnome-terminal konsole xfce4-terminal mate-terminal lxterminal qterminal kitty alacritty foot xterm; do
   command -v "\$t" >/dev/null 2>&1 || continue
   case \$t in
-    gnome-terminal) exec gnome-terminal --title=Renfield -- "\$self" --binnen "\$@" ;;
-    xfce4-terminal) exec xfce4-terminal --title=Renfield -x "\$self" --binnen "\$@" ;;
+    gnome-terminal) exec gnome-terminal --title=Renfield-plus -- "\$self" --binnen "\$@" ;;
+    xfce4-terminal) exec xfce4-terminal --title=Renfield-plus -x "\$self" --binnen "\$@" ;;
     kitty|foot)     exec "\$t" "\$self" --binnen "\$@" ;;
     *)              exec "\$t" -e "\$self" --binnen "\$@" ;;
   esac
 done
-notify-send "Renfield" "Geen terminalprogramma gevonden (bv. sudo apt install xterm)" 2>/dev/null || true
+notify-send "Renfield-plus" "Geen terminalprogramma gevonden (bv. sudo apt install xterm)" 2>/dev/null || true
 exit 1
 EOF
   chmod +x "$BIN_DIR/renfield-terminal.sh"
@@ -123,7 +128,7 @@ fi
 PORT="$(grep -o '"port": *[0-9]*' "$DIR/config/engine.json" 2>/dev/null | grep -o '[0-9]*$' || true)"
 cat > "$BIN_DIR/contest-start.sh" <<EOF
 #!/usr/bin/env bash
-# BoltStation, BoltCluster en Not1MM starten (gemaakt door snelkoppelingen.sh)
+# BoltStation, BoltCluster en Not1MM-plus starten (gemaakt door snelkoppelingen.sh)
 BS="$BS"; BC="$BC"; N1="$N1"
 start_app() {   # start_app <procesnaam> <programma>
   [[ -n "\$2" && -x "\$2" ]] || return 1
@@ -138,7 +143,7 @@ if start_app BoltStation "\$BS"; then
   done
 fi
 start_app boltcluster "\$BC" || true
-start_app not1mm "\$N1" || true
+start_app "\$(basename "\$N1")" "\$N1" || true
 EOF
 chmod +x "$BIN_DIR/contest-start.sh"
 
@@ -165,11 +170,11 @@ EOF
 
 [[ -n "$BS" ]] && write_desktop boltstation "BoltStation" "Hermes-Lite 2 bediening" "$BS" "$ICON_BS" "$DIR"
 if [[ -n "$BS$BC$N1" ]]; then
-  write_desktop boltcontest-start "Contest starten" "BoltStation, BoltCluster en Not1MM in één keer" "$BIN_DIR/contest-start.sh" "$ICON_BS" "$DIR"
+  write_desktop boltcontest-start "Contest starten" "BoltStation, BoltCluster en Not1MM-plus in één keer" "$BIN_DIR/contest-start.sh" "$ICON_BS" "$DIR"
 fi
-[[ -n "$N1" ]] && write_desktop boltcontest-not1mm "Not1MM" "Contestlogger (BoltStation-build)" "$N1" "$ICON_N1" "$(dirname "$N1")"
-[[ -n "$RF" ]] && write_desktop boltcontest-renfield "Renfield" "Multi-op logserver (Renfield-plus)" "$BIN_DIR/renfield-terminal.sh" "$ICON_RF" "$(dirname "$RF")"
-[[ -n "$BC" ]] && write_desktop boltcontest-boltcluster "BoltCluster" "DX-spots naar BoltStation en Not1MM" "$BC" "$ICON_BC" "$(dirname "$BC")"
+[[ -n "$N1" ]] && write_desktop boltcontest-not1mm "Not1MM-plus" "Contestlogger (BoltStation-build)" "$N1" "$ICON_N1" "$(dirname "$N1")"
+[[ -n "$RF" ]] && write_desktop boltcontest-renfield "Renfield-plus" "Multi-op logserver (Renfield met BoltStation-verbeteringen)" "$BIN_DIR/renfield-terminal.sh" "$ICON_RF" "$(dirname "$RF")"
+[[ -n "$BC" ]] && write_desktop boltcontest-boltcluster "BoltCluster" "DX-spots naar BoltStation en Not1MM-plus" "$BC" "$ICON_BC" "$(dirname "$BC")"
 
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$APPS_DIR" || true
 
@@ -185,7 +190,7 @@ if [[ $DESKTOP_TOO -eq 1 ]]; then
   fi
 fi
 
-[[ -z "$N1" ]] && echo "   (Not1MM niet gevonden: pak not1mm-…-linux-x64.tar.gz uit in $DIR of ernaast)"
-[[ -z "$RF" ]] && echo "   (Renfield niet gevonden: pak renfield-…-linux-x64.tar.gz uit in $DIR of ernaast)"
+[[ -z "$N1" ]] && echo "   (Not1MM-plus niet gevonden: pak not1mm-plus-…-linux-x64.tar.gz uit in $DIR of ernaast)"
+[[ -z "$RF" ]] && echo "   (Renfield-plus niet gevonden: pak renfield-plus-…-linux-x64.tar.gz uit in $DIR of ernaast)"
 [[ -z "$BC" ]] && echo "   (BoltCluster niet gevonden: pak boltcluster-…-linux-x64.tar.gz uit in $DIR of ernaast)"
 echo "Klaar. Verwijderen: $0 --verwijder"
