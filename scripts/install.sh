@@ -174,5 +174,10 @@ Terminal=false
 EOF
 fi
 
+# snelkoppelingen.sh: menu-items en bureaublad, ook voor contest-programma's die je in deze map uitpakt
+install -m 755 "$REPO_DIR/scripts/linux/snelkoppelingen.sh" "$INSTALL_DIR/snelkoppelingen.sh"
+[[ -d "$INSTALL_DIR/frontend" ]] && cp "$REPO_DIR/frontend/src-tauri/icons/128x128.png" "$INSTALL_DIR/frontend/boltstation.png"
+
 echo
 echo "Klaar. Starten: $INSTALL_DIR/start.sh"
+echo "Snelkoppelingen (menu en bureaublad, ook voor Not1MM/Renfield/BoltCluster in $INSTALL_DIR): $INSTALL_DIR/snelkoppelingen.sh"
