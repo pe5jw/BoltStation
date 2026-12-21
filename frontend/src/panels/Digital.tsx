@@ -324,7 +324,7 @@ function RttyPanel() {
         )}
         {active === "diep" && !deepState.ready && (
           <span className={deepState.error ? "warn small" : "dim small"} title={deepState.error}>
-            {deepState.error ? T("DeepRTTY werkt niet") : T("model laden…")}
+            {deepState.error ? `${T("DeepRTTY werkt niet")}: ${deepState.error.slice(0, 80)}` : T("model laden…")}
           </span>
         )}
         <label className="row" title={T("AFC: de VFO volgt het RTTY-signaal binnen de filterbandbreedte, zodat je ook precies op zijn frequentie zendt")}>

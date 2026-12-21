@@ -7,6 +7,22 @@ import { RttyDecoder, tones, type RttySettings } from "../rtty";
 import meta from "./model.json";
 import { lowPower } from "../lowpower";
 import type { DeepRttyChar } from "./core";
+import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
+import modelUrl from "./model.bin?url";
+
+// Model en WebAssembly één keer per venster ophalen (in het venster zelf: een worker
+// kan in de Linux-app niet bij de bestanden van de app).
+let files: Promise<[ArrayBuffer, ArrayBuffer]> | null = null;
+function loadFiles() {
+  const get = async (u: string) => {
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`);
+    return r.arrayBuffer();
+  };
+  files ??= Promise.all([get(modelUrl), get(wasmUrl)]);
+  files.catch(() => (files = null));
+  return files;
+}
 
 /** Kan het model dit signaal aan? (alleen 45,45 Bd en 170 Hz shift) */
 export function deepRttySupported(s: RttySettings) {
@@ -44,6 +60,15 @@ export class DeepRttyDecoder {
       else if (m.type === "error") onState({ ready: false, error: m.error });
     };
     this.worker.onerror = (e) => onState({ ready: false, error: e.message || "worker-fout" });
+    loadFiles().then(
+      ([model, wasm]) => {
+        // kopieën: de buffers worden overgedragen en zijn daarna in dit venster leeg
+        const m = model.slice(0);
+        const w = wasm.slice(0);
+        this.worker.postMessage({ type: "init", model: m, wasm: w }, [m, w]);
+      },
+      (e) => onState({ ready: false, error: `model laden: ${String(e?.message ?? e)}` }),
+    );
     // zuinige stand: een venster per 2 s (half zoveel rekenwerk, tekst ~1 s later)
     this.worker.postMessage({ type: "hop", seconds: lowPower() ? 2 : 1 });
   }
