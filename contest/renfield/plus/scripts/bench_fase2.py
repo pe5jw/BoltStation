@@ -96,6 +96,7 @@ class AckListener(threading.Thread):
 
 async def main(args):
     home = os.environ.get("RENFIELD_HOME") or tempfile.mkdtemp(prefix="renfield-bench-")
+    os.makedirs(home, exist_ok=True)
     os.environ["RENFIELD_HOME"] = home
     t0 = time.monotonic()
     fill(home, args.bestaand)
