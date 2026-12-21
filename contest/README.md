@@ -11,6 +11,7 @@ ook en zet de zips erbij (`release.yml` → job `contest`). Voor gebruikers: zie
 | `renfield/lock` | commit van Renfield; opgehaald uit de fork pe5jw/renfield, met mbridak/renfield als terugval |
 | `renfield/patches/` | R1 data-map |
 | `renfield/plus/` | renfield-plus: laag bovenop Renfield (veilige database, ACK pas na opslaan, tests met upstream-vingerafdruk); zit in de build |
+| `migrate_data.py` | neemt bij de eerste start de `data`-map over uit een oude `not1mm`/`renfield`-map ernaast (de builds heten sinds 21 dec 2026 `not1mm-plus`/`renfield-plus`) |
 | `*/launcher.py` | startpunt voor PyInstaller (Renfield: start renfield-plus; ook `--web` en `--origineel`) |
 | `boltcluster/` | BoltCluster: eigen code (geen upstream), build `.github/workflows/cluster.yml`, uitleg [boltcluster/LEES-MIJ.md](boltcluster/LEES-MIJ.md) |
 | `fetch.sh` | `bash contest/fetch.sh not1mm|renfield <map> [--no-patches]`: ophalen (uit de fork) + patchen |

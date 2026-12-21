@@ -28,6 +28,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       APP: ${{ matrix.app }}
+      # programma-, map- en pakketnaam: not1mm-plus en renfield-plus (Python-pakket blijft not1mm/renfield)
+      PKG: ${{ matrix.app }}-plus
       TARGET: ${{ startsWith(matrix.os, 'windows') && 'windows-x64' || 'linux-x64' }}
     steps:
       - uses: actions/checkout@v4
@@ -49,48 +51,48 @@ jobs:
           if [ "$APP" = not1mm ]; then
             # De contestlijst komt uit plugins/*.py op schijf (glob); --collect-data neemt geen .py mee.
             sep=":"; [ "$RUNNER_OS" = Windows ] && sep=";"
-            python -m PyInstaller --noconfirm --clean --log-level WARN --name not1mm --windowed \
+            python -m PyInstaller --noconfirm --clean --log-level WARN --name "$PKG" --windowed --paths contest \
               --collect-submodules not1mm --collect-data not1mm --add-data "src/not1mm/plugins${sep}not1mm/plugins" \
               --collect-all notctyparser --collect-all sounddevice --collect-all soundfile --collect-all adif_io \
               --distpath dist --workpath build contest/not1mm/launcher.py
-            n=$(ls dist/not1mm/_internal/not1mm/plugins/*.py | wc -l)
+            n=$(ls dist/$PKG/_internal/not1mm/plugins/*.py | wc -l)
             echo "contest-plugins: $n"; [ "$n" -ge 50 ] || { echo "FOUT: contest-plugins ontbreken"; exit 1; }
           else
             python -m pip install -q textual-serve pytest
             # renfield-plus bovenop de gepatchte Renfield; eerst de tests (incl. upstream-vingerafdruk)
             python -m pip install -q --no-deps ./contest/renfield/plus
             RENFIELD_HOME="$RUNNER_TEMP/renfield-test" python -m pytest -q -p no:cacheprovider contest/renfield/plus
-            python -m PyInstaller --noconfirm --clean --log-level WARN --name renfield \
+            python -m PyInstaller --noconfirm --clean --log-level WARN --name "$PKG" --paths contest \
               --collect-submodules renfield --collect-data renfield --collect-submodules renfield_plus \
               --collect-all textual --collect-all textual_serve --collect-all rich \
               --distpath dist --workpath build contest/renfield/launcher.py
           fi
           ver=$(python -c "import $APP.lib.version as v; print(v.__version__)")
           echo "$ver" > version.txt
-          cp src/LICENSE "dist/$APP/LICENSE-$APP.txt" 2>/dev/null || cp src/LICENSE* "dist/$APP/"
-          cp contest/$APP/patches/*.diff "dist/$APP/"
-          cp contest/LEES-MIJ.md "dist/$APP/LEES-MIJ.md"
+          cp src/LICENSE "dist/$PKG/LICENSE-$APP.txt" 2>/dev/null || cp src/LICENSE* "dist/$PKG/"
+          cp contest/$APP/patches/*.diff "dist/$PKG/"
+          cp contest/LEES-MIJ.md "dist/$PKG/LEES-MIJ.md"
           # icoon voor de Linux-snelkoppeling (scripts/linux/snelkoppelingen.sh)
-          if [ "$APP" = renfield ] && [ -f src/renfield.svg ]; then cp src/renfield.svg "dist/$APP/"; fi
+          if [ "$APP" = renfield ] && [ -f src/renfield.svg ]; then cp src/renfield.svg "dist/$PKG/"; fi
           {
-            echo "$APP $ver, gebouwd voor gebruik met BoltStation"
+            echo "$PKG ($APP $ver met BoltStation-patches), gebouwd voor gebruik met BoltStation"
             echo "Bron: https://github.com/pe5jw/$APP (fork van mbridak/$APP) commit $(awk '{print $1; exit}' contest/$APP/lock)"
             [ "$APP" = renfield ] && echo "Met renfield-plus $(python -c 'import renfield_plus as p; print(p.__version__)') (contest/renfield/plus in pe5jw/BoltStation); --origineel start het ongewijzigde Renfield."
             echo "Met de patches die hier naast staan (*.diff). Licentie: GNU GPL v3."
-          } > "dist/$APP/BRON.txt"
+          } > "dist/$PKG/BRON.txt"
       - name: Starttest (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $dir = "dist\$env:APP"; $data = Join-Path $dir "data"
+          $dir = "dist\$env:PKG"; $data = Join-Path $dir "data"
           if ($env:APP -eq "not1mm") {
-            $p = Start-Process -FilePath "$dir\not1mm.exe" -PassThru
+            $p = Start-Process -FilePath "$dir\not1mm-plus.exe" -PassThru
             Start-Sleep 25
             $alive = -not $p.HasExited; if ($alive) { Stop-Process $p -Force }
             if (-not $alive) { Write-Host "FOUT: gestopt (exit $($p.ExitCode))"; exit 1 }
             $must = "not1mm.json"
           } else {
-            $p = Start-Process -FilePath "$dir\renfield.exe" -ArgumentList "--web","127.0.0.1","18800" -PassThru
+            $p = Start-Process -FilePath "$dir\renfield-plus.exe" -ArgumentList "--web","127.0.0.1","18800" -PassThru
             Start-Sleep 12
             $code = 0; try { $code = (Invoke-WebRequest http://127.0.0.1:18800/ -UseBasicParsing).StatusCode } catch {}
             Write-Host "webscherm: $code"
@@ -106,19 +108,19 @@ jobs:
       - name: Starttest (Linux)
         if: runner.os == 'Linux'
         run: |
-          dir="dist/$APP"
+          dir="dist/$PKG"
           if [ "$APP" = not1mm ]; then
-            set +e; QT_QPA_PLATFORM=offscreen timeout 25 "$dir/not1mm"; code=$?; set -e
+            set +e; QT_QPA_PLATFORM=offscreen timeout 25 "$dir/not1mm-plus"; code=$?; set -e
             [ "$code" = 124 ] || { echo "FOUT: gestopt (exit $code)"; exit 1; }
             [ -f "$dir/data/not1mm.json" ] || { echo "FOUT: geen data/not1mm.json"; exit 1; }
           else
-            "$dir/renfield" --web 127.0.0.1 18800 & pid=$!
+            "$dir/renfield-plus" --web 127.0.0.1 18800 & pid=$!
             sleep 10
             code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:18800/ || true)
             kill $pid || true
             echo "webscherm: $code"; [ "$code" = 200 ] || exit 1
             # TUI met renfield-plus in een pseudo-terminal: moet blijven draaien en de plus-log maken
-            set +e; TERM=xterm timeout 10 script -qc "$dir/renfield" /dev/null >/dev/null; code=$?; set -e
+            set +e; TERM=xterm timeout 10 script -qc "$dir/renfield-plus" /dev/null >/dev/null; code=$?; set -e
             [ "$code" = 124 ] || { echo "FOUT: renfield gestopt (exit $code)"; exit 1; }
             [ -f "$dir/data/renfield_plus.log" ] || { echo "FOUT: renfield-plus niet gestart (geen data/renfield_plus.log)"; exit 1; }
           fi
@@ -128,14 +130,14 @@ jobs:
       - name: Inpakken
         shell: bash
         run: |
-          name="$APP-$(cat version.txt)-boltstation-$TARGET"
+          name="$PKG-$(cat version.txt)-boltstation-$TARGET"
           cd dist
-          if [ "$RUNNER_OS" = Windows ]; then 7z a -bd -mx=7 "../$name.zip" "$APP" >/dev/null
-          else tar czf "../$name.tar.gz" "$APP"; fi
+          if [ "$RUNNER_OS" = Windows ]; then 7z a -bd -mx=7 "../$name.zip" "$PKG" >/dev/null
+          else tar czf "../$name.tar.gz" "$PKG"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.app }}-${{ env.TARGET }}
-          path: ${{ matrix.app }}-*-boltstation-*
+          path: ${{ matrix.app }}-plus-*-boltstation-*
 
   release:
     if: github.workflow == 'contest' && github.event_name == 'workflow_dispatch' && inputs.tag != ''
@@ -157,4 +159,4 @@ jobs:
           notes=contest/release-notes/${{ inputs.tag }}.md
           [ -f "$notes" ] || notes=contest/LEES-MIJ.md
           gh release create "${{ inputs.tag }}" out/* --target "${{ github.sha }}" \
-            --title "Not1MM en Renfield voor BoltStation (${{ inputs.tag }})" --notes-file "$notes" --latest=false
+            --title "Not1MM-plus en Renfield-plus voor BoltStation (${{ inputs.tag }})" --notes-file "$notes" --latest=false

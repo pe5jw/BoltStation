@@ -12,7 +12,7 @@
 # 4. bouwt de BoltStation-app (Node 20+, Rust en VS Build Tools nodig; overslaan met -EngineOnly)
 # 5. schrijft config\engine.json en start.bat
 # 6. bouwt de BoltContestSuite (Python 3.11+ nodig; overslaan met -NoContest):
-#    Not1MM-BoltStation, Renfield-plus en BoltCluster in <Dir>\not1mm, \renfield en \boltcluster.
+#    Not1MM-plus, Renfield-plus en BoltCluster in <Dir>\not1mm-plus, \renfield-plus en \boltcluster.
 #    -ContestOnly: alleen stap 6 (engine en app blijven zoals ze zijn).
 #    Alleen opnieuw gebouwd als hun bron in de repo veranderd is (of met -ForceContest).
 #    De data-map van elk programma blijft staan.
@@ -206,7 +206,7 @@ if exist "frontend\BoltStation.exe" (
 if ($NoContest -or $EngineOnly) {
     Write-Host "── 6/6 BoltContestSuite overgeslagen" -ForegroundColor Yellow
 } else {
-    Write-Host "── 6/6 BoltContestSuite (Not1MM, Renfield-plus, BoltCluster)" -ForegroundColor Yellow
+    Write-Host "── 6/6 BoltContestSuite (Not1MM-plus, Renfield-plus, BoltCluster)" -ForegroundColor Yellow
     # Python 3.11 of nieuwer: liefst via de py-launcher
     $Py = $null
     $oldEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
@@ -280,12 +280,14 @@ if ($NoContest -or $EngineOnly) {
         }
 
         $apps = @(
-            @{ name = "not1mm";      exe = "not1mm";      src = @("contest\not1mm") },
-            @{ name = "renfield";    exe = "renfield";    src = @("contest\renfield") },
-            @{ name = "boltcluster"; exe = "boltcluster"; src = @("contest\boltcluster") }
+            # name = map en exe onder <Dir>; up = de bron (fork/upstream, contest\<up>)
+            @{ name = "not1mm-plus";   exe = "not1mm-plus";   up = "not1mm";      src = @("contest\not1mm", "contest\migrate_data.py") },
+            @{ name = "renfield-plus"; exe = "renfield-plus"; up = "renfield";    src = @("contest\renfield", "contest\migrate_data.py") },
+            @{ name = "boltcluster";   exe = "boltcluster";   up = "boltcluster"; src = @("contest\boltcluster") }
         )
         foreach ($a in $apps) {
             $app = $a.name
+            $up = $a.up
             $stampFile = Join-Path $Dir "$app\.boltstation-build"
             $stamp = SrcStamp ($a.src | ForEach-Object { Join-Path $RepoDir $_ })
             $exe = Join-Path $Dir "$app\$($a.exe).exe"
@@ -316,32 +318,36 @@ if ($NoContest -or $EngineOnly) {
                 }
                 Copy-Item (Join-Path $cl "LEES-MIJ.md"), (Join-Path $RepoDir "LICENSE") (Join-Path $dist "boltcluster")
             } else {
-                $src = Join-Path $Build "src-$app"
-                FetchApp $app $src
+                $src = Join-Path $Build "src-$up"
+                FetchApp $up $src
                 Run $VPy @("-m", "pip", "install", "-q", $src)
-                if ($app -eq "not1mm") {
-                    Run $VPy ($pyi + @("--name", "not1mm", "--windowed",
+                if ($up -eq "not1mm") {
+                    Run $VPy ($pyi + @("--name", $app, "--windowed", "--paths", $Contest,
                         "--collect-submodules", "not1mm", "--collect-data", "not1mm",
                         # De contestlijst komt uit plugins\*.py op schijf; --collect-data neemt geen .py mee
                         "--add-data", "$(Join-Path $src 'not1mm\plugins');not1mm\plugins",
                         "--collect-all", "notctyparser", "--collect-all", "sounddevice", "--collect-all", "soundfile", "--collect-all", "adif_io",
                         (Join-Path $Contest "not1mm\launcher.py")))
-                    $n = @(Get-ChildItem (Join-Path $dist "not1mm\_internal\not1mm\plugins") -Filter *.py -ErrorAction SilentlyContinue).Count
+                    $n = @(Get-ChildItem (Join-Path $dist "$app\_internal\not1mm\plugins") -Filter *.py -ErrorAction SilentlyContinue).Count
                     if ($n -lt 50) { throw "Not1MM-build mist de contest-plugins ($n gevonden)" }
                 } else {
                     Run $VPy @("-m", "pip", "install", "-q", "textual-serve")
                     Run $VPy @("-m", "pip", "install", "-q", "--no-deps", (Join-Path $Contest "renfield\plus"))
-                    Run $VPy ($pyi + @("--name", "renfield",
+                    Run $VPy ($pyi + @("--name", $app, "--paths", $Contest,
                         "--collect-submodules", "renfield", "--collect-data", "renfield", "--collect-submodules", "renfield_plus",
                         "--collect-all", "textual", "--collect-all", "textual_serve", "--collect-all", "rich",
                         (Join-Path $Contest "renfield\launcher.py")))
                 }
-                Get-ChildItem $src -Filter "LICENSE*" | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName (Join-Path $dist "$app\LICENSE-$app.txt") }
-                Copy-Item (Join-Path $Contest "$app\patches\*.diff"), (Join-Path $Contest "LEES-MIJ.md") (Join-Path $dist $app)
+                Get-ChildItem $src -Filter "LICENSE*" | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName (Join-Path $dist "$app\LICENSE-$up.txt") }
+                Copy-Item (Join-Path $Contest "$up\patches\*.diff"), (Join-Path $Contest "LEES-MIJ.md") (Join-Path $dist $app)
             }
             Deploy $app $a.exe
             Set-Content -Encoding ASCII $stampFile $stamp
             Write-Host "   $app -> $exe"
+            $old = Join-Path $Dir $up
+            if ($up -ne $app -and (Test-Path $old)) {
+                Write-Host "   oude map ${old}: data wordt bij de eerste start van $($a.exe) overgenomen; daarna mag de oude map weg" -ForegroundColor Yellow
+            }
         }
     }
 }
@@ -360,5 +366,5 @@ if (-not $EngineOnly) {
 
 if (-not $ContestOnly) { Write-Host "`nKlaar. Starten: $Dir\start.bat of via het Startmenu." -ForegroundColor Green } else { Write-Host "`nKlaar." -ForegroundColor Green }
 if (-not $NoContest -and -not $EngineOnly) {
-    Write-Host "Contest-programma's: $Dir\not1mm\not1mm.exe, $Dir\renfield\renfield.exe, $Dir\boltcluster\boltcluster.exe" -ForegroundColor Green
+    Write-Host "Contest-programma's: $Dir\not1mm-plus\not1mm-plus.exe, $Dir\renfield-plus\renfield-plus.exe, $Dir\boltcluster\boltcluster.exe" -ForegroundColor Green
 }
