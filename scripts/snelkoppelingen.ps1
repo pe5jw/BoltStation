@@ -3,8 +3,8 @@
 #   .\snelkoppelingen.ps1 [-Dir C:\BoltStation] [-GeenBureaublad] [-Verwijder]
 #   (of dubbelklik snelkoppelingen.cmd naast BoltStation)
 #
-# Zoekt in de BoltStation-map (standaard: de map van dit script als daar BoltStation staat,
-# anders C:\BoltStation) naar:
+# Zoekt in de BoltStation-map (standaard: de map van dit script, dus waar je de releasezip ook
+# uitpakt; anders C:\BoltStation) en in de map daarnaast naar:
 #   frontend\BoltStation.exe        BoltStation
 #   not1mm\not1mm.exe               Not1MM
 #   renfield\renfield.exe           Renfield (Renfield-plus, opent een terminalvenster)
@@ -44,7 +44,17 @@ if (-not $Dir) {
 $Dir = (Resolve-Path $Dir).Path
 Write-Host "BoltStation-map: $Dir"
 
-function Find($rel) { $p = Join-Path $Dir $rel; if (Test-Path $p) { $p } else { $null } }
+$Parent = Split-Path -Parent $Dir
+# Een releasezip pak je uit tot een eigen map (BoltStation\, not1mm\, renfield\, boltcluster\).
+# Daarom ook naast de BoltStation-map zoeken, bv. D:\Radio\BoltStation en D:\Radio\not1mm.
+function Find($rel) {
+    foreach ($base in $Dir, $Parent) {
+        if (-not $base) { continue }
+        $p = Join-Path $base $rel
+        if (Test-Path $p) { return (Resolve-Path $p).Path }
+    }
+    $null
+}
 $BS = Find "frontend\BoltStation.exe"
 $N1 = Find "not1mm\not1mm.exe"
 $RF = Find "renfield\renfield.exe"
@@ -62,12 +72,13 @@ $cmd = @"
 @echo off
 rem BoltStation, BoltCluster en Not1MM starten (gemaakt door snelkoppelingen.ps1)
 cd /d "%~dp0"
-call :start BoltStation.exe "frontend\BoltStation.exe" && call :wacht
-call :start boltcluster.exe "boltcluster\boltcluster.exe"
-call :start not1mm.exe "not1mm\not1mm.exe"
+call :start BoltStation.exe "$BS" && call :wacht
+call :start boltcluster.exe "$BC"
+call :start not1mm.exe "$N1"
 exit /b 0
 
 :start
+if "%~2"=="" exit /b 1
 if not exist "%~2" exit /b 1
 tasklist /fi "imagename eq %~1" /nh 2>nul | find /i "%~1" >nul && exit /b 1
 start "" /d "%~dp2." "%~f2"
@@ -114,7 +125,7 @@ if (-not $GeenBureaublad) {
     Write-Host "   ook op het bureaublad"
 }
 
-if (-not $N1) { Write-Host "   (Not1MM niet gevonden: pak not1mm-...-windows-x64.zip uit in $Dir)" -ForegroundColor Yellow }
-if (-not $RF) { Write-Host "   (Renfield niet gevonden: pak renfield-...-windows-x64.zip uit in $Dir)" -ForegroundColor Yellow }
-if (-not $BC) { Write-Host "   (BoltCluster niet gevonden: pak boltcluster-...-windows-x64.zip uit in $Dir)" -ForegroundColor Yellow }
+if (-not $N1) { Write-Host "   (Not1MM niet gevonden: pak not1mm-...-windows-x64.zip uit in $Dir of ernaast)" -ForegroundColor Yellow }
+if (-not $RF) { Write-Host "   (Renfield niet gevonden: pak renfield-...-windows-x64.zip uit in $Dir of ernaast)" -ForegroundColor Yellow }
+if (-not $BC) { Write-Host "   (BoltCluster niet gevonden: pak boltcluster-...-windows-x64.zip uit in $Dir of ernaast)" -ForegroundColor Yellow }
 Write-Host "Klaar. Verwijderen: snelkoppelingen.ps1 -Verwijder"

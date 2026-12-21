@@ -185,7 +185,7 @@ if [[ $DESKTOP_TOO -eq 1 ]]; then
   fi
 fi
 
-[[ -z "$N1" ]] && echo "   (Not1MM niet gevonden: pak not1mm-…-linux-x64.tar.gz uit in $DIR)"
-[[ -z "$RF" ]] && echo "   (Renfield niet gevonden: pak renfield-…-linux-x64.tar.gz uit in $DIR)"
-[[ -z "$BC" ]] && echo "   (BoltCluster niet gevonden: pak boltcluster-…-linux-x64.tar.gz uit in $DIR)"
+[[ -z "$N1" ]] && echo "   (Not1MM niet gevonden: pak not1mm-…-linux-x64.tar.gz uit in $DIR of ernaast)"
+[[ -z "$RF" ]] && echo "   (Renfield niet gevonden: pak renfield-…-linux-x64.tar.gz uit in $DIR of ernaast)"
+[[ -z "$BC" ]] && echo "   (BoltCluster niet gevonden: pak boltcluster-…-linux-x64.tar.gz uit in $DIR of ernaast)"
 echo "Klaar. Verwijderen: $0 --verwijder"
