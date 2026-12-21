@@ -1,9 +1,9 @@
 import sqlite3
 
 import pytest
-
 from conftest import make_qso
 from renfield.lib.database import DataBase
+
 from renfield_plus.db import SafeDataBase
 
 
@@ -199,7 +199,8 @@ def test_reads_match_original_renfield(tmp_path):
     for name, args in with_args:
         assert getattr(new, name)(*args) == getattr(old, name)(*args), (name, args)
 
-    strip = lambda rows: [{k: v for k, v in r.items() if k not in ("Dirty",)} for r in rows]
+    def strip(rows):
+        return [{k: v for k, v in r.items() if k not in ("Dirty",)} for r in rows]
     assert strip(new.fetch_all_contacts_asc()) == strip(old.fetch_all_contacts_asc())
     assert strip(new.fetch_all_contacts_desc()) == strip(old.fetch_all_contacts_desc())
     assert strip(new.fetch_like_calls("A1")) == strip(old.fetch_like_calls("A1"))
@@ -234,10 +235,9 @@ def test_batch_commits_once_and_rolls_back_on_error(db):
         for i in range(10):
             assert db.log_contact(make_qso(call=f"PA{i}B"))
     assert count(db) == 10
-    with pytest.raises(RuntimeError):
-        with db.batch():
-            db.log_contact(make_qso(call="PX1X"))
-            raise RuntimeError("stop")
+    with pytest.raises(RuntimeError), db.batch():
+        db.log_contact(make_qso(call="PX1X"))
+        raise RuntimeError("stop")
     assert count(db) == 10
     # na een mislukte batch werkt alles gewoon weer
     assert db.log_contact(make_qso(call="PX2X"))

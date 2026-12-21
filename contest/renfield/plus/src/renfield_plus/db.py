@@ -33,7 +33,7 @@ import shutil
 import sqlite3
 import threading
 import uuid
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, suppress
 
 from renfield.lib.database import DataBase
 
@@ -103,6 +103,9 @@ DXLOG_INDEXES = (
     "ON DXLOG(ContestName COLLATE NOCASE, TS);",
 )
 
+# S608 (SQL met f-strings) staat in ruff aan. Waar het hier toch een f-string is,
+# gaat het om vaste tekst (_C), kolomnamen uit het schema (_columns) of een getal
+# dat vooraf gecontroleerd is; waarden gaan altijd via ?. Die regels hebben noqa.
 _C = "ContestName = ? COLLATE NOCASE"
 
 
@@ -137,7 +140,7 @@ class SafeDataBase(DataBase):
             self._conn = conn
         return self._conn
 
-    def reader(self) -> "SafeDataBase":
+    def reader(self) -> SafeDataBase:
         """Een losse lezer op hetzelfde bestand, met een eigen verbinding en cache.
 
         Voor de achtergrond-thread die statistieken en score uitrekent: WAL laat
@@ -228,10 +231,8 @@ class SafeDataBase(DataBase):
                 conn.execute("COMMIT")
             except BaseException:
                 if conn.in_transaction:
-                    try:
+                    with suppress(sqlite3.Error):
                         conn.execute("ROLLBACK")
-                    except sqlite3.Error:
-                        pass
                 raise
             finally:
                 self._in_batch = False
@@ -298,7 +299,7 @@ class SafeDataBase(DataBase):
             )
             before = conn.execute("select count(*) from DXLOG_OLD").fetchone()[0]
             conn.execute(
-                f"INSERT OR IGNORE INTO DXLOG ({names}, ID) "
+                f"INSERT OR IGNORE INTO DXLOG ({names}, ID) "  # noqa: S608
                 f"SELECT {names}, {fresh_id} FROM DXLOG_OLD ORDER BY rowid"
             )
             after = conn.execute("select count(*) from DXLOG").fetchone()[0]
@@ -382,11 +383,11 @@ class SafeDataBase(DataBase):
         columns = list(record)
         updates = ", ".join(f"{c} = excluded.{c}" for c in columns if c != "ID")
         sql = (
-            f"INSERT INTO DXLOG ({', '.join(columns)}) "
+            f"INSERT INTO DXLOG ({', '.join(columns)}) "  # noqa: S608
             f"VALUES ({', '.join('?' for _ in columns)}) "
             f"ON CONFLICT(ID) DO UPDATE SET {updates};"
             if updates
-            else f"INSERT OR IGNORE INTO DXLOG ({', '.join(columns)}) "
+            else f"INSERT OR IGNORE INTO DXLOG ({', '.join(columns)}) "  # noqa: S608
             f"VALUES ({', '.join('?' for _ in columns)});"
         )
         try:
@@ -411,7 +412,7 @@ class SafeDataBase(DataBase):
                 if record:
                     sets = ", ".join(f"{c} = ?" for c in record)
                     cur = conn.execute(
-                        f"UPDATE DXLOG SET {sets} WHERE ID = ?;",
+                        f"UPDATE DXLOG SET {sets} WHERE ID = ?;",  # noqa: S608
                         (*record.values(), unique_id),
                     )
                     found = cur.rowcount > 0
@@ -474,12 +475,12 @@ class SafeDataBase(DataBase):
 
     def fetch_all_contacts_asc(self) -> list:
         return self._many(
-            f"select * from dxlog where {_C} order by TS ASC;", (self.current_contest,)
+            f"select * from dxlog where {_C} order by TS ASC;", (self.current_contest,)  # noqa: S608
         )
 
     def fetch_all_contacts_desc(self) -> list:
         return self._many(
-            f"select * from dxlog where {_C} order by TS desc;", (self.current_contest,)
+            f"select * from dxlog where {_C} order by TS desc;", (self.current_contest,)  # noqa: S608
         )
 
     def fetch_last_contact(self) -> dict:
@@ -490,7 +491,7 @@ class SafeDataBase(DataBase):
 
     def fetch_like_calls(self, call: str) -> list:
         return self._many(
-            f"select * from dxlog where call like ? and {_C} order by TS ASC;",
+            f"select * from dxlog where call like ? and {_C} order by TS ASC;",  # noqa: S608
             (f"%{call}%", self.current_contest),
         )
 
@@ -503,24 +504,24 @@ class SafeDataBase(DataBase):
         if number not in (1, 2, 3):
             return {}
         return self._one(
-            f"select count(*) as count from dxlog where IsMultiplier{number} = 1 and {_C};",
+            f"select count(*) as count from dxlog where IsMultiplier{number} = 1 and {_C};",  # noqa: S608
             (self.current_contest,),
         )
 
     def get_ops(self) -> list:
         return self._many(
-            f"select DISTINCT(Operator) from DXLOG where {_C};", (self.current_contest,)
+            f"select DISTINCT(Operator) from DXLOG where {_C};", (self.current_contest,)  # noqa: S608
         )
 
     def get_calls_and_bands(self) -> dict:
         rows = self._many(
-            f"select call, band from DXLOG where {_C} order by rowid;", (self.current_contest,)
+            f"select call, band from DXLOG where {_C} order by rowid;", (self.current_contest,)  # noqa: S608
         )
         return self._group_bands(rows)
 
     def get_like_calls_and_bands(self, call: str) -> dict:
         rows = self._many(
-            f"select call, band from DXLOG where call like ? and {_C} order by rowid;",
+            f"select call, band from DXLOG where call like ? and {_C} order by rowid;",  # noqa: S608
             (f"%{call}%", self.current_contest),
         )
         return self._group_bands(rows)
@@ -554,7 +555,7 @@ class SafeDataBase(DataBase):
                     where {_C}
                     ) as sortedmode
                 GROUP by Band
-                ORDER by Band;"""
+                ORDER by Band;"""  # noqa: S608
         def run():
             try:
                 with self._lock:

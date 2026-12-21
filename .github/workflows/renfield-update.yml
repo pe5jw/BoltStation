@@ -104,6 +104,7 @@ jobs:
           ### Checklist
           - [ ] **Fork bijwerken:** op GitHub \`pe5jw/renfield\` → *Sync fork* (de builds halen de commit tot die tijd bij upstream)
           - [ ] renfield-plus-tests groen (zie hierboven); zo niet: aanpassen en vingerafdruk bijwerken op deze branch
+          - [ ] Afhankelijkheden veranderd (zie hierboven)? \`bash contest/renfield/plus/scripts/update_constraints.sh\` op deze branch. Cabrillo-golden files anders? Nalopen en \`UPDATE_GOLDEN=1 pytest contest/renfield/plus/tests/test_cabrillo.py\`
           - [ ] Contest-build op deze branch groen (Windows + Linux, starttest) — zie *Actions* → contest, branch \`$BR\`; de zips staan daar als artifacts
           - [ ] Bestanden die wij patchen en nieuwe netwerkcode nagelopen (lijsten hierboven)
           - [ ] Met Not1MM geprobeerd: QSO's komen binnen en worden bevestigd, webscherm (\`--web\`) werkt, data in de data-map

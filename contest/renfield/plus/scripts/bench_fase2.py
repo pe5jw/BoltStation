@@ -89,9 +89,12 @@ class AckListener(threading.Thread):
                 data = json.loads(self.sock.recv(65535))
             except (TimeoutError, ValueError):
                 continue
-            if data.get("cmd") == "RESPONSE" and data.get("subject") == "POST":
-                if data.get("unique_id") in self.wanted:
-                    self.acked.add(data["unique_id"])
+            if (
+                data.get("cmd") == "RESPONSE"
+                and data.get("subject") == "POST"
+                and data.get("unique_id") in self.wanted
+            ):
+                self.acked.add(data["unique_id"])
 
 
 async def main(args):

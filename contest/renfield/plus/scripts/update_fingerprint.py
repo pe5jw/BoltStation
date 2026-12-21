@@ -14,7 +14,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "tests"))
 
-from upstream_fingerprint import current  # noqa: E402
+from upstream_fingerprint import current
 
 TARGET = pathlib.Path(__file__).resolve().parent.parent / "tests" / "upstream_fingerprint.json"
 

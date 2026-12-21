@@ -1,0 +1,54 @@
+# Renfield-plus: ruff en pytest (unit, plug-in-scores van alle contests, Cabrillo-golden
+# files, integratietest met de echte app via multicast) op Python 3.11 t/m 3.13,
+# Linux en Windows. Dekking van renfield_plus minstens 80%.
+# Renfield zelf komt uit de fork met onze patches (contest/fetch.sh), de versies van de
+# afhankelijkheden uit contest/renfield/constraints.txt.
+name: renfield-plus
+
+on:
+  push:
+    branches: [main]
+    paths: [contest/renfield/**, contest/fetch.sh, .github/workflows/renfield-plus.yml]
+  pull_request:
+    paths: [contest/renfield/**, contest/fetch.sh, .github/workflows/renfield-plus.yml]
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -c contest/renfield/constraints.txt ruff
+      - name: ruff
+        run: ruff check --output-format github contest/renfield/plus
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+        python: ["3.11", "3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Renfield ophalen en patchen
+        shell: bash
+        run: bash contest/fetch.sh renfield src
+      - name: Installeren
+        shell: bash
+        run: |
+          python -m pip install -q -c contest/renfield/constraints.txt ./src pytest pytest-cov
+          python -m pip install -q --no-deps -e contest/renfield/plus
+      - name: pytest
+        shell: bash
+        env:
+          RENFIELD_HOME: ${{ runner.temp }}/renfield-test
+        run: |
+          python -m pytest -q -p no:cacheprovider contest/renfield/plus \
+            --cov=renfield_plus --cov-report=term --cov-fail-under=80 -rs

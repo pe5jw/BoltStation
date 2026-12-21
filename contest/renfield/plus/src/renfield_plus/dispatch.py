@@ -14,9 +14,9 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from json import JSONDecodeError, loads
-from typing import Callable
 
 log = logging.getLogger("renfield_plus.dispatch")
 

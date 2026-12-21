@@ -64,7 +64,7 @@ def acks(app, subject="POST"):
 
 def test_log_is_capped_and_drawn_once_per_tick():
     app = bare_app()
-    for i in range(LOG_LINES * 3):
+    for _ in range(LOG_LINES * 3):
         app.inbox.put(b"kapot")
     draws = app.server_msg.draws
     while not app.inbox.empty():

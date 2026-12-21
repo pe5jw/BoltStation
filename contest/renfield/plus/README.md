@@ -56,16 +56,38 @@ Een bestaande database wordt bij de eerste start omgebouwd; vooraf komt er een b
 
 1. Dataveiligheid (klaar)
 2. Netwerk en performance (klaar, 0.2.0)
-3. Tests en CI uitbreiden (de basis staat er al)
+3. Tests en CI (klaar)
 4. Contest-monitoring webpagina
 5. Plug-ins en protocol (serienummer-retry, reverse feed), deels met Not1MM
 
-## Ontwikkelen
+## Ontwikkelen en testen
 
 ```sh
-pip install -e ".[dev]"
-pytest
+bash contest/fetch.sh renfield src                       # Renfield uit de fork, met onze patches
+pip install -c contest/renfield/constraints.txt ./src pytest pytest-cov ruff
+pip install --no-deps -e contest/renfield/plus
+pytest contest/renfield/plus --cov=renfield_plus         # ~140 tests, ~20 s
+ruff check contest/renfield/plus
 ```
+
+| Test | Wat |
+| --- | --- |
+| `test_db.py`, `test_dispatch.py` | Database (upsert, injectie, batch, cache) en elk commando, ook kapotte pakketten |
+| `test_app.py` | Ontvanger-thread, batches, ACK na commit, vertraagd verversen, score op de achtergrond |
+| `test_plugins.py` | Elke contest-plug-in rekent met onze database precies zoals met het origineel; vaste scores voor CWT, CQ WW CW en ARRL Field Day |
+| `test_cabrillo.py` | Cabrillo van die drie contests gelijk aan het origineel en aan `tests/golden/*.log` |
+| `test_integration.py` | De echte app zonder scherm, via multicast: NEWDB, POST, ISDUPE, CONTACTCHANGED, GET_SN, DELETE (overgeslagen zonder multicast) |
+| `test_upstream_drift.py` | Waarschuwt als upstream iets verandert waar we op steunen |
+| `scripts/bench_fase2.py` | Meting: 1.000 QSO's in 10 s op een log van 50.000 |
+
+CI: `.github/workflows/renfield-plus.yml` (ruff, en pytest op Python 3.11–3.13, Linux en Windows,
+dekking minstens 80%). De build gebruikt de vaste versies uit `contest/renfield/constraints.txt`;
+na een Renfield-update met nieuwe afhankelijkheden: `scripts/update_constraints.sh`.
+
+Gevonden bij het testen, in het origineel (26.10.4): de plug-ins `es_open`, `eudx`, `helvetia` en
+`weekly_rtty` laden niet (verkeerde import of een `assert` op iets dat niet bestaat). Ze staan als
+bekende fout in `test_plugins.py`; zodra upstream ze repareert, meldt de test dat. En ARRL Field Day
+telt als multipliers de band-mode-combinaties (niet de vermenigvuldiger voor zendvermogen).
 
 ## Mee blijven met upstream
 
