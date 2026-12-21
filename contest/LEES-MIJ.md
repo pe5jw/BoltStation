@@ -1,15 +1,22 @@
-# BoltContestSuite: Not1MM, Renfield en BoltCluster voor BoltStation
+# BoltContestSuite: Not1MM-plus, Renfield-plus en BoltCluster voor BoltStation
 
 Losse builds van de contest-logger **Not1MM** en de multi-op-server **Renfield** (beide van K6GTE,
-GPL-3), om samen met BoltStation te gebruiken. BoltStation gedraagt zich als een gewone radio: Not1MM
+GPL-3), om samen met BoltStation te gebruiken. Om het verschil met de originelen duidelijk te maken
+heten onze builds **Not1MM-plus** (Not1MM met de BoltStation-patches hieronder) en **Renfield-plus**
+(Renfield met de veilige renfield-plus-laag). BoltStation gedraagt zich als een gewone radio: Not1MM
 bedient hem via TCI, net als een ExpertSDR-radio. Niets hiervan zit in de BoltStation-app zelf.
 
 ## Installeren
 
-Pak de zip uit waar je wilt, bv. `C:\Contest\not1mm\` en `C:\Contest\renfield\`. Geen Python nodig.
+Pak de zip uit waar je wilt; dat geeft de mappen `not1mm-plus\` en `renfield-plus\` met
+`not1mm-plus.exe` en `renfield-plus.exe` (Linux: zonder `.exe`). Geen Python nodig.
 Alles wat het programma opslaat (instellingen, logboeken, spraakbestanden, vensterindeling) komt in
 de map **`data`** naast het programma, net als bij BoltStation. Niets in AppData, het register of je
 gebruikersprofiel. Bijwerken: nieuwe zip uitpakken over de oude; `data` blijft staan.
+
+Kwam je van een oudere build met de mappen `not1mm\` en `renfield\`: pak de nieuwe ernaast uit. Bij de
+eerste start kopieert Not1MM-plus/Renfield-plus de `data`-map uit de oude map ernaast; daarna mag de
+oude map weg.
 
 ## Not1MM met BoltStation
 
@@ -60,8 +67,8 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 
 ## Renfield (multi-op)
 
-- `renfield.exe` — het scherm in een terminalvenster.
-- `renfield.exe --web 0.0.0.0 8000` — hetzelfde scherm als webpagina, voor iedereen op het LAN (en via
+- `renfield-plus.exe` — het scherm in een terminalvenster.
+- `renfield-plus.exe --web 0.0.0.0 8000` — hetzelfde scherm als webpagina, voor iedereen op het LAN (en via
   je tailnet-router ook van buiten): `http://<pc>:8000`. Zonder `0.0.0.0` alleen op deze pc.
 - De Not1MM-stations en Renfield moeten op hetzelfde LAN zitten (multicast 239.1.1.1). Het webscherm
   kan wel via het tailnet.
@@ -71,7 +78,7 @@ Dit is **renfield-plus**: het originele Renfield met een veiligere verwerking er
 - Kapotte of kwaadaardige pakketten op het LAN kunnen het log niet meer wissen of de server laten crashen.
 - Twee operators die dezelfde call in dezelfde seconde loggen houden allebei hun QSO.
 - Een bestaande database wordt bij de eerste start omgebouwd, met een back-up ernaast.
-- `renfield.exe --origineel` start het ongewijzigde Renfield op dezelfde data, voor als er iets mis lijkt.
+- `renfield-plus.exe --origineel` start het ongewijzigde Renfield op dezelfde data, voor als er iets mis lijkt.
 - Not1MM hoeft hiervoor niet aangepast te worden.
 
 Aanpassing (R1): alle data (`server_database.db`, exports) in `data\` naast het programma of in

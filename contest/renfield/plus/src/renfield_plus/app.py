@@ -42,6 +42,14 @@ class PlusApplication(Application):
         self.handler = PacketHandler(self, load_plugin=doimp)
         self.network_socket.settimeout(0.0)
 
+    def on_mount(self) -> None:
+        """Titel "Renfield-plus" (Textual roept ook de on_mount van het origineel aan,
+        die "renfield" zet; daarom pas na de eerste verversing)."""
+        self.call_after_refresh(self._plus_title)
+
+    def _plus_title(self) -> None:
+        self.title = "Renfield-plus"
+
     def log_info(self, msg: str = "") -> None:
         super().log_info(msg)
         contents = getattr(self.server_msg, "contents", None)
