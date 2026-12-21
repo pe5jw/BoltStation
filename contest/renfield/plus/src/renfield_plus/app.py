@@ -17,6 +17,14 @@ from renfield_plus.dispatch import Outcome, PacketHandler
 
 log = logging.getLogger("renfield_plus.app")
 
+# Het originele schermlog bewaart elke regel en tekent bij elke nieuwe regel de
+# hele lijst opnieuw: na een paar uur contest kost dat veel CPU. Wij houden er
+# zoveel (nieuwste bovenaan).
+LOG_LINES = 300
+# Pakketten per tik (elke 0,2 s) zonder te wachten: de interface blokkeert niet
+# meer 0,5 s op een lege socket, en drukte wordt in één keer weggewerkt.
+MAX_PACKETS_PER_TICK = 50
+
 _REFRESH = {
     "contest": "update_contest_window",
     "contacts": "update_contacts_window",
@@ -32,6 +40,13 @@ class PlusApplication(Application):
         super().__init__()
         self.database = SafeDataBase("server_database.db", fsutils.HOME_PATH)
         self.handler = PacketHandler(self, load_plugin=doimp)
+        self.network_socket.settimeout(0.0)
+
+    def log_info(self, msg: str = "") -> None:
+        super().log_info(msg)
+        contents = getattr(self.server_msg, "contents", None)
+        if isinstance(contents, list) and len(contents) > LOG_LINES:
+            del contents[LOG_LINES:]
 
     def _send(self, packet: dict) -> None:
         try:
@@ -51,18 +66,25 @@ class PlusApplication(Application):
             getattr(self, _REFRESH[name])()
 
     def server_message(self) -> None:
-        """Lees één pakket en verwerk het; crasht nooit op slechte invoer."""
+        """Verwerk wat er klaarstaat (zonder wachten); crasht nooit op slechte invoer."""
+        for _ in range(MAX_PACKETS_PER_TICK):
+            if not self._one_packet():
+                return
+
+    def _one_packet(self) -> bool:
+        """Eén pakket lezen en verwerken; False als er niets (meer) is."""
         try:
             payload = self.network_socket.recv(65535)
-        except TimeoutError:
-            return
+        except (BlockingIOError, TimeoutError):
+            return False
         except OSError as error:
             self.log_info(f"OSError: {error}")
-            return
+            return False
         if not payload:
-            return
+            return False
         try:
             self._apply(self.handler.handle(payload))
         except Exception as error:  # pylint: disable=broad-exception-caught
             log.exception("server_message")
             self.log_info(f"Interne fout: {error!r}")
+        return True
