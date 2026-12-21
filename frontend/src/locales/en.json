@@ -1161,5 +1161,7 @@
  "Normaal": "Normal",
  "Zuinig": "Saving",
  "Voor een oudere laptop of kleine computer: spectrum en waterval {0} keer per seconde (normaal 30) met een kleinere FFT, getekend op schermpixels, geen breedband-spectrum, en DeepRTTY rekent half zo vaak. Ontvangst en decoders blijven verder hetzelfde.": "For an older laptop or small computer: spectrum and waterfall {0} times per second (normally 30) with a smaller FFT, drawn in screen pixels, no wideband spectrum, and DeepRTTY computes half as often. Reception and decoders otherwise stay the same.",
- "engine niet bereikbaar: beeldinstellingen volgen bij de volgende keer": "engine not reachable: display settings will follow next time"
+ "engine niet bereikbaar: beeldinstellingen volgen bij de volgende keer": "engine not reachable: display settings will follow next time",
+ "MON": "MON",
+ "MON: je eigen zendaudio horen (na EQ, compressor en filter, zoals hij de lucht in gaat), ook zonder te zenden om je instellingen te testen. Zolang MON aan staat hoor je de ontvanger niet. Gaat na opnieuw verbinden vanzelf uit.": "MON: hear your own transmit audio (after EQ, compressor and filter, as it goes on air), also without transmitting so you can test your settings. While MON is on you don't hear the receiver. Turns off by itself after reconnecting."
 }

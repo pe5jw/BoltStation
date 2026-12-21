@@ -724,6 +724,13 @@ function AfControl() {
       >
         {T("Leveler")}
       </button>
+      <button
+        className={state?.txMonitorEnabled ? "on" : ""}
+        onClick={() => engine.setTxMonitor(!state?.txMonitorEnabled)}
+        title={T("MON: je eigen zendaudio horen (na EQ, compressor en filter, zoals hij de lucht in gaat), ook zonder te zenden om je instellingen te testen. Zolang MON aan staat hoor je de ontvanger niet. Gaat na opnieuw verbinden vanzelf uit.")}
+      >
+        {T("MON")}
+      </button>
     </div>
   );
 }
