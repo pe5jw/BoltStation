@@ -10,7 +10,7 @@ ook en zet de zips erbij (`release.yml` → job `contest`). Voor gebruikers: zie
 | Map | Inhoud |
 |---|---|
 | `not1mm/lock` | commit van Not1MM; opgehaald uit de fork pe5jw/not1mm, met mbridak/not1mm als terugval |
-| `not1mm/patches/` | N1 data-map, N2 spraak via TCI-audio, N3 geen automatisch internet, N4 spraakbestanden uit BoltStation, N5 menu Setup BoltStation (local), N6 RTTY via TCI (`rtty_text`), N7 BoltStation-engine vinden, N8 PACC-multipliers (NL: land/call-area per band en mode), N9 Nederlandse vertaling |
+| `not1mm/patches/` | N1 data-map, N2 spraak via TCI-audio, N3 geen automatisch internet, N4 spraakbestanden uit BoltStation, N5 menu Setup BoltStation (local), N6 RTTY via TCI (`rtty_text`), N7 BoltStation-engine vinden, N8 PACC-multipliers (NL: land/call-area per band en mode), N9 Nederlandse vertaling, N10 BoltCluster automatisch als DX-cluster |
 | `renfield/lock` | commit van Renfield; opgehaald uit de fork pe5jw/renfield, met mbridak/renfield als terugval |
 | `renfield/patches/` | R1 data-map, R2 PACC-multipliers (zelfde regels als N8; score punten × mults) |
 | `renfield/plus/` | renfield-plus: laag bovenop Renfield (veilige database, ACK pas na opslaan, tests met upstream-vingerafdruk); zit in de build |

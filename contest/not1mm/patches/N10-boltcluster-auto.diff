@@ -1,0 +1,122 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index f1426de..b82dff9 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -869,6 +869,8 @@ class MainWindow(QtWidgets.QMainWindow):
+         self.actionBoltStationSetup.triggered.connect(self.setup_boltstation_local)
+         self.menuFile.addAction(self.actionBoltStationSetup)
+         QtCore.QTimer.singleShot(1500, self.setup_boltstation_voice)
++        # BoltStation build: BoltCluster running on this pc -> use it as DX cluster
++        QtCore.QTimer.singleShot(2500, self.use_boltcluster_if_running)
+         self.voice_process.sounddevice = self.pref.get("sounddevice", "default")
+         self.voice_thread.start()
+ 
+@@ -3232,6 +3234,87 @@ class MainWindow(QtWidgets.QMainWindow):
+         except (OSError, ValueError):
+             return False
+ 
++    # -- BoltStation build: BoltCluster as the DX cluster ---------------------
++    def boltcluster_ports(self) -> list:
++        """Telnet ports BoltCluster may use: its own settings first, then 7373."""
++        dirs = [Path(os.environ["BOLTCLUSTER_HOME"])] if os.environ.get("BOLTCLUSTER_HOME") else []
++        here = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
++        roots = [here.parent]
++        try:
++            root = self.find_boltstation_root()
++        except Exception:  # noqa: BLE001
++            root = None
++        if root is not None:
++            roots.append(Path(root))
++        for base in roots:
++            dirs.append(base / "boltcluster" / "data")
++        ports = []
++        for folder in dirs:
++            try:
++                cfg = loads((folder / "boltcluster.json").read_text(encoding="utf-8"))
++                telnet = cfg.get("telnet") or {}
++                if telnet.get("enabled", True) and telnet.get("port"):
++                    ports.append(int(telnet["port"]))
++            except (OSError, ValueError, TypeError, AttributeError):
++                continue
++        ports.append(7373)
++        return list(dict.fromkeys(ports))
++
++    @staticmethod
++    def boltcluster_answers(port: int, timeout: float = 0.4) -> bool:
++        """True when BoltCluster's telnet cluster greets on 127.0.0.1:port."""
++        try:
++            with socket.create_connection(("127.0.0.1", int(port)), timeout=timeout) as sock:
++                sock.settimeout(timeout)
++                banner = b""
++                while b"login" not in banner.lower() and len(banner) < 256:
++                    chunk = sock.recv(256)
++                    if not chunk:
++                        break
++                    banner += chunk
++        except OSError:
++            return False
++        return b"boltcluster" in banner.lower()
++
++    def find_boltcluster(self):
++        """The port of a running BoltCluster on this pc, or None."""
++        return next((port for port in self.boltcluster_ports() if self.boltcluster_answers(port)), None)
++
++    def use_boltcluster(self, port: int) -> None:
++        """Make BoltCluster (127.0.0.1:port) Not1MM's DX cluster and connect."""
++        if self.cluster_window is None:
++            return
++        changed = (
++            self.pref.get("cluster_server") != "127.0.0.1"
++            or int(self.pref.get("cluster_port") or 0) != int(port)
++        )
++        self.pref["cluster_server"] = "127.0.0.1"
++        self.pref["cluster_port"] = int(port)
++        self.pref["clusterwindow"] = True
++        Preferences.save()
++        self.actionCluster.setChecked(True)
++        self.cluster_window.show()
++        window = self.cluster_window
++        if window.connected and changed:
++            window.close_cluster()
++        if not window.connected:
++            window.cluster_connect()
++        logger.info("BoltCluster on 127.0.0.1:%s used as DX cluster", port)
++
++    def use_boltcluster_if_running(self) -> None:
++        """At start: BoltCluster runs on this pc -> use it as the DX cluster.
++        Off with "boltcluster_auto": false in the settings file."""
++        if self.pref.get("boltcluster_auto", True) is False:
++            return
++        if self.cluster_window is None:  # windows are built once the contest is loaded
++            self._boltcluster_tries = getattr(self, "_boltcluster_tries", 0) + 1
++            if self._boltcluster_tries < 30:
++                QtCore.QTimer.singleShot(1000, self.use_boltcluster_if_running)
++            return
++        port = self.find_boltcluster()
++        if port is not None:
++            self.use_boltcluster(port)
++
+     def setup_boltstation_local(self) -> None:
+         """BoltStation build: set radio, CW and voice for BoltStation on this pc.
+         Reads the TCI port from BoltStation's engine (127.0.0.1 only)."""
+@@ -3335,6 +3418,12 @@ class MainWindow(QtWidgets.QMainWindow):
+         Preferences.save()
+         self.apply_preferences()
+         self.setup_boltstation_voice()
++        cluster_port = self.find_boltcluster()
++        if cluster_port is not None:
++            self.use_boltcluster(cluster_port)
++            cluster = f"• DX cluster: BoltCluster 127.0.0.1:{cluster_port} (connected)\n"
++        else:
++            cluster = "• DX cluster: BoltCluster not running (start it and run this again)\n"
+         voice = (
+             f"voice files from {self.pref['boltstation_dvk']}"
+             if voice_keying.extra_voice_dirs
+@@ -3347,6 +3436,7 @@ class MainWindow(QtWidgets.QMainWindow):
+             f"• Radio: TCI 127.0.0.1:{tci_port}\n"
+             "• CW: via CAT (TCI)\n"
+             "• Voice: TCI audio, " + voice + "\n"
++            + cluster
+             + ("\n" + "\n".join(notes) if notes else ""),
+         )
+ 
