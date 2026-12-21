@@ -83,7 +83,7 @@ engine (met alle patches), app en webinterface. Uitpakken en starten, er hoeft n
 - **Windows x64:** `BoltStation-<versie>-windows-x64.zip` uitpakken naar bv. `C:\BoltStation`, dan `start.cmd`.
   Windows kan de eerste keer waarschuwen (onbekende uitgever): *Meer info → Toch uitvoeren*.
 - **Linux x64:** `BoltStation-<versie>-linux-x64.tar.gz` uitpakken naar bv. `/opt/boltstation`, dan `./start.sh`.
-  Nodig: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libasound2 libayatana-appindicator3-1`.
+  Nodig: `libwebkit2gtk-4.1-0 libgtk-3-0 libasound2 libayatana-appindicator3-1`; `start.sh` controleert dat en installeert wat ontbreekt via apt.
 
 De poort van de engine staat in `config/engine.json` (`"port"`, standaard 4040).
 
