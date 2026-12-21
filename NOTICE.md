@@ -44,6 +44,13 @@ Corporation, Jean-Marc Valin, Gregory Maxwell, Mark Borgerding, Timothy B. Terri
 **MIT-licentie** — volledige tekst in `frontend/src/engine/deepcw/LICENSE-DeepCW.txt` (in release-pakketten
 `LICENSE-DeepCW.txt`).
 
+## DeepRTTY (RTTY-decoder "diep")
+`frontend/src/engine/deeprtty/` bevat het model van DeepRTTY (https://github.com/e04/DeepRTTY,
+`model.onnx` als `model.bin`, zie `SOURCE.txt`) en een TypeScript-bewerking van de voorbeeldcode daaruit
+(`examples/nodejs/rtty_stream.mjs`: spectrogram, CTC-tokens, samenvoegen van overlappende vensters,
+ITA2). Copyright (c) 2026 e04, **MIT-licentie** — volledige tekst in
+`frontend/src/engine/deeprtty/LICENSE-DeepRTTY.txt` (in release-pakketten `LICENSE-DeepRTTY.txt`).
+
 ## Overige onderdelen in de app
 De interface bundelt onder meer React, ONNX Runtime Web (Microsoft, MIT), opus-decoder (Ethan Halsall,
 MIT; bevat libopus als WebAssembly, Xiph.Org e.a., BSD-3-Clause — tekst in `frontend/licenses/libopus-COPYING`) en qrcode-generator (Kazuhiko Arase, MIT). Het programma linkt

@@ -1,3 +1,4 @@
+import { applyEngineDisplay, useLowPower } from "../engine/lowpower";
 import { passbandHz, type EngineState, type RxMode, type SpotInfo } from "../engine/client";
 import { rttyRfOffsets } from "../engine/rtty";
 import { digSub, pskTone, setPskTone } from "../engine/digmode";
@@ -177,12 +178,18 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
   const notchesRef = useRef(notches);
   notchesRef.current = notches;
 
-  // Canvas-afmetingen volgen het element (device-pixels).
+  // Canvas-afmetingen volgen het element (device-pixels; in de zuinige stand schermpixels).
+  const saving = useLowPower();
+  // zuinige stand ook na (opnieuw) verbinden bij de engine afdwingen
+  const connected = state?.status === "Connected";
+  useEffect(() => {
+    if (connected && saving) void applyEngineDisplay(engine, true);
+  }, [connected, saving, engine]);
   useEffect(() => {
     const ro = new ResizeObserver(() => {
       const sc = specRef.current;
       if (sc) setSpecBox((b) => (b.top === sc.offsetTop && b.height === sc.offsetHeight ? b : { top: sc.offsetTop, height: sc.offsetHeight }));
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = saving ? 1 : window.devicePixelRatio || 1;
       for (const c of [specRef.current, wfRef.current]) {
         if (!c) continue;
         const r = c.getBoundingClientRect();
@@ -196,7 +203,7 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
     });
     if (wrapRef.current) ro.observe(wrapRef.current);
     return () => ro.disconnect();
-  }, []);
+  }, [saving]);
 
   useEffect(() => {
     let raf = 0;
@@ -369,7 +376,7 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
         }
         const sc2 = specColors();
         sx.strokeStyle = sc2.line;
-        sx.lineWidth = Math.max(1, window.devicePixelRatio);
+        sx.lineWidth = Math.max(1, W / Math.max(1, sc.clientWidth));
         sx.stroke();
         if (sc2.fill !== "none") {
           sx.lineTo(W, H);

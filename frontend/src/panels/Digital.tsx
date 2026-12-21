@@ -2,6 +2,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useStoredMacros } from "../engine/macros";
 import { openMacroSettings } from "./Macros";
 import { SmartRttyDecoder } from "../engine/rttysmart";
+import { DeepRttyDecoder, deepRttySupported } from "../engine/deeprtty/receiver";
+import { useLowPower } from "../engine/lowpower";
 import { getDxCall } from "../engine/cw";
 import { expandStation } from "../engine/station";
 import { StationHint } from "./Station";
@@ -65,6 +67,8 @@ function renderWeak(t: string) {
   return out;
 }
 
+type RttyKind = "klassiek" | "slim" | "diep";
+
 function RttyPanel() {
   const engine = useEngine();
   const state = useSignal(engine.state);
@@ -87,9 +91,17 @@ function RttyPanel() {
   const [afcOff, setAfcOff] = useState<number | null>(null);
   const buf = useRef("");
 
-  // klassiek = UART op flanken; slim = hele tekens, energie per bit, ritme (rttysmart.ts)
-  const [kind, setKind] = useState<"klassiek" | "slim">(() => (localStorage.getItem("boltstation.rttyDecKind") === "slim" ? "slim" : "klassiek"));
-  const chooseKind = (k: "klassiek" | "slim") => {
+  // klassiek = UART op flanken; slim = hele tekens, energie per bit, ritme (rttysmart.ts);
+  // diep = DeepRTTY (neuraal netwerk, alleen 45,45 Bd / 170 Hz; anders klassiek)
+  const [kind, setKind] = useState<RttyKind>(() => {
+    const k = localStorage.getItem("boltstation.rttyDecKind");
+    return k === "slim" || k === "diep" ? k : "klassiek";
+  });
+  const [deepState, setDeepState] = useState<{ ready: boolean; error?: string }>({ ready: false });
+  const deepOk = deepRttySupported(s);
+  const active: RttyKind = kind === "diep" && !deepOk ? "klassiek" : kind;
+  const saving = useLowPower();
+  const chooseKind = (k: RttyKind) => {
     setKind(k);
     try {
       localStorage.setItem("boltstation.rttyDecKind", k);
@@ -101,8 +113,19 @@ function RttyPanel() {
   // Ontvangen: audiostroom van de engine naar de decoder
   useEffect(() => {
     if (!rxOn) return;
+    if (active === "diep") setDeepState({ ready: false });
+    const deep =
+      active === "diep"
+        ? new DeepRttyDecoder(
+            () => sRef.current,
+            () => modeRef.current,
+            (c) => (buf.current += c.conf < WEAK_CONF ? WEAK + c.ch : c.ch),
+            setDeepState,
+          )
+        : null;
     const dec =
-      kind === "slim"
+      deep ??
+      (active === "slim"
         ? new SmartRttyDecoder(
             () => sRef.current,
             () => modeRef.current,
@@ -113,7 +136,7 @@ function RttyPanel() {
             () => sRef.current,
             () => modeRef.current,
             (c) => (buf.current += c),
-          );
+          ));
     const afcEst = afcRef.current;
     const off = engine.onRxAudio((samples, rate) => {
       if (txPlaying.get()) return; // eigen uitzending niet decoderen
@@ -143,8 +166,9 @@ function RttyPanel() {
     return () => {
       off();
       window.clearInterval(t);
+      deep?.stop();
     };
-  }, [kind, engine, rxOn]);
+  }, [active, engine, rxOn, saving]);
 
   useEffect(() => {
     const el = rxRef.current;
@@ -288,12 +312,21 @@ function RttyPanel() {
         </label>
         <select
           value={kind}
-          onChange={(e) => chooseKind(e.target.value as "klassiek" | "slim")}
-          title={T("Klassiek: start op elke flank. Slim: zoekt hele tekens, meet de energie over elk bit, houdt het ritme vast en corrigeert selectieve fading; twijfelachtige tekens grijs.")}
+          onChange={(e) => chooseKind(e.target.value as RttyKind)}
+          title={T("Klassiek: start op elke flank. Slim: zoekt hele tekens, meet de energie over elk bit, houdt het ritme vast en corrigeert selectieve fading; twijfelachtige tekens grijs. Diep: DeepRTTY, een neuraal netwerk; veel beter bij zwakke en fadende signalen, alleen 45,45 Bd en 170 Hz shift, tekst ongeveer 1,5 s later, kost meer CPU.")}
         >
           <option value="klassiek">{T("klassiek")}</option>
           <option value="slim">{T("slim")}</option>
+          <option value="diep">{T("diep")}</option>
         </select>
+        {kind === "diep" && !deepOk && (
+          <span className="warn small">{T("diep kan alleen 45,45 Bd en 170 Hz shift; nu klassiek")}</span>
+        )}
+        {active === "diep" && !deepState.ready && (
+          <span className={deepState.error ? "warn small" : "dim small"} title={deepState.error}>
+            {deepState.error ? T("DeepRTTY werkt niet") : T("model laden…")}
+          </span>
+        )}
         <label className="row" title={T("AFC: de VFO volgt het RTTY-signaal binnen de filterbandbreedte, zodat je ook precies op zijn frequentie zendt")}>
           <input type="checkbox" checked={afc} onChange={(e) => setAfc(e.target.checked)} />
           {T("AFC")}

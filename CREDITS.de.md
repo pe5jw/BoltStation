@@ -25,6 +25,7 @@ es BoltStation nicht. Danke an alle unten Genannten; Fehler in BoltStation sind 
 - **WSJT-X** (FT8, FT4, WSPR) — Joe Taylor (K1JT), Steve Franke (K9AN), Bill Somerville (G4WJS) und das
   WSJT-Team. BoltStation startet und bedient ein WSJT-X, das du selbst installierst.
 - **DeepCW** — e04, für das neuronale CW-Modell und den Beispielcode (MIT).
+- **DeepRTTY** — e04, für das neuronale RTTY-Modell und den Beispielcode (MIT). Dank an OK2ZAW (IonoTTY) für die Testaufnahmen, mit denen wir es verglichen haben.
 - **GRITTY** — Alex Shovkoplyas (VE3NEA), für die Idee hinter dem „intelligenten“ RTTY-Decoder (eigene Umsetzung).
 - **PSK31** — Peter Martinez (G3PLX), für die Betriebsart selbst.
 
@@ -32,7 +33,7 @@ es BoltStation nicht. Danke an alle unten Genannten; Fehler in BoltStation sind 
 
 - **Opus** — Xiph.Org, Jean-Marc Valin, Timothy B. Terriberry und alle Opus-Mitwirkenden.
 - **Concentus** — Logan Stromberg, für Opus in C#; **opus-decoder** — Ethan Halsall, für Opus im Browser.
-- **ONNX Runtime** — Microsoft, um DeepCW lokal auszuführen.
+- **ONNX Runtime** — Microsoft, um DeepCW und DeepRTTY lokal auszuführen.
 - **Tauri**, **React**, **Rust** und **.NET** — und die vielen Open-Source-Pakete darin
   (siehe `THIRD-PARTY-NOTICES.txt` in einem Release).
 - **qrcode-generator** — Kazuhiko Arase.

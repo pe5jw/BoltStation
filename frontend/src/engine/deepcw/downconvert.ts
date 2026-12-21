@@ -11,6 +11,18 @@ export const TARGET_TONE_HZ = 800;
 const CUTOFF_HZ = 150;
 
 export class DownConverter {
+  /**
+   * cutoffHz: halve bandbreedte rond de toon (DeepCW 150 Hz; DeepRTTY breder).
+   * flip: spectrum spiegelen (een toon boven de middenfrequentie komt eronder).
+   */
+  constructor(
+    private cutoffHz = CUTOFF_HZ,
+    private flip = false,
+  ) {}
+  /** Spiegelen aan/uit (bij RTTY: mark hoog of laag in de audio). */
+  setFlip(on: boolean) {
+    this.flip = on;
+  }
   private rate = 0;
   private d1 = 1;
   private r1 = 0;
@@ -45,9 +57,9 @@ export class DownConverter {
     this.d1 = Math.max(1, Math.floor(rate / 9600));
     this.r1 = rate / this.d1;
     // Blackman-venster sinc, lengte ~ 4 / (overgang) met overgang ≈ 150 Hz
-    const n = Math.max(63, Math.round((4 * this.r1) / CUTOFF_HZ) | 1);
+    const n = Math.max(63, Math.round((4 * this.r1) / this.cutoffHz) | 1);
     const t = new Float32Array(n);
-    const fc = CUTOFF_HZ / this.r1;
+    const fc = this.cutoffHz / this.r1;
     let sum = 0;
     for (let i = 0; i < n; i += 1) {
       const m = i - (n - 1) / 2;
@@ -99,13 +111,14 @@ export class DownConverter {
         if (this.hcount < n) continue;
         let si = 0;
         let sq = 0;
+        const sgn = this.flip ? -1 : 1;
         const base = this.hpos; // oudste sample
         for (let j = 0; j < n; j += 1) {
           si += this.hi[base + j] * this.taps[j];
           sq += this.hq[base + j] * this.taps[j];
         }
         // terug omhoog naar 800 Hz (reëel)
-        out.push(2 * (si * Math.cos(this.outPhase) - sq * Math.sin(this.outPhase)));
+        out.push(2 * (si * Math.cos(this.outPhase) - sgn * sq * Math.sin(this.outPhase)));
         this.outPhase += outStep;
         if (this.outPhase > Math.PI) this.outPhase -= 2 * Math.PI;
       }
