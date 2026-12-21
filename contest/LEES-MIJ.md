@@ -11,6 +11,20 @@ Alles wat het programma opslaat (instellingen, logboeken, spraakbestanden, venst
 de map **`data`** naast het programma, net als bij BoltStation. Niets in AppData, het register of je
 gebruikersprofiel. Bijwerken: nieuwe zip uitpakken over de oude; `data` blijft staan.
 
+### Snelkoppelingen
+
+Pak de programma's uit in de BoltStation-map (`C:\BoltStation\not1mm\`, `\renfield\`, `\boltcluster\`;
+op Linux bv. `~/BoltStation/not1mm/`), dan maakt één script de snelkoppelingen:
+
+- **Windows:** dubbelklik `snelkoppelingen.cmd` in de BoltStation-map (`install.ps1` doet het zelf al).
+  Startmenu-map *BoltContestSuite* en het bureaublad.
+- **Linux:** `./snelkoppelingen.sh` in de BoltStation-map (of `--dir MAP`). Menu-items en het bureaublad,
+  alleen in je eigen profiel. Renfield opent in een terminalvenster.
+
+Je krijgt BoltStation, Not1MM, Renfield, BoltCluster en **Contest starten**: dat start BoltStation,
+wacht tot de engine luistert, en start dan BoltCluster en Not1MM. Wat al draait wordt overgeslagen.
+`-GeenBureaublad` / `--geen-bureaublad`: alleen het menu. `-Verwijder` / `--verwijder`: alles weer weg.
+
 ## Not1MM met BoltStation
 
 Snelst: start BoltStation, dan in Not1MM **File → Setup BoltStation (local)**. Not1MM vraagt de

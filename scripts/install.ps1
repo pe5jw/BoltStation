@@ -1,7 +1,7 @@
 ﻿# BoltStation — installatie op Windows x64
 #
 #   .\scripts\install.ps1 [-Dir C:\BoltStation] [-Port 4040] [-EngineOnly] [-AppOnly] [-ForceEngine]
-#                         [-NoContest] [-ContestOnly] [-ForceContest]
+#                         [-NoContest] [-ContestOnly] [-ForceContest] [-GeenBureaublad]
 #
 # De engine wordt alleen opnieuw gebouwd als engine.lock of engine-patches\ veranderd
 # zijn sinds de vorige keer (of met -ForceEngine). -AppOnly slaat de engine altijd over.
@@ -10,12 +10,13 @@
 # 2. past engine-patches\ toe
 # 3. bouwt de engine (self-contained, .NET 10 SDK nodig)
 # 4. bouwt de BoltStation-app (Node 20+, Rust en VS Build Tools nodig; overslaan met -EngineOnly)
-# 5. schrijft config\engine.json, start.bat en een snelkoppeling in het Startmenu
+# 5. schrijft config\engine.json en start.bat
 # 6. bouwt de BoltContestSuite (Python 3.11+ nodig; overslaan met -NoContest):
 #    Not1MM-BoltStation, Renfield-plus en BoltCluster in <Dir>\not1mm, \renfield en \boltcluster.
 #    -ContestOnly: alleen stap 6 (engine en app blijven zoals ze zijn).
 #    Alleen opnieuw gebouwd als hun bron in de repo veranderd is (of met -ForceContest).
 #    De data-map van elk programma blijft staan.
+# 7. snelkoppelingen: Startmenu-map "BoltContestSuite" en het bureaublad (-GeenBureaublad: alleen Startmenu)
 param(
     [string]$Dir = "C:\BoltStation",
     [int]$Port = 4040,
@@ -24,7 +25,8 @@ param(
     [switch]$ForceEngine,
     [switch]$NoContest,
     [switch]$ContestOnly,
-    [switch]$ForceContest
+    [switch]$ForceContest,
+    [switch]$GeenBureaublad
 )
 $ErrorActionPreference = "Stop"
 
@@ -198,15 +200,6 @@ if exist "frontend\BoltStation.exe" (
 )
 "@ | Set-Content -Encoding ASCII (Join-Path $Dir "start.bat")
 
-if (Test-Path $App) {
-    $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "BoltStation.lnk"
-    $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-    $sh.TargetPath = $App
-    $sh.WorkingDirectory = Join-Path $Dir "frontend"
-    $sh.Save()
-    Write-Host "   snelkoppeling in het Startmenu aangemaakt"
-}
-
 }  # einde -not $ContestOnly
 
 # ── 6. BoltContestSuite ───────────────────────────────────────────────────
@@ -350,6 +343,18 @@ if ($NoContest -or $EngineOnly) {
             Set-Content -Encoding ASCII $stampFile $stamp
             Write-Host "   $app -> $exe"
         }
+    }
+}
+
+# ── snelkoppelingen ───────────────────────────────────────────────────────
+# Startmenu-map BoltContestSuite (BoltStation, Contest starten, Not1MM, Renfield, BoltCluster) en bureaublad
+if (-not $EngineOnly) {
+    Write-Host "── snelkoppelingen" -ForegroundColor Yellow
+    try {
+        & (Join-Path $PSScriptRoot "snelkoppelingen.ps1") -Dir $Dir -GeenBureaublad:$GeenBureaublad
+        Copy-Item (Join-Path $PSScriptRoot "snelkoppelingen.ps1"), (Join-Path $PSScriptRoot "snelkoppelingen.cmd") $Dir -Force
+    } catch {
+        Write-Warning "Snelkoppelingen niet gemaakt: $($_.Exception.Message)"
     }
 }
 

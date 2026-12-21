@@ -70,6 +70,8 @@ jobs:
           cp src/LICENSE "dist/$APP/LICENSE-$APP.txt" 2>/dev/null || cp src/LICENSE* "dist/$APP/"
           cp contest/$APP/patches/*.diff "dist/$APP/"
           cp contest/LEES-MIJ.md "dist/$APP/LEES-MIJ.md"
+          # icoon voor de Linux-snelkoppeling (scripts/linux/snelkoppelingen.sh)
+          if [ "$APP" = renfield ] && [ -f src/renfield.svg ]; then cp src/renfield.svg "dist/$APP/"; fi
           {
             echo "$APP $ver, gebouwd voor gebruik met BoltStation"
             echo "Bron: https://github.com/pe5jw/$APP (fork van mbridak/$APP) commit $(awk '{print $1; exit}' contest/$APP/lock)"
