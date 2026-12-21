@@ -1,5 +1,7 @@
 import sqlite3
 
+import pytest
+
 from conftest import make_qso
 from renfield.lib.database import DataBase
 from renfield_plus.db import SafeDataBase
@@ -205,3 +207,38 @@ def test_reads_match_original_renfield(tmp_path):
     assert new.get_ops() == old.get_ops()
     assert new.get_calls_and_bands() == old.get_calls_and_bands()
     assert new.get_like_calls_and_bands("A") == old.get_like_calls_and_bands("A")
+
+
+def test_cache_is_cleared_by_writes(db):
+    assert count(db) == 0
+    db.log_contact(make_qso())
+    assert count(db) == 1
+    stats = db.get_statistics()
+    db.log_contact(make_qso(call="PA9ZZZ"))
+    assert db.get_statistics() != stats
+    assert db.exec_sql("select count(*) as n from dxlog")["n"] == 2
+    db.delete_contact("nope")
+    db.reset_database()
+    assert db.exec_sql("select count(*) as n from dxlog")["n"] == 0
+
+
+def test_cached_results_are_copies(db):
+    db.log_contact(make_qso())
+    first = db.fetch_qso_count()
+    first["qsos"] = 999
+    assert db.fetch_qso_count()["qsos"] == 1
+
+
+def test_batch_commits_once_and_rolls_back_on_error(db):
+    with db.batch():
+        for i in range(10):
+            assert db.log_contact(make_qso(call=f"PA{i}B"))
+    assert count(db) == 10
+    with pytest.raises(RuntimeError):
+        with db.batch():
+            db.log_contact(make_qso(call="PX1X"))
+            raise RuntimeError("stop")
+    assert count(db) == 10
+    # na een mislukte batch werkt alles gewoon weer
+    assert db.log_contact(make_qso(call="PX2X"))
+    assert count(db) == 11

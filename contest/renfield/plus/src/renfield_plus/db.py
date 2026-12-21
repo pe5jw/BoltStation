@@ -11,6 +11,13 @@ Verschillen met het origineel:
 * Onbekende velden in een pakket worden genegeerd in plaats van de write te laten
   mislukken.
 * WAL-modus en indexen voor snellere en gelijktijdige toegang.
+* Eén langlevende verbinding in plaats van een nieuwe per query.
+* ``batch()``: meerdere writes in één transactie (fase 2); de aanroeper stuurt
+  de ACK's pas na de commit.
+* Een leescache voor de kleine tel-queries (``_one``, ``exec_sql`` en
+  ``get_statistics``) die bij elke write leeggemaakt wordt: score en statistieken
+  worden zo niet steeds opnieuw uit de hele tabel berekend zolang er niets
+  veranderd is.
 
 Methoden die hier niet overschreven worden (``exec_sql``, ``exec_sql_mult``,
 ``seed_sn``, ``wipe_sn_table``, ``create_sn_table``) worden van het origineel
@@ -24,14 +31,21 @@ import logging
 import os
 import shutil
 import sqlite3
+import threading
 import uuid
-from contextlib import closing
+from contextlib import closing, contextmanager
 
 from renfield.lib.database import DataBase
 
 log = logging.getLogger("renfield_plus.db")
 
 LEGACY_NULL_ID = "0" * 32
+# Leescache: maximaal zoveel resultaten; daarboven wordt hij geleegd.
+CACHE_LIMIT = 4096
+
+
+class BatchAborted(sqlite3.Error):
+    """SQLite heeft de lopende batch-transactie zelf afgebroken."""
 
 DXLOG_SCHEMA = (
     "CREATE TABLE IF NOT EXISTS DXLOG ("
@@ -104,15 +118,124 @@ class SafeDataBase(DataBase):
         self.database = app_data_dir + "/" + database
         self.current_contest = ""
         self._columns: dict[str, str] = {}
+        self._lock = threading.RLock()
+        self._conn: sqlite3.Connection | None = None
+        self._in_batch = False
+        self._cache: dict = {}
         self.create_dxlog_table()
         self.create_sn_table()
 
-    def _connect(self, rows: bool = True) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.database, timeout=10)
-        conn.execute("PRAGMA synchronous=NORMAL")
-        if rows:
+    # ------------------------------------------------------- verbinding
+
+    def _connection(self) -> sqlite3.Connection:
+        """De langlevende verbinding (autocommit; transacties gaan expliciet)."""
+        if self._conn is None:
+            conn = sqlite3.connect(self.database, timeout=10, check_same_thread=False)
+            conn.isolation_level = None
+            conn.execute("PRAGMA synchronous=NORMAL")
             conn.row_factory = self.row_factory
-        return conn
+            self._conn = conn
+        return self._conn
+
+    def reader(self) -> "SafeDataBase":
+        """Een losse lezer op hetzelfde bestand, met een eigen verbinding en cache.
+
+        Voor de achtergrond-thread die statistieken en score uitrekent: WAL laat
+        lezen naast schrijven toe, dus de interface hoeft niet op die (op een
+        grote database trage) queries te wachten. Na gebruik ``close()``.
+        """
+        other = object.__new__(type(self))
+        other.app_data_dir = self.app_data_dir
+        other.database = self.database
+        other.current_contest = self.current_contest
+        other._columns = dict(self._columns)
+        other._lock = threading.RLock()
+        other._conn = None
+        other._in_batch = False
+        other._cache = {}
+        return other
+
+    def close(self) -> None:
+        """Sluit de langlevende verbinding (ze gaat vanzelf weer open)."""
+        with self._lock:
+            if self._conn is not None:
+                self._conn.close()
+                self._conn = None
+            self._cache.clear()
+
+    def _invalidate(self) -> None:
+        self._cache.clear()
+
+    def _cached(self, key, compute):
+        """Uit de leescache, of uitrekenen en bewaren. Geeft een kopie terug."""
+        with self._lock:
+            if key in self._cache:
+                value = self._cache[key]
+            else:
+                value = compute()
+                if len(self._cache) >= CACHE_LIMIT:
+                    self._cache.clear()
+                self._cache[key] = value
+        if isinstance(value, dict):
+            return dict(value)
+        if isinstance(value, list):
+            return list(value)
+        return value
+
+    @contextmanager
+    def _write(self):
+        """Een write: in een batch zonder eigen commit, anders een eigen transactie."""
+        with self._lock:
+            conn = self._connection()
+            try:
+                if self._in_batch:
+                    yield conn
+                    if not conn.in_transaction:
+                        raise BatchAborted("transactie afgebroken door SQLite")
+                    return
+                conn.execute("BEGIN IMMEDIATE")
+                try:
+                    yield conn
+                    conn.execute("COMMIT")
+                except BaseException:
+                    if conn.in_transaction:
+                        conn.execute("ROLLBACK")
+                    raise
+            finally:
+                self._invalidate()
+
+    @contextmanager
+    def batch(self):
+        """Alle writes binnen dit blok in één transactie.
+
+        Gaat de commit mis (of breekt SQLite de transactie halverwege af), dan
+        komt er een uitzondering en is niets van de batch opgeslagen, of een
+        deel in losse transacties: de aanroeper verwerkt de pakketten dan opnieuw
+        één voor één (alle writes zijn idempotent op ``ID``) en stuurt pas daarna
+        ACK's.
+        """
+        with self._lock:
+            if self._in_batch:
+                yield
+                return
+            conn = self._connection()
+            conn.execute("BEGIN IMMEDIATE")
+            self._in_batch = True
+            try:
+                yield
+                if not conn.in_transaction:
+                    raise BatchAborted("transactie afgebroken door SQLite")
+                conn.execute("COMMIT")
+            except BaseException:
+                if conn.in_transaction:
+                    try:
+                        conn.execute("ROLLBACK")
+                    except sqlite3.Error:
+                        pass
+                raise
+            finally:
+                self._in_batch = False
+                self._invalidate()
 
     def reset_database(self):
         """Wis de database: tabellen weggooien en opnieuw maken.
@@ -121,6 +244,7 @@ class SafeDataBase(DataBase):
         verbinding open is, en dan bleef de oude log stil staan.
         """
         log.info("Resetting database: %s", self.database)
+        self.close()
         with closing(sqlite3.connect(self.database, timeout=10)) as conn:
             conn.isolation_level = None
             conn.execute("DROP TABLE IF EXISTS DXLOG")
@@ -193,21 +317,46 @@ class SafeDataBase(DataBase):
 
     # --------------------------------------------------------------- helpers
 
-    def _one(self, sql: str, params: tuple = (), default=None):
+    def _one_uncached(self, sql: str, params: tuple = (), default=None):
         try:
-            with closing(self._connect()) as conn:
-                return conn.execute(sql, params).fetchone()
+            with self._lock:
+                return self._connection().execute(sql, params).fetchone()
         except sqlite3.Error as exception:
             log.error("%s", exception)
             return {} if default is None else default
 
+    def _one(self, sql: str, params: tuple = (), default=None):
+        return self._cached(("one", sql, params), lambda: self._one_uncached(sql, params, default))
+
     def _many(self, sql: str, params: tuple = (), default=()):
         try:
-            with closing(self._connect()) as conn:
-                return conn.execute(sql, params).fetchall()
+            with self._lock:
+                return self._connection().execute(sql, params).fetchall()
         except sqlite3.Error as exception:
             log.error("%s", exception)
             return default
+
+    def exec_sql(self, query: str) -> dict:
+        """Losse query van een plug-in (scoring), één rij; gecachet tot de volgende write."""
+
+        def run():
+            try:
+                with self._lock:
+                    return self._connection().execute(query).fetchone()
+            except sqlite3.OperationalError as exception:
+                log.error("exec_sql: %s", exception)
+                return {}
+
+        return self._cached(("exec", query), run)
+
+    def exec_sql_mult(self, query: str) -> list:
+        """Losse query van een plug-in, alle rijen (niet gecachet: kan groot zijn)."""
+        try:
+            with self._lock:
+                return self._connection().execute(query).fetchall()
+        except sqlite3.OperationalError as exception:
+            log.error("exec_sql_mult: %s", exception)
+            return []
 
     def _clean(self, contact: dict) -> dict:
         """Houd alleen bekende kolommen over, met de juiste schrijfwijze."""
@@ -241,10 +390,11 @@ class SafeDataBase(DataBase):
             f"VALUES ({', '.join('?' for _ in columns)});"
         )
         try:
-            with closing(self._connect(rows=False)) as conn:
-                with conn:
-                    conn.execute(sql, tuple(record[c] for c in columns))
+            with self._write() as conn:
+                conn.execute(sql, tuple(record[c] for c in columns))
             return True
+        except BatchAborted:
+            raise
         except sqlite3.Error as exception:
             log.error("log_contact: %s", exception)
             return False
@@ -257,22 +407,22 @@ class SafeDataBase(DataBase):
             log.error("change_contact: geen ID in contact")
             return False
         try:
-            with closing(self._connect(rows=False)) as conn:
-                with conn:
-                    if record:
-                        sets = ", ".join(f"{c} = ?" for c in record)
-                        cur = conn.execute(
-                            f"UPDATE DXLOG SET {sets} WHERE ID = ?;",
-                            (*record.values(), unique_id),
-                        )
-                        if cur.rowcount > 0:
-                            return True
-                    else:
-                        found = conn.execute(
-                            "select 1 from DXLOG where ID = ?", (unique_id,)
-                        ).fetchone()
-                        if found:
-                            return True
+            with self._write() as conn:
+                if record:
+                    sets = ", ".join(f"{c} = ?" for c in record)
+                    cur = conn.execute(
+                        f"UPDATE DXLOG SET {sets} WHERE ID = ?;",
+                        (*record.values(), unique_id),
+                    )
+                    found = cur.rowcount > 0
+                else:
+                    found = conn.execute(
+                        "select 1 from DXLOG where ID = ?", (unique_id,)
+                    ).fetchone() is not None
+            if found:
+                return True
+        except BatchAborted:
+            raise
         except sqlite3.Error as exception:
             log.error("change_contact: %s", exception)
             return False
@@ -283,10 +433,11 @@ class SafeDataBase(DataBase):
         if not unique_id:
             return False
         try:
-            with closing(self._connect(rows=False)) as conn:
-                with conn:
-                    conn.execute("DELETE FROM DXLOG WHERE ID = ?;", (unique_id,))
+            with self._write() as conn:
+                conn.execute("DELETE FROM DXLOG WHERE ID = ?;", (unique_id,))
             return True
+        except BatchAborted:
+            raise
         except sqlite3.Error as exception:
             log.error("delete_contact: %s", exception)
             return False
@@ -296,33 +447,28 @@ class SafeDataBase(DataBase):
         if not isinstance(call, str) or len(call) == 0:
             return None
         call = call.upper()
-        conn = self._connect(rows=False)
-        conn.isolation_level = None
         try:
-            conn.execute("BEGIN IMMEDIATE")
-            known = conn.execute(
-                "select count(*) from SN where Call = ?", (call,)
-            ).fetchone()[0]
-            highest = (conn.execute("select max(SerialNumber) from SN").fetchone()[0] or 0) + 1
-            if known == 0:
-                conn.execute(
-                    "insert into SN (SerialNumber, Call) values (?, ?)", (highest, call)
-                )
-            else:
-                conn.execute(
-                    "update SN set SerialNumber = ? where Call = ?", (highest, call)
-                )
-            conn.execute("COMMIT")
+            with self._write() as conn:
+                known = conn.execute(
+                    "select count(*) as n from SN where Call = ?", (call,)
+                ).fetchone()["n"]
+                highest = (
+                    conn.execute("select max(SerialNumber) as m from SN").fetchone()["m"] or 0
+                ) + 1
+                if known == 0:
+                    conn.execute(
+                        "insert into SN (SerialNumber, Call) values (?, ?)", (highest, call)
+                    )
+                else:
+                    conn.execute(
+                        "update SN set SerialNumber = ? where Call = ?", (highest, call)
+                    )
             return highest
+        except BatchAborted:
+            raise
         except sqlite3.Error as exception:
             log.error("get_next_sn: %s", exception)
-            try:
-                conn.execute("ROLLBACK")
-            except sqlite3.Error:
-                pass
             return None
-        finally:
-            conn.close()
 
     # ------------------------------------------------------------ plain reads
 
@@ -409,12 +555,20 @@ class SafeDataBase(DataBase):
                     ) as sortedmode
                 GROUP by Band
                 ORDER by Band;"""
-        try:
-            with closing(self._connect(rows=False)) as conn:
-                return conn.execute(query, (self.current_contest,)).fetchall()
-        except sqlite3.Error as exception:
-            log.error("get_statistics: %s", exception)
-            return []
+        def run():
+            try:
+                with self._lock:
+                    conn = self._connection()
+                    conn.row_factory = None
+                    try:
+                        return conn.execute(query, (self.current_contest,)).fetchall()
+                    finally:
+                        conn.row_factory = self.row_factory
+            except sqlite3.Error as exception:
+                log.error("get_statistics: %s", exception)
+                return []
+
+        return self._cached(("stats", self.current_contest), run)
 
 
 def _install_simple_queries() -> None:

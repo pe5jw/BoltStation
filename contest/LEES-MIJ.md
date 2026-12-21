@@ -95,6 +95,9 @@ Dit is **renfield-plus**: het originele Renfield met een veiligere verwerking er
 - Kapotte of kwaadaardige pakketten op het LAN kunnen het log niet meer wissen of de server laten crashen.
 - Twee operators die dezelfde call in dezelfde seconde loggen houden allebei hun QSO.
 - Een bestaande database wordt bij de eerste start omgebouwd, met een back-up ernaast.
+- Ook bij drukte bijhouden: 1.000 QSO's in 10 seconden worden allemaal opgeslagen en bevestigd, en het
+  scherm blijft vlot, ook met 50.000 QSO's in het log (het origineel haalde er 111 van de 1.000).
+- Logbestand: `data\renfield_plus.log` (meer detail met `RENFIELD_LOG_LEVEL=DEBUG`).
 - `renfield-plus.exe --origineel` start het ongewijzigde Renfield op dezelfde data, voor als er iets mis lijkt.
 - Not1MM hoeft hiervoor niet aangepast te worden.
 

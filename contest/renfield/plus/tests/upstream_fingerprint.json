@@ -1,12 +1,15 @@
 {
   "functions": {
+    "Application.__init__": "9fd714889f0fcb96",
     "Application.log_info": "cf2c05ab6ffc074d",
+    "Application.on_mount": "58954315a6624d0b",
     "Application.send_pulse": "3e1fa9ca02285afe",
     "Application.server_message": "551c720a0925bfbc",
     "Application.update_contacts_window": "d79d0dcfd88faf6d",
     "Application.update_contest_window": "c1ace9c1d5633ace",
     "Application.update_operators_window": "cab0ce56c761179f",
     "Application.update_scoring_window": "8028ac031c181f2a",
+    "ContactsInfo.on_update": "aa5cbcac1bdeedbe",
     "DataBase.__init__": "88653623c2b73955",
     "DataBase.change_contact": "f2694be0d636d6be",
     "DataBase.check_dupe": "85b8483bc3babf5c",
@@ -62,7 +65,8 @@
     "DataBase.reset_database": "d907edf452ddb5f5",
     "DataBase.row_factory": "0dca4c1da0ebc942",
     "DataBase.seed_sn": "368dbcf8315fb13e",
-    "DataBase.wipe_sn_table": "ac6701596e0d69e5"
+    "DataBase.wipe_sn_table": "ac6701596e0d69e5",
+    "ScoringInfo.on_update": "fe0d8ee986a33cf3"
   },
   "version": "26.10.4"
 }

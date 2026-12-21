@@ -62,6 +62,10 @@ jobs:
             # renfield-plus bovenop de gepatchte Renfield; eerst de tests (incl. upstream-vingerafdruk)
             python -m pip install -q --no-deps ./contest/renfield/plus
             RENFIELD_HOME="$RUNNER_TEMP/renfield-test" python -m pytest -q -p no:cacheprovider contest/renfield/plus
+            if [ "$RUNNER_OS" = Linux ]; then
+              # fase 2: 1.000 QSO's via echte multicast op een database met 50.000 QSO's
+              RENFIELD_HOME="$RUNNER_TEMP/renfield-bench" python contest/renfield/plus/scripts/bench_fase2.py --max-stilstand 250
+            fi
             python -m PyInstaller --noconfirm --clean --log-level WARN --name "$PKG" --paths contest \
               --collect-submodules renfield --collect-data renfield --collect-submodules renfield_plus \
               --collect-all textual --collect-all textual_serve --collect-all rich \
