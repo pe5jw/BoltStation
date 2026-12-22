@@ -84,10 +84,10 @@ CI: `.github/workflows/renfield-plus.yml` (ruff, en pytest op Python 3.11–3.13
 dekking minstens 80%). De build gebruikt de vaste versies uit `contest/renfield/constraints.txt`;
 na een Renfield-update met nieuwe afhankelijkheden: `scripts/update_constraints.sh`.
 
-Gevonden bij het testen, in het origineel (26.10.4): de plug-ins `es_open`, `eudx`, `helvetia` en
-`weekly_rtty` laden niet (verkeerde import of een `assert` op iets dat niet bestaat). Ze staan als
-bekende fout in `test_plugins.py`; zodra upstream ze repareert, meldt de test dat. En ARRL Field Day
-telt als multipliers de band-mode-combinaties (niet de vermenigvuldiger voor zendvermogen).
+Gevonden bij het testen, in het origineel (26.10.4), en opgelost met patches in `contest/renfield/patches/`:
+R3 laat de plug-ins `es_open`, `eudx`, `helvetia` en `weekly_rtty` weer laden (verkeerde import of een
+`assert` op iets dat niet bestaat); R4 laat ARRL Field Day punten × vermenigvuldiger voor zendvermogen
+rekenen in plaats van × het aantal band-mode-combinaties.
 
 ## Mee blijven met upstream
 

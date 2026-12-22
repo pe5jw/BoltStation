@@ -1,0 +1,38 @@
+diff --git a/renfield/plugins/arrl_field_day.py b/renfield/plugins/arrl_field_day.py
+index a1ee210..2a2d7a9 100644
+--- a/renfield/plugins/arrl_field_day.py
++++ b/renfield/plugins/arrl_field_day.py
+@@ -26,12 +26,19 @@ cabrillo_name = "ARRL-FIELD-DAY"
+ dupe_type = 3
+ 
+ 
++# BoltStation (R4): Field Day has no band/mode multipliers. The score is the QSO
++# points times the power multiplier (rules 7 and 7.2, arrl.org/field-day-rules):
++#   1  above 100 W                       (CATEGORY-POWER HIGH)
++#   2  100 W or less                     (LOW, and QRP on mains or a generator)
++#   5  5 W or less, battery/solar/water  (cannot be told from the settings)
++# Bonus points are claimed on the summary sheet and not counted here.
++POWER_MULTIPLIER = {"HIGH": 1, "LOW": 2, "QRP": 2}
++
++
+ def show_mults(self) -> int:
+-    """Return display string for mults"""
+-    result = self.database.get_unique_band_and_mode()
+-    if result:
+-        return int(result.get("mult", 0))
+-    return 0
++    """The power multiplier, from the power category in the contest settings."""
++    category = str((self.contest_settings or {}).get("PowerCategory", "") or "").upper()
++    return POWER_MULTIPLIER.get(category, 1)
+ 
+ 
+ def show_qso(self) -> int:
+@@ -43,7 +50,7 @@ def show_qso(self) -> int:
+ 
+ 
+ def calc_score(self):
+-    """Return calculated score"""
++    """QSO points times the power multiplier."""
+     _points = get_points(self)
+     _mults = show_mults(self)
+     return _points * _mults

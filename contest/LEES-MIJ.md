@@ -108,6 +108,14 @@ Aanpassing (R2): PACC telt de multipliers zoals Not1MM-plus (N8): als Nederlands
 (ook PA) per band en mode, en bij UA8/9/0, CE, JA, LU, PY, VE, USA, VK, ZS en ZL elk call-gebied apart.
 De score is punten × multipliers (Renfield rekende × (multipliers + 1)).
 
+Aanpassing (R3): de contests ES Open, EU DX, Helvetia en Weekly RTTY laden weer (in het origineel
+gaven ze een fout bij het kiezen, door een verkeerde import).
+
+Aanpassing (R4): ARRL Field Day rekent volgens de regels (7 en 7.2): QSO-punten × de vermenigvuldiger
+voor zendvermogen, uit de vermogenscategorie: HIGH (meer dan 100 W) × 1, LOW en QRP × 2. De × 5 voor
+QRP op batterij of zonne-energie en de bonuspunten vul je zelf in op het ARRL-formulier. Het origineel
+vermenigvuldigde met het aantal band-mode-combinaties.
+
 ## Broncode en licentie
 
 Not1MM en Renfield: GNU GPL v3, © Michael Bridak (K6GTE) en bijdragers. Bron: de commit in `BRON.txt`

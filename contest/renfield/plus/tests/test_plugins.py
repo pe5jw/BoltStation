@@ -17,15 +17,9 @@ from renfield_plus.db import SafeDataBase
 
 PLUGINS = sorted(m.name for m in pkgutil.iter_modules(renfield.plugins.__path__))
 
-# Plug-ins die in upstream renfield 26.10.4 al bij het laden stuk zijn (dus ook in het
-# origineel niet werken). strict: zodra upstream ze repareert, faalt de test en halen
-# we ze hier weg.
-BROKEN_UPSTREAM = {
-    "es_open": "importeert 'lib.…' zonder renfield-terugval",
-    "eudx": "importeert uit not1mm in plaats van renfield",
-    "helvetia": "assert online_score_xml() zonder argument bij het laden",
-    "weekly_rtty": "assert get_logged_band, die nergens bestaat",
-}
+# Plug-ins die stuk zijn (ook in het origineel). Leeg sinds patch R3, die ES Open, EU DX,
+# Helvetia en Weekly RTTY laat laden. strict: een reparatie upstream valt op.
+BROKEN_UPSTREAM: dict[str, str] = {}
 
 
 def load(name):
@@ -88,8 +82,8 @@ EXPECTED = {
     "cwt": (240, 15, 240 * 15),
     # mults = zones per band (11 x 6) + landen per band (13 x 6)
     "cq_ww_cw": (240, 66 + 78, 240 * 144),
-    # upstream: mults = verschillende band-mode-combinaties (6 banden x 5 modes)
-    "arrl_field_day": (240, 30, 240 * 30),
+    # R4: punten x vermenigvuldiger voor zendvermogen (FakeApp: HIGH = 1)
+    "arrl_field_day": (240, 1, 240),
 }
 
 
@@ -98,3 +92,22 @@ def test_known_scores(tmp_path, name):
     module = load(name)
     _, app = both(tmp_path, module)
     assert score(module, app) == EXPECTED[name]
+
+
+@pytest.mark.parametrize("category, mult", [("HIGH", 1), ("LOW", 2), ("QRP", 2), ("", 1), (None, 1)])
+def test_field_day_power_multiplier(tmp_path, category, mult):
+    """ARRL Field Day regel 7.2: >100 W x1, 100 W of minder x2 (x5 alleen QRP op batterij/zon)."""
+    module = load("arrl_field_day")
+    _, app = both(tmp_path, module)
+    app.contest_settings["PowerCategory"] = category
+    assert score(module, app) == (240, mult, 240 * mult)
+
+
+@pytest.mark.parametrize("name", ["es_open", "eudx", "helvetia", "weekly_rtty"])
+def test_r3_plugins_load_and_score(tmp_path, name):
+    module = load(name)
+    _, app = both(tmp_path, module)
+    points, mults, total = score(module, app)
+    assert points == 240
+    assert isinstance(mults, int)
+    assert isinstance(total, int)
