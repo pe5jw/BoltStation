@@ -81,6 +81,7 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N8 | PACC: als Nederlands station telt elk DXCC-land (ook PA) als multiplier per band en mode, en bij UA8/9/0, CE, JA, LU, PY, VE, USA, VK, ZS en ZL elk call-gebied apart (zoals het reglement). Nieuwe multipliers worden in het log gemarkeerd. |
 | N9 | Nederlands als taal: Language → Nederlands (of in de instellingen, Options). |
 | N10 | BoltCluster: draait BoltCluster op deze pc, dan wordt het bij het starten (en bij Setup BoltStation (local)) automatisch de DX-cluster en verbindt het clustervenster. De poort komt uit de instellingen van BoltCluster (standaard 7373). Uit met `"boltcluster_auto": false` in de instellingen. |
+| N11 | ARRL Field Day: score = QSO-punten × vermenigvuldiger voor zendvermogen (regel 7.3), niet × het aantal band/mode-combinaties. Uit de vermogenscategorie: HIGH ×1, LOW en QRP ×2 (zelfde als Renfield-plus R4). QRP op batterij/zon: `"fd_power_multiplier": 5` in de instellingen. Bonuspunten komen op het ARRL-formulier. |
 
 ## Renfield (multi-op)
 
