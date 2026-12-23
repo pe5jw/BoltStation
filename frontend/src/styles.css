@@ -200,6 +200,11 @@ button.warn { border-color: #ff6b4a; }
 .mem-table td input { width: 100%; box-sizing: border-box; }
 .mem-actions { white-space: nowrap; text-align: right; }
 .mem-actions button { margin-left: 0.2em; }
+.mem-table th.mem-sort { cursor: pointer; user-select: none; }
+.mem-table th.mem-sort:hover { color: var(--text); }
+.mem-table .mem-check { width: 1.6em; }
+.mem-table .mem-check input { width: auto; }
+.mem-bulk { margin-top: 0.3em; padding: 0.25em 0.4em; border: 1px solid var(--line); border-radius: 0.3em; background: var(--inset); }
 
 /* CW */
 .cw input:not([type]), .cw input[type=text] { background: var(--inset); color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.3em 0.5em; font: inherit; }
