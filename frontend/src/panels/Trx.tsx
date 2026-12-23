@@ -688,7 +688,24 @@ function AfControl() {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const link = useSignal(engine.link);
+  const tx = useSignal(engine.mox);
   const [muted, setMuted] = useState(false);
+  // MON: alleen tijdens zenden de zendaudio horen. De engine vergeet dat bij
+  // opnieuw verbinden en na TUNE, dus na verbinden en na elke uitzending opnieuw zetten.
+  const [mon, setMonState] = useState(() => localStorage.getItem("boltstation.mon") === "1");
+  const setMon = (on: boolean) => {
+    setMonState(on);
+    try {
+      localStorage.setItem("boltstation.mon", on ? "1" : "0");
+    } catch {
+      /* niet erg */
+    }
+    void engine.setMonitorOnTransmit(on).catch(() => {});
+  };
+  const keyed = tx.mox || tx.tun;
+  useEffect(() => {
+    if (link === "online" && !keyed) void engine.setMonitorOnTransmit(mon).catch(() => {});
+  }, [engine, link, keyed, mon]);
 
   useEffect(() => {
     if (link === "online") engine.getMute().then((m) => setMuted(m.muted)).catch(() => {});
@@ -725,9 +742,9 @@ function AfControl() {
         {T("Leveler")}
       </button>
       <button
-        className={state?.txMonitorEnabled ? "on" : ""}
-        onClick={() => engine.setTxMonitor(!state?.txMonitorEnabled)}
-        title={T("MON: je eigen zendaudio horen (na EQ, compressor en filter, zoals hij de lucht in gaat), ook zonder te zenden om je instellingen te testen. Zolang MON aan staat hoor je de ontvanger niet. Gaat na opnieuw verbinden vanzelf uit.")}
+        className={mon ? "on" : ""}
+        onClick={() => setMon(!mon)}
+        title={T("MON: tijdens zenden je eigen zendaudio horen (na EQ, compressor en filter, zoals hij de lucht in gaat). Bij ontvangst hoor je gewoon de ontvanger.")}
       >
         {T("MON")}
       </button>

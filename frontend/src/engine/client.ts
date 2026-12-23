@@ -677,12 +677,13 @@ export class EngineClient {
     if (s) this.state.set({ ...s, rxLevelerEnabled: enabled });
     return this.post("/api/rx/leveler", { enabled });
   };
-  /** TX-monitor (MON): de engine demoduleert de eigen zend-IQ, zoals Thetis MON. */
-  setTxMonitor = (enabled: boolean) => {
-    const s = this.state.get();
-    if (s) this.state.set({ ...s, txMonitorEnabled: enabled });
-    return this.post("/api/tx/monitor", { enabled });
-  };
+  /**
+   * MON zoals Thetis: alleen tijdens zenden de eigen zendaudio horen (de engine
+   * demoduleert de zend-IQ); bij ontvangst gewoon de ontvanger. "Preview" (ook bij
+   * RX de zendketen horen) blijft uit.
+   */
+  setMonitorOnTransmit = (on: boolean) =>
+    this.put<{ monitorOnTransmit: boolean }>("/api/tx-audio-suite/preview", { enabled: false, monitorOnTransmit: on });
   /** Volume van de TX-monitor in dB. */
   setTxMonitorVolume = (volumeDb: number) => this.put("/api/tx-audio-suite/monitor-volume", { volumeDb });
   /** AGC-profiel (mode + Custom-parameters), vervangt het hele object. */
