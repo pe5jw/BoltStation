@@ -724,6 +724,7 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
           }}
         />
         <canvas ref={wfRef} className="pan-wf" style={{ flex: 1 - split }} />
+        {view && <FreqGrid centerHz={view.centerHz} spanHz={view.spanHz} widthPx={wrapRef.current?.clientWidth ?? 800} />}
       </div>
       {spotsOn && view && specBox.height > 30 && spots.length > 0 && (
         <div className="pan-spots" style={{ top: specBox.top, height: specBox.height }}>
@@ -749,6 +750,30 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
             ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Verticale frequentielijnen door spectrum en waterval, standaard om de 10 kHz,
+ * met de frequentie in MHz bovenaan. Bij een breed beeld (lijnen te dicht op elkaar)
+ * om de 20, 50 of 100 kHz.
+ */
+function FreqGrid({ centerHz, spanHz, widthPx }: { centerHz: number; spanHz: number; widthPx: number }) {
+  if (!(spanHz > 0) || widthPx <= 0) return null;
+  const steps = [10_000, 20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000];
+  const step = steps.find((st) => (st / spanHz) * widthPx >= 60) ?? steps[steps.length - 1];
+  const lo = centerHz - spanHz / 2;
+  const hi = centerHz + spanHz / 2;
+  const lines: number[] = [];
+  for (let hz = Math.ceil(lo / step) * step; hz <= hi && lines.length < 200; hz += step) lines.push(hz);
+  return (
+    <div className="pan-grid">
+      {lines.map((hz) => (
+        <div key={hz} className="pan-grid-line" style={{ left: `${((hz - lo) / spanHz) * 100}%` }}>
+          <span>{(hz / 1e6).toFixed(hz % 100_000 ? 2 : 1)}</span>
+        </div>
+      ))}
     </div>
   );
 }
