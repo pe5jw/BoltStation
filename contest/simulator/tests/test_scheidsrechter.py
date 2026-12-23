@@ -112,3 +112,8 @@ def test_citaten_vergelijken():
     text = "Each  zone\ncounts “once” per band."
     assert rulecheck.missing(text, ['each zone counts "once" per band']) == []
     assert rulecheck.missing(text, ["per mode"]) == ["per mode"]
+
+
+def test_passages_over_de_telling():
+    text = "Welkom\nDatum\nQSO points\n\n3 per verbinding\nPrijzen\nContact"
+    assert rulecheck.passages(text) == ["Datum", "QSO points", "3 per verbinding"]

@@ -18,6 +18,11 @@ from .rules import Rules
 AGENT = "Mozilla/5.0 (compatible; contest-rule-check)"
 
 
+SCORING = re.compile(
+    r"multipl|\bpoints?\b|\bscor|punkt|punti|dupe|duplicate|once|each band|per band|exchange", re.I
+)
+
+
 class _Text(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -60,6 +65,18 @@ def missing(text: str, quotes: list[str]) -> list[str]:
     return [quote for quote in quotes if normal(quote).replace(" ", "") not in squeezed]
 
 
+def passages(text: str, width: int = 1) -> list[str]:
+    """De regels over uitwisseling, punten, multipliers en score, met de regels eromheen."""
+    lines = [" ".join(line.split()) for line in text.splitlines()]
+    lines = [line for line in lines if line]
+    keep = {
+        near
+        for n, line in enumerate(lines) if SCORING.search(line)
+        for near in range(n - width, n + width + 1)
+    }
+    return [line for n, line in enumerate(lines) if n in keep]
+
+
 def _one(rules: Rules) -> tuple[Rules, str, str]:
     try:
         return rules, fetch(rules.source), ""
@@ -79,6 +96,8 @@ def check(rules: list[Rules], folder: Path | None = None) -> int:
             if folder:
                 folder.mkdir(parents=True, exist_ok=True)
                 (folder / f"{item.id}.txt").write_text(text, encoding="utf-8")
+                found = "\n".join(passages(text))
+                (folder / f"{item.id}-telling.txt").write_text(found, encoding="utf-8")
             gone = missing(text, item.quotes)
             changed += bool(gone)
             if not item.quotes:

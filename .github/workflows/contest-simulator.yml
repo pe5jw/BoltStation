@@ -122,6 +122,13 @@ jobs:
       - name: Staan de geciteerde regels nog op de pagina's
         working-directory: contest/simulator
         run: python -m contestsim --controleer-regels --rapport uit
+      - name: Wat er over de telling in de reglementen staat
+        if: always()
+        working-directory: contest/simulator/uit
+        run: |
+          for f in *-telling.txt; do
+            echo "=== ${f%-telling.txt}"; head -c 14000 "$f"; echo
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
