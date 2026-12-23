@@ -91,6 +91,8 @@ export interface NrConfig {
   emnrGainMethod?: number | null;
   emnrNpeMethod?: number | null;
   emnrAeRun?: boolean | null;
+  /** NNR-netwerk: 0 = Standard, 1 = Premium (CW-variant kiest de engine zelf) */
+  nnrModel?: number | null;
   [k: string]: unknown;
 }
 

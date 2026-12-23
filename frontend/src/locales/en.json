@@ -379,7 +379,6 @@
  "Nederland = 27": "Netherlands = 27",
  "Nederlands": "Dutch",
  "Nederlands, meerdere sprekers": "Dutch, several speakers",
- "Neurale NR": "Neural NR",
  "Niet met de externe referentie aan": "Not with the external reference on",
  "Niet opgeslagen.": "Not saved.",
  "Niet uit de lijst met vrije stemmen: controleer de licentie in de MODEL_CARD": "Not from the list of free voices: check the licence in the MODEL_CARD",
@@ -1166,5 +1165,12 @@
  "Fasescoop: goed afgestemd PSK = een streep door het midden die stil staat; draait hij rond, dan zit de toon ernaast.": "Phase scope: well-tuned PSK = a steady line through the centre; if it rotates, the tone is off.",
  "MON: tijdens zenden je eigen zendaudio horen (na EQ, compressor en filter, zoals hij de lucht in gaat). Bij ontvangst hoor je gewoon de ontvanger.": "MON: hear your own transmit audio while transmitting (after EQ, compressor and filter, as it goes on air). When receiving you hear the receiver as usual.",
  "MON-volume: hoe hard je je eigen zendaudio hoort. Muiswiel = 1 dB, Shift = 10 dB, dubbelklik = -20 dB.": "MON volume: how loud you hear your own transmit audio. Mouse wheel = 1 dB, Shift = 10 dB, double-click = -20 dB.",
- "De macro's van deze mode opslaan in een eigen bestand (mode staat in de naam)": "Save this mode's macros to a file of its own (the mode is in the name)"
+ "De macro's van deze mode opslaan in een eigen bestand (mode staat in de naam)": "Save this mode's macros to a file of its own (the mode is in the name)",
+ "NNR — neurale ruisonderdrukking uit WDSP (NR0V), met aparte netwerken voor spraak en CW": "NNR — neural noise reduction from WDSP (NR0V), with separate networks for speech and CW",
+ "netwerk": "network",
+ "Standard": "Standard",
+ "Premium": "Premium",
+ "Standard: kleiner netwerk, minder CPU. Aanrader voor een trage computer.": "Standard: smaller network, less CPU. Recommended for a slow computer.",
+ "Premium: ruim twee keer zo groot netwerk, iets schoner geluid, ongeveer twee keer zoveel CPU.": "Premium: network more than twice as large, slightly cleaner sound, roughly twice the CPU.",
+ "In CW kiest de engine vanzelf het CW-netwerk.": "In CW the engine picks the CW network automatically."
 }

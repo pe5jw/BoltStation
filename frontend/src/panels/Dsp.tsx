@@ -14,7 +14,7 @@ const NR_TITLE: Record<NrMode, string> = {
   Emnr: T("NR2 — spectrale ruisonderdrukking. Sterk, het meest gebruikt voor SSB"),
   Rnnr: T("NR3 — RNNoise (neuraal netwerk), voor spraak"),
   Sbnr: T("NR4 — libspecbleach spectrale ruisonderdrukking, instelbare sterkte"),
-  Nnr: T("Neurale NR"),
+  Nnr: T("NNR — neurale ruisonderdrukking uit WDSP (NR0V), met aparte netwerken voor spraak en CW"),
 };
 const NB_LABEL: Record<NbMode, string> = { Off: T("uit"), Nb1: "NB1", Nb2: "NB2" };
 const NB_TITLE: Record<NbMode, string> = {
@@ -36,7 +36,7 @@ export function DspControls() {
 
   const modes: NrMode[] = ["Off", "Anr", "Emnr"];
   if (state?.wdspNr3RnnrAvailable && state?.nr3ModelName) modes.push("Rnnr");
-  modes.push("Sbnr");
+  modes.push("Sbnr", "Nnr");
 
   return (
     <div className="agc-full">
@@ -97,6 +97,30 @@ export function DspControls() {
           <Slider label={T("SNR-drempel")} min={-20} max={20} value={nr.nr4PostFilterThreshold ?? NR4.postThr} reset={NR4.postThr} disabled={off}
             format={(v) => `${v} dB`} title={T("Drempel van het nafilter. Dubbelklik = −10 dB")}
             onChange={(v) => set({ nr4PostFilterThreshold: v })} />
+        </div>
+      )}
+
+      {nr.nrMode === "Nnr" && (
+        <div className="agc-custom">
+          <div className="row wrap">
+            <span className="dim">{T("netwerk")}</span>
+            {[T("Standard"), T("Premium")].map((l, i) => (
+              <button
+                key={i}
+                disabled={off}
+                className={((nr.nnrModel as number | null | undefined) ?? 0) === i ? "on" : ""}
+                title={
+                  i === 0
+                    ? T("Standard: kleiner netwerk, minder CPU. Aanrader voor een trage computer.")
+                    : T("Premium: ruim twee keer zo groot netwerk, iets schoner geluid, ongeveer twee keer zoveel CPU.")
+                }
+                onClick={() => set({ nnrModel: i })}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+          <p className="dim small">{T("In CW kiest de engine vanzelf het CW-netwerk.")}</p>
         </div>
       )}
 

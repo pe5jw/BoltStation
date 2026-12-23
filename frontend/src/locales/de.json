@@ -374,7 +374,6 @@
  "Nederland = 27": "Niederlande = 27",
  "Nederlands": "Niederländisch",
  "Nederlands, meerdere sprekers": "Niederländisch, mehrere Sprecher",
- "Neurale NR": "Neuronale NR",
  "Niet met de externe referentie aan": "Nicht mit eingeschalteter externer Referenz",
  "Niet opgeslagen.": "Nicht gespeichert.",
  "Niet uit de lijst met vrije stemmen: controleer de licentie in de MODEL_CARD": "Nicht aus der Liste freier Stimmen: Lizenz in der MODEL_CARD prüfen",
@@ -1168,5 +1167,12 @@
  "Fasescoop: goed afgestemd PSK = een streep door het midden die stil staat; draait hij rond, dan zit de toon ernaast.": "Phasenanzeige: gut abgestimmtes PSK = ein ruhiger Strich durch die Mitte; dreht er sich, liegt der Ton daneben.",
  "MON: tijdens zenden je eigen zendaudio horen (na EQ, compressor en filter, zoals hij de lucht in gaat). Bij ontvangst hoor je gewoon de ontvanger.": "MON: beim Senden das eigene Sendeaudio hören (nach EQ, Kompressor und Filter, wie es auf Sendung geht). Beim Empfang hörst du wie gewohnt den Empfänger.",
  "MON-volume: hoe hard je je eigen zendaudio hoort. Muiswiel = 1 dB, Shift = 10 dB, dubbelklik = -20 dB.": "MON-Lautstärke: wie laut du dein eigenes Sendeaudio hörst. Mausrad = 1 dB, Shift = 10 dB, Doppelklick = -20 dB.",
- "De macro's van deze mode opslaan in een eigen bestand (mode staat in de naam)": "Die Makros dieser Betriebsart in einer eigenen Datei speichern (Betriebsart steht im Namen)"
+ "De macro's van deze mode opslaan in een eigen bestand (mode staat in de naam)": "Die Makros dieser Betriebsart in einer eigenen Datei speichern (Betriebsart steht im Namen)",
+ "NNR — neurale ruisonderdrukking uit WDSP (NR0V), met aparte netwerken voor spraak en CW": "NNR — neuronale Rauschunterdrückung aus WDSP (NR0V), mit eigenen Netzen für Sprache und CW",
+ "netwerk": "Netz",
+ "Standard": "Standard",
+ "Premium": "Premium",
+ "Standard: kleiner netwerk, minder CPU. Aanrader voor een trage computer.": "Standard: kleineres Netz, weniger CPU. Empfohlen für einen langsamen Rechner.",
+ "Premium: ruim twee keer zo groot netwerk, iets schoner geluid, ongeveer twee keer zoveel CPU.": "Premium: mehr als doppelt so großes Netz, etwas saubererer Klang, etwa doppelte CPU-Last.",
+ "In CW kiest de engine vanzelf het CW-netwerk.": "In CW wählt die Engine automatisch das CW-Netz."
 }

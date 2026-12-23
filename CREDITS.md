@@ -14,7 +14,7 @@ bestaan. Dank aan iedereen hieronder; fouten in BoltStation zijn van ons, niet v
 - **Thetis, PowerSDR en OpenHPSDR** — Richard Samphire (MW0LGE), Warren Pratt (NR0V), Laurence Barker (G8NJJ)
   en vele anderen, wier werk de basis vormt voor hoe de engine met de radio praat. De volledige stamboom staat
   in `ATTRIBUTIONS.md` van station-engine.
-- **WDSP** — Warren Pratt (NR0V), voor de DSP waarmee alles wordt ontvangen en uitgezonden.
+- **WDSP** — Warren Pratt (NR0V), voor de DSP waarmee alles wordt ontvangen en uitgezonden, en voor de neurale ruisonderdrukking NNR (zelf getrainde netwerken voor spraak en CW, Standard en Premium, GPL).
 - **FFTW** — Matteo Frigo en Steven G. Johnson; **pffft** — Julien Pommier.
 - **Codec2, FreeDV en RADE** — David Rowe (VK5DGR) en het FreeDV-team.
 - **RNNoise** — Jean-Marc Valin; **libspecbleach** — Luciano Dato; **miniaudio** — David Reid;

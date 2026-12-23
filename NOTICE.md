@@ -21,6 +21,9 @@ https://github.com/pe5jw/station-engine), op de commit uit `engine.lock`, met de
     daarom verspreid onder **GPL-3.0-only**;
   - de licentieteksten van de engine en van alles wat erin zit (WDSP, FFTW, Codec2/RADE, LiteDB,
     miniaudio, RNNoise, .NET, …) staan in het pakket in `engine/licenses/`;
+  - de NNR-netwerken (neurale ruisonderdrukking, Standard en Premium, spraak en CW) zijn © 2026 Warren
+    Pratt (NR0V), GPL-2.0-or-later, en zitten in de WDSP-bibliotheek van de engine; BoltStation kiest
+    alleen via de API welk netwerk de engine gebruikt;
   - de **volledige bijbehorende broncode** (engine op de gebruikte commit, met patches) staat bij elke
     release als `BoltStation-<versie>-engine-source.tar.gz` op dezelfde releasepagina.
 
