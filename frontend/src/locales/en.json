@@ -1165,5 +1165,6 @@
  "MON": "MON",
  "XY-afstemscoop: mark horizontaal, space verticaal. Goed afgestemd = twee ellipsen die elkaar haaks kruisen.": "XY tuning scope: mark horizontal, space vertical. Well tuned = two ellipses crossing at right angles.",
  "Fasescoop: goed afgestemd PSK = een streep door het midden die stil staat; draait hij rond, dan zit de toon ernaast.": "Phase scope: well-tuned PSK = a steady line through the centre; if it rotates, the tone is off.",
- "MON: tijdens zenden je eigen zendaudio horen (na EQ, compressor en filter, zoals hij de lucht in gaat). Bij ontvangst hoor je gewoon de ontvanger.": "MON: hear your own transmit audio while transmitting (after EQ, compressor and filter, as it goes on air). When receiving you hear the receiver as usual."
+ "MON: tijdens zenden je eigen zendaudio horen (na EQ, compressor en filter, zoals hij de lucht in gaat). Bij ontvangst hoor je gewoon de ontvanger.": "MON: hear your own transmit audio while transmitting (after EQ, compressor and filter, as it goes on air). When receiving you hear the receiver as usual.",
+ "MON-volume: hoe hard je je eigen zendaudio hoort. Muiswiel = 1 dB, Shift = 10 dB, dubbelklik = -20 dB.": "MON volume: how loud you hear your own transmit audio. Mouse wheel = 1 dB, Shift = 10 dB, double-click = -20 dB."
 }
