@@ -1132,7 +1132,6 @@
  "in de watervalkleuren": "in the waterfall colours",
  "dezelfde watervalkleuren ook in de Decoder (CW, RTTY, PSK, Analyse)": "same waterfall colours in the Decoder too (CW, RTTY, PSK, Analysis)",
  "Geldt meteen in alle vensters. De achtergrond volgt het kleurthema.": "Applies immediately in all windows. The background follows the colour theme.",
- "Alle macro's (CW, RTTY, PSK, Hell, Log) in één bestand": "All macros (CW, RTTY, PSK, Hell, Log) in one file",
  "De CW-macro's staan in de engine en gelden ook voor MIDI en de F-toetsen.": "The CW macros are stored in the engine and also apply to MIDI and the F keys.",
  "Decoder → Hell. {MYCALL} {NAME} {QTH} {LOC} {CALL} worden ingevuld.": "Decoder → Hell. {MYCALL} {NAME} {QTH} {LOC} {CALL} are filled in.",
  "Decoder → PSK en de F-toetsen in PSK. {MYCALL} {NAME} {QTH} {LOC} {CALL} worden ingevuld.": "Decoder → PSK and the F keys in PSK. {MYCALL} {NAME} {QTH} {LOC} {CALL} are filled in.",
@@ -1166,5 +1165,6 @@
  "XY-afstemscoop: mark horizontaal, space verticaal. Goed afgestemd = twee ellipsen die elkaar haaks kruisen.": "XY tuning scope: mark horizontal, space vertical. Well tuned = two ellipses crossing at right angles.",
  "Fasescoop: goed afgestemd PSK = een streep door het midden die stil staat; draait hij rond, dan zit de toon ernaast.": "Phase scope: well-tuned PSK = a steady line through the centre; if it rotates, the tone is off.",
  "MON: tijdens zenden je eigen zendaudio horen (na EQ, compressor en filter, zoals hij de lucht in gaat). Bij ontvangst hoor je gewoon de ontvanger.": "MON: hear your own transmit audio while transmitting (after EQ, compressor and filter, as it goes on air). When receiving you hear the receiver as usual.",
- "MON-volume: hoe hard je je eigen zendaudio hoort. Muiswiel = 1 dB, Shift = 10 dB, dubbelklik = -20 dB.": "MON volume: how loud you hear your own transmit audio. Mouse wheel = 1 dB, Shift = 10 dB, double-click = -20 dB."
+ "MON-volume: hoe hard je je eigen zendaudio hoort. Muiswiel = 1 dB, Shift = 10 dB, dubbelklik = -20 dB.": "MON volume: how loud you hear your own transmit audio. Mouse wheel = 1 dB, Shift = 10 dB, double-click = -20 dB.",
+ "De macro's van deze mode opslaan in een eigen bestand (mode staat in de naam)": "Save this mode's macros to a file of its own (the mode is in the name)"
 }
