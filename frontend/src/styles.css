@@ -530,3 +530,10 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .macro-row { display: grid; grid-template-columns: 7em 1fr; align-items: center; gap: 0.5em; }
 .macro-row input { width: 100%; box-sizing: border-box; font-family: ui-monospace, Consolas, monospace; }
 .macro-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; }
+
+/* XY-afstemscoop naast de ontvangen tekst (RTTY, PSK) */
+.rx-with-scope { display: flex; gap: 0.5em; align-items: stretch; }
+.rx-with-scope .rtty-rx { flex: 1; min-width: 0; }
+.xy-scope { position: relative; flex: none; align-self: flex-start; margin: 0.4em 0; background: #040a06; border: 1px solid var(--line); border-radius: 0.4em; overflow: hidden; }
+.xy-scope canvas { display: block; width: 100%; height: 100%; }
+.xy-scope .xy-label { position: absolute; top: 2px; left: 5px; font-size: 0.7rem; color: rgba(110,255,140,0.7); }

@@ -6,6 +6,7 @@ import { getDxCall } from "../engine/cw";
 import { expandStation } from "../engine/station";
 import { StationHint } from "./Station";
 import { pskTone, setPskTone } from "../engine/digmode";
+import { XyScope } from "../ui/XyScope";
 import { useEngine, useSignal, useStation } from "../engine/hooks";
 import { loadPsk, loadPskMacros as loadMacros, PSK_MACRO_KEY, PSK_MODES, PskDecoder, pskMode, type PskModeId, type PskSettings, savePsk, sendPsk } from "../engine/psk";
 import { stopTxAudio, txFailure, txPlaying } from "../engine/txaudio";
@@ -296,8 +297,15 @@ export function PskPanel() {
         </button>
       </div>
 
-      <div className="rtty-rx mono" ref={rxRef} onDoubleClick={onDouble} title={T("Dubbelklik op een call = in het Log-venster zetten")}>
-        {rx || <span className="dim">{T("Ontvangen tekst verschijnt hier.")}</span>}
+      <div className="rx-with-scope">
+        <div className="rtty-rx mono" ref={rxRef} onDoubleClick={onDouble} title={T("Dubbelklik op een call = in het Log-venster zetten")}>
+          {rx || <span className="dim">{T("Ontvangen tekst verschijnt hier.")}</span>}
+        </div>
+        <XyScope
+          kind="psk"
+          tones={() => [decRef.current?.hz ?? pskTone.get()]}
+          bandwidth={() => pskMode(sRef.current.mode).baud * 1.2}
+        />
       </div>
 
       <div className="log-fkeys">

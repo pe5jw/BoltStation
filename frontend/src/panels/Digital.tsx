@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useStoredMacros } from "../engine/macros";
 import { openMacroSettings } from "./Macros";
 import { SmartRttyDecoder } from "../engine/rttysmart";
+import { XyScope } from "../ui/XyScope";
 import { DeepRttyDecoder, deepRttySupported } from "../engine/deeprtty/receiver";
 import { useLowPower } from "../engine/lowpower";
 import { getDxCall } from "../engine/cw";
@@ -348,8 +349,18 @@ function RttyPanel() {
         </button>
       </div>
 
-      <div className="rtty-rx mono" ref={rxRef} onDoubleClick={onDouble} title={T("Dubbelklik op een call = in het Log-venster zetten")}>
-        {rx ? renderWeak(rx) : <span className="dim">{T("Ontvangen tekst verschijnt hier.")}</span>}
+      <div className="rx-with-scope">
+        <div className="rtty-rx mono" ref={rxRef} onDoubleClick={onDouble} title={T("Dubbelklik op een call = in het Log-venster zetten")}>
+          {rx ? renderWeak(rx) : <span className="dim">{T("Ontvangen tekst verschijnt hier.")}</span>}
+        </div>
+        <XyScope
+          kind="fsk"
+          tones={() => {
+            const tt = tones(sRef.current, modeRef.current);
+            return [tt.mark, tt.space];
+          }}
+          bandwidth={() => Math.max(40, sRef.current.baud * 1.5)}
+        />
       </div>
 
       <div className="log-fkeys">
