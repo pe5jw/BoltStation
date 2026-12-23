@@ -1,5 +1,5 @@
 name = "Coupe du REF"
-source = "https://concours.r-e-f.org/reglements/actuels/reg_cdfhfdx_en_20250315.pdf"
+source = "https://concours.r-e-f.org/reglements/actuels/reg_cdfhf_fr_20251117.pdf"
 read = "2026-12-23"
 status = "official"
 contests = [
@@ -11,7 +11,7 @@ dupe = "band"  # hetzelfde station telt een keer per ...
 sides = ["PA"]
 focus = ["F"]
 skip = ["PY5XYZ/MM"]
-notes = 'Alleen de kant van een buitenlandse deelnemer.'
+notes = 'Alleen de kant van een buitenlandse deelnemer. Corsica telt als departement (2A/2B): het reglement telt TK niet als apart land.'
 score = 'points * mults'
 quotes = [
 ]

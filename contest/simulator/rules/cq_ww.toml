@@ -12,7 +12,9 @@ sides = ["PA", "K"]
 focus = []
 score = 'points * mults'
 quotes = [
-  'Stations may be contacted once on each band.',
+  'Contacts between stations on different continents count three (3) points.',
+  'A multiplier of one (1) for each different CQ Zone contacted on each band.',
+  'Maritime mobile stations count only for a zone multiplier.',
 ]
 
 [[exchange]]

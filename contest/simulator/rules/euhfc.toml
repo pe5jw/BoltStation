@@ -13,6 +13,8 @@ skip = ["PY5XYZ/MM"]
 notes = 'Alleen EU werkt EU; een paar DX-stations zitten er als ongeldige QSO tussen.'
 score = 'points * mults'
 quotes = [
+  'The multiplier is counted only once per band regardless of mode.',
+  'Each completed valid contact counts one (1) point regardless of mode.',
 ]
 
 [[exchange]]

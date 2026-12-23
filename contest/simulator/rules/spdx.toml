@@ -5,14 +5,16 @@ status = "official"
 contests = [
   { id = "spdx", modes = ["CW", "SSB"] },
 ]
-bands = [3.5, 7, 14, 21, 28]
+bands = [1.8, 3.5, 7, 14, 21, 28]
 dupe = "band+mode"  # hetzelfde station telt een keer per ...
 sides = ["PA", "SP"]
 focus = ["SP"]
 skip = ["PY5XYZ/MM"]
-notes = 'Gelezen: de PDF met de regels van 2024 (V5); de pagina van 2026 is niet nagelezen.'
+notes = 'De pagina van 2026 rekent met zes banden, dus ook 160 meter.'
 score = 'points * mults'
 quotes = [
+  'Provinces in Poland contacted on each band, regardless of mode, for a maximum of 96 (16 provinces x 6 bands)',
+  '3 points for every contact with a Polish station.',
 ]
 
 [[exchange]]

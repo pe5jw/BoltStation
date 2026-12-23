@@ -11,6 +11,8 @@ sides = ["PA", "K"]
 focus = []
 score = 'points * mults'
 quotes = [
+  'three (3) points on 28, 21, and 14 MHz and six (6) points on 7 and 3.5 MHz',
+  'Each PREFIX is counted only once regardless of the band or number of',
 ]
 
 [[exchange]]

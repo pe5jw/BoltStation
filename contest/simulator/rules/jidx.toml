@@ -13,6 +13,8 @@ focus = ["JA"]
 skip = ["PY5XYZ/MM"]
 score = 'points * mults'
 quotes = [
+  '7MHz, 14MHz and 21MHz.. 1 point',
+  'The same station may be worked only once per band.',
 ]
 
 [[exchange]]

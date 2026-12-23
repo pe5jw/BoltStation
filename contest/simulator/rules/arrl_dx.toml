@@ -13,6 +13,8 @@ focus = ["K", "VE"]
 skip = ["PY5XYZ/MM"]
 score = 'points * mults'
 quotes = [
+  'Each contact counts for three (3) points.',
+  'Multipliers count once per band.',
 ]
 
 [[exchange]]

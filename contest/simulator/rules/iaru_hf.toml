@@ -13,6 +13,8 @@ skip = ["PY5XYZ/MM"]
 extra = ["hq"]
 score = 'points * mults'
 quotes = [
+  'The total number of ITU zones worked on each band (not mode)',
+  'Contacts within your continent but in a different ITU zone count three (3) points.',
 ]
 
 [[exchange]]

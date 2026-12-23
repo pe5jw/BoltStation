@@ -10,9 +10,10 @@ dupe = "band+mode"  # hetzelfde station telt een keer per ...
 sides = ["PA", "UA"]
 focus = ["UA", "UA9"]
 skip = ["IG9ABC"]
-notes = 'Gelezen: de regels van 2023 (PDF).'
 score = 'points * mults'
 quotes = [
+  'QSO with Russian station – 10 points',
+  'One multiplier for each different oblast contacted on each band',
 ]
 
 [[exchange]]

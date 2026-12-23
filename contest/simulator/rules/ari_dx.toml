@@ -13,6 +13,8 @@ skip = ["PY5XYZ/MM"]
 notes = 'Gelezen: de regels van 2019 op ari.it.'
 score = 'points * mults'
 quotes = [
+  'each Italian province (110) count 1 (one) multiplier',
+  'QSO/HRD with any Italian (I & IS0 & IT9) station counts 10 (ten) points.',
 ]
 
 [[exchange]]

@@ -11,6 +11,7 @@ sides = ["PA", "G"]
 focus = ["G", "GM", "GI", "EI", "OZ", "IS", "EA6", "EA8", "SV9", "YB", "ZL", "TF", "OX", "KP4"]
 score = 'points * mults'
 quotes = [
+  'IOTA references contacted on each band on CW, plus the total of',
 ]
 
 [[exchange]]

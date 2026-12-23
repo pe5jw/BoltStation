@@ -11,6 +11,7 @@ sides = ["PA"]
 focus = []
 score = 'points * mults'
 quotes = [
+  'counting 1 point per QSO (work a station once per band only) and multiplying total points by the number of unique callsigns worked',
 ]
 
 [[exchange]]

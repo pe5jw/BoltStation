@@ -10,9 +10,10 @@ dupe = "band"  # hetzelfde station telt een keer per ...
 sides = ["PA", "K"]
 focus = []
 skip = ["PY5XYZ/MM", "KH6LC", "KL7RA"]
-notes = 'Gelezen: de regels van 2022 (PDF).'
 score = 'points * mults'
 quotes = [
+  'Each contact counts for one (1) point.',
+  'Multipliers count only once, not once per band.',
 ]
 
 [[exchange]]

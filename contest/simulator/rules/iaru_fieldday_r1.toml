@@ -15,6 +15,8 @@ extra = ["portable"]
 notes = 'DARC-versie, vanuit een portabel station; per land kunnen de regels verschillen.'
 score = 'points * mults'
 quotes = [
+  'portable stations in Europe: 4 points',
+  'fixed stations outside Europe: 3 points',
 ]
 
 [[exchange]]

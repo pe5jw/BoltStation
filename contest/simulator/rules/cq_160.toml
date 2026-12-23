@@ -12,6 +12,9 @@ sides = ["PA", "K"]
 focus = []
 score = 'points * mults'
 quotes = [
+  'Contacts with other countries on same continent: 5 points.',
+  'Contacts with other continents: 10 points',
+  'Maritime mobile contacts count 5 points.',
 ]
 
 [[exchange]]

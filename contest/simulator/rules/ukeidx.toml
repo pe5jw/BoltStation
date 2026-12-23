@@ -12,6 +12,7 @@ focus = ["G", "GM", "GW", "GI", "EI"]
 skip = ["PY5XYZ/MM"]
 score = 'points * mults'
 quotes = [
+  'All QSOs with UK/EI stations only count for District Code multipliers - they do not count for DXCC country multipliers.',
 ]
 
 [[exchange]]

@@ -13,7 +13,8 @@ skip = ["PY5XYZ/MM"]
 notes = 'Het reglement zegt niets over /MM; die zit daarom niet in de test.'
 score = 'points * mults'
 quotes = [
-  'A multiplier of one (1) for each different DXCC entity (ARRL list) on each band, each mode including PA.',
+  'A multiplier of one (1) for each different DXCC entity (ARRL list) on each band, each mode including PA',
+  'VE1, VO1, VY1, VE2, VO2, VY2, VY0 are all separate multipliers',
 ]
 
 [[exchange]]
@@ -33,7 +34,7 @@ points = 0
 [[mults]]
 name = 'land/call-area'
 if = "me.dxcc == 'PA'"
-key = "he.dxcc + (he.wpx[-1] if he.dxcc in ('UA9', 'CE', 'JA', 'LU', 'PY', 'VE', 'K', 'VK', 'ZS', 'ZL') else '')"
+key = "he.dxcc + (he.wpx if he.dxcc == 'VE' else he.wpx[-1] if he.dxcc in ('UA9', 'CE', 'JA', 'LU', 'PY', 'VE', 'K', 'VK', 'ZS', 'ZL') else '')"
 per = 'band+mode'
 
 [[mults]]

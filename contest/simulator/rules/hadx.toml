@@ -1,7 +1,7 @@
 name = "HA DX"
 source = "https://ha-dx.com/en/contest-rules"
 read = "2026-12-23"
-status = "secondary"
+status = "official"
 contests = [
   { id = "hadx", modes = ["CW", "SSB"] },
 ]
@@ -10,9 +10,10 @@ dupe = "band+mode"  # hetzelfde station telt een keer per ...
 sides = ["PA", "HA"]
 focus = ["HA"]
 skip = ["IG9ABC"]
-notes = 'De officiele pagina was niet leesbaar; de regels komen uit cq.sk (2026) en dxnews.com.'
 score = 'points * mults'
 quotes = [
+  'stations are worth two points regardless of country and cannot be taken into account as a multiplier.',
+  'worked DXCC + WAE list countries (exception HA) and Hungarian counties',
 ]
 
 [[exchange]]

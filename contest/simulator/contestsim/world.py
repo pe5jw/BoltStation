@@ -120,6 +120,9 @@ TK EU 15 28 | TK5EP TK5 | dep=2A iota=EU014
 FM NA 8 11 | FM5CD FM5 | dep=FM iota=NA107
 FR AF 39 53 | FR5AB FR5 | dep=FR iota=AF016
 UA2 EU 15 29 | UA2FAB UA2 | ob=KA
+VE NA 5 9 | VO1AB VO1 | state=NL sect=NL
+VE NA 5 9 | VY2CD VY2 | state=PE sect=PE
+VE NA 1 2 | VY1EF VY1 | state=YT sect=TER
 MM -- 14 37 | PY5XYZ/MM PY5 | mm=1 region=1
 """
 

@@ -13,6 +13,8 @@ focus = ["SM", "OH", "LA", "OZ", "OY", "OX", "TF"]
 skip = ["PY5XYZ/MM"]
 score = 'points * mults'
 quotes = [
+  'Each worked DXCC entity is valid as one multiplier for each band.',
+  'those with two or more prefix numbers counts for the area indicated by the first number',
 ]
 
 [[exchange]]

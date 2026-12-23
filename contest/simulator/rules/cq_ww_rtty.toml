@@ -11,6 +11,9 @@ sides = ["PA", "K"]
 focus = []
 score = 'points * mults'
 quotes = [
+  'Contacts between stations on different continents count three (3) points.',
+  'Contacts between stations in the same country count one (1) point.',
+  'A multiplier of one (1) for each continental US state (48)',
 ]
 
 [[exchange]]

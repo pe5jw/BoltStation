@@ -13,6 +13,8 @@ focus = ["EA", "EA6", "EA8", "EA9"]
 skip = ["PY5XYZ/MM"]
 score = 'points * mults'
 quotes = [
+  'QSOs with EA stations (including EA, EA6, EA8 y EA9), three (3) points.',
+  'Stations may be contacted only once per band.',
 ]
 
 [[exchange]]

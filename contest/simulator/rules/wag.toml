@@ -13,6 +13,7 @@ skip = ["PY5XYZ/MM"]
 score = 'points * mults'
 quotes = [
   '(first letter of the DOK) per band once in CW and once in SSB',
+  'For special DOK, the first letter also counts.',
 ]
 
 [[exchange]]

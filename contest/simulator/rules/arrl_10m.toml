@@ -11,6 +11,9 @@ sides = ["PA", "K"]
 focus = []
 score = 'points * mults'
 quotes = [
+  'Each phone contact counts for two (2) QSO points.',
+  'Each CW contact counts for four (4) QSO points.',
+  'Multipliers count once on phone and once on CW.',
 ]
 
 [[exchange]]

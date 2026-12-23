@@ -9,10 +9,12 @@ bands = [3.5, 7, 14, 21, 28]
 dupe = "band"  # hetzelfde station telt een keer per ...
 sides = ["PA", "EA"]
 focus = ["EA", "EA6", "EA8", "EA9"]
-skip = ["PY5XYZ/MM", "KH6LC", "KL7RA", "KP4"]
-notes = "Of KP4, KH6 en KL7 ook als call-area van de VS tellen is niet duidelijk; die zitten niet in de test."
+skip = ["PY5XYZ/MM", "KH6LC", "KL7RA", "KP4", "VO1AB", "VY1EF", "VY2CD"]
+notes = "Of KP4, KH6 en KL7 ook als call-area van de VS tellen is niet duidelijk, net als VO en VY voor Canada; die zitten niet in de test."
 score = 'points * mults'
 quotes = [
+  'QSOs with EA stations (including EA, EA6, EA8 y EA9), three (3) points.',
+  'The call areas of USA, Canada, Japan, and Australia',
 ]
 
 [[exchange]]

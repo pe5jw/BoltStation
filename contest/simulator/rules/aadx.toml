@@ -13,6 +13,9 @@ focus = ["JA", "BY", "VU", "4X", "A6", "UA9"]
 skip = ["PY5XYZ/MM"]
 score = 'points * mults'
 quotes = [
+  'Contacts between stations in the same entity will neither count as a point nor a multiplier.',
+  '160m band......3 points per Asian QSO. 9 points per Non-Asian QSO.',
+  'The total number of different Asian Prefixes (according to the WPX Contest rules) worked per band.',
 ]
 
 [[exchange]]
