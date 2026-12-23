@@ -19,6 +19,10 @@ ook en zet de zips erbij (`release.yml` → job `contest`). Voor gebruikers: zie
 | `boltcluster/` | BoltCluster: eigen code (geen upstream), build `.github/workflows/cluster.yml`, uitleg [boltcluster/LEES-MIJ.md](boltcluster/LEES-MIJ.md) |
 | `fetch.sh` | `bash contest/fetch.sh not1mm|renfield <map> [--no-patches]`: ophalen (uit de fork) + patchen |
 
+Na de maandagcontrole zet `.github/workflows/upstream-status.yml` een rode melding met de status per upstream in
+het issue met label `upstream-check`. Past alles, dan staat er ook een testversie (`test-not1mm-<versie>` of
+`test-renfield-<versie>`, pre-release) op de releases-pagina. Eerst die proberen en samenvoegen, dan pas verder ontwikkelen.
+
 Bijwerken naar een nieuwe upstream-versie gaat voor Not1MM automatisch, net als bij de engine:
 `.github/workflows/not1mm-update.yml` kijkt elke maandag of mbridak/not1mm een nieuwere tag heeft.
 Passen alle patches, dan komt er een branch `not1mm/<versie>` met een pull request (rapport:

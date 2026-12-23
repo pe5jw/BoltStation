@@ -14,6 +14,10 @@ on:
       tag:
         description: "Release-tag (leeg = alleen bouwen), bv. contest-v1"
         required: false
+      prerelease:
+        description: "Als testversie (pre-release)"
+        type: boolean
+        default: false
   push:
     branches: [main, contest]
     paths: [contest/**, "!contest/boltcluster/**", .github/workflows/contest.yml]
@@ -163,5 +167,17 @@ jobs:
           cd out && sha256sum * > SHA256SUMS.txt && cd ..
           notes=contest/release-notes/${{ inputs.tag }}.md
           [ -f "$notes" ] || notes=contest/LEES-MIJ.md
-          gh release create "${{ inputs.tag }}" out/* --target "${{ github.sha }}" \
-            --title "Not1MM-plus en Renfield-plus voor BoltStation (${{ inputs.tag }})" --notes-file "$notes" --latest=false
+          title="Not1MM-plus en Renfield-plus voor BoltStation (${{ inputs.tag }})"; pre=""
+          if [ "${{ inputs.prerelease }}" = true ]; then
+            pre="--prerelease"; title="TESTVERSIE: $title"
+            if [ "$notes" = contest/LEES-MIJ.md ]; then
+              {
+                echo "Testversie om uit te proberen, nog niet samengevoegd. Bewaar een kopie van je \`data\`-map en pak dit uit in een aparte map."
+                echo
+                echo "Not1MM: \`$(sed 's/.*# *//' contest/not1mm/lock)\`, Renfield: \`$(sed 's/.*# *//' contest/renfield/lock)\`, met de BoltStation-patches. Uitleg staat in LEES-MIJ.md in elke zip."
+              } > notes.md
+              notes=notes.md
+            fi
+          fi
+          gh release create "${{ inputs.tag }}" out/* --target "${{ github.sha }}" $pre \
+            --title "$title" --notes-file "$notes" --latest=false
