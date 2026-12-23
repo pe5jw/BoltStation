@@ -1,0 +1,42 @@
+name = "ARRL International DX"
+source = "https://contests.arrl.org/ContestRules/DX-Rules.pdf"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "arrl_dx_cw", modes = ["CW"] },
+  { id = "arrl_dx_ssb", modes = ["SSB"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA", "K"]
+focus = ["K", "VE"]
+skip = ["PY5XYZ/MM"]
+score = 'points * mults'
+quotes = [
+]
+
+[[exchange]]
+if = 'he.dxcc in WVE'
+send = '{state}'
+
+[[exchange]]
+send = '100'
+
+[[points]]
+if = '(me.dxcc in WVE) != (he.dxcc in WVE)'
+points = 3
+
+[[points]]
+points = 0
+
+[[mults]]
+name = 'staat/provincie'
+if = 'me.dxcc not in WVE and he.dxcc in WVE'
+key = 'he.state'
+per = 'band'
+
+[[mults]]
+name = 'land'
+if = 'me.dxcc in WVE and he.dxcc not in WVE and not he.mm'
+key = 'he.dxcc'
+per = 'band'

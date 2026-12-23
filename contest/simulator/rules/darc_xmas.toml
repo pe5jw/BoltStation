@@ -1,0 +1,39 @@
+name = "DARC Weihnachtswettbewerb"
+source = "https://www.darc.de/der-club/referate/conteste/weihnachtswettbewerb/rules"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "darc_xmas", modes = ["CW", "SSB"] },
+]
+bands = [3.5, 7]
+dupe = "band+mode"  # hetzelfde station telt een keer per ...
+sides = ["PA", "DL"]
+focus = ["DL"]
+skip = ["PY5XYZ/MM"]
+notes = 'Klasse MIXED. Het reglement kent geen multi-operatorklasse; de multi-uitkomst is hier alleen een controle van de telling.'
+score = 'points * mults'
+quotes = [
+  'Each completed QSO counts 1 point',
+  'The sum of the QSO points multiplied by the sum of the multiplier points.',
+]
+
+[[exchange]]
+if = "he.dxcc == 'DL'"
+send = '{dok}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+points = 1
+
+[[mults]]
+name = 'DOK'
+if = "he.dxcc == 'DL' and he.dok != 'NM'"
+key = 'he.dok'
+per = 'band+mode'
+
+[[mults]]
+name = 'prefix'
+key = 'he.wpx'
+per = 'band+mode'

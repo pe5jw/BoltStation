@@ -1,0 +1,46 @@
+name = "IARU HF World Championship"
+source = "https://contests.arrl.org/ContestRules/IARU-HF-Rules.pdf"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "iaru_hf", modes = ["CW", "SSB"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band+mode"  # hetzelfde station telt een keer per ...
+sides = ["PA", "K"]
+focus = []
+skip = ["PY5XYZ/MM"]
+extra = ["hq"]
+score = 'points * mults'
+quotes = [
+]
+
+[[exchange]]
+if = 'he.hq'
+send = '{hq}'
+
+[[exchange]]
+send = '{itu}'
+
+[[points]]
+if = 'he.hq or he.itu == me.itu'
+points = 1
+
+[[points]]
+if = 'not he.mm and me.cont == he.cont'
+points = 3
+
+[[points]]
+points = 5
+
+[[mults]]
+name = 'zone'
+if = 'not he.hq'
+key = 'he.itu'
+per = 'band'
+
+[[mults]]
+name = 'HQ'
+if = 'he.hq'
+key = 'he.hq'
+per = 'band'

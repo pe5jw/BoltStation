@@ -1,0 +1,33 @@
+name = "IARU Regio 1 Velddag"
+source = "https://www.darc.de/der-club/referate/conteste/iaru-region-1-fieldday/rules"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "iaru_fieldday_r1_cw", modes = ["CW"] },
+  { id = "iaru_fieldday_r1_ssb", modes = ["SSB"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA/P"]
+focus = []
+skip = ["PY5XYZ/MM", "N8BJQ/4", "IG9ABC"]
+extra = ["portable"]
+notes = 'DARC-versie, vanuit een portabel station; per land kunnen de regels verschillen.'
+score = 'points * mults'
+quotes = [
+]
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'he.port'
+points = "4 if he.cont == 'EU' else 6"
+
+[[points]]
+points = "2 if he.cont == 'EU' else 3"
+
+[[mults]]
+name = 'land'
+key = 'he.wae'
+per = 'band'

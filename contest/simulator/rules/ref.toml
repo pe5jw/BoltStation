@@ -1,0 +1,37 @@
+name = "Coupe du REF"
+source = "https://concours.r-e-f.org/reglements/actuels/reg_cdfhfdx_en_20250315.pdf"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "ref_cw", modes = ["CW"] },
+  { id = "ref_ssb", modes = ["SSB"] },
+]
+bands = [3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA"]
+focus = ["F"]
+skip = ["PY5XYZ/MM"]
+notes = 'Alleen de kant van een buitenlandse deelnemer.'
+score = 'points * mults'
+quotes = [
+]
+
+[[exchange]]
+if = 'he.dxcc in FRANCE'
+send = '{dep}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'he.dxcc in FRANCE'
+points = '1 if he.cont == me.cont else 3'
+
+[[points]]
+points = 0
+
+[[mults]]
+name = 'departement'
+if = 'he.dxcc in FRANCE'
+key = 'he.dep'
+per = 'band'

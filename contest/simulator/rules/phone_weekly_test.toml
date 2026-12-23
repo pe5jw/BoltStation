@@ -1,0 +1,40 @@
+name = "Phone Weekly Test"
+source = "https://www.contestcalendar.com/weeklycont.php"
+read = "2026-12-23"
+status = "secondary"
+contests = [
+  { id = "phone_weekly_test", modes = ["SSB"] },
+]
+bands = [1.8, 3.5, 7, 14, 21]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA"]
+focus = ["K", "VE", "KP4", "XE"]
+skip = ["PY5XYZ/MM", "KH6LC"]
+score = 'points * mults'
+quotes = [
+  'Each North American country (except W/VE) once per band',
+]
+
+[[exchange]]
+if = 'he.state'
+send = '{name} {state}'
+
+[[exchange]]
+if = "he.cont == 'NA'"
+send = '{name} {dxcc}'
+
+[[exchange]]
+send = '{name} DX'
+
+[[points]]
+if = "me.cont == 'NA' or he.cont == 'NA'"
+points = 1
+
+[[points]]
+points = 0
+
+[[mults]]
+name = 'staat/provincie/NA-land'
+if = "he.cont == 'NA' or he.state"
+key = 'he.state or he.dxcc'
+per = 'band'

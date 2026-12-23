@@ -1,0 +1,25 @@
+name = "ICWC Medium Speed Test"
+source = "https://internationalcwcouncil.org/mst-contest/"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "icwc_mst", modes = ["CW"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA"]
+focus = []
+score = 'points * mults'
+quotes = [
+]
+
+[[exchange]]
+send = '{name} {serial}'
+
+[[points]]
+points = 1
+
+[[mults]]
+name = 'roepnaam'
+key = 'he.call'
+per = ''

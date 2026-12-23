@@ -1,0 +1,50 @@
+name = "SP DX"
+source = "https://spdxcontest.pzk.org.pl/2026/rules.php"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "spdx", modes = ["CW", "SSB"] },
+]
+bands = [3.5, 7, 14, 21, 28]
+dupe = "band+mode"  # hetzelfde station telt een keer per ...
+sides = ["PA", "SP"]
+focus = ["SP"]
+skip = ["PY5XYZ/MM"]
+notes = 'Gelezen: de PDF met de regels van 2024 (V5); de pagina van 2026 is niet nagelezen.'
+score = 'points * mults'
+quotes = [
+]
+
+[[exchange]]
+if = "he.dxcc == 'SP'"
+send = '{woj}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = "(me.dxcc == 'SP') == (he.dxcc == 'SP')"
+points = 0
+
+[[points]]
+if = "me.dxcc != 'SP'"
+points = 3
+
+[[points]]
+if = "he.cont == 'EU'"
+points = 1
+
+[[points]]
+points = 3
+
+[[mults]]
+name = 'land'
+if = "me.dxcc == 'SP' and he.dxcc != 'SP'"
+key = 'he.dxcc'
+per = 'band'
+
+[[mults]]
+name = 'provincie'
+if = "me.dxcc != 'SP' and he.dxcc == 'SP'"
+key = 'he.woj'
+per = 'band'

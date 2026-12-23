@@ -1,0 +1,41 @@
+name = "King of Spain"
+source = "https://concursos.ure.es/en/s-m-el-rey-de-espana-cw/bases/"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "ea_majestad_cw", modes = ["CW"] },
+  { id = "ea_majestad_ssb", modes = ["SSB"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA", "EA"]
+focus = ["EA", "EA6", "EA8", "EA9"]
+skip = ["PY5XYZ/MM"]
+score = 'points * mults'
+quotes = [
+]
+
+[[exchange]]
+if = 'he.dxcc in SPAIN'
+send = '{ep}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'he.dxcc in SPAIN'
+points = '3 if me.dxcc not in SPAIN else 2'
+
+[[points]]
+points = 1
+
+[[mults]]
+name = 'land'
+key = 'he.dxcc'
+per = 'band'
+
+[[mults]]
+name = 'provincie'
+if = 'he.dxcc in SPAIN'
+key = 'he.ep'
+per = 'band'

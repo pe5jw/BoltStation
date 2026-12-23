@@ -1,0 +1,50 @@
+name = "ARI International DX"
+source = "https://ari.it/archivio-sito/5651-ari-international-dx-contest-2019.html"
+read = "2026-12-23"
+status = "secondary"
+contests = [
+  { id = "ari_dx", modes = ["CW", "SSB", "RTTY"] },
+]
+bands = [3.5, 7, 14, 21, 28]
+dupe = "band+mode"  # hetzelfde station telt een keer per ...
+sides = ["PA"]
+focus = ["I", "IS"]
+skip = ["PY5XYZ/MM"]
+notes = 'Gelezen: de regels van 2019 op ari.it.'
+score = 'points * mults'
+quotes = [
+]
+
+[[exchange]]
+if = 'he.dxcc in ITALY'
+send = '{ip}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'he.dxcc in ITALY'
+points = 10
+
+[[points]]
+if = 'he.dxcc == me.dxcc'
+points = 0
+
+[[points]]
+if = 'he.cont == me.cont'
+points = 1
+
+[[points]]
+points = 3
+
+[[mults]]
+name = 'provincie'
+if = 'he.dxcc in ITALY'
+key = 'he.ip'
+per = 'band'
+
+[[mults]]
+name = 'land'
+if = 'he.dxcc not in ITALY'
+key = 'he.dxcc'
+per = 'band'

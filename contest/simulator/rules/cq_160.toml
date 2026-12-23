@@ -1,0 +1,49 @@
+name = "CQ 160 Meter"
+source = "https://cq160.com/rules/"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "cq_160_cw", modes = ["CW"] },
+  { id = "cq_160_ssb", modes = ["SSB"] },
+]
+bands = [1.8]
+dupe = "contest"  # hetzelfde station telt een keer per ...
+sides = ["PA", "K"]
+focus = []
+score = 'points * mults'
+quotes = [
+]
+
+[[exchange]]
+if = 'he.dxcc in WVE'
+send = '{state}'
+
+[[exchange]]
+send = '{cq}'
+
+[[points]]
+if = 'he.mm'
+points = 5
+
+[[points]]
+if = 'me.cqc == he.cqc'
+points = 2
+
+[[points]]
+if = 'me.cont == he.cont'
+points = 5
+
+[[points]]
+points = 10
+
+[[mults]]
+name = 'staat/provincie'
+if = 'he.dxcc in WVE'
+key = 'he.state'
+per = ''
+
+[[mults]]
+name = 'land'
+if = 'not he.mm and he.dxcc not in WVE'
+key = 'he.cqc'
+per = ''

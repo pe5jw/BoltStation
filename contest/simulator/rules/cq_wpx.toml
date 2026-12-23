@@ -1,0 +1,38 @@
+name = "CQ WPX"
+source = "https://cqwpx.com/rules/"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "cq_wpx_cw", modes = ["CW"] },
+  { id = "cq_wpx_ssb", modes = ["SSB"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA", "K"]
+focus = []
+score = 'points * mults'
+quotes = [
+]
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'me.cqc == he.cqc'
+points = 1
+
+[[points]]
+if = "not he.mm and me.cont == he.cont == 'NA'"
+points = '4 if band < 10 else 2'
+
+[[points]]
+if = 'not he.mm and me.cont == he.cont'
+points = '2 if band < 10 else 1'
+
+[[points]]
+points = '6 if band < 10 else 3'
+
+[[mults]]
+name = 'prefix'
+key = 'he.wpx'
+per = ''

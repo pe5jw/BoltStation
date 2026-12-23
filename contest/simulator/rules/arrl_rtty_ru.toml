@@ -1,0 +1,38 @@
+name = "ARRL RTTY Roundup"
+source = "https://contests.arrl.org/ContestRules/RTTY-RU-Rules.pdf"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "arrl_rtty_ru", modes = ["RTTY"] },
+]
+bands = [3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA", "K"]
+focus = []
+skip = ["PY5XYZ/MM", "KH6LC", "KL7RA"]
+notes = 'Gelezen: de regels van 2022 (PDF).'
+score = 'points * mults'
+quotes = [
+]
+
+[[exchange]]
+if = 'he.dxcc in WVE'
+send = '{state}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+points = 1
+
+[[mults]]
+name = 'staat/provincie'
+if = 'he.dxcc in WVE'
+key = 'he.state'
+per = ''
+
+[[mults]]
+name = 'land'
+if = 'he.dxcc not in WVE'
+key = 'he.dxcc'
+per = ''

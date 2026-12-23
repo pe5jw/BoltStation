@@ -1,0 +1,32 @@
+name = "European HF Championship"
+source = "https://euhf.s5cc.eu/rules/euhfc_rules_latest.pdf"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "euhfc", modes = ["CW", "SSB"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band+mode"  # hetzelfde station telt een keer per ...
+sides = ["PA"]
+focus = []
+skip = ["PY5XYZ/MM"]
+notes = 'Alleen EU werkt EU; een paar DX-stations zitten er als ongeldige QSO tussen.'
+score = 'points * mults'
+quotes = [
+]
+
+[[exchange]]
+send = '{year}'
+
+[[points]]
+if = "he.cont == 'EU'"
+points = 1
+
+[[points]]
+points = 0
+
+[[mults]]
+name = 'licentiejaar'
+if = "he.cont == 'EU'"
+key = 'he.year'
+per = 'band'

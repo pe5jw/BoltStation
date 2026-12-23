@@ -20,7 +20,7 @@ on:
         default: false
   push:
     branches: [main, contest]
-    paths: [contest/**, "!contest/boltcluster/**", .github/workflows/contest.yml]
+    paths: [contest/**, "!contest/boltcluster/**", "!contest/simulator/**", .github/workflows/contest.yml]
 
 jobs:
   build:

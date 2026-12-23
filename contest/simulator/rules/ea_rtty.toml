@@ -1,0 +1,47 @@
+name = "EA RTTY"
+source = "https://concursos.ure.es/en/eartty/bases/"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "ea_rtty", modes = ["RTTY"] },
+]
+bands = [3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA", "EA"]
+focus = ["EA", "EA6", "EA8", "EA9"]
+skip = ["PY5XYZ/MM", "KH6LC", "KL7RA", "KP4"]
+notes = "Of KP4, KH6 en KL7 ook als call-area van de VS tellen is niet duidelijk; die zitten niet in de test."
+score = 'points * mults'
+quotes = [
+]
+
+[[exchange]]
+if = 'he.dxcc in SPAIN'
+send = '{ep}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'he.dxcc in SPAIN'
+points = '3 if me.dxcc not in SPAIN else 2'
+
+[[points]]
+points = 1
+
+[[mults]]
+name = 'land'
+key = 'he.dxcc'
+per = 'band'
+
+[[mults]]
+name = 'provincie'
+if = 'he.dxcc in SPAIN'
+key = 'he.ep'
+per = 'band'
+
+[[mults]]
+name = 'call-area'
+if = "he.dxcc in ('K', 'VE', 'JA', 'VK')"
+key = 'he.dxcc + he.wpx[-1]'
+per = 'band'
