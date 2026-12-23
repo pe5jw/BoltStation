@@ -1,0 +1,30 @@
+# Upstream-status: rode melding na de maandagcontrole, met de status per upstream.
+# Draait na engine-update, not1mm-update en renfield-update. Zijn ze alle drie klaar, dan komt er
+# één reactie per week in het issue met label "upstream-check" (dat geeft de GitHub-melding).
+# Het issue zelf toont altijd de laatste stand. Merget en bouwt niets.
+name: upstream-status
+
+on:
+  workflow_run:
+    workflows: [engine-update, not1mm-update, renfield-update]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: upstream-status
+
+jobs:
+  status:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Status bijwerken en melden
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/upstream-status.py

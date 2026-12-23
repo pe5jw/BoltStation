@@ -1,8 +1,8 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index 6d14acb..b0d4811 100644
+index b4772627..2a476aa7 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -859,6 +859,13 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -851,6 +851,13 @@ class MainWindow(QtWidgets.QMainWindow):
          self.voice_process.data_path = fsutils.USER_DATA_PATH
          # BoltStation build: voice macros as TCI TX audio when the radio is on TCI
          voice_keying.tci_audio_client = self.tci_voice_client
@@ -16,7 +16,7 @@ index 6d14acb..b0d4811 100644
          self.voice_process.sounddevice = self.pref.get("sounddevice", "default")
          self.voice_thread.start()
  
-@@ -3012,6 +3019,70 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3024,6 +3031,70 @@ class MainWindow(QtWidgets.QMainWindow):
          ):
              self.rig_control.stopcw()
  
@@ -88,7 +88,7 @@ index 6d14acb..b0d4811 100644
          """The online TCI client when the radio is on TCI, else None (voice keyer)."""
          rig = self.rig_control
 diff --git a/not1mm/voice_keying.py b/not1mm/voice_keying.py
-index c9c57e1..792e1da 100644
+index c9c57e1b..792e1dad 100644
 --- a/not1mm/voice_keying.py
 +++ b/not1mm/voice_keying.py
 @@ -31,6 +31,30 @@ logger = logging.getLogger(__name__)

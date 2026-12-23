@@ -1,8 +1,8 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index f1426de..b82dff9 100644
+index da5b5a09..923b8b17 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -869,6 +869,8 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -861,6 +861,8 @@ class MainWindow(QtWidgets.QMainWindow):
          self.actionBoltStationSetup.triggered.connect(self.setup_boltstation_local)
          self.menuFile.addAction(self.actionBoltStationSetup)
          QtCore.QTimer.singleShot(1500, self.setup_boltstation_voice)
@@ -11,7 +11,7 @@ index f1426de..b82dff9 100644
          self.voice_process.sounddevice = self.pref.get("sounddevice", "default")
          self.voice_thread.start()
  
-@@ -3232,6 +3234,87 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3244,6 +3246,87 @@ class MainWindow(QtWidgets.QMainWindow):
          except (OSError, ValueError):
              return False
  
@@ -99,7 +99,7 @@ index f1426de..b82dff9 100644
      def setup_boltstation_local(self) -> None:
          """BoltStation build: set radio, CW and voice for BoltStation on this pc.
          Reads the TCI port from BoltStation's engine (127.0.0.1 only)."""
-@@ -3335,6 +3418,12 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3347,6 +3430,12 @@ class MainWindow(QtWidgets.QMainWindow):
          Preferences.save()
          self.apply_preferences()
          self.setup_boltstation_voice()
@@ -112,7 +112,7 @@ index f1426de..b82dff9 100644
          voice = (
              f"voice files from {self.pref['boltstation_dvk']}"
              if voice_keying.extra_voice_dirs
-@@ -3347,6 +3436,7 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3359,6 +3448,7 @@ class MainWindow(QtWidgets.QMainWindow):
              f"• Radio: TCI 127.0.0.1:{tci_port}\n"
              "• CW: via CAT (TCI)\n"
              "• Voice: TCI audio, " + voice + "\n"
