@@ -12,6 +12,8 @@ Windows x64 · Linux x64 · geen account · geen cloud · geen telemetrie
 
 ---
 
+> **Gebruik je BoltStation?** [Laat het weten met je call](https://github.com/pe5jw/BoltStation/issues/new?title=Ik%20gebruik%20BoltStation%3A%20%5Bjouw%20call%5D), dan weet ik dat er gebruikers zijn. Je hebt er een gratis GitHub-account voor nodig, en je bericht is openbaar.
+
 BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. Alles draait op je eigen pc: de radio-engine, de DSP en de interface. Er gaat niets naar het internet, behalve wat jij zelf aanzet.
 
 ## Waarom BoltStation
