@@ -1,5 +1,5 @@
 diff --git a/not1mm/plugins/pacc.py b/not1mm/plugins/pacc.py
-index eab72d3..d475586 100644
+index a1a9159a..25c53941 100644
 --- a/not1mm/plugins/pacc.py
 +++ b/not1mm/plugins/pacc.py
 @@ -6,9 +6,11 @@ Find rules at: https://veron.nl/vereniging/commissies-en-werkgroepen/traffic-bur
@@ -74,7 +74,7 @@ index eab72d3..d475586 100644
              province = contact.get("NR")
              return province if province in PROV_SEC else None
          return super().mult_value(slot, contact)
-@@ -95,20 +119,23 @@ class Contest(ContestBase):
+@@ -95,13 +119,15 @@ class Contest(ContestBase):
          """The same side-dependent key as SQL, for counting the log."""
          if slot == 1:
              if self.im_dutch():
@@ -88,23 +88,14 @@ index eab72d3..d475586 100644
              return f"CASE WHEN NR IN ({PROVINCE_LIST}) THEN NR END"
          return super().mult_sql(slot)
  
-     def set_contact_vars(self):
--        """The reports and the exchange; this contest marks no multipliers."""
-+        """The reports and the exchange, then the new-multiplier mark."""
-         parent = self.parent
-         parent.contact["SNT"] = parent.fields.SNTText.text()
-         parent.contact["RCV"] = parent.fields.RCVText.text()
-         parent.contact["NR"] = parent.fields.RcvNrText.text().upper()
-         parent.contact["SentNr"] = parent.fields.SntNrText.text()
--
 -    def recalculate_mults(self):
 -        """Nothing to mark: the count comes from the log, not the M column."""
-+        self.mark_multipliers()
- 
+-
      def populate_history_info_line(self):
          """Show what call history knows about the station."""
+         parent = self.parent
 diff --git a/test/plugin_pacc_tests.py b/test/plugin_pacc_tests.py
-index 9cf26d3..93120b1 100644
+index 9cf26d3d..93120b13 100644
 --- a/test/plugin_pacc_tests.py
 +++ b/test/plugin_pacc_tests.py
 @@ -43,3 +43,64 @@ def _ctx(mycall, hiscall, is_dupe=0):
