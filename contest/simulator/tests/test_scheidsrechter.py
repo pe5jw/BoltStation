@@ -117,3 +117,12 @@ def test_citaten_vergelijken():
 def test_passages_over_de_telling():
     text = "Welkom\nDatum\nQSO points\n\n3 per verbinding\nPrijzen\nContact"
     assert rulecheck.passages(text) == ["Datum", "QSO points", "3 per verbinding"]
+
+
+def test_wachtpagina_is_geen_gewijzigd_reglement(monkeypatch, capsys):
+    rules = load_all()["cq_ww_cw"][0]
+    monkeypatch.setattr(rulecheck, "fetch", lambda url: "Checking your browser")
+    assert rulecheck.check([rules]) == 0
+    assert "NIET BEREIKBAAR" in capsys.readouterr().out
+    monkeypatch.setattr(rulecheck, "fetch", lambda url: "Two points per QSO")
+    assert rulecheck.check([rules]) == 1

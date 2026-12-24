@@ -1,7 +1,8 @@
 """Haalt de reglementen op en kijkt of de geciteerde zinnen er nog staan.
 
 Zo valt een regelwijziging op voordat iemand op een oud reglement vertrouwt. Een pagina die
-niet bereikbaar is, is geen fout maar wordt wel gemeld.
+niet bereikbaar is, is geen fout maar wordt wel gemeld. Dat geldt ook voor een pagina zonder
+één woord over punten of multipliers: dan stuurt de site iets anders, zoals een wachtpagina.
 """
 
 from __future__ import annotations
@@ -79,9 +80,12 @@ def passages(text: str, width: int = 1) -> list[str]:
 
 def _one(rules: Rules) -> tuple[Rules, str, str]:
     try:
-        return rules, fetch(rules.source), ""
+        text = fetch(rules.source)
     except Exception as err:  # noqa: BLE001 - netwerk, certificaat, PDF: alles melden
         return rules, "", f"{type(err).__name__}: {err}"
+    if rules.quotes and not SCORING.search(text):
+        return rules, "", f"geen reglement ontvangen, wel: {' '.join(text.split())[:120]!r}"
+    return rules, text, ""
 
 
 def check(rules: list[Rules], folder: Path | None = None) -> int:
