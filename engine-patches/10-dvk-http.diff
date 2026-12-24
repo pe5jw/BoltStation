@@ -1,9 +1,9 @@
 diff --git a/StationEngine/BoltStationDvk.cs b/StationEngine/BoltStationDvk.cs
 new file mode 100644
-index 0000000..15d6df8
+index 0000000..2226fec
 --- /dev/null
 +++ b/StationEngine/BoltStationDvk.cs
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,203 @@
 +// SPDX-License-Identifier: GPL-2.0-or-later
 +// BoltStation: spraakgeheugens (DVK) ook voor de webtoegang. Dezelfde bestanden als
 +// de desktop-app gebruikt: <data>/dvk/F1.wav … F8.wav en labels.json.
@@ -14,6 +14,12 @@ index 0000000..15d6df8
 +//   DELETE /api/boltstation/dvk/{slot}
 +//   GET    /api/boltstation/dvk-labels     → { "1": "CQ", … }
 +//   PUT    /api/boltstation/dvk-labels     ← { "1": "CQ", … }
++//   GET    /api/boltstation/dvk-operator   → { "current": "PE5JW" | null, "list": ["PA3X", …] }
++//   PUT    /api/boltstation/dvk-operator   ← { "operator": "PE5JW" | null }
++//
++// Multi-op: elke operator heeft eigen opnames in <data>/dvk/<CALL>/; de actieve
++// operator staat in <data>/dvk/operator.txt (gedeeld met de app en Not1MM-plus).
++// Ontbreekt een bestand bij de operator, dan geldt dat uit <data>/dvk.
 +
 +using System.Text.Json;
 +
@@ -23,7 +29,7 @@ index 0000000..15d6df8
 +{
 +    private const int MaxWavBytes = 8 * 1024 * 1024;
 +
-+    private static string Dir()
++    private static string BaseDir()
 +    {
 +        var data = Environment.GetEnvironmentVariable("BOLTSTATION_DATA_DIR");
 +        if (string.IsNullOrEmpty(data))
@@ -31,6 +37,45 @@ index 0000000..15d6df8
 +        var dir = Path.Combine(data, "dvk");
 +        Directory.CreateDirectory(dir);
 +        return dir;
++    }
++
++    private static string? CleanOperator(string? raw)
++    {
++        var s = (raw ?? "").Trim().ToUpperInvariant().Replace('/', '-');
++        if (s.Length == 0 || s.Length > 16) return null;
++        foreach (var c in s)
++            if (!(c is >= 'A' and <= 'Z' or >= '0' and <= '9' or '-')) return null;
++        return s;
++    }
++
++    private static string? Operator()
++    {
++        try
++        {
++            var f = Path.Combine(BaseDir(), "operator.txt");
++            return File.Exists(f) ? CleanOperator(File.ReadAllText(f)) : null;
++        }
++        catch (IOException)
++        {
++            return null;
++        }
++    }
++
++    // map om in op te slaan: die van de operator, anders de gewone
++    private static string Dir()
++    {
++        var op = Operator();
++        if (op is null) return BaseDir();
++        var dir = Path.Combine(BaseDir(), op);
++        Directory.CreateDirectory(dir);
++        return dir;
++    }
++
++    // bestand om te lezen: bij de operator, anders uit de gewone map
++    private static string ReadFile(string name)
++    {
++        var own = Path.Combine(Dir(), name);
++        return File.Exists(own) ? own : Path.Combine(BaseDir(), name);
 +    }
 +
 +    private static string? SlotFile(int slot) =>
@@ -41,10 +86,14 @@ index 0000000..15d6df8
 +        app.MapGet("/api/boltstation/dvk", () =>
 +        {
 +            var list = new List<object>();
++            var own = Dir();
++            var shared = own != BaseDir();
 +            for (int slot = 1; slot <= 8; slot++)
 +            {
 +                var f = SlotFile(slot)!;
-+                if (File.Exists(f)) list.Add(new { slot, bytes = new FileInfo(f).Length });
++                if (File.Exists(f)) list.Add(new { slot, bytes = new FileInfo(f).Length, shared = false });
++                else if (File.Exists(ReadFile($"F{slot}.wav")))
++                    list.Add(new { slot, bytes = new FileInfo(ReadFile($"F{slot}.wav")).Length, shared });
 +            }
 +            return Results.Ok(list);
 +        });
@@ -53,6 +102,7 @@ index 0000000..15d6df8
 +        {
 +            var f = SlotFile(slot);
 +            if (f is null) return Results.BadRequest(new { error = "ongeldig geheugen" });
++            f = ReadFile($"F{slot}.wav");
 +            if (!File.Exists(f)) return Results.NotFound();
 +            return Results.File(File.ReadAllBytes(f), "audio/wav");
 +        });
@@ -88,7 +138,7 @@ index 0000000..15d6df8
 +
 +        app.MapGet("/api/boltstation/dvk-labels", () =>
 +        {
-+            var f = Path.Combine(Dir(), "labels.json");
++            var f = ReadFile("labels.json");
 +            try
 +            {
 +                if (File.Exists(f)) return Results.Text(File.ReadAllText(f), "application/json");
@@ -117,6 +167,42 @@ index 0000000..15d6df8
 +            await File.WriteAllTextAsync(
 +                Path.Combine(Dir(), "labels.json"),
 +                JsonSerializer.Serialize(clean, new JsonSerializerOptions { WriteIndented = true })).ConfigureAwait(false);
++            return Results.NoContent();
++        });
++
++        app.MapGet("/api/boltstation/dvk-operator", () =>
++        {
++            var list = Directory.GetDirectories(BaseDir())
++                .Select(d => Path.GetFileName(d) ?? "")
++                .Where(n => n != "letters" && CleanOperator(n) == n)
++                .OrderBy(n => n, StringComparer.Ordinal)
++                .ToList();
++            return Results.Ok(new { current = Operator(), list });
++        });
++
++        app.MapPut("/api/boltstation/dvk-operator", async (HttpRequest req) =>
++        {
++            string? raw = null;
++            try
++            {
++                using var doc = await JsonDocument.ParseAsync(req.Body).ConfigureAwait(false);
++                if (doc.RootElement.TryGetProperty("operator", out var v) && v.ValueKind == JsonValueKind.String)
++                    raw = v.GetString();
++            }
++            catch (JsonException)
++            {
++                return Results.BadRequest(new { error = "ongeldig verzoek" });
++            }
++            var f = Path.Combine(BaseDir(), "operator.txt");
++            if (string.IsNullOrWhiteSpace(raw))
++            {
++                if (File.Exists(f)) File.Delete(f);
++                return Results.NoContent();
++            }
++            var op = CleanOperator(raw);
++            if (op is null) return Results.BadRequest(new { error = "ongeldige roepnaam" });
++            Directory.CreateDirectory(Path.Combine(BaseDir(), op));
++            await File.WriteAllTextAsync(f, op).ConfigureAwait(false);
 +            return Results.NoContent();
 +        });
 +    }

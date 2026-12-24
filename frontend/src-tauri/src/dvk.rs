@@ -7,10 +7,94 @@ use tauri::ipc::{InvokeBody, Request, Response};
 
 const MAX_BYTES: usize = 8 * 1024 * 1024;
 
-fn dir() -> PathBuf {
+// ── operator ───────────────────────────────────────────────────────────────
+// Bij multi-op heeft elke operator eigen opnames: <data>/dvk/<CALL>/F1.wav …,
+// labels.json en letters/. De actieve operator staat in <data>/dvk/operator.txt,
+// zodat de app, de webtoegang (engine-patch 10) en Not1MM-plus (N14, schrijft
+// het bij Ctrl+O / OPON) hetzelfde gebruiken. Ontbreekt een bestand bij de
+// operator, dan geldt dat van de gewone map (<data>/dvk).
+
+fn base_dir() -> PathBuf {
     let d = crate::engine::data_dir().join("dvk");
     let _ = std::fs::create_dir_all(&d);
     d
+}
+
+/// Roepnaam als mapnaam: hoofdletters, cijfers en '-' ('/' wordt '-'), max. 16.
+pub fn clean_operator(raw: &str) -> Option<String> {
+    let s: String = raw.trim().to_ascii_uppercase().replace('/', "-");
+    let ok = !s.is_empty() && s.len() <= 16 && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+    ok.then_some(s)
+}
+
+fn operator() -> Option<String> {
+    let t = std::fs::read_to_string(base_dir().join("operator.txt")).ok()?;
+    clean_operator(&t)
+}
+
+/// Map waarin opgeslagen wordt: die van de operator, anders de gewone.
+fn dir() -> PathBuf {
+    let base = base_dir();
+    match operator() {
+        Some(op) => {
+            let d = base.join(op);
+            let _ = std::fs::create_dir_all(&d);
+            d
+        }
+        None => base,
+    }
+}
+
+/// Bestand om te lezen: bij de operator, anders uit de gewone map.
+fn read_file(name: &str) -> PathBuf {
+    let own = dir().join(name);
+    if own.is_file() {
+        own
+    } else {
+        base_dir().join(name)
+    }
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DvkOperators {
+    current: Option<String>,
+    list: Vec<String>,
+}
+
+/// Actieve operator en de operators die een eigen map hebben.
+#[tauri::command]
+pub fn dvk_operator() -> DvkOperators {
+    let mut list: Vec<String> = std::fs::read_dir(base_dir())
+        .map(|rd| {
+            rd.filter_map(|e| e.ok())
+                .filter(|e| e.path().is_dir())
+                .filter_map(|e| e.file_name().to_str().map(str::to_string))
+                .filter(|n| n != "letters" && clean_operator(n).as_deref() == Some(n.as_str()))
+                .collect()
+        })
+        .unwrap_or_default();
+    list.sort();
+    DvkOperators { current: operator(), list }
+}
+
+/// Operator kiezen (leeg = geen: de gewone map).
+#[tauri::command]
+pub fn dvk_set_operator(op: Option<String>) -> Result<(), String> {
+    let f = base_dir().join("operator.txt");
+    match op.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        None => {
+            if f.exists() {
+                std::fs::remove_file(f).map_err(|e| e.to_string())?;
+            }
+            Ok(())
+        }
+        Some(raw) => {
+            let op = clean_operator(raw).ok_or_else(|| tr!("ongeldige roepnaam: {raw}", "invalid callsign: {raw}", "ungültiges Rufzeichen: {raw}"))?;
+            std::fs::create_dir_all(base_dir().join(&op)).map_err(|e| e.to_string())?;
+            std::fs::write(f, op).map_err(|e| e.to_string())
+        }
+    }
 }
 
 fn slot_file(slot: u32) -> Result<PathBuf, String> {
@@ -26,14 +110,22 @@ fn slot_file(slot: u32) -> Result<PathBuf, String> {
 pub struct DvkSlot {
     slot: u32,
     bytes: u64,
+    /// uit de gewone map (de operator heeft dit geheugen niet zelf)
+    shared: bool,
 }
 
 #[tauri::command]
 pub fn dvk_list() -> Vec<DvkSlot> {
+    let own = dir();
+    let base = base_dir();
     (1..=8)
         .filter_map(|slot| {
-            let m = std::fs::metadata(dir().join(format!("F{slot}.wav"))).ok()?;
-            Some(DvkSlot { slot, bytes: m.len() })
+            let name = format!("F{slot}.wav");
+            if let Ok(m) = std::fs::metadata(own.join(&name)) {
+                return Some(DvkSlot { slot, bytes: m.len(), shared: false });
+            }
+            let m = std::fs::metadata(base.join(&name)).ok()?;
+            Some(DvkSlot { slot, bytes: m.len(), shared: own != base })
         })
         .collect()
 }
@@ -58,7 +150,8 @@ pub fn dvk_save(request: Request<'_>) -> Result<(), String> {
 
 #[tauri::command]
 pub fn dvk_load(slot: u32) -> Result<Response, String> {
-    let data = std::fs::read(slot_file(slot)?).map_err(|e| e.to_string())?;
+    slot_file(slot)?;
+    let data = std::fs::read(read_file(&format!("F{slot}.wav"))).map_err(|e| e.to_string())?;
     Ok(Response::new(data))
 }
 
@@ -73,7 +166,7 @@ pub fn dvk_delete(slot: u32) -> Result<(), String> {
 
 #[tauri::command]
 pub fn dvk_labels() -> serde_json::Value {
-    std::fs::read_to_string(dir().join("labels.json"))
+    std::fs::read_to_string(read_file("labels.json"))
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_else(|| serde_json::json!({}))
