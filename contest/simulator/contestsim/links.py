@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-import importlib
 import io
 from contextlib import redirect_stdout
 from dataclasses import dataclass
+
+from .renfield_driver import _plugin
 
 
 @dataclass
@@ -26,7 +27,7 @@ def check() -> list[Link]:
         with redirect_stdout(io.StringIO()):
             contest = load_contest(name, None)
             try:
-                server = importlib.import_module(f"renfield.plugins.{name}")
+                server = _plugin(name)
             except ImportError:
                 server = None
         result.append(Link(name, _problem(contest, server)))

@@ -17,6 +17,11 @@ QSOS = [
     ("UA9ABC", "UA9", "UA9", "14"),
     ("R0AA", "UA9", "R0", "14"),
     ("KH6ABC", "KH6", "KH6", "14"),  # Hawaii: eigen land, geen call-gebied
+    ("VE1ABC", "VE", "VE1", "14"),
+    ("VO1ABC", "VE", "VO1", "14"),  # patch R5: VO en VY zijn eigen districten
+    ("VY1ABC", "VE", "VY1", "14"),
+    ("IT9ABC", "IT9", "IT9", "14"),  # niet op de DXCC-lijst: Italië
+    ("I2ABC", "I", "I2", "14"),
 ]
 
 
@@ -54,9 +59,9 @@ def test_dutch_entrant_counts_countries_and_call_areas():
     app = _app("GD", "PE5JW")
     for qso in QSOS:
         app.database.add(*qso)
-    # K-1 (14), K-6, K-1 (7), JA-1, DL, PA, UA9-9, UA9-0, KH6
-    assert pacc.show_mults(app) == 9
-    assert pacc.calc_score(app) == 10 * 9
+    # K-1 (14), K-6, K-1 (7), JA-1, DL, PA, UA9-9, UA9-0, KH6, VE-1, VE-VO1, VE-VY1, I
+    assert pacc.show_mults(app) == 13
+    assert pacc.calc_score(app) == 15 * 13
 
 
 def test_foreign_entrant_counts_provinces():

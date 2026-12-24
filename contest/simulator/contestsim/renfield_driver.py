@@ -47,4 +47,7 @@ class Renfield:
 
 
 def _plugin(name: str):
-    return importlib.import_module(f"renfield.plugins.{name}")
+    """De plug-in zoals Renfield-plus hem laadt, met de eigen telregels."""
+    from renfield_plus.scoring import load_contest
+
+    return load_contest(name, lambda file: importlib.import_module(f"renfield.plugins.{file}"))

@@ -107,12 +107,17 @@ DXLOG_INDEXES = (
 # gaat het om vaste tekst (_C), kolomnamen uit het schema (_columns) of een getal
 # dat vooraf gecontroleerd is; waarden gaan altijd via ?. Die regels hebben noqa.
 _C = "ContestName = ? COLLATE NOCASE"
+# Voor de telling zijn LSB en USB dezelfde mode.
+MODE_GROUP = "CASE WHEN Mode IN ('LSB', 'USB', 'SSB', 'PH') THEN 'SSB' ELSE Mode END"
 
 
 class SafeDataBase(DataBase):
     """DataBase met geparametriseerde SQL en betrouwbare schrijfresultaten."""
 
     current_contest = ""
+    # Dupe-regel van de contest: 1 per contest, 2 per band, 3 per band en mode. Bij een andere
+    # waarde (geen regel, of per tijdvak) tellen alle QSO's.
+    dupe_type = 4
 
     # ------------------------------------------------------------------ setup
 
@@ -151,6 +156,7 @@ class SafeDataBase(DataBase):
         other.app_data_dir = self.app_data_dir
         other.database = self.database
         other.current_contest = self.current_contest
+        other.dupe_type = self.dupe_type
         other._columns = dict(self._columns)
         other._lock = threading.RLock()
         other._conn = None
@@ -533,6 +539,33 @@ class SafeDataBase(DataBase):
             worked.setdefault(row.get("Call"), []).append(row["Band"])
         return worked
 
+    def _scoring_points(self) -> str:
+        """SQL voor de punten van een QSO, met 0 voor een dupe tussen werkplekken.
+
+        Een werkplek geeft zijn eigen dupes al 0 punten, maar kent het log van de andere
+        niet. Per station (per band, per mode) telt daarom alleen het eerste QSO waar
+        punten voor zijn.
+        """
+        scope = {
+            1: "Call",
+            2: "Call, Band",
+            3: f"Call, Band, {MODE_GROUP}",
+        }.get(self.dupe_type)
+        if scope is None:
+            return "Points"
+        return (
+            f"CASE WHEN row_number() OVER (PARTITION BY {scope} "
+            "ORDER BY Points = 0, TS, rowid) = 1 THEN Points ELSE 0 END"
+        )
+
+    def fetch_points(self) -> dict:
+        """Som van de punten; een dupe tussen twee werkplekken telt één keer."""
+        return self._one(
+            f"select sum(scored) as Points from "  # noqa: S608
+            f"(select {self._scoring_points()} as scored from dxlog where {_C});",
+            (self.current_contest,),
+        )
+
     def get_statistics(self) -> list:
         query = f"""select
                     Band,
@@ -544,7 +577,7 @@ class SafeDataBase(DataBase):
                 from (
                     select
                         Band,
-                        Points,
+                        {self._scoring_points()} as Points,
                         CASE
                             WHEN Mode IN ('LSB','USB','SSB','FM','AM') THEN 'PH'
                             WHEN Mode IN ('CW','CW-R') THEN 'CW'
@@ -569,7 +602,7 @@ class SafeDataBase(DataBase):
                 log.error("get_statistics: %s", exception)
                 return []
 
-        return self._cached(("stats", self.current_contest), run)
+        return self._cached(("stats", self.current_contest, self.dupe_type), run)
 
 
 def _install_simple_queries() -> None:
@@ -607,7 +640,6 @@ def _install_simple_queries() -> None:
         ("check_dupe_on_band_mode", "select count(*) as isdupe from dxlog where Call = ? and Mode = ? and Band = ? and {C};", lambda call, band, mode: (call, mode, band)),
         ("check_dupe_on_band", "select count(*) as isdupe from dxlog where Call = ? and Band = ? and {C};", lambda call, band: (call, band)),
         ("check_dupe", "select count(*) as isdupe from dxlog where Call = ? and {C};", lambda call: (call,)),
-        ("fetch_points", "select sum(Points) as Points from dxlog where {C};", lambda: ()),
         ("fetch_qso_count", "select count(*) as qsos from dxlog where {C};", lambda: ()),
         ("get_unique_band_and_mode", "select count(DISTINCT(band || ':' || mode)) as mult from dxlog where {C};", lambda: ()),
         ("get_serial", "select max(SentNR) + 1 as serial_nr from DXLOG where {C};", lambda: ()),

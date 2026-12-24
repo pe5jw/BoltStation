@@ -45,6 +45,9 @@ plug-in in Not1MM. Lees het reglement zelf; neem niets over uit de plug-in, want
 de simulator de fout met de fout. Stationskenmerken (`he.prov`, `he.dok`, ...) staan in
 `contestsim/world.py`.
 
+De telling in multi staat in `contest/renfield/plus/src/renfield_plus/scoring.py`. Zonder regel daar
+telt de plug-in van het originele Renfield, en die telt vaak per werkplek.
+
 ## Grenzen
 
 - Een afwijking is zo goed als het reglement in `rules/`. Onduidelijke punten staan onder `notes`

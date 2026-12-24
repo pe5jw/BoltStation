@@ -20,6 +20,18 @@ def test_goede_contests_blijven_goed(contest):
     assert [(r.app, r.status, r.message) for r in report.results if r.status != GOOD] == []
 
 
+# Stew Perry: Not1MM meet de afstand vanaf de hoek van het vak, wij vanaf het midden.
+MULTI = [name for name in KNOWN if name != "stew_perry_topband"]
+
+
+@pytest.mark.parametrize("contest", MULTI)
+def test_multi_telt_elke_contest_goed(contest):
+    """Ook met dezelfde stations op meer werkplekken."""
+    rules, info = KNOWN[contest]
+    report = run(rules, info, rules.sides[0], "dubbel", count=150)
+    assert (report.multi.status, report.multi.message) == (GOOD, "")
+
+
 def test_een_fout_in_een_app_wordt_gevonden(monkeypatch):
     """Zou de vergelijking een verkeerde puntentelling echt zien?"""
     from not1mm.plugins import cq_ww_cw

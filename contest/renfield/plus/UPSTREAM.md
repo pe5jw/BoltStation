@@ -11,6 +11,8 @@ Gebaseerd op renfield **26.10.4** (vastgelegd in `tests/upstream_fingerprint.jso
 | `Application.database` | Na `super().__init__()` vervangen door `SafeDataBase` | Zodat alles (ook plug-ins) de veilige versie gebruikt |
 | `Application.log_info` | Regels bufferen, één keer per tik tekenen, max. 300 | CPU bij drukte |
 | `Application.update_contacts_window`, `update_scoring_window` | Rekenen in een achtergrond-thread met een eigen lezer (`SafeDataBase.reader()`), daarna `ContactsInfo.on_update` en `ScoringInfo.on_update` van upstream met de uitkomst | Bij 50.000 QSO's kostte dat 170 ms per verversing in de interface |
+| Plug-ins: `cabrillo_name`, `dupe_type`, `show_mults`, `calc_score` | `scoring.load_contest` zet eigen regels in een kopie van de plug-in; Cabrillo blijft van upstream | Tellen over alle werkplekken; namen gelijk aan Not1MM |
+| `DataBase.fetch_points`, `get_statistics` | Dupes tussen werkplekken tellen één keer (`dupe_type`) | Anders telt elk dubbel QSO mee |
 | `DataBase.exec_sql`, `exec_sql_mult` | Zelfde gedrag, via de vaste verbinding; `exec_sql` gecachet tot de volgende write | Score-queries van plug-ins |
 
 Alles anders (widgets, plug-ins, Cabrillo, ADIF, pulse) blijft het origineel. Dat zijn ongeveer 20.000 regels die we niet hoeven bij te houden.

@@ -219,6 +219,7 @@ class PacketHandler:
             return
         self.app.contest = module
         self.app.database.current_contest = module.cabrillo_name
+        self.app.database.dupe_type = getattr(module, "dupe_type", 4)
         self.app.station = data.get("Station", {}) or {}
         self.app.contest_settings = data
         out.refresh |= {"contest", "contacts", "scoring"}
@@ -233,5 +234,6 @@ class PacketHandler:
             return
         self.app.contest = module
         self.app.database.current_contest = module.cabrillo_name
+        self.app.database.dupe_type = getattr(module, "dupe_type", 4)
         out.refresh |= {"contest", "contacts", "scoring"}
         out.messages.append(f"Active contest set to {name}")
