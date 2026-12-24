@@ -97,7 +97,7 @@ De andere operator-pc's hebben alleen Not1MM-plus nodig.
 - `renfield-plus.exe --monitor 0.0.0.0 8100` — de contest-monitor: wereldkaart met gewerkte stations en
   grayline, score, rate per werkplek, banden per uur en de laatste QSO's: `http://<pc>:8100`. Kan samen
   met `--web` (bv. `--web 0.0.0.0 8000 --monitor 0.0.0.0 8100`).
-  Klik op de titel van een onderdeel om het in of uit te klappen. `http://<pc>:8100/kaart` toont alleen de
+  Met de knoppen bij *Tonen* (bovenin) zet je elk venster aan of uit. `http://<pc>:8100/kaart` toont alleen de
   kaart, schermvullend (handig voor een tweede scherm).
 - De monitor kun je ook in het Renfield-scherm aan- en uitzetten met de toets `m` (of klik op *Monitor aan/uit*
   onderin). Zonder `--monitor` start hij dan op poort 8100, ook bereikbaar op het LAN.

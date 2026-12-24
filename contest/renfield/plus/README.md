@@ -86,7 +86,7 @@ Renfield-plus die opnieuw over het hele log. dxpedition en randomgram hebben ook
   band en mode zitten;
 - rate per werkplek in de tijd, QSO's per band per uur en de laatste QSO's.
 
-Elk onderdeel klap je in en uit met zijn titel (de browser onthoudt het). `/kaart` is een pagina met
+Met de knoppen bij *Tonen* zet je elk venster aan of uit; de rest schuift door (de browser onthoudt het). `/kaart` is een pagina met
 alleen de kaart en de band- en modeknoppen, schermvullend.
 
 De pagina leest alleen (eigen databaseverbinding, alleen GET) en komt helemaal uit het pakket: geen

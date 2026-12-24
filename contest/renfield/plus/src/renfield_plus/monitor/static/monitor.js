@@ -52,35 +52,31 @@
   $(MAP_ONLY ? "view-map" : "view-all").setAttribute("aria-current", "page");
   for (const a of document.querySelectorAll(".views a")) a.href = a.getAttribute("href") + location.search;
 
-  // Onderdelen in- en uitklappen; de pagina onthoudt wat dicht is.
-  const FOLD_KEY = "renfield-monitor-dicht";
-  const folded = new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || "[]"));
-  for (const panel of document.querySelectorAll(".panel")) {
-    const id = [...panel.classList].find((c) => c.endsWith("-panel"));
-    const btn = panel.querySelector(".fold");
-    // Een duidelijke knop rechtsboven; de titel zelf klikt ook.
-    const corner = document.createElement("button");
-    corner.type = "button"; corner.className = "fold-corner";
-    panel.querySelector(".panel-head").appendChild(corner);
-    const apply = () => {
-      const closed = !MAP_ONLY && folded.has(id);
-      panel.classList.toggle("collapsed", closed);
-      btn.setAttribute("aria-expanded", String(!closed));
-      corner.setAttribute("aria-expanded", String(!closed));
-      corner.textContent = closed ? "Uitklappen" : "Inklappen";
-      corner.title = closed ? "Dit onderdeel weer tonen" : "Dit onderdeel inklappen";
-    };
-    corner.addEventListener("click", () => btn.click());
-    btn.addEventListener("click", () => {
-      if (MAP_ONLY) return;
-      folded.has(id) ? folded.delete(id) : folded.add(id);
-      localStorage.setItem(FOLD_KEY, JSON.stringify([...folded]));
-      apply();
-      if (typeof render === "function" && store.state) render();
-    });
-    apply();
+  // Vensters aan/uit met de knoppen bovenin; wat uit staat verdwijnt, de rest schuift door.
+  const HIDE_KEY = "renfield-monitor-uit";
+  const off = new Set(JSON.parse(localStorage.getItem(HIDE_KEY) || "[]"));
+  const PANELS = [...document.querySelectorAll(".panel")].map((panel) => ({
+    panel, id: [...panel.classList].find((c) => c.endsWith("-panel")), title: panel.querySelector("h2").textContent,
+  }));
+  function layout() {
+    for (const { panel, id } of PANELS) panel.hidden = !MAP_ONLY && off.has(id);
+    const filled = [...document.querySelectorAll(".col")].filter((col) => [...col.children].some((p) => !p.hidden));
+    for (const col of document.querySelectorAll(".col")) col.hidden = !filled.includes(col);
+    $("grid").classList.toggle("one", filled.length < 2);
+    for (const btn of document.querySelectorAll("#toggles .chip")) btn.setAttribute("aria-pressed", String(!off.has(btn.dataset.id)));
   }
-
+  for (const { id, title } of PANELS) {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "chip"; btn.dataset.id = id; btn.textContent = title;
+    btn.addEventListener("click", () => {
+      off.has(id) ? off.delete(id) : off.add(id);
+      localStorage.setItem(HIDE_KEY, JSON.stringify([...off]));
+      layout();
+      if (store.state) render();
+    });
+    $("toggles").appendChild(btn);
+  }
+  layout();
   const store = { qsos: [], lastRowid: 0, state: null, activity: null, hidden: new Set(), hiddenModes: new Set(), online: true };
 
   async function getJSON(url) {
