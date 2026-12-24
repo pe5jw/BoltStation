@@ -1,0 +1,79 @@
+diff --git a/renfield/plugins/pacc.py b/renfield/plugins/pacc.py
+index 62506df..6099876 100644
+--- a/renfield/plugins/pacc.py
++++ b/renfield/plugins/pacc.py
+@@ -1,8 +1,15 @@
+-"""Dutch PACC Contest"""
++"""Dutch PACC Contest
++
++Multipliers (rules 2026): a Dutch entrant counts each DXCC country (PA
++included) once per band and mode, and for UA8/UA9/UA0, CE, JA, LU, PY, VE,
++USA, VK, ZS and ZL each call area instead of the country.  A foreign entrant
++counts each Dutch province once per band and mode.  Score: points x mults.
++"""
+ 
+ # pylint: disable=invalid-name, unused-argument, unused-variable, c-extension-no-member, unused-import
+ 
+ import datetime
++import re
+ from pathlib import Path
+ 
+ try:
+@@ -40,20 +47,39 @@ PROV_SEC = [
+ ]
+ 
+ 
++# Countries whose call areas count as separate multipliers for a Dutch entrant,
++# by their primary prefix in cty.  Asiatic Russia's areas are 8, 9 and 0.
++CALL_AREA_COUNTRIES = ("UA9", "CE", "JA", "LU", "PY", "VE", "K", "VK", "ZS", "ZL")
++CALL_AREA_LIST = ", ".join(f"'{country}'" for country in CALL_AREA_COUNTRIES)
++PROVINCE_LIST = ", ".join(f"'{province}'" for province in PROV_SEC)
++
++# The Dutch side's multiplier: the country, or country plus call area (the
++# digit of the WPX prefix, so W1AW/4 is area 4).  Same rule as Not1MM-plus N8.
++DUTCH_MULT_SQL = (
++    f"CASE WHEN CountryPrefix IN ({CALL_AREA_LIST}) "
++    "AND substr(WPXPrefix, -1) BETWEEN '0' AND '9' "
++    "THEN CountryPrefix || '-' || substr(WPXPrefix, -1) "
++    "WHEN CountryPrefix != '' THEN CountryPrefix END"
++)
++FOREIGN_MULT_SQL = f"CASE WHEN NR IN ({PROVINCE_LIST}) THEN NR END"
++
++
+ def im_dutch(self):
+-    my_exchange = str(self.contest_settings.get("SentExchange", 0))
+-    return my_exchange.isalpha()
++    """True for a Dutch entrant: a province as sent exchange, or a PA-PI call."""
++    my_exchange = str(self.contest_settings.get("SentExchange", "") or "").strip()
++    if my_exchange:
++        return my_exchange.split()[-1].upper() in PROV_SEC or my_exchange.isalpha()
++    call = str((getattr(self, "station", None) or {}).get("Call", "") or "").upper()
++    return bool(re.match(r"^P[A-I][0-9]", call))
+ 
+ 
+ def show_mults(self):
+     """Return display string for mults"""
+-
+-    sql = ""
+-    if im_dutch(self) is False:
+-        sql = f"select count(DISTINCT(NR || ':' || Band || ':' || Mode)) as mult_count from dxlog where ContestName = '{self.database.current_contest}' and NR in ('DR','FL','FR','GD','GR','LB','NB','NH','OV','UT','ZH','ZL');"
+-    else:
+-        sql = f"select count(DISTINCT(CountryPrefix || ':' || Band || ':' || Mode)) as mult_count from dxlog where ContestName = '{self.database.current_contest}';"
+-
++    key = DUTCH_MULT_SQL if im_dutch(self) else FOREIGN_MULT_SQL
++    sql = (
++        f"select count(DISTINCT(({key}) || ':' || Band || ':' || Mode)) as mult_count "
++        f"from dxlog where ContestName = '{self.database.current_contest}';"
++    )
+     result = self.database.exec_sql(sql)
+     if result:
+         return result.get("mult_count", 0)
+@@ -77,7 +103,7 @@ def calc_score(self):
+         if score is None:
+             score = "0"
+         if int(mults) > 0:
+-            contest_points = int(score) * (int(mults) + 1)
++            contest_points = int(score) * int(mults)
+             return contest_points
+         contest_points = int(score)
+         return contest_points

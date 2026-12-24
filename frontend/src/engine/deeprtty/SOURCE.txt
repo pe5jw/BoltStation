@@ -1,0 +1,1 @@
+e04/DeepRTTY commit 9cc243b (2026-12-12), model.onnx sha256 84b80f2cdea5b8bc21564ab2aa42839ee81d25b614a98309d9bef0ef1230bfa7

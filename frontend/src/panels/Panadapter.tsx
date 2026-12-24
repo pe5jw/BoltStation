@@ -1,3 +1,4 @@
+import { applyEngineDisplay, useLowPower } from "../engine/lowpower";
 import { passbandHz, type EngineState, type RxMode, type SpotInfo } from "../engine/client";
 import { rttyRfOffsets } from "../engine/rtty";
 import { digSub, pskTone, setPskTone } from "../engine/digmode";
@@ -177,12 +178,18 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
   const notchesRef = useRef(notches);
   notchesRef.current = notches;
 
-  // Canvas-afmetingen volgen het element (device-pixels).
+  // Canvas-afmetingen volgen het element (device-pixels; in de zuinige stand schermpixels).
+  const saving = useLowPower();
+  // zuinige stand ook na (opnieuw) verbinden bij de engine afdwingen
+  const connected = state?.status === "Connected";
+  useEffect(() => {
+    if (connected && saving) void applyEngineDisplay(engine, true);
+  }, [connected, saving, engine]);
   useEffect(() => {
     const ro = new ResizeObserver(() => {
       const sc = specRef.current;
       if (sc) setSpecBox((b) => (b.top === sc.offsetTop && b.height === sc.offsetHeight ? b : { top: sc.offsetTop, height: sc.offsetHeight }));
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = saving ? 1 : window.devicePixelRatio || 1;
       for (const c of [specRef.current, wfRef.current]) {
         if (!c) continue;
         const r = c.getBoundingClientRect();
@@ -196,7 +203,7 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
     });
     if (wrapRef.current) ro.observe(wrapRef.current);
     return () => ro.disconnect();
-  }, []);
+  }, [saving]);
 
   useEffect(() => {
     let raf = 0;
@@ -369,7 +376,7 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
         }
         const sc2 = specColors();
         sx.strokeStyle = sc2.line;
-        sx.lineWidth = Math.max(1, window.devicePixelRatio);
+        sx.lineWidth = Math.max(1, W / Math.max(1, sc.clientWidth));
         sx.stroke();
         if (sc2.fill !== "none") {
           sx.lineTo(W, H);
@@ -717,6 +724,7 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
           }}
         />
         <canvas ref={wfRef} className="pan-wf" style={{ flex: 1 - split }} />
+        {view && <FreqGrid centerHz={view.centerHz} spanHz={view.spanHz} widthPx={wrapRef.current?.clientWidth ?? 800} />}
       </div>
       {spotsOn && view && specBox.height > 30 && spots.length > 0 && (
         <div className="pan-spots" style={{ top: specBox.top, height: specBox.height }}>
@@ -742,6 +750,30 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
             ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Verticale frequentielijnen door spectrum en waterval, standaard om de 10 kHz,
+ * met de frequentie in MHz bovenaan. Bij een breed beeld (lijnen te dicht op elkaar)
+ * om de 20, 50 of 100 kHz.
+ */
+function FreqGrid({ centerHz, spanHz, widthPx }: { centerHz: number; spanHz: number; widthPx: number }) {
+  if (!(spanHz > 0) || widthPx <= 0) return null;
+  const steps = [10_000, 20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000];
+  const step = steps.find((st) => (st / spanHz) * widthPx >= 60) ?? steps[steps.length - 1];
+  const lo = centerHz - spanHz / 2;
+  const hi = centerHz + spanHz / 2;
+  const lines: number[] = [];
+  for (let hz = Math.ceil(lo / step) * step; hz <= hi && lines.length < 200; hz += step) lines.push(hz);
+  return (
+    <div className="pan-grid">
+      {lines.map((hz) => (
+        <div key={hz} className="pan-grid-line" style={{ left: `${((hz - lo) / spanHz) * 100}%` }}>
+          <span>{(hz / 1e6).toFixed(hz % 100_000 ? 2 : 1)}</span>
+        </div>
+      ))}
     </div>
   );
 }

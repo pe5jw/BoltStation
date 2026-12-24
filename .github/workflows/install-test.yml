@@ -23,7 +23,7 @@ jobs:
         shell: powershell
         run: |
           $d = "$env:RUNNER_TEMP\bs"
-          foreach ($f in "not1mm\not1mm.exe", "renfield\renfield.exe", "boltcluster\boltcluster.exe") {
+          foreach ($f in "not1mm-plus\not1mm-plus.exe", "renfield-plus\renfield-plus.exe", "boltcluster\boltcluster.exe") {
             if (-not (Test-Path (Join-Path $d $f))) { throw "ontbreekt: $f" }
             Write-Host "ok: $f"
           }

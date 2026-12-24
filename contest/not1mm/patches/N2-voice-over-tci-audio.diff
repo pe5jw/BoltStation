@@ -1,16 +1,16 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index 032431d..ea10fad 100644
+index e081f515..bb13668f 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -128,6 +128,7 @@ from not1mm.rotator import RotatorWindow
+@@ -129,6 +129,7 @@ from not1mm.rotator import RotatorWindow
  from not1mm.rtc_service import RTCService
  from not1mm.statistics import StatsWindow
  from not1mm.vfo import VfoWindow
 +from not1mm import voice_keying
  from not1mm.voice_keying import Voice, has_output_device
- from not1mm.zone_tracker import ZoneWindow
  
-@@ -856,6 +857,8 @@ class MainWindow(QtWidgets.QMainWindow):
+ poll_time = datetime.datetime.now(tz=datetime.UTC)
+@@ -848,6 +849,8 @@ class MainWindow(QtWidgets.QMainWindow):
          self.voice_process.ptt_on.connect(self.ptt_on)
          self.voice_process.ptt_off.connect(self.ptt_off)
          self.voice_process.data_path = fsutils.USER_DATA_PATH
@@ -19,7 +19,7 @@ index 032431d..ea10fad 100644
          self.voice_process.sounddevice = self.pref.get("sounddevice", "default")
          self.voice_thread.start()
  
-@@ -3003,6 +3006,15 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3015,6 +3018,15 @@ class MainWindow(QtWidgets.QMainWindow):
          ):
              self.rig_control.stopcw()
  
@@ -36,7 +36,7 @@ index 032431d..ea10fad 100644
          """Stop CW and rotator."""
          self.stop_cw()
 diff --git a/not1mm/lib/tci_client.py b/not1mm/lib/tci_client.py
-index a48188f..bd34bd4 100644
+index a48188fe..bd34bd46 100644
 --- a/not1mm/lib/tci_client.py
 +++ b/not1mm/lib/tci_client.py
 @@ -12,6 +12,7 @@ the CAT layer reads the cache instead of querying.
@@ -204,7 +204,7 @@ index a48188f..bd34bd4 100644
          """Stop the socket and its thread. Must run before app exit or the
          process hangs on a live thread."""
 diff --git a/not1mm/voice_keying.py b/not1mm/voice_keying.py
-index 18c1ed4..c9c57e1 100644
+index 18c1ed48..c9c57e1b 100644
 --- a/not1mm/voice_keying.py
 +++ b/not1mm/voice_keying.py
 @@ -25,8 +25,25 @@ from not1mm.lib.preferences import Preferences

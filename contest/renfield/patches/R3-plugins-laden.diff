@@ -1,0 +1,63 @@
+diff --git a/renfield/plugins/es_open.py b/renfield/plugins/es_open.py
+index db9d4ea..acf6339 100644
+--- a/renfield/plugins/es_open.py
++++ b/renfield/plugins/es_open.py
+@@ -7,8 +7,7 @@ try:
+     from lib.plugin_common import gen_adif, get_points, online_score_xml
+     from lib.version import __version__
+ except (ImportError, ModuleNotFoundError):
+-    from lib.ham_utility import calculate_wpx_prefix
+-
++    from renfield.lib.ham_utility import calculate_wpx_prefix
+     from renfield.lib.plugin_common import gen_adif, get_points, online_score_xml
+     from renfield.lib.version import __version__
+ 
+diff --git a/renfield/plugins/eudx.py b/renfield/plugins/eudx.py
+index d01d2a8..878ebb4 100644
+--- a/renfield/plugins/eudx.py
++++ b/renfield/plugins/eudx.py
+@@ -1,10 +1,14 @@
+ import datetime
+ from pathlib import Path
+ 
+-from not1mm.lib.plugin_common import gen_adif, get_points, imp_adif, online_score_xml
+-from not1mm.lib.version import __version__
++# Import path may change depending on if it's dev or production.
++try:
++    from lib.plugin_common import gen_adif, get_points, online_score_xml
++    from lib.version import __version__
++except (ImportError, ModuleNotFoundError):
++    from renfield.lib.plugin_common import gen_adif, get_points, online_score_xml
++    from renfield.lib.version import __version__
+ 
+-assert imp_adif
+ assert online_score_xml
+ 
+ EXCHANGE_HINT = "ITU or EU Union Region"
+diff --git a/renfield/plugins/helvetia.py b/renfield/plugins/helvetia.py
+index e972bc2..099aa98 100644
+--- a/renfield/plugins/helvetia.py
++++ b/renfield/plugins/helvetia.py
+@@ -9,7 +9,7 @@ except (ImportError, ModuleNotFoundError):
+     from renfield.lib.plugin_common import gen_adif, get_points, online_score_xml
+     from renfield.lib.version import __version__
+ 
+-assert online_score_xml()
++assert online_score_xml
+ 
+ name = "HELVETIA"
+ cabrillo_name = "HELVETIA"
+diff --git a/renfield/plugins/weekly_rtty.py b/renfield/plugins/weekly_rtty.py
+index 30d8593..164d185 100644
+--- a/renfield/plugins/weekly_rtty.py
++++ b/renfield/plugins/weekly_rtty.py
+@@ -9,7 +9,8 @@ try:
+     from lib.plugin_common import gen_adif, get_points, online_score_xml
+     from lib.version import __version__
+ except (ImportError, ModuleNotFoundError):
+-    from renfield.lib.plugin_common import gen_adif
++    from renfield.lib.ham_utility import get_logged_band
++    from renfield.lib.plugin_common import gen_adif, get_points, online_score_xml
+     from renfield.lib.version import __version__
+ 
+ assert get_logged_band

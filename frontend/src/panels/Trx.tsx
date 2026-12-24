@@ -688,7 +688,33 @@ function AfControl() {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const link = useSignal(engine.link);
+  const tx = useSignal(engine.mox);
   const [muted, setMuted] = useState(false);
+  // MON: alleen tijdens zenden de zendaudio horen. De engine vergeet dat bij
+  // opnieuw verbinden en na TUNE, dus na verbinden en na elke uitzending opnieuw zetten.
+  const [mon, setMonState] = useState(() => localStorage.getItem("boltstation.mon") === "1");
+  const setMon = (on: boolean) => {
+    setMonState(on);
+    try {
+      localStorage.setItem("boltstation.mon", on ? "1" : "0");
+    } catch {
+      /* niet erg */
+    }
+    void engine.setMonitorOnTransmit(on).catch(() => {});
+  };
+  const keyed = tx.mox || tx.tun;
+  // MON-volume bewaart de engine zelf (-60…0 dB).
+  const [monDb, setMonDb] = useState(0);
+  useEffect(() => {
+    if (link !== "online") return;
+    engine
+      .get<{ volumeDb?: number }>("/api/tx-audio-suite/preview")
+      .then((r) => typeof r.volumeDb === "number" && setMonDb(Math.round(r.volumeDb)))
+      .catch(() => {});
+  }, [engine, link]);
+  useEffect(() => {
+    if (link === "online" && !keyed) void engine.setMonitorOnTransmit(mon).catch(() => {});
+  }, [engine, link, keyed, mon]);
 
   useEffect(() => {
     if (link === "online") engine.getMute().then((m) => setMuted(m.muted)).catch(() => {});
@@ -724,6 +750,29 @@ function AfControl() {
       >
         {T("Leveler")}
       </button>
+      <button
+        className={mon ? "on" : ""}
+        onClick={() => setMon(!mon)}
+        title={T("MON: tijdens zenden je eigen zendaudio horen (na EQ, compressor en filter, zoals hij de lucht in gaat). Bij ontvangst hoor je gewoon de ontvanger.")}
+      >
+        {T("MON")}
+      </button>
+      {mon && (
+        <Slider
+          label={T("MON")}
+          min={-60}
+          max={0}
+          value={monDb}
+          reset={-20}
+          width="90px"
+          format={(v) => `${v} dB`}
+          title={T("MON-volume: hoe hard je je eigen zendaudio hoort. Muiswiel = 1 dB, Shift = 10 dB, dubbelklik = -20 dB.")}
+          onChange={(v) => {
+            setMonDb(v);
+            void engine.setTxMonitorVolume(v).catch(() => {});
+          }}
+        />
+      )}
     </div>
   );
 }

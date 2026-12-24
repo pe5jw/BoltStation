@@ -1,7 +1,7 @@
 {
  "format": 1,
- "updated": "2026-12-18",
- "checked": "2026-12-18",
+ "updated": "2026-12-21",
+ "checked": "2026-12-21",
  "about": "Clusterlijst van BoltCluster (pe5jw/BoltStation). Nodes uit de DX Cluster Node Directory van AD1C (dxcluster.info), elke week door GitHub Actions getest.",
  "clusters": [
   {
@@ -16,9 +16,9 @@
    "note": "Reverse Beacon Network, skimmers CW en RTTY",
    "src": "boltcluster",
    "ok": true,
-   "ms": 136,
-   "lastOk": "2026-12-18",
-   "hist": "11111"
+   "ms": 176,
+   "lastOk": "2026-12-21",
+   "hist": "111111"
   },
   {
    "call": "RBN FT8/FT4",
@@ -27,10 +27,10 @@
    "type": "rbn",
    "note": "Reverse Beacon Network, FT8 en FT4",
    "ok": true,
-   "lastOk": "2026-12-18",
-   "ms": 18,
+   "lastOk": "2026-12-21",
+   "ms": 41,
    "src": "boltcluster",
-   "hist": "1111"
+   "hist": "11111"
   },
   {
    "call": "6L0NJ",
@@ -44,9 +44,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 770,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 700,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "7N4TWL-7",
@@ -60,9 +60,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 213,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 191,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "9A0DXC",
@@ -76,9 +76,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 134,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 171,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "9M2PJU-2",
@@ -92,9 +92,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 262,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 151,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "9V1GH-2",
@@ -108,9 +108,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 242,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 234,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "AE3N-2",
@@ -124,9 +124,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 356,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 374,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "AE5E",
@@ -140,9 +140,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 87,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 82,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "AI3I-15",
@@ -156,9 +156,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 210,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 186,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "AI9T",
@@ -172,9 +172,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 159,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 231,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "BG2RVL-9",
@@ -188,9 +188,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 188,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 126,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "BG2TFW",
@@ -204,9 +204,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 526,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 509,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "BG8NUD",
@@ -220,9 +220,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 494,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 415,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "BI4SCC",
@@ -236,9 +236,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 474,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 459,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "CS5ARTD-2",
@@ -252,9 +252,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 1046,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 554,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "CS5LX-6",
@@ -270,7 +270,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "CT1EBQ",
@@ -284,9 +284,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 512,
-   "lastOk": "2026-12-18",
-   "hist": "0001"
+   "ms": 649,
+   "lastOk": "2026-12-21",
+   "hist": "00011"
   },
   {
    "call": "CX2SA-8",
@@ -302,7 +302,7 @@
    "ok": false,
    "ms": null,
    "lastOk": "2026-12-17",
-   "hist": "0100"
+   "hist": "01000"
   },
   {
    "call": "DA0BCC-7",
@@ -316,9 +316,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 671,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 878,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DA6IT-2",
@@ -332,9 +332,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 460,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 376,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DB0ALG-9",
@@ -350,7 +350,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "DB0LJ-6",
@@ -364,9 +364,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 622,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 697,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DB0OVN-6",
@@ -380,9 +380,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 546,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 3206,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DB0PER",
@@ -398,7 +398,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "DB0PRA-9",
@@ -414,7 +414,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "DB0SKF",
@@ -428,9 +428,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 98,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 127,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DD5XX-10",
@@ -444,9 +444,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 799,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 842,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DH8WR-1",
@@ -460,9 +460,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 584,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 661,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DJ5CW-2",
@@ -476,9 +476,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 852,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 1038,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DL0HT-5",
@@ -494,7 +494,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "DL1FLW-1",
@@ -508,9 +508,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 654,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 746,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DL2ND-10",
@@ -524,9 +524,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 103,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 126,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DL2ND-8",
@@ -540,9 +540,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 96,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 112,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DL8FCL-7",
@@ -556,9 +556,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 494,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 573,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DL8LAS",
@@ -572,9 +572,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 511,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 561,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DM3KS-9",
@@ -588,9 +588,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 712,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 690,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "DO5ALF-14",
@@ -604,9 +604,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 608,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 561,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "E74C",
@@ -620,9 +620,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 496,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 589,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA1CYZ-5",
@@ -636,9 +636,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 503,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 547,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA1DX",
@@ -652,9 +652,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 622,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 592,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA1EH-2",
@@ -668,9 +668,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 581,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 557,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA1FDD-1",
@@ -684,9 +684,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 93,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 125,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA2CW-1",
@@ -700,9 +700,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 635,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 646,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA2CW-2",
@@ -716,9 +716,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 542,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 641,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA2CW-4",
@@ -732,9 +732,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 506,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 532,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA2RCF-5",
@@ -748,9 +748,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 374,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 324,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA2RKS-2",
@@ -764,9 +764,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 87,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 117,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA3CV-2",
@@ -780,9 +780,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 556,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 493,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA3CV-3",
@@ -796,9 +796,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 526,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 451,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA4FIT-2",
@@ -812,9 +812,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 282,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 318,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA4RCH-5",
@@ -828,9 +828,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 2479,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 2271,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA4URE-2",
@@ -844,9 +844,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 393,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 444,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA5URM-5",
@@ -860,9 +860,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 324,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 481,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA5WU-1",
@@ -876,9 +876,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 118,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 147,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA6VQ-1",
@@ -892,9 +892,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 340,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 223,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA7JXH",
@@ -908,9 +908,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 352,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 366,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA7JXH-6",
@@ -924,9 +924,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 377,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 356,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EA8URL-2",
@@ -940,9 +940,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 349,
-   "lastOk": "2026-12-18",
-   "hist": "0001"
+   "ms": 369,
+   "lastOk": "2026-12-21",
+   "hist": "00011"
   },
   {
    "call": "ED1ZAC-5",
@@ -956,9 +956,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 372,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 386,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ED1ZAJ-5",
@@ -972,9 +972,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 306,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 711,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ED3ZAK-5",
@@ -988,9 +988,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 257,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 268,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EI7MRE",
@@ -1004,9 +1004,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 765,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 723,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EI7SDX",
@@ -1020,9 +1020,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 628,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 729,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ES3V-3",
@@ -1036,9 +1036,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 364,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 495,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "EW8AX-1",
@@ -1052,9 +1052,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 494,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 476,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F1FCA-2",
@@ -1068,9 +1068,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 296,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 334,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F1LED-2",
@@ -1084,9 +1084,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 341,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 558,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F1MAC-6",
@@ -1100,9 +1100,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 92,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 118,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F3KT-3",
@@ -1116,9 +1116,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 403,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 386,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F4BPO-1",
@@ -1132,9 +1132,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 229,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 464,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F4BPO-2",
@@ -1148,9 +1148,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 271,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 421,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F4BWT-3",
@@ -1164,9 +1164,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 84,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 111,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F4BWT-7",
@@ -1182,7 +1182,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "F4ERG-3",
@@ -1196,9 +1196,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 478,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 762,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F4EYQ-1",
@@ -1212,9 +1212,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 90,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 114,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F4GVE-2",
@@ -1228,9 +1228,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 421,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 539,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F4IAA-3",
@@ -1244,9 +1244,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 291,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 561,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F5LEN-3",
@@ -1260,9 +1260,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 483,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 539,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F5MZN-3",
@@ -1276,9 +1276,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 630,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 626,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F5UGQ-2",
@@ -1292,9 +1292,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 450,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 709,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F6BVP-3",
@@ -1308,9 +1308,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 513,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 674,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F6GCP-3",
@@ -1324,9 +1324,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 83,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 106,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "F6KVP-3",
@@ -1340,9 +1340,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 808,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 791,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "G1FEF-2",
@@ -1356,9 +1356,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 598,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 682,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "G3FCA-4",
@@ -1372,9 +1372,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 440,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 584,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "G3FCA-8",
@@ -1388,9 +1388,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 443,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 539,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "G3LRS-2",
@@ -1404,9 +1404,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 892,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 776,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "G4BFG-9",
@@ -1420,9 +1420,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 330,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 498,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "G5KW",
@@ -1436,9 +1436,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 528,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 612,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "G6NHU-2",
@@ -1452,9 +1452,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 344,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 523,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "GB7BAA",
@@ -1468,9 +1468,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 577,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 805,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "GB7CAM-3",
@@ -1484,9 +1484,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 665,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 530,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "GB7DJK",
@@ -1500,9 +1500,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 388,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 448,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "GB7DXC-5",
@@ -1516,9 +1516,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 86,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 111,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "GB7DXG",
@@ -1532,9 +1532,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 451,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 511,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "GB7DXG-1",
@@ -1548,9 +1548,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 634,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 510,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "GB7DXS",
@@ -1564,9 +1564,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 139,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 175,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "GB7HTL",
@@ -1580,9 +1580,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 92,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 126,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "GB7MBC",
@@ -1596,9 +1596,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 449,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 345,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "GB7NHR",
@@ -1611,10 +1611,10 @@
    "skimmer": false,
    "note": "",
    "src": "ad1c",
-   "ok": true,
-   "ms": 351,
+   "ok": false,
+   "ms": null,
    "lastOk": "2026-12-18",
-   "hist": "1111"
+   "hist": "11110"
   },
   {
    "call": "GB7RAU",
@@ -1628,9 +1628,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 381,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 391,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "GB7VAX",
@@ -1644,9 +1644,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 324,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 319,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "HA2NA-1",
@@ -1659,10 +1659,10 @@
    "skimmer": true,
    "note": "",
    "src": "ad1c",
-   "ok": false,
-   "ms": null,
-   "lastOk": "2026-12-17",
-   "hist": "1110"
+   "ok": true,
+   "ms": 500,
+   "lastOk": "2026-12-21",
+   "hist": "11101"
   },
   {
    "call": "HA5KDR-3",
@@ -1678,7 +1678,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "HA8TKS-9",
@@ -1692,9 +1692,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 546,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 585,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "HB9HJI-2",
@@ -1708,9 +1708,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 533,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 685,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "HB9IAC-8",
@@ -1724,9 +1724,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 592,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 478,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "HB9ON-8",
@@ -1740,9 +1740,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 700,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 411,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "HB9VQQ-2",
@@ -1756,9 +1756,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 386,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 434,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "HG8PRC",
@@ -1772,9 +1772,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 110,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 128,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "HI3R-1",
@@ -1787,10 +1787,10 @@
    "skimmer": true,
    "note": "",
    "src": "ad1c",
-   "ok": true,
-   "ms": 464,
+   "ok": false,
+   "ms": null,
    "lastOk": "2026-12-18",
-   "hist": "1111"
+   "hist": "11110"
   },
   {
    "call": "HI8S-8",
@@ -1804,9 +1804,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 5587,
-   "lastOk": "2026-12-18",
-   "hist": "0111"
+   "ms": 7010,
+   "lastOk": "2026-12-21",
+   "hist": "01111"
   },
   {
    "call": "I0OJJ-6",
@@ -1820,9 +1820,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 508,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 2257,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "I3ITX-6",
@@ -1836,9 +1836,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 368,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 454,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "I8ZSE-1",
@@ -1852,9 +1852,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 643,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 1043,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK2DUW-6",
@@ -1868,9 +1868,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 1110,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 647,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK2WAD-6",
@@ -1884,9 +1884,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 348,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 513,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK2XDE-6",
@@ -1899,10 +1899,10 @@
    "skimmer": true,
    "note": "",
    "src": "ad1c",
-   "ok": true,
-   "ms": 308,
+   "ok": false,
+   "ms": null,
    "lastOk": "2026-12-18",
-   "hist": "1111"
+   "hist": "11110"
   },
   {
    "call": "IK4ICZ-5",
@@ -1916,9 +1916,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 340,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 494,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK4ICZ-6",
@@ -1932,9 +1932,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 346,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 523,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK4PKL-6",
@@ -1948,9 +1948,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 331,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 541,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK5PWJ-6",
@@ -1964,9 +1964,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 327,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 563,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK5PWJ-7",
@@ -1980,9 +1980,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 271,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 532,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK5PWJ-8",
@@ -1996,9 +1996,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 281,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 512,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK5ZUK-6",
@@ -2012,9 +2012,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 257,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 389,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK6IHL-6",
@@ -2028,9 +2028,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 206,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 351,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK6XMI-6",
@@ -2044,9 +2044,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 428,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 710,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK7IMO-6",
@@ -2060,9 +2060,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 172,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 355,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK7NXU-6",
@@ -2076,9 +2076,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 129,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 247,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IK8HJC-6",
@@ -2092,9 +2092,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 151,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 249,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IQ1GP-6",
@@ -2107,10 +2107,10 @@
    "skimmer": false,
    "note": "",
    "src": "ad1c",
-   "ok": false,
-   "ms": null,
-   "lastOk": null,
-   "hist": "0000"
+   "ok": true,
+   "ms": 371,
+   "lastOk": "2026-12-21",
+   "hist": "00001"
   },
   {
    "call": "IQ1LA-6",
@@ -2124,9 +2124,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 155,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 203,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IQ8DO-6",
@@ -2140,9 +2140,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 317,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 364,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IQ8PQ-6",
@@ -2158,7 +2158,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "IQ8RB-6",
@@ -2174,7 +2174,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "IR2UGI-6",
@@ -2188,9 +2188,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 268,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 238,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IR4U-6",
@@ -2206,7 +2206,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "IT9FTP-6",
@@ -2220,9 +2220,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 624,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 544,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IT9IJY-6",
@@ -2236,9 +2236,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 555,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 483,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IT9LIZ-2",
@@ -2252,9 +2252,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 85,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 116,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IT9OBK-6",
@@ -2268,9 +2268,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 473,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 408,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IU1BOW-2",
@@ -2284,9 +2284,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 547,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 392,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IU3WJQ-7",
@@ -2296,13 +2296,13 @@
    "grid": "JN55te",
    "city": "Ponso, PD",
    "software": "DX Spider",
-   "skimmer": false,
+   "skimmer": true,
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 694,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 429,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IV3BVK-5",
@@ -2315,10 +2315,10 @@
    "skimmer": true,
    "note": "",
    "src": "ad1c",
-   "ok": false,
-   "ms": null,
-   "lastOk": null,
-   "hist": "0000"
+   "ok": true,
+   "ms": 338,
+   "lastOk": "2026-12-21",
+   "hist": "00001"
   },
   {
    "call": "IV3JDV-6",
@@ -2326,15 +2326,15 @@
    "port": 7300,
    "type": "cluster",
    "grid": "JN65vp",
-   "city": "",
+   "city": "Trieste",
    "software": "DX Spider",
-   "skimmer": false,
+   "skimmer": true,
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 124,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 147,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IV3SCP-6",
@@ -2348,9 +2348,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 160,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 184,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IW0ERQ-6",
@@ -2364,9 +2364,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 399,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 271,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IW0ERQ-8",
@@ -2380,9 +2380,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 395,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 222,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IW0QMN-6",
@@ -2396,9 +2396,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 139,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 159,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IW0QNL-6",
@@ -2412,9 +2412,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 529,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 561,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IW1PSC-6",
@@ -2428,9 +2428,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 242,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 151,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IW1QLH-6",
@@ -2444,9 +2444,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 239,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 225,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IW1QLH-7",
@@ -2460,9 +2460,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 234,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 216,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IW2NOY-2",
@@ -2476,9 +2476,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 255,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 165,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IW5ECF-6",
@@ -2492,9 +2492,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 186,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 216,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IW8PGT-9",
@@ -2510,7 +2510,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "IW9EDP-6",
@@ -2524,9 +2524,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 307,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 392,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IW9FRA-6",
@@ -2540,9 +2540,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 154,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 222,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IW9GTD-6",
@@ -2556,9 +2556,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 1365,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 537,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ0AWG-6",
@@ -2571,10 +2571,10 @@
    "skimmer": true,
    "note": "",
    "src": "ad1c",
-   "ok": false,
-   "ms": null,
-   "lastOk": null,
-   "hist": "0"
+   "ok": true,
+   "ms": 238,
+   "lastOk": "2026-12-21",
+   "hist": "01"
   },
   {
    "call": "IZ0AWG-6",
@@ -2588,9 +2588,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 126,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 155,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ0FKE",
@@ -2604,9 +2604,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 293,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 255,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ0FKE-6",
@@ -2620,9 +2620,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 258,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 310,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ0ORT",
@@ -2636,9 +2636,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 166,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 239,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ0ORT-6",
@@ -2652,9 +2652,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 149,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 193,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ0ORT-7",
@@ -2668,9 +2668,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 127,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 147,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ2LSC-99",
@@ -2684,9 +2684,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 151,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 190,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ3LSV-6",
@@ -2700,9 +2700,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 127,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 132,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ3MEZ-6",
@@ -2718,7 +2718,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "IZ3MEZ-8",
@@ -2732,9 +2732,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 284,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 473,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ4GJJ-2",
@@ -2748,9 +2748,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 393,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 539,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ5ILU-6",
@@ -2764,9 +2764,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 459,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 523,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ6RND-6",
@@ -2780,9 +2780,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 145,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 158,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ7AUH-6",
@@ -2796,9 +2796,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 315,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 269,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ8BRI-6",
@@ -2812,9 +2812,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 144,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 168,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ8DMZ-6",
@@ -2828,9 +2828,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 304,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 235,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "IZ8MBW-6",
@@ -2844,9 +2844,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 136,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 213,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "JA2YYF",
@@ -2860,9 +2860,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 256,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 342,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "JA4PXC-11",
@@ -2876,9 +2876,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 470,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 377,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "JE3YEK",
@@ -2892,9 +2892,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 899,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 240,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "JG1VGX-7",
@@ -2908,9 +2908,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 375,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 416,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "JG1VGX-8",
@@ -2924,9 +2924,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 312,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 400,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "JG1VGX-9",
@@ -2940,9 +2940,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 291,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 398,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "JH1RFM-9",
@@ -2956,9 +2956,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 502,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 712,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K0MVH-1",
@@ -2974,7 +2974,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "K0XM-5",
@@ -2988,9 +2988,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 156,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 150,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K1AX-11",
@@ -3004,9 +3004,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 22,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 106,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K1EU",
@@ -3020,9 +3020,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 60,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 65,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K1SA",
@@ -3036,9 +3036,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 63,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 64,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K1TTT",
@@ -3052,9 +3052,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 101,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 115,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K1VU",
@@ -3068,9 +3068,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 200,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 341,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K2CAN",
@@ -3084,9 +3084,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 113,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 257,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K3LR",
@@ -3100,9 +3100,9 @@
    "note": "markeert LoTW-gebruikers",
    "src": "ad1c",
    "ok": true,
-   "ms": 83,
-   "lastOk": "2026-12-18",
-   "hist": "11111"
+   "ms": 112,
+   "lastOk": "2026-12-21",
+   "hist": "111111"
   },
   {
    "call": "K3NC",
@@ -3116,9 +3116,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 60,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 120,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K4GSO-2",
@@ -3132,9 +3132,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 130,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 123,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K4JW",
@@ -3148,9 +3148,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 40,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 63,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K4MD",
@@ -3164,9 +3164,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 31,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 75,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K4ZR",
@@ -3180,9 +3180,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 206,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 108,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K5DX",
@@ -3196,9 +3196,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 154,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 116,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K7AR",
@@ -3212,9 +3212,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 210,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 228,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K7CO-1",
@@ -3228,9 +3228,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 110,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 155,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K7TJ-1",
@@ -3244,9 +3244,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 285,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 156,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K9AJ",
@@ -3259,10 +3259,10 @@
    "skimmer": false,
    "note": "",
    "src": "ad1c",
-   "ok": true,
-   "ms": 80,
+   "ok": false,
+   "ms": null,
    "lastOk": "2026-12-18",
-   "hist": "1111"
+   "hist": "11110"
   },
   {
    "call": "K9IMM-1",
@@ -3276,9 +3276,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 100,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 179,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "K9LC",
@@ -3292,9 +3292,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 56,
-   "lastOk": "2026-12-18",
-   "hist": "11111"
+   "ms": 69,
+   "lastOk": "2026-12-21",
+   "hist": "111111"
   },
   {
    "call": "K9LC-2",
@@ -3308,9 +3308,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 45,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 58,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KA2PBT-1",
@@ -3324,9 +3324,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 74,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 95,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KA3NAM-14",
@@ -3340,9 +3340,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 76,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 101,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KB2FAF-12",
@@ -3356,9 +3356,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 81,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 111,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KB8PMY-3",
@@ -3372,9 +3372,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 177,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 229,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KB8UVN-2",
@@ -3388,9 +3388,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 466,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 350,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KC9AOP-1",
@@ -3404,9 +3404,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 228,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 216,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KD5YCY-2",
@@ -3420,9 +3420,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 79,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 109,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KE2L-5",
@@ -3436,9 +3436,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 156,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 428,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KF2FK-1",
@@ -3452,9 +3452,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 72,
-   "lastOk": "2026-12-18",
-   "hist": "0001"
+   "ms": 5381,
+   "lastOk": "2026-12-21",
+   "hist": "00011"
   },
   {
    "call": "KF4LLF-8",
@@ -3468,9 +3468,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 212,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 72,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KF8I-3",
@@ -3484,9 +3484,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 25,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 30,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KM3T",
@@ -3500,9 +3500,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 60,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 76,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KM3T-10",
@@ -3516,9 +3516,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 60,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 106,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KM3T-3",
@@ -3532,9 +3532,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 58,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 111,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KM8V",
@@ -3548,9 +3548,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 63,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 69,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KN2M",
@@ -3564,9 +3564,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 133,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 146,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KQ8M",
@@ -3580,9 +3580,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 58,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 96,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KQ8M-2",
@@ -3596,9 +3596,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 161,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 94,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KQ8M-3",
@@ -3612,9 +3612,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 161,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 86,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KQ8M-4",
@@ -3628,9 +3628,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 131,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 82,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "KY9J-2",
@@ -3644,9 +3644,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 31,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 44,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "LA3C-6",
@@ -3660,9 +3660,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 92,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 136,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "LA3WAA-6",
@@ -3676,9 +3676,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 113,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 168,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "LA7Q-6",
@@ -3692,9 +3692,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 116,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 156,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "LU9DA-4",
@@ -3708,9 +3708,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 328,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 206,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "LU9DA-6",
@@ -3724,9 +3724,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 332,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 191,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "LZ7A",
@@ -3740,9 +3740,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 383,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 315,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "M0KGX-3",
@@ -3756,9 +3756,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 273,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 258,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "M0MHX-1",
@@ -3772,9 +3772,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 127,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 147,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "M0TRT-2",
@@ -3788,9 +3788,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 197,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 273,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "MB6WV",
@@ -3804,9 +3804,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 109,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 162,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "MX0NCA-2",
@@ -3820,9 +3820,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 471,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 363,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N0VD-7",
@@ -3836,9 +3836,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 53,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 74,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N2KI",
@@ -3852,9 +3852,9 @@
    "note": "DXSpider",
    "src": "ad1c",
    "ok": true,
-   "ms": 67,
-   "lastOk": "2026-12-18",
-   "hist": "11111"
+   "ms": 146,
+   "lastOk": "2026-12-21",
+   "hist": "111111"
   },
   {
    "call": "N2WLS-5",
@@ -3868,9 +3868,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 77,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 76,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N2WQ-1",
@@ -3884,9 +3884,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 81,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 96,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N2WQ-2",
@@ -3900,9 +3900,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 73,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 48,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N2YO-2",
@@ -3916,9 +3916,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 95,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 124,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N3HYM-4",
@@ -3932,9 +3932,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 44,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 77,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N4VFF-2",
@@ -3948,9 +3948,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 72,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 171,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N4ZKF-1",
@@ -3964,9 +3964,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 66,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 145,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N5UXT",
@@ -3980,9 +3980,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 240,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 121,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N6WS-6",
@@ -3996,9 +3996,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 61,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 72,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N7OD",
@@ -4012,9 +4012,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 240,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 137,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N8DXE",
@@ -4028,9 +4028,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 72,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 134,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N8DXE-1",
@@ -4044,9 +4044,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 86,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 132,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N8UX",
@@ -4060,9 +4060,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 109,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 62,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "N9LYA-6",
@@ -4078,7 +4078,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "NC7J",
@@ -4092,9 +4092,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 107,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 91,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ND4X",
@@ -4108,9 +4108,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 160,
-   "lastOk": "2026-12-18",
-   "hist": "11111"
+   "ms": 97,
+   "lastOk": "2026-12-21",
+   "hist": "111111"
   },
   {
    "call": "NN1D",
@@ -4124,9 +4124,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 113,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 127,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "NP3N",
@@ -4140,9 +4140,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 104,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 101,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "NP3N-5",
@@ -4156,9 +4156,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 132,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 90,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "NR1X-3",
@@ -4172,9 +4172,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 137,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 152,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "NX9G",
@@ -4188,9 +4188,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 48,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 75,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "OE3XHQ-1",
@@ -4204,9 +4204,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 727,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 843,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "OE9XFP",
@@ -4220,9 +4220,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 451,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 564,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "OH1AF",
@@ -4237,8 +4237,8 @@
    "src": "ad1c",
    "ok": true,
    "ms": 305,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "OH2J",
@@ -4252,9 +4252,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 411,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 319,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "OK0DXI",
@@ -4268,9 +4268,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 465,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 557,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "OK2CQR-1",
@@ -4284,9 +4284,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 418,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 309,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ON0DXC",
@@ -4300,9 +4300,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 531,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 231,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ON0DXK-5",
@@ -4316,9 +4316,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 422,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 258,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ON0LLV-5",
@@ -4332,9 +4332,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 551,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 488,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ON0LLV-6",
@@ -4348,9 +4348,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 558,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 458,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ON0NOL-9",
@@ -4364,9 +4364,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 527,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 517,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ON4KST-2",
@@ -4380,9 +4380,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 489,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 298,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ON5MM-2",
@@ -4396,9 +4396,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 365,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 558,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "OP0P",
@@ -4412,9 +4412,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 222,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 251,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "OZ5BBS-7",
@@ -4428,9 +4428,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 202,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 407,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "PA0ESH-3",
@@ -4444,9 +4444,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 391,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 525,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "PA1RBZ",
@@ -4459,10 +4459,10 @@
    "skimmer": false,
    "note": "",
    "src": "ad1c",
-   "ok": true,
-   "ms": 255,
+   "ok": false,
+   "ms": null,
    "lastOk": "2026-12-18",
-   "hist": "1111"
+   "hist": "11110"
   },
   {
    "call": "PA4JJ-2",
@@ -4476,9 +4476,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 95,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 124,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "PA4JJ-3",
@@ -4492,9 +4492,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 96,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 123,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "PE1ITR-8",
@@ -4508,9 +4508,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 246,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 285,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "PI1LAP-1",
@@ -4524,9 +4524,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 202,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 249,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "PI1ZTM-7",
@@ -4540,9 +4540,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 113,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 135,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "PI4CC",
@@ -4556,9 +4556,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 223,
-   "lastOk": "2026-12-18",
-   "hist": "11111"
+   "ms": 337,
+   "lastOk": "2026-12-21",
+   "hist": "111111"
   },
   {
    "call": "PY1TSP-1",
@@ -4572,9 +4572,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 132,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 196,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "PY2ZEN-6",
@@ -4588,9 +4588,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 210,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 257,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "PY3NZ-8",
@@ -4604,9 +4604,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 231,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 305,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "PY5JO-11",
@@ -4620,9 +4620,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 151,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 228,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "R1BET-1",
@@ -4636,9 +4636,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 357,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 445,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "R1BLH-1",
@@ -4652,9 +4652,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 213,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 245,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "R1BLH-2",
@@ -4668,9 +4668,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 206,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 242,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "R2DGO-1",
@@ -4684,9 +4684,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 128,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 150,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "R5ACQ-1",
@@ -4700,9 +4700,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 346,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 611,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "R5ACQ-3",
@@ -4716,9 +4716,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 425,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 611,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "RA3ATX-9",
@@ -4732,9 +4732,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 492,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 614,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "RC3C-2",
@@ -4747,10 +4747,10 @@
    "skimmer": true,
    "note": "",
    "src": "ad1c",
-   "ok": false,
-   "ms": null,
-   "lastOk": null,
-   "hist": "0000"
+   "ok": true,
+   "ms": 482,
+   "lastOk": "2026-12-21",
+   "hist": "00001"
   },
   {
    "call": "RD7T",
@@ -4764,9 +4764,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 487,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 480,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "RW3XA-8",
@@ -4780,9 +4780,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 641,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 754,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "S50ARX",
@@ -4796,9 +4796,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 502,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 585,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "S50CLX",
@@ -4812,9 +4812,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 451,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 552,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "S50DXS",
@@ -4828,9 +4828,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 324,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 467,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SK3W-6",
@@ -4844,9 +4844,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 421,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 546,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SM4ONW-14",
@@ -4860,9 +4860,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 547,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 769,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SM4UZM-1",
@@ -4876,9 +4876,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 135,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 149,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SM6HOC-2",
@@ -4892,9 +4892,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 369,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 404,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SM6HOC-6",
@@ -4908,9 +4908,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 360,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 376,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SM6YOU-2",
@@ -4924,9 +4924,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 241,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 384,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SM7IUN-1",
@@ -4940,9 +4940,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 246,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 430,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SM7IUN-2",
@@ -4956,9 +4956,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 153,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 417,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SM7IUN-3",
@@ -4972,9 +4972,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 315,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 370,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SM7IUN-4",
@@ -4988,9 +4988,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 277,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 352,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SQ3MZM-3",
@@ -5004,9 +5004,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 210,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 3391,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SR4DXC",
@@ -5020,9 +5020,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 615,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 522,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SV1IW-9",
@@ -5036,9 +5036,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 90,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 122,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SV2RIM-3",
@@ -5052,9 +5052,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 323,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 369,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SV5BYR-7",
@@ -5068,9 +5068,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 211,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 206,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SV5FRI-1",
@@ -5084,9 +5084,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 2666,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 1497,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SV5FRZ-2",
@@ -5100,9 +5100,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 198,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 273,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "SV9DJO-1",
@@ -5116,9 +5116,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 255,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 491,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "TA2NC",
@@ -5132,9 +5132,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 275,
-   "lastOk": "2026-12-18",
-   "hist": "0001"
+   "ms": 358,
+   "lastOk": "2026-12-21",
+   "hist": "00011"
   },
   {
    "call": "TA7OHM-2",
@@ -5148,9 +5148,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 356,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 549,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "UA0APV-1",
@@ -5164,9 +5164,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 359,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 306,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "UA4CC",
@@ -5180,9 +5180,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 757,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 988,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "UF3K-1",
@@ -5198,7 +5198,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "UN1HQ-8",
@@ -5214,7 +5214,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "UT4ULP-5",
@@ -5228,9 +5228,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 228,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 252,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VA3BAL-1",
@@ -5244,9 +5244,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 30,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 27,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VA3MW-7",
@@ -5260,9 +5260,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 127,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 185,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VA3SDX",
@@ -5276,9 +5276,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 54,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 112,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VE1CFB",
@@ -5292,9 +5292,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 132,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 133,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VE2HEW-5",
@@ -5308,9 +5308,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 75,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 83,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VE2PKT-9",
@@ -5324,9 +5324,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 75,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 84,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VE2REA",
@@ -5340,9 +5340,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 132,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 152,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VE3CGR-5",
@@ -5356,9 +5356,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 2100,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 77,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VE3EID-1",
@@ -5372,9 +5372,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 58,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 137,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VE3EY-7",
@@ -5388,9 +5388,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 84,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 95,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VE3TOK-1",
@@ -5404,9 +5404,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 41,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 34,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VE3ZIN-2",
@@ -5420,9 +5420,9 @@
    "note": "DXSpider",
    "src": "ad1c",
    "ok": true,
-   "ms": 112,
-   "lastOk": "2026-12-18",
-   "hist": "11111"
+   "ms": 178,
+   "lastOk": "2026-12-21",
+   "hist": "111111"
   },
   {
    "call": "VE6CIC-1",
@@ -5436,9 +5436,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 218,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 125,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VE6DXC",
@@ -5452,9 +5452,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 1968,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 160,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VE6TN-7",
@@ -5468,9 +5468,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 1957,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 153,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VE7CC-1",
@@ -5484,9 +5484,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 168,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 123,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VE9SC",
@@ -5500,9 +5500,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 96,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 89,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VK2AZ-2",
@@ -5516,9 +5516,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 224,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 221,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VK4SE-1",
@@ -5532,9 +5532,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 301,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 481,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VK5GR-2",
@@ -5548,9 +5548,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 239,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 417,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "VK7HDM-2",
@@ -5564,9 +5564,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 219,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 211,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W0MU-1",
@@ -5580,9 +5580,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 124,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 100,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W1DX",
@@ -5596,9 +5596,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 28,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 105,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W1NR",
@@ -5612,9 +5612,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 69,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 72,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W1NR-9",
@@ -5628,9 +5628,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 87,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 72,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W1WRA-2",
@@ -5644,9 +5644,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 52,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 133,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W3GQ",
@@ -5660,9 +5660,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 41,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 81,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W3LPL",
@@ -5676,9 +5676,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 53,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 107,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W3LPL-1",
@@ -5692,9 +5692,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 33,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 94,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W3RGA-1",
@@ -5708,9 +5708,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 87,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 121,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W3RGA-2",
@@ -5724,9 +5724,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 69,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 77,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W4DXA",
@@ -5740,9 +5740,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 40,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 71,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W4MR",
@@ -5756,9 +5756,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 93,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 136,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W4MYA",
@@ -5767,14 +5767,14 @@
    "type": "cluster",
    "grid": "FM17du",
    "city": "Beaverdam, VA",
-   "software": "CC Cluster",
+   "software": "AR-Cluster",
    "skimmer": true,
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 49,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 102,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W4MYA-13",
@@ -5787,10 +5787,10 @@
    "skimmer": true,
    "note": "",
    "src": "ad1c",
-   "ok": true,
-   "ms": 30,
+   "ok": false,
+   "ms": null,
    "lastOk": "2026-12-18",
-   "hist": "1111"
+   "hist": "11110"
   },
   {
    "call": "W6RFU",
@@ -5804,9 +5804,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 205,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 206,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W6RK-2",
@@ -5820,9 +5820,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 57,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 71,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W7CT-10",
@@ -5836,9 +5836,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 115,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 103,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W7JD-1",
@@ -5852,9 +5852,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 253,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 117,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W7OG-2",
@@ -5868,9 +5868,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 95,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 76,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W8BS-2",
@@ -5884,9 +5884,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 65,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 135,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W8WTS-2",
@@ -5900,9 +5900,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 104,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 371,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W8WTS-3",
@@ -5916,9 +5916,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 81,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 376,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W9AEK",
@@ -5932,9 +5932,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 5132,
-   "lastOk": "2026-12-18",
-   "hist": "1011"
+   "ms": 6440,
+   "lastOk": "2026-12-21",
+   "hist": "10111"
   },
   {
    "call": "W9BG",
@@ -5948,9 +5948,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 247,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 260,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W9DP",
@@ -5964,9 +5964,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 39,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 25,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "W9TY-1",
@@ -5982,7 +5982,7 @@
    "ok": false,
    "ms": null,
    "lastOk": null,
-   "hist": "0000"
+   "hist": "00000"
   },
   {
    "call": "W9YB",
@@ -5996,9 +5996,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 110,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 198,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "WA9PIE-2",
@@ -6012,9 +6012,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 83,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 118,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "WB3FFV-2",
@@ -6028,9 +6028,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 137,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 228,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "WB4QOJ-8",
@@ -6044,9 +6044,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 258,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 167,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "WC2L",
@@ -6060,9 +6060,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 176,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 141,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "WD4IXD",
@@ -6076,9 +6076,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 195,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 304,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "WI3W-2",
@@ -6092,9 +6092,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 113,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 106,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "WP3CW",
@@ -6108,9 +6108,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 130,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 100,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "WS7I-1",
@@ -6124,9 +6124,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 280,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 155,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "WT3Q",
@@ -6140,9 +6140,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 227,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 274,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "XE2B-2",
@@ -6156,9 +6156,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 78,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 119,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "YO3FCA-5",
@@ -6172,9 +6172,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 108,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 152,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "YO3FCA-8",
@@ -6188,9 +6188,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 113,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 143,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "YV5KXE",
@@ -6204,9 +6204,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 133,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 292,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ZL2AQY-10",
@@ -6220,9 +6220,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 602,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 517,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ZL2ARN-10",
@@ -6236,9 +6236,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 217,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 204,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   },
   {
    "call": "ZS2EZ-3",
@@ -6252,9 +6252,9 @@
    "note": "",
    "src": "ad1c",
    "ok": true,
-   "ms": 455,
-   "lastOk": "2026-12-18",
-   "hist": "1111"
+   "ms": 397,
+   "lastOk": "2026-12-21",
+   "hist": "11111"
   }
  ]
 }

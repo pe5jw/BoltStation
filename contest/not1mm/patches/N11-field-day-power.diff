@@ -1,0 +1,113 @@
+diff --git a/not1mm/contest/arrl_field_day/K6GTE.json b/not1mm/contest/arrl_field_day/K6GTE.json
+index b6f968e..f013b0d 100644
+--- a/not1mm/contest/arrl_field_day/K6GTE.json
++++ b/not1mm/contest/arrl_field_day/K6GTE.json
+@@ -31,8 +31,8 @@
+   },
+   "expected": {
+     "qsos": 10,
+-    "mults": 5,
+-    "score": 75,
++    "mults": 1,
++    "score": 15,
+     "dupes": 1
+   }
+ }
+diff --git a/not1mm/contest/arrl_field_day/K6GTE.log b/not1mm/contest/arrl_field_day/K6GTE.log
+index c1104bf..23bd15c 100644
+--- a/not1mm/contest/arrl_field_day/K6GTE.log
++++ b/not1mm/contest/arrl_field_day/K6GTE.log
+@@ -11,7 +11,7 @@ CATEGORY-MODE: MIXED
+ CATEGORY-TRANSMITTER: ONE
+ GRID-LOCATOR: DM13
+ CATEGORY-POWER: HIGH
+-CLAIMED-SCORE: 75
++CLAIMED-SCORE: 15
+ OPERATORS: K6GTE
+ NAME: Sample Operator
+ ADDRESS: 1 Example Lane
+diff --git a/not1mm/plugins/arrl_field_day.py b/not1mm/plugins/arrl_field_day.py
+index b9437c2..1818f2d 100644
+--- a/not1mm/plugins/arrl_field_day.py
++++ b/not1mm/plugins/arrl_field_day.py
+@@ -4,7 +4,11 @@ Find rules at: http://www.arrl.org/field-day
+ 
+ 160-10m, once per band and mode.  The exchange is the class (``1D``, ``2A``, ...)
+ and the ARRL/RAC section; phone is 1 point and CW or digital 2 (rule 7.1), and
+-the score is the points times the number of band/mode combinations worked.
++the score is the points times the power multiplier (rule 7.3: 1 above 100 W,
++2 up to 100 W or QRP on mains/generator, 5 for QRP on batteries/solar).  The
++multiplier follows the contest's power category: HIGH 1, LOW 2, QRP 2; QRP on
++natural power: set "fd_power_multiplier": 5 in the settings file.  Bonus
++points are not counted here; they go on the entry form.
+ 
+ Only the parts that differ from :mod:`not1mm.lib.contest` are here.
+ """
+@@ -45,18 +49,34 @@ class Contest(ContestBase):
+         "PTS",
+         "Operator",
+     ]
+-    # The score is the points times the number of band/mode combinations worked,
+-    # not a keyed multiplier, so show_mults() is that count and get_mults() is
+-    # empty (as the module's was).
++    # The score is the points times the power multiplier, not a keyed
++    # multiplier, so show_mults() is that multiplier and get_mults() is empty.
+     NumMults = 1
+     Multiplier1Name = "Sect"
+     MultSqlString = "Sect"
+     IsMult1Per = 4
+ 
++    POWER_MULTIPLIERS = {"HIGH": 1, "LOW": 2, "QRP": 2}
++
++    def power_multiplier(self) -> int:
++        """1, 2 or 5 (rule 7.3), from the power category or the override."""
++        override = self.parent_pref("fd_power_multiplier")
++        if str(override) in ("1", "2", "5"):
++            return int(override)
++        category = str(self.contest_settings.get("PowerCategory", "") or "").upper()
++        return self.POWER_MULTIPLIERS.get(category, 2)
++
++    def parent_pref(self, key):
++        """A value from the settings file, or None."""
++        pref = getattr(self.parent, "pref", None)
++        return pref.get(key) if isinstance(pref, dict) else None
++
+     def show_mults(self):
+-        """The number of band/mode combinations worked."""
+-        result = self.parent.database.get_unique_band_and_mode()
+-        return int(result.get("mult", 0)) if result else 0
++        """The power multiplier (no QSOs yet: 0, so the score stays 0)."""
++        result = self.parent.database.fetch_qso_count()
++        if not result or not int(result.get("qsos", 0) or 0):
++            return 0
++        return self.power_multiplier()
+ 
+     def get_mults(self):
+         """The score page is told nothing, as the module told it."""
+diff --git a/test/plugin_field_day_tests.py b/test/plugin_field_day_tests.py
+index 4c73871..c8de021 100644
+--- a/test/plugin_field_day_tests.py
++++ b/test/plugin_field_day_tests.py
+@@ -65,3 +65,22 @@ def test_winter_field_day_ft4_ft8_score_nothing(mode):
+ 
+ def test_winter_field_day_empty_mode_scores_nothing():
+     assert points_of(_wfd("")) == 0
++
++
++@pytest.mark.parametrize(
++    "category,override,expected",
++    [
++        ("HIGH", None, 1),
++        ("LOW", None, 2),
++        ("QRP", None, 2),
++        ("QRP", 5, 5),
++        ("", None, 2),
++        ("HIGH", "2", 2),
++    ],
++)
++def test_arrl_field_day_power_multiplier(category, override, expected):
++    """Rule 7.3: the multiplier is the power, not the band/mode count."""
++    contest = load_contest("arrl_field_day", _ctx("CW", 0))
++    contest.parent.contest_settings = {"PowerCategory": category}
++    contest.parent.pref = {} if override is None else {"fd_power_multiplier": override}
++    assert contest.power_multiplier() == expected

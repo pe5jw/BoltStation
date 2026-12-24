@@ -1,4 +1,7 @@
-# contest/ — BoltContestSuite: Not1MM, Renfield, BoltCluster en BoltVoice voor BoltStation
+# contest/ — BoltContestSuite: Not1MM-plus, Renfield-plus, BoltCluster en BoltVoice voor BoltStation
+
+Not1MM-plus en Renfield-plus zijn versies van Not1MM en Renfield (K6GTE), aangepast voor gebruik met
+BoltStation: de originele code uit de forks, met de patches hieronder (en voor Renfield de laag `plus/`).
 
 Los van de BoltStation-app: eigen patches, eigen build (`.github/workflows/contest.yml`) en eigen
 releases (tags `contest-v…`, niet als "latest"). Elke BoltStation-release bouwt de contest-suite
@@ -7,14 +10,19 @@ ook en zet de zips erbij (`release.yml` → job `contest`). Voor gebruikers: zie
 | Map | Inhoud |
 |---|---|
 | `not1mm/lock` | commit van Not1MM; opgehaald uit de fork pe5jw/not1mm, met mbridak/not1mm als terugval |
-| `not1mm/patches/` | N1 data-map, N2 spraak via TCI-audio, N3 geen automatisch internet, N4 spraakbestanden uit BoltStation, N5 menu Setup BoltStation (local), N6 RTTY via TCI (`rtty_text`), N7 BoltStation-engine vinden, N8 PACC-multipliers (NL: land/call-area per band en mode), N9 Nederlandse vertaling |
+| `not1mm/patches/` | N1 data-map, N2 spraak via TCI-audio, N3 geen automatisch internet, N4 spraakbestanden uit BoltStation, N5 menu Setup BoltStation (local), N6 RTTY via TCI (`rtty_text`), N7 BoltStation-engine vinden, N8 PACC-multipliers (NL: land/call-area per band en mode), N9 Nederlandse vertaling, N10 BoltCluster automatisch als DX-cluster, N11 ARRL Field Day: punten × vermogensvermenigvuldiger |
 | `renfield/lock` | commit van Renfield; opgehaald uit de fork pe5jw/renfield, met mbridak/renfield als terugval |
-| `renfield/patches/` | R1 data-map |
+| `renfield/patches/` | R1 data-map, R2 PACC-multipliers (zelfde regels als N8; score punten × mults), R3 ES Open, EU DX, Helvetia en Weekly RTTY laden weer, R4 ARRL Field Day: punten × vermenigvuldiger voor zendvermogen |
 | `renfield/plus/` | renfield-plus: laag bovenop Renfield (veilige database, ACK pas na opslaan, tests met upstream-vingerafdruk); zit in de build |
+| `migrate_data.py` | neemt bij de eerste start de `data`-map over uit een oude `not1mm`/`renfield`-map ernaast (de builds heten sinds 21 dec 2026 `not1mm-plus`/`renfield-plus`) |
 | `*/launcher.py` | startpunt voor PyInstaller (Renfield: start renfield-plus; ook `--web` en `--origineel`) |
 | `boltcluster/` | BoltCluster: eigen code (geen upstream), build `.github/workflows/cluster.yml`, uitleg [boltcluster/LEES-MIJ.md](boltcluster/LEES-MIJ.md) |
 | `boltvoice/` | BoltVoice: Chatterbox-spraak (Engels, eigen stem) voor de DVK van BoltStation en de letters van Not1MM. Eigen code, geen PyInstaller (PyTorch is te groot): `install.ps1 -Voice` zet een venv in `<Dir>\boltvoice`. Tests: `.github/workflows/boltvoice.yml`. Uitleg [boltvoice/LEES-MIJ.md](boltvoice/LEES-MIJ.md) |
 | `fetch.sh` | `bash contest/fetch.sh not1mm|renfield <map> [--no-patches]`: ophalen (uit de fork) + patchen |
+
+Na de maandagcontrole zet `.github/workflows/upstream-status.yml` een rode melding met de status per upstream in
+het issue met label `upstream-check`. Past alles, dan staat er ook een testversie (`test-not1mm-<versie>` of
+`test-renfield-<versie>`, pre-release) op de releases-pagina. Eerst die proberen en samenvoegen, dan pas verder ontwikkelen.
 
 Bijwerken naar een nieuwe upstream-versie gaat voor Not1MM automatisch, net als bij de engine:
 `.github/workflows/not1mm-update.yml` kijkt elke maandag of mbridak/not1mm een nieuwere tag heeft.

@@ -1,0 +1,142 @@
+START-OF-LOG: 3.0
+CREATED-BY: Not1MM v<versie>
+CONTEST: ARRL-FIELD-DAY
+CALLSIGN: PE5JW
+LOCATION: DX
+CATEGORY-OPERATOR: MULTI-ONE
+CATEGORY-ASSISTED: 
+CATEGORY-BAND: ALL
+CATEGORY-MODE: MIXED
+CATEGORY-TRANSMITTER: ONE
+GRID-LOCATOR: JO22
+CATEGORY-POWER: HIGH
+CLAIMED-SCORE: 240
+OPERATORS: PE5JW, PA1AA, PD0ZZZ
+NAME: Joeri
+ADDRESS: Straat 1
+ADDRESS-CITY: Plaats
+ADDRESS-STATE-PROVINCE: 
+ADDRESS-POSTALCODE: 1234AB
+ADDRESS-COUNTRY: Netherlands
+EMAIL: 
+QSO:  1825 CW 2026-11-28 0000               14       PA1AA         14  DX    
+QSO:  1825 CW 2026-11-28 0001               14       PE5JW         14  DX    
+QSO:  1825 PH 2026-11-28 0002               14       DL1ABC        14  DX    
+QSO:  1825 PH 2026-11-28 0003               14       G4XYZ         14  DX    
+QSO:  1825 DG 2026-11-28 0004               14       F5AAA         14  DX    
+QSO:  1825 DG 2026-11-28 0005               14       OH2BH         15  DX    
+QSO:  1825 CW 2026-11-28 0006               14       UA9ABC        17  DX    
+QSO:  1825 CW 2026-11-28 0007               14       JA1XYZ        25  DX    
+QSO:  1825 PH 2026-11-28 0008               14       VK2ABC        30  DX    
+QSO:  1825 PH 2026-11-28 0009               14       K1ABC         5   CT    
+QSO:  1825 DG 2026-11-28 0010               14       W6XYZ         3   SCV   
+QSO:  1825 DG 2026-11-28 0011               14       VE3ABC        4   ON    
+QSO:  1825 CW 2026-11-28 0012               14       LU1AA         13  DX    
+QSO:  1825 CW 2026-11-28 0013               14       ZS6AA         38  DX    
+QSO:  1825 PH 2026-11-28 0014               14       PY2AA         11  DX    
+QSO:  3525 PH 2026-11-28 0015               14       PA1AA         14  DX    
+QSO:  3525 DG 2026-11-28 0016               14       PE5JW         14  DX    
+QSO:  3525 DG 2026-11-28 0017               14       DL1ABC        14  DX    
+QSO:  3525 CW 2026-11-28 0018               14       G4XYZ         14  DX    
+QSO:  3525 CW 2026-11-28 0019               14       F5AAA         14  DX    
+QSO:  3525 PH 2026-11-28 0020               14       OH2BH         15  DX    
+QSO:  3525 PH 2026-11-28 0021               14       UA9ABC        17  DX    
+QSO:  3525 DG 2026-11-28 0022               14       JA1XYZ        25  DX    
+QSO:  3525 DG 2026-11-28 0023               14       VK2ABC        30  DX    
+QSO:  3525 CW 2026-11-28 0024               14       K1ABC         5   CT    
+QSO:  3525 CW 2026-11-28 0025               14       W6XYZ         3   SCV   
+QSO:  3525 PH 2026-11-28 0026               14       VE3ABC        4   ON    
+QSO:  3525 PH 2026-11-28 0027               14       LU1AA         13  DX    
+QSO:  3525 DG 2026-11-28 0028               14       ZS6AA         38  DX    
+QSO:  3525 DG 2026-11-28 0029               14       PY2AA         11  DX    
+QSO:  7025 CW 2026-11-28 0030               14       PA1AA         14  DX    
+QSO:  7025 CW 2026-11-28 0031               14       PE5JW         14  DX    
+QSO:  7025 PH 2026-11-28 0032               14       DL1ABC        14  DX    
+QSO:  7025 PH 2026-11-28 0033               14       G4XYZ         14  DX    
+QSO:  7025 DG 2026-11-28 0034               14       F5AAA         14  DX    
+QSO:  7025 DG 2026-11-28 0035               14       OH2BH         15  DX    
+QSO:  7025 CW 2026-11-28 0036               14       UA9ABC        17  DX    
+QSO:  7025 CW 2026-11-28 0037               14       JA1XYZ        25  DX    
+QSO:  7025 PH 2026-11-28 0038               14       VK2ABC        30  DX    
+QSO:  7025 PH 2026-11-28 0039               14       K1ABC         5   CT    
+QSO:  7025 DG 2026-11-28 0040               14       W6XYZ         3   SCV   
+QSO:  7025 DG 2026-11-28 0041               14       VE3ABC        4   ON    
+QSO:  7025 CW 2026-11-28 0042               14       LU1AA         13  DX    
+QSO:  7025 CW 2026-11-28 0043               14       ZS6AA         38  DX    
+QSO:  7025 PH 2026-11-28 0044               14       PY2AA         11  DX    
+QSO: 14025 PH 2026-11-28 0045               14       PA1AA         14  DX    
+QSO: 14025 DG 2026-11-28 0046               14       PE5JW         14  DX    
+QSO: 14025 DG 2026-11-28 0047               14       DL1ABC        14  DX    
+QSO: 14025 CW 2026-11-28 0048               14       G4XYZ         14  DX    
+QSO: 14025 CW 2026-11-28 0049               14       F5AAA         14  DX    
+QSO: 14025 PH 2026-11-28 0050               14       OH2BH         15  DX    
+QSO: 14025 PH 2026-11-28 0051               14       UA9ABC        17  DX    
+QSO: 14025 DG 2026-11-28 0052               14       JA1XYZ        25  DX    
+QSO: 14025 DG 2026-11-28 0053               14       VK2ABC        30  DX    
+QSO: 14025 CW 2026-11-28 0054               14       K1ABC         5   CT    
+QSO: 14025 CW 2026-11-28 0055               14       W6XYZ         3   SCV   
+QSO: 14025 PH 2026-11-28 0056               14       VE3ABC        4   ON    
+QSO: 14025 PH 2026-11-28 0057               14       LU1AA         13  DX    
+QSO: 14025 DG 2026-11-28 0058               14       ZS6AA         38  DX    
+QSO: 14025 DG 2026-11-28 0059               14       PY2AA         11  DX    
+QSO: 21025 CW 2026-11-28 0100               14       PA1AA         14  DX    
+QSO: 21025 CW 2026-11-28 0101               14       PE5JW         14  DX    
+QSO: 21025 PH 2026-11-28 0102               14       DL1ABC        14  DX    
+QSO: 21025 PH 2026-11-28 0103               14       G4XYZ         14  DX    
+QSO: 21025 DG 2026-11-28 0104               14       F5AAA         14  DX    
+QSO: 21025 DG 2026-11-28 0105               14       OH2BH         15  DX    
+QSO: 21025 CW 2026-11-28 0106               14       UA9ABC        17  DX    
+QSO: 21025 CW 2026-11-28 0107               14       JA1XYZ        25  DX    
+QSO: 21025 PH 2026-11-28 0108               14       VK2ABC        30  DX    
+QSO: 21025 PH 2026-11-28 0109               14       K1ABC         5   CT    
+QSO: 21025 DG 2026-11-28 0110               14       W6XYZ         3   SCV   
+QSO: 21025 DG 2026-11-28 0111               14       VE3ABC        4   ON    
+QSO: 21025 CW 2026-11-28 0112               14       LU1AA         13  DX    
+QSO: 21025 CW 2026-11-28 0113               14       ZS6AA         38  DX    
+QSO: 21025 PH 2026-11-28 0114               14       PY2AA         11  DX    
+QSO: 28025 PH 2026-11-28 0115               14       PA1AA         14  DX    
+QSO: 28025 DG 2026-11-28 0116               14       PE5JW         14  DX    
+QSO: 28025 DG 2026-11-28 0117               14       DL1ABC        14  DX    
+QSO: 28025 CW 2026-11-28 0118               14       G4XYZ         14  DX    
+QSO: 28025 CW 2026-11-28 0119               14       F5AAA         14  DX    
+QSO: 28025 PH 2026-11-28 0120               14       OH2BH         15  DX    
+QSO: 28025 PH 2026-11-28 0121               14       UA9ABC        17  DX    
+QSO: 28025 DG 2026-11-28 0122               14       JA1XYZ        25  DX    
+QSO: 28025 DG 2026-11-28 0123               14       VK2ABC        30  DX    
+QSO: 28025 CW 2026-11-28 0124               14       K1ABC         5   CT    
+QSO: 28025 CW 2026-11-28 0125               14       W6XYZ         3   SCV   
+QSO: 28025 PH 2026-11-28 0126               14       VE3ABC        4   ON    
+QSO: 28025 PH 2026-11-28 0127               14       LU1AA         13  DX    
+QSO: 28025 DG 2026-11-28 0128               14       ZS6AA         38  DX    
+QSO: 28025 DG 2026-11-28 0129               14       PY2AA         11  DX    
+QSO:  1825 CW 2026-11-28 0130               14       PA1AA         14  DX    
+QSO:  1825 CW 2026-11-28 0131               14       PE5JW         14  DX    
+QSO:  1825 PH 2026-11-28 0132               14       DL1ABC        14  DX    
+QSO:  1825 PH 2026-11-28 0133               14       G4XYZ         14  DX    
+QSO:  1825 DG 2026-11-28 0134               14       F5AAA         14  DX    
+QSO:  1825 DG 2026-11-28 0135               14       OH2BH         15  DX    
+QSO:  1825 CW 2026-11-28 0136               14       UA9ABC        17  DX    
+QSO:  1825 CW 2026-11-28 0137               14       JA1XYZ        25  DX    
+QSO:  1825 PH 2026-11-28 0138               14       VK2ABC        30  DX    
+QSO:  1825 PH 2026-11-28 0139               14       K1ABC         5   CT    
+QSO:  1825 DG 2026-11-28 0140               14       W6XYZ         3   SCV   
+QSO:  1825 DG 2026-11-28 0141               14       VE3ABC        4   ON    
+QSO:  1825 CW 2026-11-28 0142               14       LU1AA         13  DX    
+QSO:  1825 CW 2026-11-28 0143               14       ZS6AA         38  DX    
+QSO:  1825 PH 2026-11-28 0144               14       PY2AA         11  DX    
+QSO:  3525 PH 2026-11-28 0145               14       PA1AA         14  DX    
+QSO:  3525 DG 2026-11-28 0146               14       PE5JW         14  DX    
+QSO:  3525 DG 2026-11-28 0147               14       DL1ABC        14  DX    
+QSO:  3525 CW 2026-11-28 0148               14       G4XYZ         14  DX    
+QSO:  3525 CW 2026-11-28 0149               14       F5AAA         14  DX    
+QSO:  3525 PH 2026-11-28 0150               14       OH2BH         15  DX    
+QSO:  3525 PH 2026-11-28 0151               14       UA9ABC        17  DX    
+QSO:  3525 DG 2026-11-28 0152               14       JA1XYZ        25  DX    
+QSO:  3525 DG 2026-11-28 0153               14       VK2ABC        30  DX    
+QSO:  3525 CW 2026-11-28 0154               14       K1ABC         5   CT    
+QSO:  3525 CW 2026-11-28 0155               14       W6XYZ         3   SCV   
+QSO:  3525 PH 2026-11-28 0156               14       VE3ABC        4   ON    
+QSO:  3525 PH 2026-11-28 0157               14       LU1AA         13  DX    
+QSO:  3525 DG 2026-11-28 0158               14       ZS6AA         38  DX    
+QSO:  3525 DG 2026-11-28 0159               14       PY2AA         11  DX    
+END-OF-LOG:

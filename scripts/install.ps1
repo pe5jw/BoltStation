@@ -1,7 +1,7 @@
 ﻿# BoltStation — installatie op Windows x64
 #
 #   .\scripts\install.ps1 [-Dir C:\BoltStation] [-Port 4040] [-EngineOnly] [-AppOnly] [-ForceEngine]
-#                         [-NoContest] [-ContestOnly] [-ForceContest]
+#                         [-NoContest] [-ContestOnly] [-ForceContest] [-GeenBureaublad] [-Voice] [-NoVoice]
 #
 # De engine wordt alleen opnieuw gebouwd als engine.lock of engine-patches\ veranderd
 # zijn sinds de vorige keer (of met -ForceEngine). -AppOnly slaat de engine altijd over.
@@ -10,16 +10,17 @@
 # 2. past engine-patches\ toe
 # 3. bouwt de engine (self-contained, .NET 10 SDK nodig)
 # 4. bouwt de BoltStation-app (Node 20+, Rust en VS Build Tools nodig; overslaan met -EngineOnly)
-# 5. schrijft config\engine.json, start.bat en een snelkoppeling in het Startmenu
+# 5. schrijft config\engine.json en start.bat
 # 6. bouwt de BoltContestSuite (Python 3.11+ nodig; overslaan met -NoContest):
-#    Not1MM-BoltStation, Renfield-plus en BoltCluster in <Dir>\not1mm, \renfield en \boltcluster.
+#    Not1MM-plus, Renfield-plus en BoltCluster in <Dir>\not1mm-plus, \renfield-plus en \boltcluster.
 #    -ContestOnly: alleen stap 6 (engine en app blijven zoals ze zijn).
 #    Alleen opnieuw gebouwd als hun bron in de repo veranderd is (of met -ForceContest).
 #    De data-map van elk programma blijft staan.
 # 7. BoltVoice (Chatterbox-spraak voor de DVK-macro's), alleen op verzoek: -Voice.
 #    Groot (PyTorch + ~3 GB model bij de eerste start), daarom niet standaard. Staat het er eenmaal
 #    (<Dir>\boltvoice\venv), dan wordt het bij elke install bijgewerkt; -NoVoice slaat het over.
-#    Met een NVIDIA-kaart (nvidia-smi gevonden) komt de CUDA-build van PyTorch erin.
+#    Alleen met een NVIDIA-kaart die PyTorch aankan (compute 5.0+, 4 GB) komt de CUDA-build erin.
+# 8. snelkoppelingen: Startmenu-map "BoltContestSuite" en het bureaublad (-GeenBureaublad: alleen Startmenu)
 param(
     [string]$Dir = "C:\BoltStation",
     [int]$Port = 4040,
@@ -29,6 +30,7 @@ param(
     [switch]$NoContest,
     [switch]$ContestOnly,
     [switch]$ForceContest,
+    [switch]$GeenBureaublad,
     [switch]$Voice,
     [switch]$NoVoice
 )
@@ -204,22 +206,13 @@ if exist "frontend\BoltStation.exe" (
 )
 "@ | Set-Content -Encoding ASCII (Join-Path $Dir "start.bat")
 
-if (Test-Path $App) {
-    $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "BoltStation.lnk"
-    $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-    $sh.TargetPath = $App
-    $sh.WorkingDirectory = Join-Path $Dir "frontend"
-    $sh.Save()
-    Write-Host "   snelkoppeling in het Startmenu aangemaakt"
-}
-
 }  # einde -not $ContestOnly
 
 # ── 6. BoltContestSuite ───────────────────────────────────────────────────
 if ($NoContest -or $EngineOnly) {
     Write-Host "── 6/6 BoltContestSuite overgeslagen" -ForegroundColor Yellow
 } else {
-    Write-Host "── 6/6 BoltContestSuite (Not1MM, Renfield-plus, BoltCluster)" -ForegroundColor Yellow
+    Write-Host "── 6/6 BoltContestSuite (Not1MM-plus, Renfield-plus, BoltCluster)" -ForegroundColor Yellow
     # Python 3.11 of nieuwer: liefst via de py-launcher
     $Py = $null
     $oldEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
@@ -275,7 +268,7 @@ if ($NoContest -or $EngineOnly) {
                 Run git @("-C", $dest, "fetch", "-q", "--depth", "1", "https://github.com/mbridak/$app.git", $commit)
             }
             Run git @("-C", $dest, "checkout", "-q", "FETCH_HEAD")
-            Get-ChildItem (Join-Path $Contest "$app\patches") -Filter *.diff | Sort-Object Name | ForEach-Object {
+            Get-ChildItem (Join-Path $Contest "$app\patches") -Filter *.diff | Sort-Object { [int]($_.Name -replace '^[A-Za-z]*(\d+).*$', '$1') } | ForEach-Object {
                 Write-Host "   patch: $($_.Name)"
                 Run git @("-C", $dest, "apply", "--whitespace=nowarn", $_.FullName)
             }
@@ -293,12 +286,14 @@ if ($NoContest -or $EngineOnly) {
         }
 
         $apps = @(
-            @{ name = "not1mm";      exe = "not1mm";      src = @("contest\not1mm") },
-            @{ name = "renfield";    exe = "renfield";    src = @("contest\renfield") },
-            @{ name = "boltcluster"; exe = "boltcluster"; src = @("contest\boltcluster") }
+            # name = map en exe onder <Dir>; up = de bron (fork/upstream, contest\<up>)
+            @{ name = "not1mm-plus";   exe = "not1mm-plus";   up = "not1mm";      src = @("contest\not1mm", "contest\migrate_data.py") },
+            @{ name = "renfield-plus"; exe = "renfield-plus"; up = "renfield";    src = @("contest\renfield", "contest\migrate_data.py") },
+            @{ name = "boltcluster";   exe = "boltcluster";   up = "boltcluster"; src = @("contest\boltcluster") }
         )
         foreach ($a in $apps) {
             $app = $a.name
+            $up = $a.up
             $stampFile = Join-Path $Dir "$app\.boltstation-build"
             $stamp = SrcStamp ($a.src | ForEach-Object { Join-Path $RepoDir $_ })
             $exe = Join-Path $Dir "$app\$($a.exe).exe"
@@ -329,32 +324,36 @@ if ($NoContest -or $EngineOnly) {
                 }
                 Copy-Item (Join-Path $cl "LEES-MIJ.md"), (Join-Path $RepoDir "LICENSE") (Join-Path $dist "boltcluster")
             } else {
-                $src = Join-Path $Build "src-$app"
-                FetchApp $app $src
+                $src = Join-Path $Build "src-$up"
+                FetchApp $up $src
                 Run $VPy @("-m", "pip", "install", "-q", $src)
-                if ($app -eq "not1mm") {
-                    Run $VPy ($pyi + @("--name", "not1mm", "--windowed",
+                if ($up -eq "not1mm") {
+                    Run $VPy ($pyi + @("--name", $app, "--windowed", "--paths", $Contest,
                         "--collect-submodules", "not1mm", "--collect-data", "not1mm",
                         # De contestlijst komt uit plugins\*.py op schijf; --collect-data neemt geen .py mee
                         "--add-data", "$(Join-Path $src 'not1mm\plugins');not1mm\plugins",
                         "--collect-all", "notctyparser", "--collect-all", "sounddevice", "--collect-all", "soundfile", "--collect-all", "adif_io",
                         (Join-Path $Contest "not1mm\launcher.py")))
-                    $n = @(Get-ChildItem (Join-Path $dist "not1mm\_internal\not1mm\plugins") -Filter *.py -ErrorAction SilentlyContinue).Count
+                    $n = @(Get-ChildItem (Join-Path $dist "$app\_internal\not1mm\plugins") -Filter *.py -ErrorAction SilentlyContinue).Count
                     if ($n -lt 50) { throw "Not1MM-build mist de contest-plugins ($n gevonden)" }
                 } else {
                     Run $VPy @("-m", "pip", "install", "-q", "textual-serve")
                     Run $VPy @("-m", "pip", "install", "-q", "--no-deps", (Join-Path $Contest "renfield\plus"))
-                    Run $VPy ($pyi + @("--name", "renfield",
+                    Run $VPy ($pyi + @("--name", $app, "--paths", $Contest,
                         "--collect-submodules", "renfield", "--collect-data", "renfield", "--collect-submodules", "renfield_plus",
                         "--collect-all", "textual", "--collect-all", "textual_serve", "--collect-all", "rich",
                         (Join-Path $Contest "renfield\launcher.py")))
                 }
-                Get-ChildItem $src -Filter "LICENSE*" | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName (Join-Path $dist "$app\LICENSE-$app.txt") }
-                Copy-Item (Join-Path $Contest "$app\patches\*.diff"), (Join-Path $Contest "LEES-MIJ.md") (Join-Path $dist $app)
+                Get-ChildItem $src -Filter "LICENSE*" | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName (Join-Path $dist "$app\LICENSE-$up.txt") }
+                Copy-Item (Join-Path $Contest "$up\patches\*.diff"), (Join-Path $Contest "LEES-MIJ.md") (Join-Path $dist $app)
             }
             Deploy $app $a.exe
             Set-Content -Encoding ASCII $stampFile $stamp
             Write-Host "   $app -> $exe"
+            $old = Join-Path $Dir $up
+            if ($up -ne $app -and (Test-Path $old)) {
+                Write-Host "   oude map ${old}: data wordt bij de eerste start van $($a.exe) overgenomen; daarna mag de oude map weg" -ForegroundColor Yellow
+            }
         }
     }
 }
@@ -433,19 +432,34 @@ if (-not $NoVoice -and -not $EngineOnly -and ($Voice -or (Test-Path $VoiceVenv))
             "start """" ""%~dp0venv\Scripts\pythonw.exe"" -m boltvoice %*"
         )
         Copy-Item (Join-Path $VSrc "LEES-MIJ.md") $VoiceDir -Force
-        $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "BoltVoice.lnk"
+        # In de Startmenu-map BoltContestSuite, naast de andere programma's
+        $lnkDir = Join-Path ([Environment]::GetFolderPath("Programs")) "BoltContestSuite"
+        New-Item -ItemType Directory -Force -Path $lnkDir | Out-Null
+        $lnk = Join-Path $lnkDir "BoltVoice.lnk"
         $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
         $sh.TargetPath = $VPyw
         $sh.Arguments = "-m boltvoice"
         $sh.WorkingDirectory = $VoiceDir
         $sh.Save()
         Set-Content -Encoding ASCII $vstampFile $vstamp
-        Write-Host "   boltvoice -> $VoiceDir\boltvoice.bat (Startmenu: BoltVoice)"
+        Write-Host "   boltvoice -> $VoiceDir\boltvoice.bat (Startmenu: BoltContestSuite → BoltVoice)"
+    }
+}
+
+# ── snelkoppelingen ───────────────────────────────────────────────────────
+# Startmenu-map BoltContestSuite (BoltStation, Contest starten, Not1MM, Renfield, BoltCluster) en bureaublad
+if (-not $EngineOnly) {
+    Write-Host "── snelkoppelingen" -ForegroundColor Yellow
+    try {
+        & (Join-Path $PSScriptRoot "snelkoppelingen.ps1") -Dir $Dir -GeenBureaublad:$GeenBureaublad
+        Copy-Item (Join-Path $PSScriptRoot "snelkoppelingen.ps1"), (Join-Path $PSScriptRoot "snelkoppelingen.cmd") $Dir -Force
+    } catch {
+        Write-Warning "Snelkoppelingen niet gemaakt: $($_.Exception.Message)"
     }
 }
 
 if (-not $ContestOnly) { Write-Host "`nKlaar. Starten: $Dir\start.bat of via het Startmenu." -ForegroundColor Green } else { Write-Host "`nKlaar." -ForegroundColor Green }
 if (-not $NoContest -and -not $EngineOnly) {
-    Write-Host "Contest-programma's: $Dir\not1mm\not1mm.exe, $Dir\renfield\renfield.exe, $Dir\boltcluster\boltcluster.exe" -ForegroundColor Green
+    Write-Host "Contest-programma's: $Dir\not1mm-plus\not1mm-plus.exe, $Dir\renfield-plus\renfield-plus.exe, $Dir\boltcluster\boltcluster.exe" -ForegroundColor Green
 }
 if (Test-Path (Join-Path $Dir "boltvoice\boltvoice.bat")) { Write-Host "Spraak (Chatterbox): $Dir\boltvoice\boltvoice.bat" -ForegroundColor Green }

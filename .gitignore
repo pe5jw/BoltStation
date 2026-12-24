@@ -6,3 +6,6 @@ target/
 .vscode/
 .idea/
 __pycache__/
+
+# golden files van de Renfield-plus-tests
+!contest/renfield/plus/tests/golden/*.log

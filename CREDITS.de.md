@@ -14,7 +14,7 @@ es BoltStation nicht. Danke an alle unten Genannten; Fehler in BoltStation sind 
 - **Thetis, PowerSDR und OpenHPSDR** — Richard Samphire (MW0LGE), Warren Pratt (NR0V), Laurence Barker (G8NJJ)
   und viele andere, deren Arbeit die Grundlage dafür ist, wie die Engine mit dem Funkgerät spricht. Der vollständige
   Stammbaum steht in `ATTRIBUTIONS.md` von station-engine.
-- **WDSP** — Warren Pratt (NR0V), für die DSP, mit der alles empfangen und gesendet wird.
+- **WDSP** — Warren Pratt (NR0V), für die DSP, mit der alles empfangen und gesendet wird, und für die neuronale Rauschunterdrückung NNR (selbst trainierte Netze für Sprache und CW, Standard und Premium, GPL).
 - **FFTW** — Matteo Frigo und Steven G. Johnson; **pffft** — Julien Pommier.
 - **Codec2, FreeDV und RADE** — David Rowe (VK5DGR) und das FreeDV-Team.
 - **RNNoise** — Jean-Marc Valin; **libspecbleach** — Luciano Dato; **miniaudio** — David Reid;
@@ -25,6 +25,7 @@ es BoltStation nicht. Danke an alle unten Genannten; Fehler in BoltStation sind 
 - **WSJT-X** (FT8, FT4, WSPR) — Joe Taylor (K1JT), Steve Franke (K9AN), Bill Somerville (G4WJS) und das
   WSJT-Team. BoltStation startet und bedient ein WSJT-X, das du selbst installierst.
 - **DeepCW** — e04, für das neuronale CW-Modell und den Beispielcode (MIT).
+- **DeepRTTY** — e04, für das neuronale RTTY-Modell und den Beispielcode (MIT). Dank an OK2ZAW (IonoTTY) für die Testaufnahmen, mit denen wir es verglichen haben.
 - **GRITTY** — Alex Shovkoplyas (VE3NEA), für die Idee hinter dem „intelligenten“ RTTY-Decoder (eigene Umsetzung).
 - **PSK31** — Peter Martinez (G3PLX), für die Betriebsart selbst.
 
@@ -32,7 +33,7 @@ es BoltStation nicht. Danke an alle unten Genannten; Fehler in BoltStation sind 
 
 - **Opus** — Xiph.Org, Jean-Marc Valin, Timothy B. Terriberry und alle Opus-Mitwirkenden.
 - **Concentus** — Logan Stromberg, für Opus in C#; **opus-decoder** — Ethan Halsall, für Opus im Browser.
-- **ONNX Runtime** — Microsoft, um DeepCW lokal auszuführen.
+- **ONNX Runtime** — Microsoft, um DeepCW und DeepRTTY lokal auszuführen.
 - **Tauri**, **React**, **Rust** und **.NET** — und die vielen Open-Source-Pakete darin
   (siehe `THIRD-PARTY-NOTICES.txt` in einem Release).
 - **qrcode-generator** — Kazuhiko Arase.

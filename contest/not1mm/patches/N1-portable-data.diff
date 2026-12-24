@@ -1,11 +1,11 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index 3cd10b5..032431d 100644
+index 872ef84d..e081f515 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -1024,7 +1024,13 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -1033,7 +1033,13 @@ class MainWindow(QtWidgets.QMainWindow):
+         self.macros.read()
          self.setup_language_menu()
  
-         self.show_splash_msg("Restoring window states.")
 -        self.settings = QSettings("K6GTE", "not1mm")
 +        if fsutils.PORTABLE:
 +            # BoltStation build: window layout in the data folder, not the registry
@@ -18,7 +18,7 @@ index 3cd10b5..032431d 100644
              self.restoreState(self.settings.value("windowState"))
          if self.settings.value("geometry") is not None:
 diff --git a/not1mm/fsutils.py b/not1mm/fsutils.py
-index 30a732b..9f08c23 100644
+index 30a732bd..9f08c235 100644
 --- a/not1mm/fsutils.py
 +++ b/not1mm/fsutils.py
 @@ -23,13 +23,21 @@ CONFIG_PATH = Path(_CONFIG_PATH)

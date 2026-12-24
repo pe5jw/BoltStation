@@ -1,0 +1,36 @@
+# Vaste versies voor de Renfield-plus-build en -tests (pip install -c). Opnieuw maken:
+#   bash contest/renfield/plus/scripts/update_constraints.sh
+aiohappyeyeballs==2.7.1
+aiohttp==3.14.5
+aiohttp-jinja2==1.6
+aiosignal==1.4.0
+altgraph==0.17.5
+appdata==2.2.1
+attrs==26.1.0
+coverage==7.18.0
+dicttoxml==1.7.16
+frozenlist==1.8.0
+idna==3.22
+iniconfig==2.3.1
+Jinja2==3.1.6
+linkify-it-py==2.2.3
+markdown-it-py==4.4.0
+MarkupSafe==3.0.4
+mdit-py-plugins==0.8.0
+mdurl==0.1.2
+multidict==7.3.0
+packaging==26.4
+platformdirs==4.16.0
+pluggy==1.7.0
+propcache==0.5.4
+Pygments==2.21.0
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+pytest==9.2.0
+pytest-cov==7.1.0
+rich==15.0.0
+ruff==0.17.8
+textual==8.2.8
+textual-serve==1.1.3
+typing_extensions==4.16.0
+yarl==1.25.1

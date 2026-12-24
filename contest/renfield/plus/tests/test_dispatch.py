@@ -2,8 +2,8 @@ import json
 from types import SimpleNamespace
 
 import pytest
-
 from conftest import make_qso
+
 from renfield_plus.dispatch import PacketHandler
 
 

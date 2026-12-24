@@ -181,8 +181,9 @@ export function MacrosPanel() {
 
   const doExport = async () => {
     try {
-      const data = JSON.stringify(await exportMacros(engine), null, 2);
-      const name = `boltstation-macros-${new Date().toISOString().slice(0, 10)}.json`;
+      // per mode een eigen bestand, met de mode in de naam
+      const data = JSON.stringify(await exportMacros(engine, mode), null, 2);
+      const name = `boltstation-macros-${mode}-${new Date().toISOString().slice(0, 10)}.json`;
       if (isTauri()) {
         const path = await exportFile(name, data);
         setMsg({ ok: true, text: T("Opgeslagen: {0}", path) });
@@ -209,7 +210,7 @@ export function MacrosPanel() {
           </button>
         ))}
         <span className="spacer" />
-        <button className="ghost" onClick={() => void doExport()} title={T("Alle macro's (CW, RTTY, PSK, Hell, Log) in één bestand")}>
+        <button className="ghost" onClick={() => void doExport()} title={T("De macro's van deze mode opslaan in een eigen bestand (mode staat in de naam)")}>
           {T("exporteren")}
         </button>
         <button className="ghost" onClick={() => fileRef.current?.click()} title={T("Macro's uit een eerder geëxporteerd bestand overnemen")}>

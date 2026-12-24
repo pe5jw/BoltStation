@@ -1,6 +1,6 @@
 [project]
 name = "renfield-plus"
-version = "0.1.0"
+version = "0.2.0"
 description = "Veiliger, sneller renfield met live contest-monitoring, als laag bovenop het originele renfield."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -25,3 +25,20 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+# E/W/F: fouten, I: imports, UP: moderne Python, B: bugpatronen, SIM: eenvoud, S608: SQL met f-strings
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "S608", "RUF100"]
+# E501: lange SQL-regels in db.py zijn leesbaarder heel
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["renfield_plus"]
+known-third-party = ["renfield"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S608"]

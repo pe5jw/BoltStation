@@ -47,6 +47,8 @@ export interface EngineState {
   rxAfGainDb?: number;
   rxLevelerEnabled?: boolean;
   rxLeveler?: RxLevelerConfig | null;
+  /** TX-monitor (MON): je eigen zendaudio horen; zolang aan is het RX-geluid stil. */
+  txMonitorEnabled?: boolean;
   agcTopDb?: number;
   autoAgcEnabled?: boolean;
   agc?: AgcConfig;
@@ -89,6 +91,8 @@ export interface NrConfig {
   emnrGainMethod?: number | null;
   emnrNpeMethod?: number | null;
   emnrAeRun?: boolean | null;
+  /** NNR-netwerk: 0 = Standard, 1 = Premium (CW-variant kiest de engine zelf) */
+  nnrModel?: number | null;
   [k: string]: unknown;
 }
 
@@ -675,6 +679,15 @@ export class EngineClient {
     if (s) this.state.set({ ...s, rxLevelerEnabled: enabled });
     return this.post("/api/rx/leveler", { enabled });
   };
+  /**
+   * MON zoals Thetis: alleen tijdens zenden de eigen zendaudio horen (de engine
+   * demoduleert de zend-IQ); bij ontvangst gewoon de ontvanger. "Preview" (ook bij
+   * RX de zendketen horen) blijft uit.
+   */
+  setMonitorOnTransmit = (on: boolean) =>
+    this.put<{ monitorOnTransmit: boolean }>("/api/tx-audio-suite/preview", { enabled: false, monitorOnTransmit: on });
+  /** Volume van de TX-monitor in dB. */
+  setTxMonitorVolume = (volumeDb: number) => this.put("/api/tx-audio-suite/monitor-volume", { volumeDb });
   /** AGC-profiel (mode + Custom-parameters), vervangt het hele object. */
   setAgc = (agc: AgcConfig) => {
     const s = this.state.get();

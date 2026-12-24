@@ -6,8 +6,13 @@ Cabrillo) en vervangen alleen de database en ``server_message``.
 
 from __future__ import annotations
 
+import gc
 import logging
+import queue
+import socket
+import threading
 from json import dumps
+from time import gmtime, monotonic, strftime
 
 from renfield.__main__ import Application, doimp
 from renfield.lib import fsutils
@@ -16,6 +21,54 @@ from renfield_plus.db import SafeDataBase
 from renfield_plus.dispatch import Outcome, PacketHandler
 
 log = logging.getLogger("renfield_plus.app")
+
+# Het originele schermlog bewaart elke regel en tekent bij elke nieuwe regel de
+# hele lijst opnieuw: na een paar uur contest kost dat veel CPU. Wij houden er
+# zoveel (nieuwste bovenaan) en tekenen het hooguit één keer per tik.
+LOG_LINES = 300
+# Fase 2: een eigen thread leest de socket en zet pakketten in een wachtrij; de
+# interface wacht dus nooit op het netwerk. Elke tik (0,2 s) verwerkt de
+# interface wat er klaarstaat, in één databasetransactie per batch.
+MAX_PACKETS_PER_TICK = 200
+TICK_BUDGET = 0.04  # s: daarna de rest bij de volgende tik
+QUEUE_LIMIT = 100_000
+RECV_BUFFER = 4 * 1024 * 1024  # SO_RCVBUF; het OS kan het lager afronden
+# Widgets (statistieken, score) en het schermlog hooguit zo vaak tekenen. Ze
+# worden in verschillende tikken getekend: allebei in hetzelfde frame liet de
+# interface bij een volle database ruim 100 ms haperen, elk apart niet.
+REFRESH_INTERVAL = 0.5
+LOG_INTERVAL = 0.5
+
+class _ScoreView:
+    """Wat ScoringInfo.on_update van upstream nodig heeft, met vooraf berekende cijfers."""
+
+    class _Contest:
+        def __init__(self, points, mults, score):
+            self._values = (points, mults, score)
+
+        def get_points(self, _app):
+            return self._values[0]
+
+        def show_mults(self, _app):
+            return self._values[1]
+
+        def calc_score(self, _app):
+            return self._values[2]
+
+    def __init__(self, values):
+        self.contest = None if values is None else self._Contest(*values)
+
+
+class _ReaderApp:
+    """De app zoals een plug-in hem ziet, maar met een eigen databaselezer."""
+
+    def __init__(self, app, database):
+        self._app = app
+        self.database = database
+
+    def __getattr__(self, name):
+        return getattr(self._app, name)
+
 
 _REFRESH = {
     "contest": "update_contest_window",
@@ -26,12 +79,157 @@ _REFRESH = {
 
 
 class PlusApplication(Application):
-    """Renfield met geparametriseerde SQL en ACK-na-succes."""
+    """Renfield met geparametriseerde SQL, ACK-na-succes en een eigen ontvanger."""
 
     def __init__(self):
         super().__init__()
         self.database = SafeDataBase("server_database.db", fsutils.HOME_PATH)
         self.handler = PacketHandler(self, load_plugin=doimp)
+        self._setup_plus()
+        try:
+            self.network_socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, RECV_BUFFER)
+        except OSError as error:
+            log.warning("SO_RCVBUF: %s", error)
+        self.network_socket.settimeout(0.5)
+
+    def _setup_plus(self) -> None:
+        """Toestand voor de ontvanger en de vertraagde verversing (ook voor tests)."""
+        self.inbox: queue.Queue = queue.Queue(maxsize=QUEUE_LIMIT)
+        self.dropped = 0
+        self._plus_stop = threading.Event()
+        self._receiver: threading.Thread | None = None
+        self._pending_refresh: set[str] = set()
+        self._last_refresh = 0.0
+        self._last_log = 0.0
+        self._log_buffer: list[str] = []
+        self._scores_busy = False
+        self._scores_again = False
+
+    def on_mount(self) -> None:
+        """Titel "Renfield-plus" (Textual roept ook de on_mount van het origineel aan,
+        die "renfield" zet; daarom pas na de eerste verversing) en de ontvanger starten."""
+        self.call_after_refresh(self._plus_title)
+        self.start_receiver()
+
+    def on_unmount(self) -> None:
+        self._plus_stop.set()
+
+    def _plus_title(self) -> None:
+        self.title = "Renfield-plus"
+        # Alles wat er na het opstarten is (Textual, plug-ins) hoeft de garbage
+        # collector niet steeds opnieuw te doorlopen: scheelt pauzes van ~50 ms.
+        gc.collect()
+        gc.freeze()
+
+    # ------------------------------------------------------------ ontvanger
+
+    def start_receiver(self) -> None:
+        if self._receiver is None or not self._receiver.is_alive():
+            self._receiver = threading.Thread(
+                target=self._receive_loop, name="renfield-plus-udp", daemon=True
+            )
+            self._receiver.start()
+
+    def _receive_loop(self) -> None:
+        """Lees de socket zo snel als pakketten binnenkomen; verwerkt niets zelf."""
+        while not self._plus_stop.is_set():
+            try:
+                payload = self.network_socket.recv(65535)
+            except (TimeoutError, BlockingIOError):
+                continue
+            except OSError as error:
+                if self._plus_stop.is_set():
+                    return
+                log.warning("recv: %s", error)
+                self._plus_stop.wait(0.1)
+                continue
+            if not payload:
+                continue
+            try:
+                self.inbox.put_nowait(payload)
+            except queue.Full:
+                self.dropped += 1  # de client stuurt het na 30 s opnieuw
+
+    # -------------------------------------------------------------- schermlog
+
+    def log_info(self, msg: str = "") -> None:
+        """Regel voor het schermlog; getekend aan het eind van de tik (of meteen buiten een tik)."""
+        self._log_buffer.append(msg)
+        if not getattr(self, "_in_tick", False):
+            self._flush_log()
+
+    def _flush_log(self) -> None:
+        if not self._log_buffer:
+            return
+        self._last_log = monotonic()
+        lines, self._log_buffer = self._log_buffer[-LOG_LINES:], []
+        widget = self.server_msg
+        contents = getattr(widget, "contents", None)
+        if not isinstance(contents, list) or not hasattr(widget, "update"):
+            for line in lines:
+                super().log_info(line)
+            if isinstance(getattr(widget, "contents", None), list):
+                del widget.contents[LOG_LINES:]
+            return
+        stamp = strftime("%H:%M:%S", gmtime())
+        for line in lines:
+            contents.insert(0, f"\\[{stamp}] {line}")
+        del contents[LOG_LINES:]
+        widget.update("\n".join(contents))
+
+    # ------------------------------------------- statistieken en score
+
+    def update_contacts_window(self) -> None:
+        """Statistieken per band: uitgerekend in een achtergrond-thread."""
+        self._request_scores()
+
+    def update_scoring_window(self) -> None:
+        """Punten, mults en score: uitgerekend in een achtergrond-thread."""
+        self._request_scores()
+
+    def _request_scores(self) -> None:
+        if self._scores_busy:
+            self._scores_again = True
+            return
+        self._scores_busy = True
+        self._scores_again = False
+        threading.Thread(
+            target=self._compute_scores, args=(self.contest,), name="renfield-plus-score", daemon=True
+        ).start()
+
+    def _compute_scores(self, contest) -> None:
+        """Achtergrond: statistieken en de plug-in-score met een eigen lezer."""
+        stats, values, error = [], None, None
+        reader = self.database.reader()
+        try:
+            stats = reader.get_statistics()
+            if contest is not None:
+                view = _ReaderApp(self, reader)
+                values = (contest.get_points(view), contest.show_mults(view), contest.calc_score(view))
+        except Exception as err:  # pylint: disable=broad-exception-caught
+            log.exception("score uitrekenen")
+            error = err
+        finally:
+            reader.close()
+        try:
+            self.call_from_thread(self._show_scores, stats, values, error)
+        except Exception:  # pylint: disable=broad-exception-caught
+            self._scores_busy = False  # app gestopt
+
+    def _show_scores(self, stats, values, error) -> None:
+        """Interface: de uitgerekende cijfers tonen (snel)."""
+        self._scores_busy = False
+        try:
+            if error is not None:
+                self.log_info(f"Fout bij score uitrekenen: {error!r}")
+            else:
+                self.contactsinfo.on_update(stats)
+                self.scoringinfo.on_update(_ScoreView(values))
+        finally:
+            if self._scores_again:
+                self._request_scores()
+
+    # ------------------------------------------------------------ verwerking
 
     def _send(self, packet: dict) -> None:
         try:
@@ -47,22 +245,84 @@ class PlusApplication(Application):
             self.log_info(line)
         for packet in outcome.responses:
             self._send(packet)
-        for name in outcome.refresh:
-            getattr(self, _REFRESH[name])()
+        self._pending_refresh |= outcome.refresh
+
+    def _take(self) -> list[bytes]:
+        """Haal wat er klaarstaat uit de wachtrij (hooguit één batch)."""
+        batch = []
+        while len(batch) < MAX_PACKETS_PER_TICK:
+            try:
+                batch.append(self.inbox.get_nowait())
+            except queue.Empty:
+                break
+        return batch
+
+    def _handle_all(self, payloads: list[bytes]) -> list[Outcome]:
+        """Verwerk een batch in één transactie; ACK's pas als die gecommit is.
+
+        Mislukt de batch als geheel, dan opnieuw één voor één (elk een eigen
+        transactie): writes zijn idempotent op ``ID``.
+        """
+        handle = self.handler.handle
+        batch = getattr(self.database, "batch", None)
+        if batch is None or len(payloads) < 2:
+            return [handle(p) for p in payloads]
+        try:
+            with batch():
+                return [handle(p) for p in payloads]
+        except Exception as error:  # pylint: disable=broad-exception-caught
+            log.warning("Batch van %s pakketten mislukt (%r); nu één voor één", len(payloads), error)
+            return [handle(p) for p in payloads]
 
     def server_message(self) -> None:
-        """Lees één pakket en verwerk het; crasht nooit op slechte invoer."""
+        """Elke 0,2 s (timer van het origineel): verwerk wat de ontvanger klaarzette."""
+        self._in_tick = True
+        refreshed = False
         try:
-            payload = self.network_socket.recv(65535)
-        except TimeoutError:
-            return
-        except OSError as error:
-            self.log_info(f"OSError: {error}")
-            return
-        if not payload:
-            return
-        try:
-            self._apply(self.handler.handle(payload))
-        except Exception as error:  # pylint: disable=broad-exception-caught
-            log.exception("server_message")
-            self.log_info(f"Interne fout: {error!r}")
+            if not hasattr(self, "inbox"):
+                self._setup_plus()
+            deadline = monotonic() + TICK_BUDGET
+            while True:
+                payloads = self._take()
+                if not payloads:
+                    break
+                try:
+                    outcomes = self._handle_all(payloads)
+                except Exception as error:  # pylint: disable=broad-exception-caught
+                    log.exception("server_message")
+                    self.log_info(f"Interne fout: {error!r}")
+                    outcomes = []
+                for outcome in outcomes:
+                    if outcome is not None:
+                        self._apply(outcome)
+                if monotonic() >= deadline:
+                    break
+            if self.dropped:
+                self.log_info(f"Wachtrij vol: {self.dropped} pakketten weggegooid (clients sturen opnieuw)")
+                self.dropped = 0
+            refreshed = self._refresh_if_due()
+        finally:
+            self._in_tick = False
+        if not refreshed and monotonic() - self._last_log >= LOG_INTERVAL:
+            self._flush_log()
+
+    def _refresh_if_due(self, force: bool = False) -> bool:
+        """Ververs de widgets als het tijd is; True als er iets getekend is."""
+        if not self._pending_refresh:
+            return False
+        now = monotonic()
+        if not force and now - self._last_refresh < REFRESH_INTERVAL:
+            return False
+        names, self._pending_refresh = self._pending_refresh, set()
+        self._last_refresh = now
+        if names & {"contacts", "scoring"}:
+            # statistieken en score samen, in één achtergrondberekening
+            names = (names - {"scoring"}) | {"contacts"}
+        for name in ("contest", "contacts", "operators"):
+            if name in names:
+                try:
+                    getattr(self, _REFRESH[name])()
+                except Exception as error:  # pylint: disable=broad-exception-caught
+                    log.exception("verversen %s", name)
+                    self.log_info(f"Fout bij verversen {name}: {error!r}")
+        return True

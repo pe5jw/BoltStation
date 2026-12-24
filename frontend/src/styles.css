@@ -200,6 +200,11 @@ button.warn { border-color: #ff6b4a; }
 .mem-table td input { width: 100%; box-sizing: border-box; }
 .mem-actions { white-space: nowrap; text-align: right; }
 .mem-actions button { margin-left: 0.2em; }
+.mem-table th.mem-sort { cursor: pointer; user-select: none; }
+.mem-table th.mem-sort:hover { color: var(--text); }
+.mem-table .mem-check { width: 1.6em; }
+.mem-table .mem-check input { width: auto; }
+.mem-bulk { margin-top: 0.3em; padding: 0.25em 0.4em; border: 1px solid var(--line); border-radius: 0.3em; background: var(--inset); }
 
 /* CW */
 .cw input:not([type]), .cw input[type=text] { background: var(--inset); color: var(--text); border: 1px solid var(--line); border-radius: 0.3em; padding: 0.3em 0.5em; font: inherit; }
@@ -530,3 +535,16 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .macro-row { display: grid; grid-template-columns: 7em 1fr; align-items: center; gap: 0.5em; }
 .macro-row input { width: 100%; box-sizing: border-box; font-family: ui-monospace, Consolas, monospace; }
 .macro-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; }
+
+/* XY-afstemscoop naast de ontvangen tekst (RTTY, PSK) */
+.rx-with-scope { display: flex; gap: 0.5em; align-items: stretch; }
+.rx-with-scope .rtty-rx { flex: 1; min-width: 0; }
+.xy-scope { position: relative; flex: none; align-self: flex-start; margin: 0.4em 0; background: #040a06; border: 1px solid var(--line); border-radius: 0.4em; overflow: hidden; }
+.xy-scope canvas { display: block; width: 100%; height: 100%; }
+.xy-scope .xy-label { position: absolute; top: 2px; left: 5px; font-size: 0.7rem; color: rgba(110,255,140,0.7); }
+
+/* 10 kHz-lijnen in spectrum en waterval */
+.pan-area { position: relative; }
+.pan-grid { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.pan-grid-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid rgba(150, 180, 210, 0.22); }
+.pan-grid-line > span { position: absolute; top: 1px; left: 3px; font-size: 10px; line-height: 12px; color: rgba(190, 210, 230, 0.7); white-space: nowrap; }

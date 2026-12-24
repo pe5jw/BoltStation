@@ -9,10 +9,15 @@ Gebaseerd op renfield **26.10.4** (vastgelegd in `tests/upstream_fingerprint.jso
 | `DataBase` | `SafeDataBase` erft ervan en overschrijft alle methoden met SQL en invoer | Injectie, ACK-na-succes, upsert |
 | `Application.server_message` | `PlusApplication` vervangt de methode | Alle pakketverwerking staat hierin |
 | `Application.database` | Na `super().__init__()` vervangen door `SafeDataBase` | Zodat alles (ook plug-ins) de veilige versie gebruikt |
+| `Application.log_info` | Regels bufferen, één keer per tik tekenen, max. 300 | CPU bij drukte |
+| `Application.update_contacts_window`, `update_scoring_window` | Rekenen in een achtergrond-thread met een eigen lezer (`SafeDataBase.reader()`), daarna `ContactsInfo.on_update` en `ScoringInfo.on_update` van upstream met de uitkomst | Bij 50.000 QSO's kostte dat 170 ms per verversing in de interface |
+| `DataBase.exec_sql`, `exec_sql_mult` | Zelfde gedrag, via de vaste verbinding; `exec_sql` gecachet tot de volgende write | Score-queries van plug-ins |
 
 Alles anders (widgets, plug-ins, Cabrillo, ADIF, pulse) blijft het origineel. Dat zijn ongeveer 20.000 regels die we niet hoeven bij te houden.
 
-Bewust geërfd: `exec_sql` en `exec_sql_mult` (plug-ins bouwen daar zelf SQL voor met interne waarden, niet met invoer uit het netwerk), `seed_sn`, `wipe_sn_table` en `create_sn_table`.
+Bewust geërfd: `seed_sn`, `wipe_sn_table` en `create_sn_table`. `exec_sql` en `exec_sql_mult` voeren de SQL van plug-ins uit (gebouwd met interne waarden, niet met invoer uit het netwerk).
+
+De vingerafdruk dekt ook `Application.__init__` en `on_mount` (socket en timer van 0,2 s) en de widgets `ContactsInfo.on_update` en `ScoringInfo.on_update`, die wij met vooraf berekende cijfers voeden.
 
 ## Hoe je gewaarschuwd wordt
 

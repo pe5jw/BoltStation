@@ -12,6 +12,8 @@ Windows x64 · Linux x64 · geen account · geen cloud · geen telemetrie
 
 ---
 
+> **Gebruik je BoltStation?** [Laat het weten met je call](https://github.com/pe5jw/BoltStation/issues/new?title=Ik%20gebruik%20BoltStation%3A%20%5Bjouw%20call%5D), dan weet ik dat er gebruikers zijn. Je hebt er een gratis GitHub-account voor nodig, en je bericht is openbaar.
+
 BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. Alles draait op je eigen pc: de radio-engine, de DSP en de interface. Er gaat niets naar het internet, behalve wat jij zelf aanzet.
 
 ## Waarom BoltStation
@@ -21,7 +23,7 @@ BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. 
 - **Eén TRX-scherm** — VFO, band, mode, filter, panadapter, waterval en meters bij elkaar
 - **Aparte schermen per functie** — TRX, Decoder (CW, RTTY, PSK, Hell, SSTV, WSPR, FT8/FT4, analyse), Log, Instellingen
 - **Ook in de browser** — optionele webtoegang op je LAN of via Tailscale: luisteren, zenden, MIDI
-- **Werkt met je eigen logger** — BoltStation gedraagt zich als een radio: CAT (Kenwood), TCI, Winkeyer. Voor contesten zijn er losse builds van Not1MM en Renfield (multi-op) die via TCI werken, ook spraakmacro's (zie [Contest-loggers](#contest-loggers-not1mm-en-renfield))
+- **Werkt met je eigen logger** — BoltStation gedraagt zich als een radio: CAT (Kenwood), TCI, Winkeyer. Voor contesten zijn er Not1MM-plus en Renfield-plus (multi-op): versies van Not1MM en Renfield, aangepast voor gebruik met BoltStation, die via TCI werken, ook spraakmacro's (zie [Contest-loggers](#contest-loggers-not1mm-en-renfield))
 - **Klein en zuinig** — native venster via Tauri, geen meegeleverde browser
 
 ## Schermen
@@ -83,7 +85,7 @@ engine (met alle patches), app en webinterface. Uitpakken en starten, er hoeft n
 - **Windows x64:** `BoltStation-<versie>-windows-x64.zip` uitpakken naar bv. `C:\BoltStation`, dan `start.cmd`.
   Windows kan de eerste keer waarschuwen (onbekende uitgever): *Meer info → Toch uitvoeren*.
 - **Linux x64:** `BoltStation-<versie>-linux-x64.tar.gz` uitpakken naar bv. `/opt/boltstation`, dan `./start.sh`.
-  Nodig: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0 libasound2 libayatana-appindicator3-1`.
+  Nodig: `libwebkit2gtk-4.1-0 libgtk-3-0 libasound2 libayatana-appindicator3-1`; `start.sh` controleert dat en installeert wat ontbreekt via apt.
 
 De poort van de engine staat in `config/engine.json` (`"port"`, standaard 4040).
 
@@ -119,21 +121,24 @@ maak je er een vaste keuze van. Afsluiten kan ook via het tray-menu. Met `--head
 
 Het script haalt de engine-broncode op (vastgepinde, geteste versie uit [`engine.lock`](engine.lock)), past de patches uit [`engine-patches/`](engine-patches/) toe en bouwt alles lokaal.
 
-## Contest-loggers: Not1MM en Renfield
+## Contest-loggers: Not1MM-plus en Renfield-plus
 
 BoltStation is de radio; de logger is de baas over de contest. Elke logger die CAT, TCI of een Winkeyer
 spreekt kan BoltStation bedienen. Voor [Not1MM](https://github.com/mbridak/not1mm) en de multi-op-server
-[Renfield](https://github.com/mbridak/renfield) (beide K6GTE, GPL-3) zijn er losse builds voor Windows
-en Linux: uitpakken en starten, geen Python nodig, alles in een `data`-map naast het programma. Ze zitten
-in elke BoltStation-release (de contest-suite: `not1mm-…-boltstation-…` en `renfield-…-boltstation-…`);
+[Renfield](https://github.com/mbridak/renfield) (beide K6GTE, GPL-3) zijn er **Not1MM-plus** en
+**Renfield-plus**: versies van Not1MM en Renfield, aangepast voor gebruik met BoltStation (patches in
+[`contest/`](contest/), en voor Renfield de veilige renfield-plus-laag). Het zijn geen officiële releases van
+K6GTE; meld problemen bij BoltStation. Builds voor Windows en Linux: uitpakken en starten, geen Python
+nodig, alles in een `data`-map naast het programma. Ze zitten in elke BoltStation-release (de
+contest-suite: `not1mm-plus-…-boltstation-…` en `renfield-plus-…-boltstation-…`);
 tussendoor verschijnen nieuwe builds onder de tags `contest-v…` op de
 [releases-pagina](https://github.com/pe5jw/BoltStation/releases).
 
-- **Not1MM** via TCI (poort 40001): frequentie, mode, PTT, CW (CW-type "CAT"), RTTY (de engine maakt
+- **Not1MM-plus** via TCI (poort 40001): frequentie, mode, PTT, CW (CW-type "CAT"), RTTY (de engine maakt
   de RTTY zelf, fldigi alleen nog nodig om te ontvangen) en spraakmacro's als TCI-zendaudio, zonder virtuele kabel. De spraak beheer je in BoltStation: `[f1]`…`[f8]` speelt je
   spraakgeheugens, en de letters en cijfers voor roepnamen en volgnummers maakt BoltStation met
   tekst naar spraak (DVK → Letters en cijfers maken).
-- **Renfield** verzamelt de QSO's van alle Not1MM-stations op het LAN; `renfield --web 0.0.0.0 8000`
+- **Renfield-plus** verzamelt de QSO's van alle Not1MM-stations op het LAN; `renfield-plus --web 0.0.0.0 8000`
   maakt er een webpagina van (ook via je tailnet).
 - **Andere TCI-programma's**: de engine kent de RTTY-commando's van deskHPSDR (`rtty_enable:1;`,
   `rtty_text:[tekst];`, `rtty_stop;`, `rtty_drain;`, `rtty_baud`, `rtty_shift`, …, melding `rtty_buffer_empty;`)
@@ -228,8 +233,8 @@ BoltStation/
 ├── engine-patches/    kleine aanpassingen op de engine (GPL-2.0-or-later)
 ├── engine.lock        geteste engine-versie
 ├── contest/           BoltContestSuite: losse programma's naast BoltStation
-│   ├── not1mm/        Not1MM-BoltStation: patches op Not1MM (GPL-3)
-│   ├── renfield/      Renfield-BoltStation: patches op Renfield (GPL-3)
+│   ├── not1mm/        Not1MM-plus: Not1MM aangepast voor BoltStation (patches, GPL-3)
+│   ├── renfield/      Renfield-plus: Renfield aangepast voor BoltStation (patches + plus/, GPL-3)
 │   └── boltcluster/   BoltCluster: DX-spots filteren en via TCI doorgeven (Python, MIT)
 ├── scripts/           install.sh / install.ps1
 ├── docs/release-notes/  notities per release
@@ -269,9 +274,10 @@ BoltStation/
 - [x] TCI: CW-tekst en stoppen zoals ExpertSDR3 (Not1MM en andere TCI-loggers)
 - [x] RTTY uit de engine (ook via TCI, zelfde commando's als deskHPSDR), in BoltStation te kiezen naast audio
 - [x] CW via TCI: doorlopende buffer, `cw_msg` met callcorrectie, `cw_terminal`, snelheid in de tekst
-- [x] Not1MM en Renfield als losse builds (Windows/Linux), spraakmacro's via TCI-audio
+- [x] Not1MM-plus en Renfield-plus (aangepast voor BoltStation) als losse builds (Windows/Linux), spraakmacro's via TCI-audio
 - [x] DX-spots in het spectrum (klik = afstemmen) en BoltCluster: DX-cluster, RBN en LAN-skimmer met filters, via TCI
 - [ ] Contest-monitoring: stand en rate van Renfield (multi-station) en Not1MM (single-station)
+- [x] Geheugens: beheer per band en mode (filter, sorteren, meerdere tegelijk verplaatsen of wissen), opslaan en laden als bestand (ook CSV in Zeus- of CHIRP-formaat)
 - [x] Hell: Feld Hell, Slow Hell, Hell x5/x9, FSK Hell 245/105, Hell 80
 - [x] PSK63, PSK125 en QPSK31 (met Viterbi-foutcorrectie)
 

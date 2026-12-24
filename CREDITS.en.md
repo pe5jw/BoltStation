@@ -14,7 +14,7 @@ exist. Thanks to everyone below; mistakes in BoltStation are ours, not theirs.
 - **Thetis, PowerSDR and OpenHPSDR** — Richard Samphire (MW0LGE), Warren Pratt (NR0V), Laurence Barker (G8NJJ)
   and many others, whose work is the basis for how the engine talks to the radio. The full family tree is
   in `ATTRIBUTIONS.md` of station-engine.
-- **WDSP** — Warren Pratt (NR0V), for the DSP that everything is received and transmitted with.
+- **WDSP** — Warren Pratt (NR0V), for the DSP that everything is received and transmitted with, and for the NNR neural noise reduction (his own trained networks for speech and CW, Standard and Premium, GPL).
 - **FFTW** — Matteo Frigo and Steven G. Johnson; **pffft** — Julien Pommier.
 - **Codec2, FreeDV and RADE** — David Rowe (VK5DGR) and the FreeDV team.
 - **RNNoise** — Jean-Marc Valin; **libspecbleach** — Luciano Dato; **miniaudio** — David Reid;
@@ -25,6 +25,7 @@ exist. Thanks to everyone below; mistakes in BoltStation are ours, not theirs.
 - **WSJT-X** (FT8, FT4, WSPR) — Joe Taylor (K1JT), Steve Franke (K9AN), Bill Somerville (G4WJS) and the
   WSJT team. BoltStation starts and controls a WSJT-X that you install yourself.
 - **DeepCW** — e04, for the neural CW model and the example code (MIT).
+- **DeepRTTY** — e04, for the neural RTTY model and the example code (MIT). Thanks to OK2ZAW (IonoTTY) for the test recordings we compared it with.
 - **GRITTY** — Alex Shovkoplyas (VE3NEA), for the idea behind the "smart" RTTY decoder (own implementation).
 - **PSK31** — Peter Martinez (G3PLX), for the mode itself.
 
@@ -32,7 +33,7 @@ exist. Thanks to everyone below; mistakes in BoltStation are ours, not theirs.
 
 - **Opus** — Xiph.Org, Jean-Marc Valin, Timothy B. Terriberry and all Opus contributors.
 - **Concentus** — Logan Stromberg, for Opus in C#; **opus-decoder** — Ethan Halsall, for Opus in the browser.
-- **ONNX Runtime** — Microsoft, to run DeepCW locally.
+- **ONNX Runtime** — Microsoft, to run DeepCW and DeepRTTY locally.
 - **Tauri**, **React**, **Rust** and **.NET** — and the many open-source packages inside them
   (see `THIRD-PARTY-NOTICES.txt` in a release).
 - **qrcode-generator** — Kazuhiko Arase.

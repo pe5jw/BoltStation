@@ -4,7 +4,8 @@
 #      nieuwe netwerkcode (N3), afhankelijkheden, lijst van commits
 #   2. branch not1mm/<versie> met de nieuwe lock
 #   3. pull request (of issue als dat niet mag) met het rapport en een checklist
-#   4. contest-build op die branch (Windows + Linux, starttest) met de zips als artifacts
+#   4. contest-build op die branch (Windows + Linux, starttest)
+#   5. een testversie (pre-release) om uit te proberen
 # Passen niet alle patches, dan alleen een issue met het rapport (geen branch).
 # Werkt zoals engine-update.yml voor de station-engine.
 name: not1mm-update
@@ -74,14 +75,15 @@ jobs:
           echo "$NEW  # Not1MM $VER (mbridak/not1mm, ook in de fork pe5jw/not1mm)" > contest/not1mm/lock
           git commit -qam "Not1MM $VER (contest/not1mm/lock)"
           git push -q origin "$BR"
+          TEST="test-not1mm-$VER"
           cat > body.md <<EOF
           $(cat report.md)
 
           ### Checklist
           - [ ] **Fork bijwerken:** op GitHub \`pe5jw/not1mm\` → *Sync fork* (de builds halen de commit tot die tijd bij upstream)
-          - [ ] Contest-build op deze branch groen (Windows + Linux, starttest) — zie *Actions* → contest, branch \`$BR\`; de zips staan daar als artifacts
+          - [ ] Contest-build op deze branch groen (Windows + Linux, starttest) — zie *Actions* → contest, branch \`$BR\`
           - [ ] Bestanden die wij patchen en nieuwe netwerkcode nagelopen (lijsten hierboven)
-          - [ ] Met BoltStation en de radio geprobeerd: Setup BoltStation (local), CW, spraak via TCI, RTTY
+          - [ ] Testversie \`$TEST\` (pre-release) met BoltStation en de radio geprobeerd: Setup BoltStation (local), CW, spraak via TCI, RTTY
           - [ ] Samenvoegen; daarna een nieuwe release (tag \`contest-v…\` of een BoltStation-release)
           EOF
           sed -i 's/^          //' body.md
@@ -89,7 +91,8 @@ jobs:
             echo "::warning::Pull request maken mocht niet (instelling 'Allow GitHub Actions to create pull requests'); issue gemaakt."
             gh issue create --title "Not1MM-update naar $VER (branch $BR)" --body-file body.md
           fi
-          gh workflow run contest.yml --ref "$BR"
+          # bouwen, starttests en daarna de testrelease (pre-release)
+          gh workflow run contest.yml --ref "$BR" -f tag="$TEST" -f prerelease=true
 
       - name: Issue als patches niet passen
         if: steps.v.outputs.todo == '1' && steps.r.outputs.ok != '1'

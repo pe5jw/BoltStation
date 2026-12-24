@@ -1,8 +1,8 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index fdc881d..f1426de 100644
+index 62707385..da5b5a09 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -3090,26 +3090,92 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3102,26 +3102,92 @@ class MainWindow(QtWidgets.QMainWindow):
          else:
              voice_keying.extra_voice_dirs = []
  
@@ -104,7 +104,7 @@ index fdc881d..f1426de 100644
          if root is not None:
              try:
                  ports.append(int((Path(root) / "data" / "engine-port").read_text().strip()))
-@@ -3121,11 +3187,20 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3133,11 +3199,20 @@ class MainWindow(QtWidgets.QMainWindow):
              except (OSError, ValueError, TypeError, AttributeError):
                  pass
          ports += list(range(4040, 4061))
@@ -127,7 +127,7 @@ index fdc881d..f1426de 100644
          import urllib.request  # noqa: PLC0415
  
          req = urllib.request.Request(
-@@ -3134,34 +3209,95 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3146,34 +3221,95 @@ class MainWindow(QtWidgets.QMainWindow):
              headers={"Content-Type": "application/json"},
              method="POST" if body is not None else "GET",
          )

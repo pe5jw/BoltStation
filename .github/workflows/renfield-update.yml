@@ -5,7 +5,8 @@
 #      nieuwe netwerkcode, afhankelijkheden, lijst van commits
 #   2. branch renfield/<versie> met de nieuwe lock (commit = main van upstream)
 #   3. pull request (of issue als dat niet mag) met het rapport en een checklist
-#   4. contest-build op die branch (Windows + Linux, starttest) met de zips als artifacts
+#   4. contest-build op die branch (Windows + Linux, starttest)
+#   5. een testversie (pre-release) om uit te proberen
 # Passen niet alle patches, dan alleen een issue met het rapport (geen branch).
 # Werkt zoals not1mm-update.yml.
 name: renfield-update
@@ -98,15 +99,17 @@ jobs:
           echo "$NEW  # Renfield $VER (mbridak/renfield, ook in de fork pe5jw/renfield)" > contest/renfield/lock
           git commit -qam "Renfield $VER (contest/renfield/lock)"
           git push -q origin "$BR"
+          TEST="test-renfield-$VER"
           cat > body.md <<EOF
           $(cat report.md)
 
           ### Checklist
           - [ ] **Fork bijwerken:** op GitHub \`pe5jw/renfield\` → *Sync fork* (de builds halen de commit tot die tijd bij upstream)
           - [ ] renfield-plus-tests groen (zie hierboven); zo niet: aanpassen en vingerafdruk bijwerken op deze branch
-          - [ ] Contest-build op deze branch groen (Windows + Linux, starttest) — zie *Actions* → contest, branch \`$BR\`; de zips staan daar als artifacts
+          - [ ] Afhankelijkheden veranderd (zie hierboven)? \`bash contest/renfield/plus/scripts/update_constraints.sh\` op deze branch. Cabrillo-golden files anders? Nalopen en \`UPDATE_GOLDEN=1 pytest contest/renfield/plus/tests/test_cabrillo.py\`
+          - [ ] Contest-build op deze branch groen (Windows + Linux, starttest) — zie *Actions* → contest, branch \`$BR\`
           - [ ] Bestanden die wij patchen en nieuwe netwerkcode nagelopen (lijsten hierboven)
-          - [ ] Met Not1MM geprobeerd: QSO's komen binnen en worden bevestigd, webscherm (\`--web\`) werkt, data in de data-map
+          - [ ] Testversie \`$TEST\` (pre-release) met Not1MM geprobeerd: QSO's komen binnen en worden bevestigd, webscherm (\`--web\`) werkt, data in de data-map
           - [ ] Samenvoegen; daarna een nieuwe release (tag \`contest-v…\` of een BoltStation-release)
           EOF
           sed -i 's/^          //' body.md
@@ -114,7 +117,8 @@ jobs:
             echo "::warning::Pull request maken mocht niet (instelling 'Allow GitHub Actions to create pull requests'); issue gemaakt."
             gh issue create --title "Renfield-update naar $VER (branch $BR)" --body-file body.md
           fi
-          gh workflow run contest.yml --ref "$BR"
+          # bouwen, starttests en daarna de testrelease (pre-release)
+          gh workflow run contest.yml --ref "$BR" -f tag="$TEST" -f prerelease=true
 
       - name: Issue als patches niet passen
         if: steps.v.outputs.todo == '1' && steps.r.outputs.ok != '1'

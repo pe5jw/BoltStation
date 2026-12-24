@@ -86,18 +86,20 @@ export interface MacroFile {
   log?: LogMacros;
 }
 
-export async function exportMacros(engine: EngineClient): Promise<MacroFile> {
-  const cw = await getCwSettings(engine).then((s) => s.macros).catch(() => undefined);
+/** Macro's exporteren: één mode (cw, rtty, psk, hell, log) of alles. */
+export async function exportMacros(engine: EngineClient, only?: "cw" | "rtty" | "psk" | "hell" | "log"): Promise<MacroFile> {
+  const want = (m: string) => !only || only === m;
+  const cw = want("cw") ? await getCwSettings(engine).then((s) => s.macros).catch(() => undefined) : undefined;
   return {
     format: "boltstation-macros",
     version: 1,
     exported: new Date().toISOString(),
     cw,
-    rtty: loadRttyMacros(),
-    psk: loadPskMacros(),
-    hell: loadHellMacros(),
-    log: loadLogMacros(),
-  };
+    rtty: want("rtty") ? loadRttyMacros() : undefined,
+    psk: want("psk") ? loadPskMacros() : undefined,
+    hell: want("hell") ? loadHellMacros() : undefined,
+    log: want("log") ? loadLogMacros() : undefined,
+  } as MacroFile;
 }
 
 /** Bestand inlezen; geeft terug welke modes zijn overgenomen. Onbekende of kapotte onderdelen worden overgeslagen. */

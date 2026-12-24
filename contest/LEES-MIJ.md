@@ -1,15 +1,38 @@
-# BoltContestSuite: Not1MM, Renfield en BoltCluster voor BoltStation
+# BoltContestSuite: Not1MM-plus, Renfield-plus en BoltCluster voor BoltStation
 
 Losse builds van de contest-logger **Not1MM** en de multi-op-server **Renfield** (beide van K6GTE,
-GPL-3), om samen met BoltStation te gebruiken. BoltStation gedraagt zich als een gewone radio: Not1MM
+GPL-3), om samen met BoltStation te gebruiken. Om het verschil met de originelen duidelijk te maken
+heten onze builds **Not1MM-plus** (Not1MM met de BoltStation-patches hieronder) en **Renfield-plus**
+(Renfield met de veilige renfield-plus-laag). BoltStation gedraagt zich als een gewone radio: Not1MM
 bedient hem via TCI, net als een ExpertSDR-radio. Niets hiervan zit in de BoltStation-app zelf.
 
 ## Installeren
 
-Pak de zip uit waar je wilt, bv. `C:\Contest\not1mm\` en `C:\Contest\renfield\`. Geen Python nodig.
+Pak de zip uit waar je wilt; dat geeft de mappen `not1mm-plus\` en `renfield-plus\` met
+`not1mm-plus.exe` en `renfield-plus.exe` (Linux: zonder `.exe`). Geen Python nodig.
 Alles wat het programma opslaat (instellingen, logboeken, spraakbestanden, vensterindeling) komt in
 de map **`data`** naast het programma, net als bij BoltStation. Niets in AppData, het register of je
 gebruikersprofiel. Bijwerken: nieuwe zip uitpakken over de oude; `data` blijft staan.
+
+Kwam je van een oudere build met de mappen `not1mm\` en `renfield\`: pak de nieuwe ernaast uit. Bij de
+eerste start kopieert Not1MM-plus/Renfield-plus de `data`-map uit de oude map ernaast; daarna mag de
+oude map weg.
+
+### Snelkoppelingen
+
+Pak alle zips uit in dezelfde map, waar je maar wilt (bv. `D:\Radio\` geeft `D:\Radio\BoltStation\`,
+`D:\Radio\not1mm-plus\`, …), of de contest-programma's ín de BoltStation-map. Eén script in de
+BoltStation-map maakt dan de snelkoppelingen, met de paden van waar alles staat:
+
+- **Windows:** dubbelklik `snelkoppelingen.cmd` in de BoltStation-map (een installatie met `install.ps1`
+  krijgt ze vanzelf).
+  Startmenu-map *BoltContestSuite* en het bureaublad.
+- **Linux:** `./snelkoppelingen.sh` in de BoltStation-map (of `--dir MAP`). Menu-items en het bureaublad,
+  alleen in je eigen profiel. Renfield-plus opent in een terminalvenster.
+
+Je krijgt BoltStation, Not1MM-plus, Renfield-plus, BoltCluster en **Contest starten**: dat start BoltStation,
+wacht tot de engine luistert, en start dan BoltCluster en Not1MM-plus. Wat al draait wordt overgeslagen.
+`-GeenBureaublad` / `--geen-bureaublad`: alleen het menu. `-Verwijder` / `--verwijder`: alles weer weg.
 
 ## Not1MM met BoltStation
 
@@ -57,11 +80,13 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N7 | BoltStation vinden: zoeken zonder proxy, eerst de map van een draaiende BoltStation en daarna de bekende plekken. Lukt het niet, dan vraagt een venster om de BoltStation-map, een poort, of alleen TCI. |
 | N8 | PACC: als Nederlands station telt elk DXCC-land (ook PA) als multiplier per band en mode, en bij UA8/9/0, CE, JA, LU, PY, VE, USA, VK, ZS en ZL elk call-gebied apart (zoals het reglement). Nieuwe multipliers worden in het log gemarkeerd. |
 | N9 | Nederlands als taal: Language → Nederlands (of in de instellingen, Options). |
+| N10 | BoltCluster: draait BoltCluster op deze pc, dan wordt het bij het starten (en bij Setup BoltStation (local)) automatisch de DX-cluster en verbindt het clustervenster. De poort komt uit de instellingen van BoltCluster (standaard 7373). Uit met `"boltcluster_auto": false` in de instellingen. |
+| N11 | ARRL Field Day: score = QSO-punten × vermenigvuldiger voor zendvermogen (regel 7.3), niet × het aantal band/mode-combinaties. Uit de vermogenscategorie: HIGH ×1, LOW en QRP ×2 (zelfde als Renfield-plus R4). QRP op batterij/zon: `"fd_power_multiplier": 5` in de instellingen. Bonuspunten komen op het ARRL-formulier. |
 
 ## Renfield (multi-op)
 
-- `renfield.exe` — het scherm in een terminalvenster.
-- `renfield.exe --web 0.0.0.0 8000` — hetzelfde scherm als webpagina, voor iedereen op het LAN (en via
+- `renfield-plus.exe` — het scherm in een terminalvenster.
+- `renfield-plus.exe --web 0.0.0.0 8000` — hetzelfde scherm als webpagina, voor iedereen op het LAN (en via
   je tailnet-router ook van buiten): `http://<pc>:8000`. Zonder `0.0.0.0` alleen op deze pc.
 - De Not1MM-stations en Renfield moeten op hetzelfde LAN zitten (multicast 239.1.1.1). Het webscherm
   kan wel via het tailnet.
@@ -71,11 +96,26 @@ Dit is **renfield-plus**: het originele Renfield met een veiligere verwerking er
 - Kapotte of kwaadaardige pakketten op het LAN kunnen het log niet meer wissen of de server laten crashen.
 - Twee operators die dezelfde call in dezelfde seconde loggen houden allebei hun QSO.
 - Een bestaande database wordt bij de eerste start omgebouwd, met een back-up ernaast.
-- `renfield.exe --origineel` start het ongewijzigde Renfield op dezelfde data, voor als er iets mis lijkt.
+- Ook bij drukte bijhouden: 1.000 QSO's in 10 seconden worden allemaal opgeslagen en bevestigd, en het
+  scherm blijft vlot, ook met 50.000 QSO's in het log (het origineel haalde er 111 van de 1.000).
+- Logbestand: `data\renfield_plus.log` (meer detail met `RENFIELD_LOG_LEVEL=DEBUG`).
+- `renfield-plus.exe --origineel` start het ongewijzigde Renfield op dezelfde data, voor als er iets mis lijkt.
 - Not1MM hoeft hiervoor niet aangepast te worden.
 
 Aanpassing (R1): alle data (`server_database.db`, exports) in `data\` naast het programma of in
 `RENFIELD_HOME`.
+
+Aanpassing (R2): PACC telt de multipliers zoals Not1MM-plus (N8): als Nederlands station elk DXCC-land
+(ook PA) per band en mode, en bij UA8/9/0, CE, JA, LU, PY, VE, USA, VK, ZS en ZL elk call-gebied apart.
+De score is punten × multipliers (Renfield rekende × (multipliers + 1)).
+
+Aanpassing (R3): de contests ES Open, EU DX, Helvetia en Weekly RTTY laden weer (in het origineel
+gaven ze een fout bij het kiezen, door een verkeerde import).
+
+Aanpassing (R4): ARRL Field Day rekent volgens de regels (7 en 7.2): QSO-punten × de vermenigvuldiger
+voor zendvermogen, uit de vermogenscategorie: HIGH (meer dan 100 W) × 1, LOW en QRP × 2. De × 5 voor
+QRP op batterij of zonne-energie en de bonuspunten vul je zelf in op het ARRL-formulier. Het origineel
+vermenigvuldigde met het aantal band-mode-combinaties.
 
 ## Broncode en licentie
 

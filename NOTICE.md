@@ -21,6 +21,9 @@ https://github.com/pe5jw/station-engine), op de commit uit `engine.lock`, met de
     daarom verspreid onder **GPL-3.0-only**;
   - de licentieteksten van de engine en van alles wat erin zit (WDSP, FFTW, Codec2/RADE, LiteDB,
     miniaudio, RNNoise, .NET, …) staan in het pakket in `engine/licenses/`;
+  - de NNR-netwerken (neurale ruisonderdrukking, Standard en Premium, spraak en CW) zijn © 2026 Warren
+    Pratt (NR0V), GPL-2.0-or-later, en zitten in de WDSP-bibliotheek van de engine; BoltStation kiest
+    alleen via de API welk netwerk de engine gebruikt;
   - de **volledige bijbehorende broncode** (engine op de gebruikte commit, met patches) staat bij elke
     release als `BoltStation-<versie>-engine-source.tar.gz` op dezelfde releasepagina.
 
@@ -43,6 +46,13 @@ Corporation, Jean-Marc Valin, Gregory Maxwell, Mark Borgerding, Timothy B. Terri
 (spectrogram, het aan elkaar zetten van vensters, CTC-decodering). Copyright (c) 2026 e04,
 **MIT-licentie** — volledige tekst in `frontend/src/engine/deepcw/LICENSE-DeepCW.txt` (in release-pakketten
 `LICENSE-DeepCW.txt`).
+
+## DeepRTTY (RTTY-decoder "diep")
+`frontend/src/engine/deeprtty/` bevat het model van DeepRTTY (https://github.com/e04/DeepRTTY,
+`model.onnx` als `model.bin`, zie `SOURCE.txt`) en een TypeScript-bewerking van de voorbeeldcode daaruit
+(`examples/nodejs/rtty_stream.mjs`: spectrogram, CTC-tokens, samenvoegen van overlappende vensters,
+ITA2). Copyright (c) 2026 e04, **MIT-licentie** — volledige tekst in
+`frontend/src/engine/deeprtty/LICENSE-DeepRTTY.txt` (in release-pakketten `LICENSE-DeepRTTY.txt`).
 
 ## Overige onderdelen in de app
 De interface bundelt onder meer React, ONNX Runtime Web (Microsoft, MIT), opus-decoder (Ethan Halsall,

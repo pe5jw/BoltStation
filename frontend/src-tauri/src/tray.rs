@@ -150,9 +150,47 @@ fn tray_library_present() -> bool {
     true
 }
 
+/// Laat de desktop tray-iconen zien? Op Linux tekent het paneel ze alleen als er een
+/// StatusNotifier-host is (KDE, GNOME met extensie, wf-panel met tray-plugin …). Zonder
+/// host valt appindicator onder X11 terug op een XEmbed-tray, onder Wayland is er dan
+/// niets: het icoon is onzichtbaar en "naar de tray" zou BoltStation onbereikbaar maken.
+#[cfg(target_os = "linux")]
+fn tray_host_present() -> bool {
+    let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some();
+    if !wayland {
+        return true;
+    }
+    let out = std::process::Command::new("dbus-send")
+        .args([
+            "--session",
+            "--print-reply=literal",
+            "--reply-timeout=1000",
+            "--dest=org.freedesktop.DBus",
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus.NameHasOwner",
+            "string:org.kde.StatusNotifierWatcher",
+        ])
+        .output();
+    match out {
+        // dbus-send werkt: alleen een tray als de watcher er is
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).contains("true"),
+        // dbus-send ontbreekt of faalt: niet raden, de tray gewoon proberen
+        _ => true,
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn tray_host_present() -> bool {
+    true
+}
+
 pub fn setup<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     if !tray_library_present() {
         eprintln!("BoltStation: geen tray (installeer libayatana-appindicator3-1)");
+        return Ok(());
+    }
+    if !tray_host_present() {
+        eprintln!("BoltStation: het paneel van deze desktop toont geen tray-iconen (geen StatusNotifierWatcher); venster sluiten = afsluiten");
         return Ok(());
     }
     AVAILABLE.store(true, Ordering::SeqCst);
