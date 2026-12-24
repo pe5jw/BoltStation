@@ -168,14 +168,17 @@ def _ref_country(app) -> str:
     return "NULL"
 
 
+_JAPAN = "('JA', 'JD/m', 'JD/o')"  # JD1 hoort bij Japan (regel 6)
+
+
 def _jidx_country(app) -> str:
-    return _dxcc_except("('JA')") if entrant_is(app, "JA") else "NULL"
+    return _dxcc_except(_JAPAN) if entrant_is(app, "JA") else "NULL"
 
 
 def _jidx_other(app) -> str:
     if entrant_is(app, "JA"):
-        return _when("CountryPrefix <> 'JA'", ZONE)
-    return _when("CountryPrefix = 'JA' AND Points > 0", _NR)
+        return _when(f"CountryPrefix NOT IN {_JAPAN}", ZONE)
+    return _when(f"CountryPrefix IN {_JAPAN} AND Points > 0", _NR)
 
 
 def _aadx(app) -> str:
