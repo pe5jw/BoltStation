@@ -18,7 +18,7 @@ jobs:
           python-version: "3.12"
       - name: install.ps1 -ContestOnly
         shell: powershell
-        run: .\scripts\install.ps1 -ContestOnly -Dir "$env:RUNNER_TEMP\bs"
+        run: .\scripts\install.ps1 -ContestOnly -Renfield -Dir "$env:RUNNER_TEMP\bs"
       - name: Resultaat
         shell: powershell
         run: |
@@ -32,12 +32,12 @@ jobs:
       - name: Tweede run slaat alles over en laat data staan
         shell: powershell
         run: |
-          $out = .\scripts\install.ps1 -ContestOnly -Dir "$env:RUNNER_TEMP\bs" *>&1 | Out-String
+          $out = .\scripts\install.ps1 -ContestOnly -Renfield -Dir "$env:RUNNER_TEMP\bs" *>&1 | Out-String
           Write-Host $out
           if (($out | Select-String "ongewijzigd, overgeslagen" -AllMatches).Matches.Count -ne 3) { throw "niet alles overgeslagen" }
       - name: Opnieuw bouwen met -ForceContest bewaart data
         shell: powershell
         run: |
-          .\scripts\install.ps1 -ContestOnly -ForceContest -Dir "$env:RUNNER_TEMP\bs"
+          .\scripts\install.ps1 -ContestOnly -Renfield -ForceContest -Dir "$env:RUNNER_TEMP\bs"
           if (-not (Test-Path "$env:RUNNER_TEMP\bs\boltcluster\data\blijft.txt")) { throw "data-map is weg" }
           & "$env:RUNNER_TEMP\bs\boltcluster\boltcluster.exe" --version
