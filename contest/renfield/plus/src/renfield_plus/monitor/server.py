@@ -7,6 +7,7 @@ krijgt 405. Geen externe bestanden: kaart, scripts en lettertypen komen uit ``st
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import threading
@@ -130,8 +131,6 @@ class MonitorServer:
             loop.call_soon(loop.stop)
 
         future = asyncio.run_coroutine_threadsafe(_down(), loop)
-        try:
+        with contextlib.suppress(Exception):  # bij afsluiten maakt het niet uit
             future.result(wait)
-        except Exception:  # noqa: BLE001 - bij afsluiten maakt het niet uit
-            pass
         self._loop = None
