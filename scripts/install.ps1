@@ -348,9 +348,12 @@ if ($NoContest -or $EngineOnly) {
                     Run $VPy @("-m", "pip", "install", "-q", "textual-serve")
                     Run $VPy @("-m", "pip", "install", "-q", "--no-deps", (Join-Path $Contest "renfield\plus"))
                     Run $VPy ($pyi + @("--name", $app, "--paths", $Contest,
-                        "--collect-submodules", "renfield", "--collect-data", "renfield", "--collect-submodules", "renfield_plus",
+                        "--collect-submodules", "renfield", "--collect-data", "renfield", "--collect-submodules", "renfield_plus", "--collect-data", "renfield_plus",
                         "--collect-all", "textual", "--collect-all", "textual_serve", "--collect-all", "rich",
                         (Join-Path $Contest "renfield\launcher.py")))
+                    foreach ($f in "static\index.html", "static\world.json", "data\cty.json") {
+                        if (-not (Test-Path (Join-Path $dist "$app\_internal\renfield_plus\monitor\$f"))) { throw "Renfield-plus-build mist de contest-monitor ($f)" }
+                    }
                 }
                 Get-ChildItem $src -Filter "LICENSE*" | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName (Join-Path $dist "$app\LICENSE-$up.txt") }
                 Copy-Item (Join-Path $Contest "$up\patches\*.diff"), (Join-Path $Contest "LEES-MIJ.md") (Join-Path $dist $app)
