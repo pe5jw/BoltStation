@@ -17,8 +17,8 @@
 #    Alleen opnieuw gebouwd als hun bron in de repo veranderd is (of met -ForceContest).
 #    De data-map van elk programma blijft staan.
 # 7. BoltVoice (Chatterbox-spraak voor de DVK-macro's), alleen op verzoek: -Voice.
-#    Groot (PyTorch + ~3 GB model bij de eerste start), daarom niet standaard. Staat het er eenmaal
-#    (<Dir>\boltvoice\venv), dan wordt het bij elke install bijgewerkt; -NoVoice slaat het over.
+#    Groot (PyTorch + ~3 GB model bij de eerste start), daarom niet standaard: ook bijwerken alleen
+#    met -Voice. Zonder -Voice blijft een bestaande BoltVoice zoals hij is.
 #    Alleen met een NVIDIA-kaart die PyTorch aankan (compute 5.0+, 4 GB) komt de CUDA-build erin.
 # 8. snelkoppelingen: Startmenu-map "BoltContestSuite" en het bureaublad (-GeenBureaublad: alleen Startmenu)
 param(
@@ -362,7 +362,10 @@ if ($NoContest -or $EngineOnly) {
 $VoiceDir = Join-Path $Dir "boltvoice"
 $VoiceVenv = Join-Path $VoiceDir "venv"
 if ($Voice -and $NoVoice) { throw "-Voice gaat niet samen met -NoVoice." }
-if (-not $NoVoice -and -not $EngineOnly -and ($Voice -or (Test-Path $VoiceVenv))) {
+if ((Test-Path $VoiceVenv) -and -not $Voice -and -not $NoVoice) {
+    Write-Host "── 7 BoltVoice niet bijgewerkt (optioneel; bijwerken met -Voice)" -ForegroundColor DarkGray
+}
+if ($Voice -and -not $EngineOnly) {
     Write-Host "── 7 BoltVoice (Chatterbox-spraak, Engels)" -ForegroundColor Yellow
     $VSrc = Join-Path $RepoDir "contest\boltvoice"
     $VPyw = Join-Path $VoiceVenv "Scripts\pythonw.exe"
