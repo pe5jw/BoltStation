@@ -22,14 +22,38 @@ async function web(path: string, init?: RequestInit): Promise<Response> {
 
 export const DVK_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
 
-export async function dvkList(): Promise<Record<number, number>> {
-  if (!inApp()) {
-    const l = (await (await web("/dvk")).json()) as { slot: number; bytes: number }[];
-    return Object.fromEntries(l.map((x) => [x.slot, x.bytes]));
-  }
+// Multi-op: elke operator eigen opnames in <data>/dvk/<CALL>/. De actieve operator
+// staat in <data>/dvk/operator.txt; Not1MM-plus zet die bij Ctrl+O (OPON).
+export type DvkOperators = { current: string | null; list: string[] };
+
+export async function dvkOperator(): Promise<DvkOperators> {
+  if (!inApp()) return (await web("/dvk-operator")).json();
   const { invoke } = await tauri();
-  const l = await invoke<{ slot: number; bytes: number }[]>("dvk_list");
-  return Object.fromEntries(l.map((x) => [x.slot, x.bytes]));
+  return invoke<DvkOperators>("dvk_operator");
+}
+
+/** Operator kiezen; null = geen (de gewone opnames). */
+export async function dvkSetOperator(op: string | null) {
+  if (!inApp()) {
+    await web("/dvk-operator", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operator: op }) });
+  } else {
+    const { invoke } = await tauri();
+    await invoke("dvk_set_operator", { op });
+  }
+  cache.clear();
+}
+
+/** Per geheugen: grootte in bytes; `shared` = uit de gewone map (operator heeft het niet zelf). */
+export async function dvkSlots(): Promise<Record<number, { bytes: number; shared: boolean }>> {
+  const l = !inApp()
+    ? ((await (await web("/dvk")).json()) as { slot: number; bytes: number; shared?: boolean }[])
+    : await (await tauri()).invoke<{ slot: number; bytes: number; shared?: boolean }[]>("dvk_list");
+  return Object.fromEntries(l.map((x) => [x.slot, { bytes: x.bytes, shared: !!x.shared }]));
+}
+
+export async function dvkList(): Promise<Record<number, number>> {
+  const s = await dvkSlots();
+  return Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.bytes]));
 }
 
 export async function dvkLabels(): Promise<Record<string, string>> {
@@ -47,6 +71,19 @@ export async function dvkSetLabels(labels: Record<string, string>) {
 }
 
 const cache = new Map<number, Float32Array>();
+// de operator kan ook buiten de app wisselen (Not1MM-plus): cache per operator
+let cacheOp: string | null | undefined;
+async function checkOperator() {
+  try {
+    const op = (await dvkOperator()).current;
+    if (op !== cacheOp) {
+      cache.clear();
+      cacheOp = op;
+    }
+  } catch {
+    /* oude engine zonder operator: gewone map */
+  }
+}
 
 export async function dvkSave(slot: number, samples: Float32Array) {
   if (!inApp()) {
@@ -60,6 +97,7 @@ export async function dvkSave(slot: number, samples: Float32Array) {
 }
 
 export async function dvkLoad(slot: number): Promise<Float32Array | null> {
+  await checkOperator();
   if (cache.has(slot)) return cache.get(slot)!;
   try {
     let buf: ArrayBuffer;

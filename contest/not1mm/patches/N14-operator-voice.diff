@@ -1,0 +1,93 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index 923b8b1..4893403 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -3099,11 +3099,47 @@ class MainWindow(QtWidgets.QMainWindow):
+         if found is not None:
+             self.pref["boltstation_dvk"] = str(found)
+             Preferences.save()
+-            voice_keying.extra_voice_dirs = [found, found / "letters"]
++            self.use_boltstation_operator_voice(found)
+             logger.info("BoltStation voice folder: %s", found)
+         else:
+             voice_keying.extra_voice_dirs = []
+ 
++    def boltstation_dvk_operator(self):
++        """The operator whose own BoltStation voice files are used (multi-op), or
++        None: no operator set, or the operator is the station call (single-op)."""
++        op = str(self.pref.get("current_op", "") or "").strip().upper().replace("/", "-")
++        station = str((self.station or {}).get("Call", "") or "").strip().upper().replace("/", "-")
++        if not op or op == station or len(op) > 16:
++            return None
++        if not all(c.isalnum() or c == "-" for c in op):
++            return None
++        return op
++
++    def use_boltstation_operator_voice(self, found=None) -> None:
++        """BoltStation build: voice files per operator. Search order:
++        data/dvk/<OP>, data/dvk/<OP>/letters, then data/dvk and data/dvk/letters.
++        data/dvk/operator.txt tells BoltStation which operator is on, so its own
++        voice keyer (F1-F8) and the recordings page follow Ctrl+O (OPON) too."""
++        if found is None:
++            found = self.boltstation_dvk_dir(self.pref.get("boltstation_dvk", ""))
++        if found is None:
++            voice_keying.extra_voice_dirs = []
++            return
++        found = Path(found)
++        op = self.boltstation_dvk_operator()
++        dirs = [found / op, found / op / "letters"] if op else []
++        voice_keying.extra_voice_dirs = [*dirs, found, found / "letters"]
++        marker = found / "operator.txt"
++        try:
++            if op:
++                if not marker.is_file() or marker.read_text(encoding="utf-8").strip() != op:
++                    marker.write_text(op, encoding="utf-8")
++            elif marker.exists():
++                marker.unlink()
++        except OSError as err:
++            logger.warning("BoltStation operator.txt: %s", err)
++        logger.info("BoltStation voice operator: %s", op or "(shared)")
++
+     @staticmethod
+     def boltstation_dir_ok(cand) -> bool:
+         """True when cand looks like a BoltStation folder (has a data folder)."""
+@@ -4248,6 +4284,7 @@ class MainWindow(QtWidgets.QMainWindow):
+         self.pref["current_op"] = self.settings_dialog.Operator.text().upper() or mycall
+         Preferences.save()
+         self.make_op_dir()
++        self.use_boltstation_operator_voice()  # BoltStation build (N14)
+ 
+         contest_count = self.database.fetch_all_contests()
+         if len(contest_count) == 0:
+diff --git a/not1mm/lib/edit_opon.py b/not1mm/lib/edit_opon.py
+index fc7dcf7..ba4de76 100644
+--- a/not1mm/lib/edit_opon.py
++++ b/not1mm/lib/edit_opon.py
+@@ -25,4 +25,7 @@ class OpOn(QtWidgets.QDialog):
+             Preferences.save()
+             self.parent.make_op_dir()
+             self.parent.set_window_title()
++            # BoltStation build: voice files of this operator (N14)
++            if hasattr(self.parent, "use_boltstation_operator_voice"):
++                self.parent.use_boltstation_operator_voice()
+         self.close()
+diff --git a/not1mm/lib/plugin_common.py b/not1mm/lib/plugin_common.py
+index 00c94fa..6ee2a8c 100644
+--- a/not1mm/lib/plugin_common.py
++++ b/not1mm/lib/plugin_common.py
+@@ -206,6 +206,15 @@ def gen_adif(self, cabrillo_name: str, contest_id=""):
+                 except TypeError:
+                     ...
+ 
++                # BoltStation build: who operated (multi-op), as N1MM writes it
++                operator = str(contact.get("Operator", "") or "").upper()
++                if operator:
++                    print(
++                        f"<OPERATOR:{len(operator)}>{operator}",
++                        end="\r\n",
++                        file=file_descriptor,
++                    )
++
+                 try:
+                     print(
+                         f"<CALL:{len(hiscall)}>{hiscall.upper()}",

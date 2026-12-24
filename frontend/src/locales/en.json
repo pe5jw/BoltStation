@@ -1238,5 +1238,14 @@
  "vaste blokken van 20 ms": "fixed 20 ms blocks",
  "kleinere CFC-FFT (4096)": "smaller CFC FFT (4096)",
  "ASIO-uitgang": "ASIO output",
- "geluidskaart zelf": "sound card itself"
+ "geluidskaart zelf": "sound card itself",
+ "Operator": "Operator",
+ "— geen (gewone opnames) —": "— none (shared recordings) —",
+ "nieuwe operator (call)": "new operator (call)",
+ "toevoegen": "add",
+ "Bij multi-op neemt elke operator zijn eigen F1–F8 en letters op. Not1MM-plus wisselt mee met Ctrl+O (OPON).": "In multi-op every operator records their own F1–F8 and letters. Not1MM-plus follows Ctrl+O (OPON).",
+ "Opnames van {0}. Wat {0} niet zelf heeft, komt uit de gewone opnames.": "Recordings of {0}. What {0} has not recorded comes from the shared recordings.",
+ "Gewone opnames (geen operator).": "Shared recordings (no operator).",
+ "Uit de gewone opnames: deze operator heeft dit geheugen niet zelf": "From the shared recordings: this operator has not recorded this memory",
+ "(gewoon)": "(shared)"
 }

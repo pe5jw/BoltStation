@@ -205,7 +205,7 @@ pub fn run() {
             logbook::log_list, logbook::log_load, logbook::log_save_meta, logbook::log_put_qso,
             logbook::log_delete_qso, logbook::log_delete, logbook::log_export,
             logbook::log_settings, logbook::log_set_settings, logbook::n1mm_send,
-            dvk::dvk_list, dvk::dvk_save, dvk::dvk_load, dvk::dvk_delete, dvk::dvk_labels, dvk::dvk_set_labels,
+            dvk::dvk_list, dvk::dvk_operator, dvk::dvk_set_operator, dvk::dvk_save, dvk::dvk_load, dvk::dvk_delete, dvk::dvk_labels, dvk::dvk_set_labels,
             dvk::dvk_rec_start, dvk::dvk_rec_status, dvk::dvk_rec_stop, dvk::recording_save, dvk::recordings_open_dir, dvk::dvk_letter_save, dvk::dvk_letters_status, dvk::sstv_save, dvk::sstv_open_dir,
             wsjtx::wsjtx_status, wsjtx::wsjtx_apply, wsjtx::wsjtx_decodes, wsjtx::wsjtx_reply, wsjtx::wsjtx_halt, wsjtx_run::wsjtx_run_status, wsjtx_run::wsjtx_run_config, wsjtx_run::wsjtx_start, wsjtx_run::wsjtx_stop, ntp::ntp_query, wintime::clock_status, wintime::clock_setup, wintime::clock_resync, winkey::winkey_get, winkey::winkey_set, winkey::winkey_status, cwkey::cwkey_config, cwkey::cwkey_status,
             audio_bridge::bridge_devices, audio_bridge::bridge_get, audio_bridge::bridge_set, audio_bridge::bridge_status,

@@ -84,6 +84,7 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N11 | ARRL Field Day: score = QSO-punten × vermenigvuldiger voor zendvermogen (regel 7.3), niet × het aantal band/mode-combinaties. Uit de vermogenscategorie: HIGH ×1, LOW en QRP ×2 (zelfde als Renfield-plus R4). QRP op batterij/zon: `"fd_power_multiplier": 5` in de instellingen. Bonuspunten komen op het ARRL-formulier. |
 | N12 | PACC: VO1, VO2, VY0, VY1 en VY2 zijn eigen multipliers naast VE1, VE2 enz. (regel 9.2, noot 1), en IT9, IG9 en TA1 tellen als Italië en Turkije, want ze staan niet op de DXCC-lijst (zelfde als Renfield-plus R5). |
 | N13 | Telling volgens de reglementen, nagerekend met de contestsimulator. WAG telt ook tijdens de contest per band en mode. JIDX telt vanuit Japan ook landen. EUHFC en SAC tellen geen multiplier uit een QSO zonder punten. REF telt Corsica mee, HA-DX geeft 2 punten voor /MM en /AM, LZ DX gebruikt de ontvangen zone en Stew Perry meet vanaf het midden van het vak. `lib/country_lists.py` kiest per contest de DXCC- of WAE-lijst (IT9, IG9, TA1, 4U1V). |
+| N14 | Operator wisselen (Ctrl+O / OPON) bij multi-op: spraakbestanden eerst uit BoltStation `data\dvk\<CALL>\` (en `letters`), daarna de gewone `data\dvk`. Not1MM zet de operator ook in `data\dvk\operator.txt`, zodat BoltStation's spraakgeheugen meewisselt. Is de operator de stationscall, dan gelden de gewone opnames. De ADIF-export bevat nu ook `OPERATOR`. |
 
 ## Renfield (multi-op)
 

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { DVK_SLOTS, dvkDelete, dvkImport, dvkLabels, dvkList, dvkLoad, dvkPlay, dvkRecStart, dvkRecStatus, dvkRecStop, dvkSave, dvkSetLabels } from "../engine/dvk";
+import { DVK_SLOTS, dvkDelete, dvkImport, dvkLabels, dvkLoad, dvkOperator, dvkSetOperator, dvkSlots, type DvkOperators, dvkPlay, dvkRecStart, dvkRecStatus, dvkRecStop, dvkSave, dvkSetLabels } from "../engine/dvk";
 import { useEngine, useSignal } from "../engine/hooks";
 import { previewLocal, stopTxAudio, txPlaying } from "../engine/txaudio";
 import {
@@ -34,7 +34,12 @@ export function DvkEditor() {
   const state = useSignal(engine.state);
   const playing = useSignal(txPlaying);
   const connected = state?.status === "Connected";
-  const [have, setHave] = useState<Record<number, number>>({});
+  const [slots, setSlots] = useState<Record<number, { bytes: number; shared: boolean }>>({});
+  const have: Record<number, number> = Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v.bytes]));
+  const [ops, setOps] = useState<DvkOperators>({ current: null, list: [] });
+  const [newOp, setNewOp] = useState("");
+  const opRef = useRef<string | null>(null);
+  opRef.current = ops.current;
   const [labels, setLabels] = useState<Record<string, string>>({});
   const [rec, setRec] = useState<{ slot: number; sec: number; peak: number } | null>(null);
   const recTimer = useRef(0);
@@ -80,10 +85,32 @@ export function DvkEditor() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const reload = () => {
-    dvkList().then(setHave).catch((e) => setMsg({ ok: false, text: String(e) }));
+    dvkSlots().then(setSlots).catch((e) => setMsg({ ok: false, text: String(e) }));
     dvkLabels().then(setLabels).catch(() => {});
+    dvkOperator().then(setOps).catch(() => {});
   };
   useEffect(reload, []);
+  // Not1MM-plus kan de operator wisselen (Ctrl+O): af en toe nakijken
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      dvkOperator()
+        .then((o) => {
+          if (o.current !== opRef.current) reload();
+        })
+        .catch(() => {});
+    }, 3000);
+    return () => window.clearInterval(t);
+  }, []);
+  const chooseOperator = async (op: string | null) => {
+    try {
+      await dvkSetOperator(op);
+      setNewOp("");
+      setMsg({ ok: true, text: op ? T("Opnames van {0}. Wat {0} niet zelf heeft, komt uit de gewone opnames.", op) : T("Gewone opnames (geen operator).") });
+      reload();
+    } catch (e) {
+      setMsg({ ok: false, text: String((e as Error).message ?? e) });
+    }
+  };
 
   const label = (slot: number) => labels[slot] ?? DVK_DEFAULT_LABELS[slot] ?? "";
   const setLabel = (slot: number, v: string) => {
@@ -134,6 +161,28 @@ export function DvkEditor() {
       <p className="dim small">
         {T("Klik op ● opnemen, spreek je bericht in en klik op ■ stop.")}{" "}{"__TAURI_INTERNALS__" in window ? T("De microfoon uit Audio wordt gebruikt") : T("De microfoon van deze browser wordt gebruikt; de opname wordt op de pc met de radio bewaard")} {T("(max. 60 s). Stilte aan begin en eind wordt weggeknipt en het niveau gelijkgetrokken.")}
       </p>
+      <div className="row dvk-operator">
+        <span className="dim">{T("Operator")}</span>
+        <select value={ops.current ?? ""} disabled={!!rec} onChange={(e) => void chooseOperator(e.target.value || null)}>
+          <option value="">{T("— geen (gewone opnames) —")}</option>
+          {[...new Set([...ops.list, ...(ops.current ? [ops.current] : [])])].map((o) => (
+            <option key={o} value={o}>{o}</option>
+          ))}
+        </select>
+        <input
+          className="dvk-label"
+          value={newOp}
+          placeholder={T("nieuwe operator (call)")}
+          onChange={(e) => setNewOp(e.target.value.toUpperCase())}
+          onKeyDown={(e) => e.key === "Enter" && newOp.trim() && void chooseOperator(newOp.trim())}
+        />
+        <button className="ghost" disabled={!newOp.trim() || !!rec} onClick={() => void chooseOperator(newOp.trim())}>
+          {T("toevoegen")}
+        </button>
+      </div>
+      <p className="dim small">
+        {T("Bij multi-op neemt elke operator zijn eigen F1–F8 en letters op. Not1MM-plus wisselt mee met Ctrl+O (OPON).")}
+      </p>
       {rec && (
         <div className="row dvk-meter">
           <span className="warn mono">● F{rec.slot} {rec.sec.toFixed(1)} s</span>
@@ -152,7 +201,9 @@ export function DvkEditor() {
               <td>
                 <input className="dvk-label" value={label(slot)} placeholder={T("naam")} onChange={(e) => setLabel(slot, e.target.value)} />
               </td>
-              <td className="dim small mono">{have[slot] ? `${(Math.max(0, have[slot] - 44) / 96000).toFixed(1)} s` : T("leeg")}</td>
+              <td className="dim small mono" title={slots[slot]?.shared ? T("Uit de gewone opnames: deze operator heeft dit geheugen niet zelf") : undefined}>
+                {have[slot] ? `${(Math.max(0, have[slot] - 44) / 96000).toFixed(1)} s${slots[slot]?.shared ? ` ${T("(gewoon)")}` : ""}` : T("leeg")}
+              </td>
               <td className="dvk-actions">
                 <button
                   className={rec?.slot === slot ? "warn" : ""}
@@ -186,7 +237,7 @@ export function DvkEditor() {
                 </button>
                 <button
                   className="ghost"
-                  disabled={!have[slot]}
+                  disabled={!have[slot] || slots[slot]?.shared}
                   onClick={() => void dvkDelete(slot).then(reload)}
                   title={T("Opname wissen")}
                 >
