@@ -1,0 +1,22 @@
+name = "Stew Perry Topband"
+source = "https://www.kkn.net/stew/stew_rules.html"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "stew_perry_topband", modes = ["CW"] },
+]
+bands = [1.8]
+dupe = "contest"  # hetzelfde station telt een keer per ...
+sides = ["PA", "PA:LOW"]
+focus = []
+notes = 'De extra factor voor het vermogen van het tegenstation (x2/x4) rekent de organisatie uit; die telt hier niet mee.'
+score = "points * {'LOW': 1.5, 'QRP': 3}.get(power, 1)"
+quotes = [
+  'Count a minimum of one point per QSO and an additional point for every 500 kilometers distance.',
+]
+
+[[exchange]]
+send = '{grid}'
+
+[[points]]
+points = '1 + int(distance(me.grid, he.grid) / 500)'

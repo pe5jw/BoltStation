@@ -82,6 +82,7 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N9 | Nederlands als taal: Language → Nederlands (of in de instellingen, Options). |
 | N10 | BoltCluster: draait BoltCluster op deze pc, dan wordt het bij het starten (en bij Setup BoltStation (local)) automatisch de DX-cluster en verbindt het clustervenster. De poort komt uit de instellingen van BoltCluster (standaard 7373). Uit met `"boltcluster_auto": false` in de instellingen. |
 | N11 | ARRL Field Day: score = QSO-punten × vermenigvuldiger voor zendvermogen (regel 7.3), niet × het aantal band/mode-combinaties. Uit de vermogenscategorie: HIGH ×1, LOW en QRP ×2 (zelfde als Renfield-plus R4). QRP op batterij/zon: `"fd_power_multiplier": 5` in de instellingen. Bonuspunten komen op het ARRL-formulier. |
+| N12 | PACC: VO1, VO2, VY0, VY1 en VY2 zijn eigen multipliers naast VE1, VE2 enz. (regel 9.2, noot 1), en IT9, IG9 en TA1 tellen als Italië en Turkije, want ze staan niet op de DXCC-lijst (zelfde als Renfield-plus R5). |
 
 ## Renfield (multi-op)
 

@@ -1,0 +1,43 @@
+name = "RSGB IOTA"
+source = "https://www.rsgbcc.org/hf/rules/2026/riota.shtml"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "rsgb_iota", modes = ["CW", "SSB"] },
+]
+bands = [3.5, 7, 14, 21, 28]
+dupe = "band+mode"  # hetzelfde station telt een keer per ...
+sides = ["PA", "G"]
+focus = ["G", "GM", "GI", "EI", "OZ", "IS", "EA6", "EA8", "SV9", "YB", "ZL", "TF", "OX", "KP4"]
+score = 'points * mults'
+quotes = [
+  'IOTA references contacted on each band on CW, plus the total of',
+]
+
+[[exchange]]
+if = 'he.iota'
+send = '{serial} {iota}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'me.iota and he.iota'
+points = '5 if me.iota == he.iota else 15'
+
+[[points]]
+if = 'me.iota'
+points = 5
+
+[[points]]
+if = 'he.iota'
+points = 15
+
+[[points]]
+points = 2
+
+[[mults]]
+name = 'IOTA'
+if = 'he.iota'
+key = 'he.iota'
+per = 'band+mode'

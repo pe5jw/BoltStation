@@ -1,0 +1,136 @@
+# Contestsimulator: kloppen de scores van Not1MM-plus en Renfield-plus met het reglement?
+# Met de hand: Actions, contestsimulator, Run workflow, contest kiezen. Bij een pull request die
+# een van de apps verandert draait alles; afwijkingen maken de run niet rood, want een deel zit in
+# de originele apps. Rood is: de simulator zelf of een contest die goed was, is stuk.
+name: contestsimulator
+
+on:
+  workflow_dispatch:
+    inputs:
+      contest:
+        description: Contest
+        type: choice
+        default: alles
+        options:
+          - alles
+          - aadx_cw
+          - aadx_ssb
+          - ari_dx
+          - arrl_10m
+          - arrl_160m
+          - arrl_dx_cw
+          - arrl_dx_ssb
+          - arrl_rtty_ru
+          - cq_160_cw
+          - cq_160_ssb
+          - cq_wpx_cw
+          - cq_wpx_ssb
+          - cq_wpx_rtty
+          - cq_ww_cw
+          - cq_ww_ssb
+          - cq_ww_rtty
+          - cwt
+          - darc_xmas
+          - ea_majestad_cw
+          - ea_majestad_ssb
+          - ea_rtty
+          - eudx
+          - euhfc
+          - hadx
+          - helvetia
+          - iaru_fieldday_r1_cw
+          - iaru_fieldday_r1_ssb
+          - iaru_hf
+          - icwc_mst
+          - jidx_cw
+          - jidx_ph
+          - k1usn_sst
+          - lz-dx
+          - oceania_dx_cw
+          - oceania_dx_ssb
+          - pacc
+          - phone_weekly_test
+          - rdxc
+          - ref_cw
+          - ref_ssb
+          - rsgb_iota
+          - sac_cw
+          - sac_ssb
+          - spdx
+          - stew_perry_topband
+          - ukeidx
+          - wag
+          - weekly_rtty
+      werkplekken:
+        description: Aantal werkplekken
+        default: "3"
+      qso:
+        description: Aantal QSO's
+        default: "400"
+  pull_request:
+    paths: [contest/**, .github/workflows/contest-simulator.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  simuleer:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Not1MM en Renfield ophalen en patchen
+        run: |
+          bash contest/fetch.sh not1mm sim/not1mm
+          bash contest/fetch.sh renfield sim/renfield
+      - name: Installeren
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1
+          python -m pip install -q ./sim/not1mm ./sim/renfield pytest ruff pypdf
+          python -m pip install -q --no-deps ./contest/renfield/plus
+      - name: Controle van de simulator zelf
+        working-directory: contest/simulator
+        run: |
+          ruff check --output-format github .
+          python -m pytest -q -p no:cacheprovider tests
+      - name: Simuleren
+        working-directory: contest/simulator
+        env:
+          CONTEST: ${{ inputs.contest || 'alles' }}
+          WERKPLEKKEN: ${{ inputs.werkplekken || '3' }}
+          QSO: ${{ inputs.qso || '400' }}
+        run: |
+          python -m contestsim "$CONTEST" --werkplekken "$WERKPLEKKEN" --qso "$QSO" --rapport uit
+          head -c 900000 uit/contestsimulator.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contestsimulator
+          path: contest/simulator/uit
+
+  reglementen:
+    runs-on: ubuntu-24.04
+    continue-on-error: true  # een site kan plat liggen of robots weigeren
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -q pypdf
+      - name: Staan de geciteerde regels nog op de pagina's
+        working-directory: contest/simulator
+        run: python -m contestsim --controleer-regels --rapport uit
+      - name: Wat er over de telling in de reglementen staat
+        if: always()
+        working-directory: contest/simulator/uit
+        run: |
+          for f in *-telling.txt; do
+            echo "=== ${f%-telling.txt}"; head -c 14000 "$f"; echo
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reglementen
+          path: contest/simulator/uit

@@ -36,6 +36,10 @@ Not1MM hoeft niet aangepast te worden: het UDP-protocol is ongewijzigd.
 | Ontvangen (fase 2) | `recv` in de interface-loop, ~5 pakketten/s, `recv(2048)` | Eigen thread met wachtrij, 4 MB buffer, `recv(65535)` |
 | Verwerken (fase 2) | Elk pakket een eigen transactie | Tot 200 pakketten per transactie; ACK's na de commit |
 | Scherm (fase 2) | Statistieken en score bij elk pakket, in de interface | Hooguit 2× per seconde, uitgerekend in een achtergrond-thread |
+| Dubbel QSO op twee werkplekken | Telt twee keer | Telt één keer (0.3.0) |
+| Multipliers | Per plug-in, vaak per werkplek geteld | Volgens het reglement over alle werkplekken samen, `scoring.py` (0.3.0) |
+| Contestnaam anders dan in Not1MM | Score blijft 0 | Zelfde naam (0.3.0) |
+| Contests | 64 | Ook All Asian, ARI, EUHFC, HA-DX, King of Spain, Oceania, RDXC en WAG (0.3.0) |
 | Schermlog | Groeit eindeloos, alles opnieuw getekend per regel | 300 regels, één keer per tik getekend |
 
 **Gemeten** (`scripts/bench_fase2.py`: 1.000 POST's in 10 s via multicast, database met 50.000 QSO's,
@@ -51,6 +55,12 @@ Een batch die als geheel mislukt, wordt opnieuw één voor één verwerkt (alle 
 `ID`); pas daarna gaan de ACK's eruit.
 
 Een bestaande database wordt bij de eerste start omgebouwd; vooraf komt er een back-up naast (`server_database.db.pre-plus.bak`).
+
+## Scoretelling (0.3.0)
+
+`src/renfield_plus/scoring.py` bevat per contest de multipliers als SQL over het gezamenlijke log, de naam
+die Not1MM gebruikt en de dupe-regel. Een contest die daar niet in staat, telt met de plug-in van het
+origineel. De telling wordt nagerekend door `contest/simulator`; de punten per QSO komen van Not1MM.
 
 ## Roadmap
 

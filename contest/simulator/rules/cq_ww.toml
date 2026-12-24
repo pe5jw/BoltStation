@@ -1,0 +1,47 @@
+name = "CQ World Wide DX"
+source = "https://www.cqww.com/rules/"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "cq_ww_cw", modes = ["CW"] },
+  { id = "cq_ww_ssb", modes = ["SSB"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA", "K"]
+focus = []
+score = 'points * mults'
+quotes = [
+  'Contacts between stations on different continents count three (3) points.',
+  'A multiplier of one (1) for each different CQ Zone contacted on each band.',
+  'Maritime mobile stations count only for a zone multiplier.',
+]
+
+[[exchange]]
+send = '{cq}'
+
+[[points]]
+if = 'me.cqc == he.cqc'
+points = 0
+
+[[points]]
+if = "not he.mm and me.cont == he.cont == 'NA'"
+points = 2
+
+[[points]]
+if = 'not he.mm and me.cont == he.cont'
+points = 1
+
+[[points]]
+points = 3
+
+[[mults]]
+name = 'zone'
+key = 'he.cq'
+per = 'band'
+
+[[mults]]
+name = 'land'
+if = 'not he.mm'
+key = 'he.cqc'
+per = 'band'

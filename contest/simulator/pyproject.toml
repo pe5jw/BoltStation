@@ -1,0 +1,18 @@
+[project]
+name = "contestsim"
+version = "0.1.0"
+description = "Controleert de scores van Not1MM-plus en Renfield-plus tegen het contestreglement"
+requires-python = ">=3.12"
+dependencies = ["pypdf"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "BLE", "SIM", "N"]
+ignore = ["S311"]  # verzonnen logs hebben geen veilige willekeur nodig
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+"contestsim/world.py" = ["E501"]  # de stationstabel: één land per regel

@@ -1,0 +1,49 @@
+name = "All Asian DX"
+source = "https://www.jarl.org/English/4_Library/A-4-3_Contests/AA_rule_en.htm"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "aadx_cw", modes = ["CW"] },
+  { id = "aadx_ssb", modes = ["SSB"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA", "JA"]
+focus = ["JA", "BY", "VU", "4X", "A6", "UA9"]
+skip = ["PY5XYZ/MM"]
+score = 'points * mults'
+quotes = [
+  'Contacts between stations in the same entity will neither count as a point nor a multiplier.',
+  '160m band......3 points per Asian QSO. 9 points per Non-Asian QSO.',
+  'The total number of different Asian Prefixes (according to the WPX Contest rules) worked per band.',
+]
+
+[[exchange]]
+send = '{age}'
+
+[[points]]
+if = 'me.dxcc == he.dxcc'
+points = 0
+
+[[points]]
+if = "me.cont == 'AS'"
+points = "(1 if he.cont == 'AS' else 3) * (3 if band == 1.8 else 2 if band in (3.5, 28) else 1)"
+
+[[points]]
+if = "he.cont == 'AS'"
+points = '3 if band == 1.8 else 2 if band in (3.5, 28) else 1'
+
+[[points]]
+points = 0
+
+[[mults]]
+name = 'prefix'
+if = "me.cont != 'AS' and he.cont == 'AS'"
+key = 'he.wpx'
+per = 'band'
+
+[[mults]]
+name = 'land'
+if = "me.cont == 'AS' and me.dxcc != he.dxcc"
+key = 'he.dxcc'
+per = 'band'

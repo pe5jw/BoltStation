@@ -1,0 +1,51 @@
+name = "HA DX"
+source = "https://ha-dx.com/en/contest-rules"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "hadx", modes = ["CW", "SSB"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band+mode"  # hetzelfde station telt een keer per ...
+sides = ["PA", "HA"]
+focus = ["HA"]
+skip = ["IG9ABC"]
+score = 'points * mults'
+quotes = [
+  'stations are worth two points regardless of country and cannot be taken into account as a multiplier.',
+  'worked DXCC + WAE list countries (exception HA) and Hungarian counties',
+]
+
+[[exchange]]
+if = "he.dxcc == 'HA'"
+send = '{county}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'he.mm'
+points = 2
+
+[[points]]
+if = "he.dxcc == 'HA'"
+points = 10
+
+[[points]]
+if = 'he.cont == me.cont'
+points = 2
+
+[[points]]
+points = 5
+
+[[mults]]
+name = 'land'
+if = "not he.mm and he.dxcc != 'HA'"
+key = 'he.wae'
+per = 'band'
+
+[[mults]]
+name = 'provincie'
+if = "he.dxcc == 'HA'"
+key = 'he.county'
+per = 'band'

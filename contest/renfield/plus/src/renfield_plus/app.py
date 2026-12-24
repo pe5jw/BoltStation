@@ -19,6 +19,7 @@ from renfield.lib import fsutils
 
 from renfield_plus.db import SafeDataBase
 from renfield_plus.dispatch import Outcome, PacketHandler
+from renfield_plus.scoring import load_contest
 
 log = logging.getLogger("renfield_plus.app")
 
@@ -84,7 +85,7 @@ class PlusApplication(Application):
     def __init__(self):
         super().__init__()
         self.database = SafeDataBase("server_database.db", fsutils.HOME_PATH)
-        self.handler = PacketHandler(self, load_plugin=doimp)
+        self.handler = PacketHandler(self, load_plugin=lambda name: load_contest(name, doimp))
         self._setup_plus()
         try:
             self.network_socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, RECV_BUFFER)

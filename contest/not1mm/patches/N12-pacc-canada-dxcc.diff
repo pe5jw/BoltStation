@@ -1,0 +1,94 @@
+diff --git a/not1mm/plugins/pacc.py b/not1mm/plugins/pacc.py
+index 25c5394..d3d60b0 100644
+--- a/not1mm/plugins/pacc.py
++++ b/not1mm/plugins/pacc.py
+@@ -47,14 +47,36 @@ PROVINCE_LIST = ", ".join(f"'{province}'" for province in PROV_SEC)
+ CALL_AREA_COUNTRIES = ("UA9", "CE", "JA", "LU", "PY", "VE", "K", "VK", "ZS", "ZL")
+ CALL_AREA_LIST = ", ".join(f"'{country}'" for country in CALL_AREA_COUNTRIES)
+ 
++# Canadian call areas are geographical districts (rule 9.2, note 1): VO1, VO2,
++# VY0, VY1 and VY2 are multipliers of their own, next to VE1, VE2 and so on.
++CANADIAN_DISTRICTS = ("VO", "VY")
++
++# Entities cty lists apart (WAE, CQ zones) that are not on the DXCC list.
++NOT_DXCC = {
++    "4U1V": "OE",
++    "GM/S": "GM",
++    "IG9": "I",
++    "IT9": "I",
++    "JW/B": "JW",
++    "TA1": "TA",
++}
++DXCC_SQL = (
++    "CASE upper(CountryPrefix) "
++    + " ".join(f"WHEN '{prefix}' THEN '{dxcc}'" for prefix, dxcc in NOT_DXCC.items())
++    + " ELSE CountryPrefix END"
++)
++
+ 
+ def call_area_mult(country: str, wpx_prefix: str):
+     """The Dutch side's key: the country, or country plus call area."""
+     country = str(country or "").upper()
+     if not country:
+         return None
++    country = NOT_DXCC.get(country, country)
+     if country in CALL_AREA_COUNTRIES:
+         prefix = str(wpx_prefix or "")
++        if country == "VE" and prefix.startswith(CANADIAN_DISTRICTS):
++            return f"{country}-{prefix}"
+         if prefix and prefix[-1].isdigit():
+             return f"{country}-{prefix[-1]}"
+     return country
+@@ -120,10 +142,13 @@ class Contest(ContestBase):
+         if slot == 1:
+             if self.im_dutch():
+                 return (
+-                    f"CASE WHEN CountryPrefix IN ({CALL_AREA_LIST}) "
++                    "CASE WHEN CountryPrefix = 'VE' "
++                    "AND substr(WPXPrefix, 1, 2) IN ('VO', 'VY') "
++                    "THEN CountryPrefix || '-' || WPXPrefix "
++                    f"WHEN CountryPrefix IN ({CALL_AREA_LIST}) "
+                     "AND substr(WPXPrefix, -1) BETWEEN '0' AND '9' "
+                     "THEN CountryPrefix || '-' || substr(WPXPrefix, -1) "
+-                    "WHEN CountryPrefix != '' THEN CountryPrefix END"
++                    f"WHEN CountryPrefix != '' THEN {DXCC_SQL} END"
+                 )
+             return f"CASE WHEN NR IN ({PROVINCE_LIST}) THEN NR END"
+         return super().mult_sql(slot)
+diff --git a/test/plugin_pacc_tests.py b/test/plugin_pacc_tests.py
+index 93120b1..73fd8f1 100644
+--- a/test/plugin_pacc_tests.py
++++ b/test/plugin_pacc_tests.py
+@@ -69,6 +69,16 @@ def test_points(mycall, hiscall, expected):
+         ("LU1ABC", "LU-1"),
+         ("CE3ABC", "CE-3"),
+         ("KH6ABC", "KH6"),
++        # Canadian districts (note 1): VO and VY are not VE, VA is.
++        ("VA3ABC", "VE-3"),
++        ("VO1ABC", "VE-VO1"),
++        ("VO2ABC", "VE-VO2"),
++        ("VY1ABC", "VE-VY1"),
++        ("VY2ABC", "VE-VY2"),
++        # Not on the DXCC list.
++        ("IT9ABC", "I"),
++        ("IG9ABC", "I"),
++        ("TA1ABC", "TA"),
+     ],
+ )
+ def test_dutch_multiplier(hiscall, expected):
+@@ -89,6 +99,7 @@ def test_dutch_multiplier_sql_matches_python():
+     from not1mm.lib.ham_utility import calculate_wpx_prefix
+ 
+     calls = ["W1AW", "K6GTE", "W1XYZ", "JA1ABC", "DL1ABC", "PA2DEF", "UA9ABC", "R0AA", "KH6ABC"]
++    calls += ["VE1ABC", "VO1ABC", "VY1ABC", "I2ABC", "IT9ABC", "TA1ABC", "TA3ABC"]
+     contest = load_contest("pacc", _ctx("PE5JW", "DL1ABC"))
+     db = sqlite3.connect(":memory:")
+     db.execute("create table dxlog (Call, CountryPrefix, WPXPrefix)")
+@@ -103,4 +114,6 @@ def test_dutch_multiplier_sql_matches_python():
+         contact = {"Call": call, **cty_facts(call)}
+         assert key == contest.mult_value(1, contact), call
+     count = db.execute(f"select count(distinct {sql}) from dxlog").fetchone()[0]
+-    assert count == 8  # K-1 (twice), K-6, JA-1, DL, PA, UA9-9, UA9-0, KH6
++    # K-1 (twice), K-6, JA-1, DL, PA, UA9-9, UA9-0, KH6; VE-1, VE-VO1, VE-VY1,
++    # I (twice) and TA (twice)
++    assert count == 13

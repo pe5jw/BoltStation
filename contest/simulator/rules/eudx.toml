@@ -1,0 +1,50 @@
+name = "EU DX"
+source = "https://www.eudx-contest.com/rules/"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "eudx", modes = ["CW", "SSB"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band+mode"  # hetzelfde station telt een keer per ...
+sides = ["PA", "K"]
+focus = []
+skip = ["PY5XYZ/MM", "TK5EP", "FM5CD", "FR5AB", "OH0BT", "OJ0DX", "IG9ABC"]
+score = 'points * mults'
+quotes = [
+  'QSO with another European Union country – 10 points',
+  'A multiplier of one (1) for each different European Union Region contacted on each band',
+]
+
+[[exchange]]
+if = 'he.eu'
+send = '{eu}'
+
+[[exchange]]
+send = '{itu}'
+
+[[points]]
+if = 'me.dxcc == he.dxcc'
+points = 2
+
+[[points]]
+if = 'he.eu'
+points = 10
+
+[[points]]
+if = 'me.cont == he.cont'
+points = 3
+
+[[points]]
+points = 5
+
+[[mults]]
+name = 'regio'
+if = 'he.eu'
+key = 'he.eu'
+per = 'band'
+
+[[mults]]
+name = 'land'
+key = 'he.cqc'
+per = 'band'

@@ -1,0 +1,49 @@
+name = "ARRL 160 Meter"
+source = "https://contests.arrl.org/ContestRules/160M-Rules.pdf"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "arrl_160m", modes = ["CW"] },
+]
+bands = [1.8]
+dupe = "contest"  # hetzelfde station telt een keer per ...
+sides = ["PA"]
+notes = "Alleen de DX-kant: voor W/VE zegt het reglement niet welke DXCC-landen naast de secties tellen."
+focus = ["K", "VE"]
+skip = ["PY5XYZ/MM"]
+score = 'points * mults'
+quotes = [
+  'Each contact between W/VE stations counts for two (2) QSO points.',
+  'Each contact with a DX station counts five (5) points.',
+  'DX stations count ARRL/RAC Sections.',
+]
+
+[[exchange]]
+if = "he.dxcc in ('K', 'VE', 'KH6', 'KL', 'KP4')"
+send = '{sect}'
+
+[[exchange]]
+send = ''
+
+[[points]]
+if = "me.dxcc in ('K', 'VE', 'KH6', 'KL', 'KP4') and he.dxcc in ('K', 'VE', 'KH6', 'KL', 'KP4')"
+points = 2
+
+[[points]]
+if = "me.dxcc in ('K', 'VE', 'KH6', 'KL', 'KP4') or he.dxcc in ('K', 'VE', 'KH6', 'KL', 'KP4')"
+points = 5
+
+[[points]]
+points = 0
+
+[[mults]]
+name = 'sectie'
+if = "he.dxcc in ('K', 'VE', 'KH6', 'KL', 'KP4')"
+key = 'he.sect'
+per = ''
+
+[[mults]]
+name = 'land'
+if = "me.dxcc in ('K', 'VE', 'KH6', 'KL', 'KP4') and he.dxcc not in ('K', 'VE', 'KH6', 'KL', 'KP4') and not he.mm"
+key = 'he.dxcc'
+per = ''

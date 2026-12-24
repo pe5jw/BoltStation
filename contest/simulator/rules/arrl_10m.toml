@@ -1,0 +1,53 @@
+name = "ARRL 10 Meter"
+source = "https://contests.arrl.org/ContestRules/10M-Rules.pdf"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "arrl_10m", modes = ["CW", "SSB"] },
+]
+bands = [28]
+dupe = "band+mode"  # hetzelfde station telt een keer per ...
+sides = ["PA", "K"]
+focus = []
+score = 'points * mults'
+quotes = [
+  'Each phone contact counts for two (2) QSO points.',
+  'Each CW contact counts for four (4) QSO points.',
+  'Multipliers count once on phone and once on CW.',
+]
+
+[[exchange]]
+if = 'he.mm'
+send = '{region}'
+
+[[exchange]]
+if = 'he.state'
+send = '{state}'
+
+[[exchange]]
+if = 'he.xe'
+send = '{xe}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+points = "4 if mode == 'CW' else 2"
+
+[[mults]]
+name = 'staat/provincie'
+if = 'he.state or he.xe'
+key = 'he.state or he.xe'
+per = 'mode'
+
+[[mults]]
+name = 'ITU-regio /MM'
+if = 'he.mm'
+key = 'he.region'
+per = 'mode'
+
+[[mults]]
+name = 'land'
+if = 'not (he.state or he.xe or he.mm)'
+key = 'he.dxcc'
+per = 'mode'

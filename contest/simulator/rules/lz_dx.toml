@@ -1,0 +1,57 @@
+name = "LZ DX"
+source = "https://lzdx.bfra.bg/rulesen.html"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "lz-dx", modes = ["CW", "SSB"] },
+]
+bands = [3.5, 7, 14, 21, 28]
+dupe = "band+mode"  # hetzelfde station telt een keer per ...
+sides = ["PA", "LZ"]
+focus = ["LZ"]
+skip = ["PY5XYZ/MM"]
+notes = "Aangenomen: een LZ-station telt behalve als district ook voor zijn ITU-zone (28)."
+score = 'points * mults'
+quotes = [
+  '10 points for each QSO with LZ station',
+  'The sum of worked ITU zones + worked LZ districts on each band',
+]
+
+[[exchange]]
+if = "he.dxcc == 'LZ'"
+send = '{lz}'
+
+[[exchange]]
+send = '{itu}'
+
+[[points]]
+if = "me.dxcc == he.dxcc == 'LZ'"
+points = 1
+
+[[points]]
+if = "he.dxcc == 'LZ'"
+points = 10
+
+[[points]]
+if = 'me.cont == he.cont'
+points = 1
+
+[[points]]
+points = 3
+
+[[mults]]
+name = 'zone'
+key = 'he.itu'
+per = 'band'
+
+[[mults]]
+name = 'district'
+if = "me.dxcc != 'LZ' and he.dxcc == 'LZ'"
+key = 'he.lz'
+per = 'band'
+
+[[mults]]
+name = 'land'
+if = "me.dxcc == 'LZ'"
+key = 'he.dxcc'
+per = 'band'

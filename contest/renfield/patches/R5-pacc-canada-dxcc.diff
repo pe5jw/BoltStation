@@ -1,0 +1,32 @@
+diff --git a/renfield/plugins/pacc.py b/renfield/plugins/pacc.py
+index 6099876..7c968cf 100644
+--- a/renfield/plugins/pacc.py
++++ b/renfield/plugins/pacc.py
+@@ -53,13 +53,25 @@ CALL_AREA_COUNTRIES = ("UA9", "CE", "JA", "LU", "PY", "VE", "K", "VK", "ZS", "ZL
+ CALL_AREA_LIST = ", ".join(f"'{country}'" for country in CALL_AREA_COUNTRIES)
+ PROVINCE_LIST = ", ".join(f"'{province}'" for province in PROV_SEC)
+ 
++# Entities cty lists apart (WAE, CQ zones) that are not on the DXCC list.
++NOT_DXCC = {"4U1V": "OE", "GM/s": "GM", "IG9": "I", "IT9": "I", "JW/b": "JW", "TA1": "TA"}
++DXCC_SQL = (
++    "CASE CountryPrefix "
++    + " ".join(f"WHEN '{prefix}' THEN '{dxcc}'" for prefix, dxcc in NOT_DXCC.items())
++    + " ELSE CountryPrefix END"
++)
++
++# Canadian call areas are geographical districts (rule 9.2, note 1): VO1, VO2,
++# VY0, VY1 and VY2 are multipliers of their own.  Same rule as Not1MM-plus N12.
+ # The Dutch side's multiplier: the country, or country plus call area (the
+ # digit of the WPX prefix, so W1AW/4 is area 4).  Same rule as Not1MM-plus N8.
+ DUTCH_MULT_SQL = (
+-    f"CASE WHEN CountryPrefix IN ({CALL_AREA_LIST}) "
++    "CASE WHEN CountryPrefix = 'VE' AND substr(WPXPrefix, 1, 2) IN ('VO', 'VY') "
++    "THEN CountryPrefix || '-' || WPXPrefix "
++    f"WHEN CountryPrefix IN ({CALL_AREA_LIST}) "
+     "AND substr(WPXPrefix, -1) BETWEEN '0' AND '9' "
+     "THEN CountryPrefix || '-' || substr(WPXPrefix, -1) "
+-    "WHEN CountryPrefix != '' THEN CountryPrefix END"
++    f"WHEN CountryPrefix != '' THEN {DXCC_SQL} END"
+ )
+ FOREIGN_MULT_SQL = f"CASE WHEN NR IN ({PROVINCE_LIST}) THEN NR END"
+ 

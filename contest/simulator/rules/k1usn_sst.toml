@@ -1,0 +1,31 @@
+name = "K1USN SST"
+source = "https://www.contestcalendar.com/weeklycont.php"
+read = "2026-12-23"
+status = "secondary"
+contests = [
+  { id = "k1usn_sst", modes = ["CW"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA"]
+focus = []
+skip = ["PY5XYZ/MM", "KH6LC", "KL7RA"]
+score = 'points * mults'
+quotes = [
+  'Each state/province/country once per band',
+]
+
+[[exchange]]
+if = 'he.state'
+send = '{name} {state}'
+
+[[exchange]]
+send = '{name} {dxcc}'
+
+[[points]]
+points = 1
+
+[[mults]]
+name = 'staat/provincie/land'
+key = 'he.state or he.dxcc'
+per = 'band'

@@ -1,0 +1,52 @@
+name = "CQ World Wide RTTY"
+source = "https://cqwwrtty.com/rules/CQWWRTTY_Rules_2026.pdf"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "cq_ww_rtty", modes = ["RTTY"] },
+]
+bands = [3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA", "K"]
+focus = []
+score = 'points * mults'
+quotes = [
+  'Contacts between stations on different continents count three (3) points.',
+  'Contacts between stations in the same country count one (1) point.',
+  'A multiplier of one (1) for each continental US state (48)',
+]
+
+[[exchange]]
+if = 'he.state'
+send = '{cq} {state}'
+
+[[exchange]]
+send = '{cq}'
+
+[[points]]
+if = 'me.cqc == he.cqc'
+points = 1
+
+[[points]]
+if = 'not he.mm and me.cont == he.cont'
+points = 2
+
+[[points]]
+points = 3
+
+[[mults]]
+name = 'zone'
+key = 'he.cq'
+per = 'band'
+
+[[mults]]
+name = 'land'
+if = 'not he.mm'
+key = 'he.cqc'
+per = 'band'
+
+[[mults]]
+name = 'staat/provincie'
+if = 'he.dxcc in WVE'
+key = 'he.state'
+per = 'band'

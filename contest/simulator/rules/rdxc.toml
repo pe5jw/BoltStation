@@ -1,0 +1,55 @@
+name = "Russian DX"
+source = "https://www.rdxc.org/rules_eng"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "rdxc", modes = ["CW", "SSB"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band+mode"  # hetzelfde station telt een keer per ...
+sides = ["PA", "UA"]
+focus = ["UA", "UA9"]
+skip = ["IG9ABC"]
+score = 'points * mults'
+quotes = [
+  'QSO with Russian station – 10 points',
+  'One multiplier for each different oblast contacted on each band',
+]
+
+[[exchange]]
+if = 'he.dxcc in RUSSIA'
+send = '{ob}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'he.mm'
+points = 5
+
+[[points]]
+if = 'me.dxcc not in RUSSIA and he.dxcc in RUSSIA'
+points = 10
+
+[[points]]
+if = 'me.dxcc == he.dxcc or me.dxcc in RUSSIA and he.dxcc in RUSSIA and me.cont == he.cont'
+points = 2
+
+[[points]]
+if = 'me.cont == he.cont'
+points = 3
+
+[[points]]
+points = 5
+
+[[mults]]
+name = 'land'
+if = 'not he.mm'
+key = 'he.wae'
+per = 'band'
+
+[[mults]]
+name = 'oblast'
+if = 'he.dxcc in RUSSIA'
+key = 'he.ob'
+per = 'band'

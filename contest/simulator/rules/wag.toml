@@ -1,0 +1,51 @@
+name = "Worked All Germany"
+source = "https://www.darc.de/der-club/referate/conteste/wag-contest/en/rules/"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "wag", modes = ["CW", "SSB"] },
+]
+bands = [3.5, 7, 14, 21, 28]
+dupe = "band+mode"  # hetzelfde station telt een keer per ...
+sides = ["PA", "DL"]
+focus = ["DL"]
+skip = ["PY5XYZ/MM"]
+score = 'points * mults'
+quotes = [
+  '(first letter of the DOK) per band once in CW and once in SSB',
+  'For special DOK, the first letter also counts.',
+]
+
+[[exchange]]
+if = "he.dxcc == 'DL'"
+send = '{dok}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = "me.dxcc != 'DL'"
+points = "3 if he.dxcc == 'DL' else 0"
+
+[[points]]
+if = "he.dxcc == 'DL'"
+points = 1
+
+[[points]]
+if = "he.cont == 'EU'"
+points = 3
+
+[[points]]
+points = 5
+
+[[mults]]
+name = 'land'
+if = "me.dxcc == 'DL'"
+key = 'he.cqc'
+per = 'band+mode'
+
+[[mults]]
+name = 'district'
+if = "me.dxcc != 'DL' and he.dxcc == 'DL' and he.dok != 'NM'"
+key = "he.dok.lstrip('0123456789')[0]"
+per = 'band+mode'

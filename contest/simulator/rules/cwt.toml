@@ -1,0 +1,26 @@
+name = "CWops Test"
+source = "https://cwops.org/cwops-tests/"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "cwt", modes = ["CW"] },
+]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA"]
+focus = []
+score = 'points * mults'
+quotes = [
+  'counting 1 point per QSO (work a station once per band only) and multiply total points by the number of unique callsigns worked',
+]
+
+[[exchange]]
+send = '{name} {member}'
+
+[[points]]
+points = 1
+
+[[mults]]
+name = 'roepnaam'
+key = 'he.call'
+per = ''

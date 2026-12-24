@@ -1,0 +1,39 @@
+name = "ARRL RTTY Roundup"
+source = "https://contests.arrl.org/ContestRules/RTTY-RU-Rules.pdf"
+read = "2026-12-23"
+status = "official"
+contests = [
+  { id = "arrl_rtty_ru", modes = ["RTTY"] },
+]
+bands = [3.5, 7, 14, 21, 28]
+dupe = "band"  # hetzelfde station telt een keer per ...
+sides = ["PA", "K"]
+focus = []
+skip = ["PY5XYZ/MM", "KH6LC", "KL7RA"]
+score = 'points * mults'
+quotes = [
+  'Each contact counts for one (1) point.',
+  'Multipliers count only once, not once per band.',
+]
+
+[[exchange]]
+if = 'he.dxcc in WVE'
+send = '{state}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+points = 1
+
+[[mults]]
+name = 'staat/provincie'
+if = 'he.dxcc in WVE'
+key = 'he.state'
+per = ''
+
+[[mults]]
+name = 'land'
+if = 'he.dxcc not in WVE'
+key = 'he.dxcc'
+per = ''
