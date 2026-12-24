@@ -1,8 +1,8 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index 923b8b1..5c736c7 100644
+index 923b8b1..6a5e7bb 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -3099,11 +3099,96 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3099,11 +3099,122 @@ class MainWindow(QtWidgets.QMainWindow):
          if found is not None:
              self.pref["boltstation_dvk"] = str(found)
              Preferences.save()
@@ -22,6 +22,32 @@ index 923b8b1..5c736c7 100644
 +        if not all(c.isalnum() or c == "-" for c in op):
 +            return None
 +        return op
++
++    def boltstation_operator_notice(self) -> None:
++        """After OPON: tell when this operator has no own recordings in BoltStation
++        yet (the shared ones are used until then). Not modal: logging goes on."""
++        found = self.boltstation_dvk_dir(self.pref.get("boltstation_dvk", ""))
++        op = self.boltstation_dvk_operator()
++        if found is None or op is None:
++            return
++        own = Path(found) / op
++        try:
++            has_own = any(own.glob("[Ff][1-8].wav"))
++        except OSError:
++            has_own = False
++        if has_own:
++            return
++        box = QtWidgets.QMessageBox(self)
++        box.setIcon(QtWidgets.QMessageBox.Icon.Information)
++        box.setWindowTitle("BoltStation voice files")
++        box.setText(
++            f"{op} has no own recordings in BoltStation yet.\n\n"
++            "The shared recordings are used for now. Record F1–F8 for this operator "
++            "in BoltStation under Voice memory (DVK) / Spraakgeheugen; the operator is "
++            "already selected there."
++        )
++        box.setModal(False)
++        box.open()
 +
 +    def boltstation_known_operators(self, found) -> None:
 +        """Give every operator Not1MM knows a folder in BoltStation's data/dvk, so
@@ -100,7 +126,7 @@ index 923b8b1..5c736c7 100644
      @staticmethod
      def boltstation_dir_ok(cand) -> bool:
          """True when cand looks like a BoltStation folder (has a data folder)."""
-@@ -4248,6 +4333,7 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -4248,6 +4359,7 @@ class MainWindow(QtWidgets.QMainWindow):
          self.pref["current_op"] = self.settings_dialog.Operator.text().upper() or mycall
          Preferences.save()
          self.make_op_dir()
@@ -109,16 +135,17 @@ index 923b8b1..5c736c7 100644
          contest_count = self.database.fetch_all_contests()
          if len(contest_count) == 0:
 diff --git a/not1mm/lib/edit_opon.py b/not1mm/lib/edit_opon.py
-index fc7dcf7..ba4de76 100644
+index fc7dcf7..7b1fbf8 100644
 --- a/not1mm/lib/edit_opon.py
 +++ b/not1mm/lib/edit_opon.py
-@@ -25,4 +25,7 @@ class OpOn(QtWidgets.QDialog):
+@@ -25,4 +25,8 @@ class OpOn(QtWidgets.QDialog):
              Preferences.save()
              self.parent.make_op_dir()
              self.parent.set_window_title()
 +            # BoltStation build: voice files of this operator (N14)
 +            if hasattr(self.parent, "use_boltstation_operator_voice"):
 +                self.parent.use_boltstation_operator_voice()
++                self.parent.boltstation_operator_notice()
          self.close()
 diff --git a/not1mm/lib/plugin_common.py b/not1mm/lib/plugin_common.py
 index 00c94fa..6ee2a8c 100644
