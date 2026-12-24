@@ -62,6 +62,16 @@ Een bestaande database wordt bij de eerste start omgebouwd; vooraf komt er een b
 die Not1MM gebruikt en de dupe-regel. Een contest die daar niet in staat, telt met de plug-in van het
 origineel. De telling wordt nagerekend door `contest/simulator`; de punten per QSO komen van Not1MM.
 
+## Contests die alleen Not1MM heeft (0.5.0)
+
+Not1MM kent 35 contests die het originele Renfield niet heeft. Renfield-plus kan ze allemaal laden:
+11 telden al via `scoring.py` (met een sjabloon voor de Cabrillo), de andere 24 staan in
+`src/renfield_plus/not1mm_contests.py`, overgenomen uit de plug-ins van Not1MM: dupe-regel,
+multipliers, score en de vorm van de Cabrillo-regels. `plus_plugin.py` is de plug-in waarin die
+definitie komt. Contests met een eigen dupe-regel (tijdvakken, drie uur, per mode) tellen een dupe
+tussen werkplekken één keer; waar Not1MM per werkplek een bonus geeft (RSGB Commonwealth), telt
+Renfield-plus die opnieuw over het hele log. dxpedition en randomgram hebben ook in Not1MM geen Cabrillo.
+
 ## Contest-monitor (0.4.0)
 
 `renfield-plus --monitor` start naast het scherm een webpagina op `http://localhost:8100`

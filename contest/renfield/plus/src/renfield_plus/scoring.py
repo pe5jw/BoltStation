@@ -370,9 +370,16 @@ def _install(module, rule: Rule) -> None:
 
 
 def load_contest(name: str, load_plugin: Callable[[str], object]):
-    """De plug-in voor ``name``, met de telling uit ``RULES`` als die er is."""
+    """De plug-in voor ``name``, met de telling uit ``RULES`` als die er is.
+
+    Een contest die het originele Renfield niet heeft, komt uit ``not1mm_contests``.
+    """
     rule = RULES.get(name)
     if rule is None:
+        from renfield_plus import not1mm_contests  # pylint: disable=import-outside-toplevel
+
+        if name in not1mm_contests.CONTESTS:
+            return not1mm_contests.load(name)
         return load_plugin(name)
     original = load_plugin(rule.template or name)
     # Een eigen kopie: het origineel (en een contest met dezelfde sjabloon) blijft zoals het is.
