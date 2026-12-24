@@ -13,23 +13,15 @@ from contestsim.rules import load_all  # noqa: E402
 KNOWN = load_all()
 
 
-@pytest.mark.parametrize("contest", ["cq_ww_cw", "cq_wpx_ssb", "pacc", "arrl_rtty_ru"])
-def test_goede_contests_blijven_goed(contest):
+@pytest.mark.parametrize("contest", KNOWN)
+@pytest.mark.parametrize("scenario", ["bijzonder", "dubbel"])
+def test_elke_contest_telt_goed(contest, scenario):
+    """In beide apps, van elke kant, ook met lastige calls en dubbele QSO's."""
     rules, info = KNOWN[contest]
-    report = run(rules, info, "PA", "gewoon", count=200)
-    assert [(r.app, r.status, r.message) for r in report.results if r.status != GOOD] == []
-
-
-# Stew Perry: Not1MM meet de afstand vanaf de hoek van het vak, wij vanaf het midden.
-MULTI = [name for name in KNOWN if name != "stew_perry_topband"]
-
-
-@pytest.mark.parametrize("contest", MULTI)
-def test_multi_telt_elke_contest_goed(contest):
-    """Ook met dezelfde stations op meer werkplekken."""
-    rules, info = KNOWN[contest]
-    report = run(rules, info, rules.sides[0], "dubbel", count=150)
-    assert (report.multi.status, report.multi.message) == (GOOD, "")
+    for side in rules.sides:
+        report = run(rules, info, side, scenario, count=150)
+        wrong = [(side, r.app, r.message) for r in report.results if r.status != GOOD]
+        assert wrong == []
 
 
 def test_een_fout_in_een_app_wordt_gevonden(monkeypatch):

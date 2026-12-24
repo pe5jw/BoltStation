@@ -197,6 +197,16 @@ def test_dxcc_wae_and_cq_country_lists(app):
         assert app.contest.show_mults(app) == expected, name
 
 
+def test_jidx_jd1_is_on_the_japanese_side(app):
+    activate(app, "jidx_cw")
+    log(app, "JA1ABC", "JA", NR=10)
+    log(app, "JD1BMH", "JD/o", NR=48)
+    assert app.contest.show_mults(app) == 2
+    app.station["Call"] = "JA1SIM"
+    log(app, "DL1ABC", "DL", ZN=14, NR=14)
+    assert app.contest.show_mults(app) == 2  # land DL en zone 14
+
+
 def test_stew_perry_power_factor(app):
     activate(app, "stew_perry_topband")
     log(app, "K1ABC", "K", points=13)

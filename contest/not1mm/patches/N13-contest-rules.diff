@@ -1,0 +1,1024 @@
+diff --git a/not1mm/contest/euhfc/DL1ABC.json b/not1mm/contest/euhfc/DL1ABC.json
+index ad29fb6..c558cbb 100644
+--- a/not1mm/contest/euhfc/DL1ABC.json
++++ b/not1mm/contest/euhfc/DL1ABC.json
+@@ -31,8 +31,8 @@
+   },
+   "expected": {
+     "qsos": 6,
+-    "mults": 5,
+-    "score": 20,
++    "mults": 4,
++    "score": 16,
+     "dupes": 1
+   }
+ }
+diff --git a/not1mm/contest/euhfc/DL1ABC.log b/not1mm/contest/euhfc/DL1ABC.log
+index bb72503..5dfb0e5 100644
+--- a/not1mm/contest/euhfc/DL1ABC.log
++++ b/not1mm/contest/euhfc/DL1ABC.log
+@@ -11,7 +11,7 @@ CATEGORY-MODE: MIXED
+ CATEGORY-TRANSMITTER: ONE
+ GRID-LOCATOR: JO31
+ CATEGORY-POWER: HIGH
+-CLAIMED-SCORE: 20
++CLAIMED-SCORE: 16
+ OPERATORS: DL1ABC
+ NAME: Sample Operator
+ ADDRESS: 1 Beispielweg
+diff --git a/not1mm/contest/euhfc/K6GTE.json b/not1mm/contest/euhfc/K6GTE.json
+index a4e6246..fb3928f 100644
+--- a/not1mm/contest/euhfc/K6GTE.json
++++ b/not1mm/contest/euhfc/K6GTE.json
+@@ -31,8 +31,8 @@
+   },
+   "expected": {
+     "qsos": 10,
+-    "mults": 6,
+-    "score": 42,
++    "mults": 5,
++    "score": 35,
+     "dupes": 1
+   }
+ }
+diff --git a/not1mm/contest/euhfc/K6GTE.log b/not1mm/contest/euhfc/K6GTE.log
+index 0c51a10..576ba9f 100644
+--- a/not1mm/contest/euhfc/K6GTE.log
++++ b/not1mm/contest/euhfc/K6GTE.log
+@@ -11,7 +11,7 @@ CATEGORY-MODE: MIXED
+ CATEGORY-TRANSMITTER: ONE
+ GRID-LOCATOR: DM13
+ CATEGORY-POWER: HIGH
+-CLAIMED-SCORE: 42
++CLAIMED-SCORE: 35
+ OPERATORS: K6GTE
+ NAME: Sample Operator
+ ADDRESS: 1 Example Lane
+diff --git a/not1mm/lib/contact_info.py b/not1mm/lib/contact_info.py
+index 928b562..a9b4946 100644
+--- a/not1mm/lib/contact_info.py
++++ b/not1mm/lib/contact_info.py
+@@ -19,6 +19,7 @@ from collections.abc import Mapping
+ from dataclasses import dataclass, field
+ import logging
+ 
++from not1mm.lib.country_lists import country_prefix
+ from not1mm.lib.modes import normalize_mode
+ from not1mm.lib.ham_utility import (
+     bearing,
+@@ -218,7 +219,9 @@ def _recall_cty(parent, call, contact) -> None:
+     item = result.get(next(iter(result)))
+     if not item:
+         return
+-    _fill(contact, "CountryPrefix", item.get("primary_pfx", ""))
++    contest = getattr(parent, "contest", None)
++    prefix = country_prefix(contest, call, item.get("primary_pfx", ""))
++    _fill(contact, "CountryPrefix", prefix)
+     _fill(contact, "Continent", item.get("continent", ""))
+     _fill(contact, "CQZone", _as_int(item.get("cq")))
+     _fill(contact, "ITUZone", _as_int(item.get("itu")))
+diff --git a/not1mm/lib/contest.py b/not1mm/lib/contest.py
+index 1e7fabf..c3b795c 100644
+--- a/not1mm/lib/contest.py
++++ b/not1mm/lib/contest.py
+@@ -63,6 +63,7 @@ from not1mm.lib import (
+     sections,
+     version,
+ )
++from not1mm.lib.country_lists import country_prefix
+ from not1mm.lib.ham_utility import (
+     band_mhz_of,
+     calculate_wpx_prefix,
+@@ -672,15 +673,22 @@ class ContestBase:
+         """
+         info = getattr(self.parent, "station_info", None)
+         if info:
+-            return info
++            return self._on_our_country_list(info)
+         station = getattr(self.parent, "station", {}) or {}
+         cached = getattr(self, "_station_info", None)
+         if cached is not None and cached[0] is station:
+             return cached[1]
+         info = contact_info.station_facts(self.cty_lookup, station)
++        info = self._on_our_country_list(info)
+         self._station_info = (station, info)
+         return info
+ 
++    def _on_our_country_list(self, info):
++        """The station facts, with our own country as this contest counts it."""
++        listed = info.get("CountryPrefix", "")
++        prefix = country_prefix(self, info.get("Call", ""), listed)
++        return info if prefix == listed else {**info, "CountryPrefix": prefix}
++
+     @property
+     def contest_settings(self):
+         """The contest's setup, as the operator chose it."""
+diff --git a/not1mm/lib/country_lists.py b/not1mm/lib/country_lists.py
+new file mode 100644
+index 0000000..9b32cbb
+--- /dev/null
++++ b/not1mm/lib/country_lists.py
+@@ -0,0 +1,78 @@
++"""Which country list a contest counts.
++
++cty.dat keeps the countries of the CQ contests: the DXCC list, plus the
++extra ones of the WAE list, plus IG9/IH9.  Many contests count the DXCC list
++only, where Sicily is Italy and European Turkey is Turkey.  This module turns
++the prefix cty.dat gives into the one the contest at hand counts, so that the
++log, the points and the multipliers all see the same country.
++
++A contest that is not named here keeps what cty.dat says.
++"""
++
++from __future__ import annotations
++
++# cty.dat's extra countries and the DXCC entity each one is part of.
++NOT_ON_DXCC_LIST = {
++    "4U1V": "OE",
++    "GM/S": "GM",
++    "IG9": "I",
++    "IT9": "I",
++    "JW/B": "JW",
++    "TA1": "TA",
++}
++
++# Contests whose rules count DXCC entities, by Cabrillo name.
++DXCC_CONTESTS = frozenset(
++    {
++        "AADX-CW",
++        "AADX-SSB",
++        "ARI-DX",
++        "ARRL-10",
++        "ARRL-160",
++        "ARRL-DX-CW",
++        "ARRL-DX-SSB",
++        "ARRL-RTTY",
++        "EA-MAJESTAD-CW",
++        "EA-MAJESTAD-SSB",
++        "EARTTY",
++        "HELVETIA",
++        "JIDX-CW",
++        "JIDX-SSB",
++        "LZ-DX",
++        "PACC",
++        "SAC-CW",
++        "SAC-SSB",
++        "SPDX",
++        "UKEI-DX",
++    }
++)
++
++# Contests whose rules count the WAE list as well.  The Vienna International
++# Centre (4U1V) is on it, but the country file has those calls under Austria.
++WAE_CONTESTS = frozenset(
++    {
++        "CQ-160-CW",
++        "CQ-160-SSB",
++        "CQ-WW-CW",
++        "CQ-WW-RTTY",
++        "CQ-WW-SSB",
++        "EUDXC",
++        "FD CW",
++        "FD SSB",
++        "HA-DX",
++        "RDXC",
++        "WAG",
++    }
++)
++
++
++def country_prefix(contest, call, prefix) -> str:
++    """The prefix of *call*'s country on the list that *contest* counts."""
++    prefix = str(prefix or "")
++    name = getattr(contest, "CabrilloName", "")
++    if name in DXCC_CONTESTS:
++        return NOT_ON_DXCC_LIST.get(prefix.upper(), prefix)
++    if name in WAE_CONTESTS and prefix == "OE":
++        if str(call or "").upper().startswith("4U1V"):
++            return "4U1V"
++    return prefix
+diff --git a/not1mm/plugins/euhfc.py b/not1mm/plugins/euhfc.py
+index 43c5fae..c85af3d 100644
+--- a/not1mm/plugins/euhfc.py
++++ b/not1mm/plugins/euhfc.py
+@@ -50,16 +50,18 @@ class Contest(ContestBase):
+     SendsRTCScore = True
+ 
+     def mult_value(self, slot, contact):
+-        """The licence year, unless the exchange is empty."""
++        """The licence year of a contact in Europe, unless it is empty."""
+         if slot == 1:
++            if contact.get("Continent", "") != "EU":
++                return None
+             year = contact.get("NR")
+             return None if year in (None, "") else year
+         return super().mult_value(slot, contact)
+ 
+     def mult_sql(self, slot):
+-        """The same key as SQL: an empty licence year is not a multiplier."""
++        """The same key as SQL: only a contact that scored counts."""
+         if slot == 1:
+-            return "NULLIF(NR, '')"
++            return "CASE WHEN Points > 0 THEN NULLIF(NR, '') END"
+         return super().mult_sql(slot)
+ 
+     def get_mults(self):
+diff --git a/not1mm/plugins/hadx.py b/not1mm/plugins/hadx.py
+index 0bfbf2f..2314a04 100644
+--- a/not1mm/plugins/hadx.py
++++ b/not1mm/plugins/hadx.py
+@@ -37,6 +37,15 @@ HA_COUNTY = (
+     "ZA",
+ )
+ 
++# Stations at sea or in the air: 2 points and no multiplier.
++MOBILE_SQL = "(Call LIKE '%/MM' OR Call LIKE '%/AM')"
++
++
++def is_mobile(contact) -> bool:
++    """True for a /MM or /AM station."""
++    return str(contact.get("Call", "")).upper().endswith(("/MM", "/AM"))
++
++
+ COUNTY_LIST = ", ".join(f"'{county}'" for county in HA_COUNTY)
+ 
+ 
+@@ -71,6 +80,8 @@ class Contest(ContestBase):
+ 
+     def points(self, contact):
+         """10 points for an HA station, else 2/5 by continent."""
++        if is_mobile(contact):
++            return 2
+         if contact.get("NR", "") in HA_COUNTY:
+             return 10
+ 
+@@ -83,6 +94,8 @@ class Contest(ContestBase):
+ 
+     def mult_value(self, slot, contact):
+         """A county when the exchange is text, a country when it is a serial."""
++        if is_mobile(contact):
++            return None
+         if slot == 1:
+             county = contact.get("NR")
+             return county if county in HA_COUNTY else None
+@@ -97,7 +110,10 @@ class Contest(ContestBase):
+         if slot == 1:
+             return "CASE WHEN typeof(NR) = 'text' AND Points = 10 THEN NR END"
+         if slot == 2:
+-            return "CASE WHEN typeof(NR) = 'integer' THEN CountryPrefix END"
++            return (
++                f"CASE WHEN typeof(NR) = 'integer' AND NOT {MOBILE_SQL} "
++                "THEN CountryPrefix END"
++            )
+         return super().mult_sql(slot)
+ 
+     def get_mults(self):
+diff --git a/not1mm/plugins/jidx_cw.py b/not1mm/plugins/jidx_cw.py
+index 0dc4903..1450519 100644
+--- a/not1mm/plugins/jidx_cw.py
++++ b/not1mm/plugins/jidx_cw.py
+@@ -27,8 +27,8 @@ from not1mm.lib.version import __version__
+ 
+ 
+ def _is_ja(prefix) -> bool:
+-    """True when the country prefix belongs to a Japanese station."""
+-    return prefix == "JA"
++    """True for Japan, and for JD1 (Ogasawara, Minami-Torishima): rule 6."""
++    return str(prefix or "").upper() in ("JA", "JD/M", "JD/O")
+ 
+ 
+ class Contest(ContestBase):
+@@ -53,12 +53,19 @@ class Contest(ContestBase):
+         "M1",
+         "PTS",
+     ]
+-    # Each prefecture (the JA station's number) once per band, and only a
+-    # contact that scored carries one.
+-    NumMults = 1
++    # Each prefecture (the JA station's number) once per band, or from Japan
++    # each CQ zone and each DXCC country; only a contact that scored counts.
++    NumMults = 2
+     Multiplier1Name = "Prefecture"
+     MultSqlString = "NR"
+     IsMult1Per = 1
++    Multiplier2Name = "CountryPrefix"
++    MultSqlString2 = "CountryPrefix"
++    IsMult2Per = 1
++
++    def _im_ja(self) -> bool:
++        """True for a station in Japan."""
++        return _is_ja(self.station_info.get("CountryPrefix", ""))
+ 
+     def mult_value(self, slot, contact):
+         """The received number, as the log stores it.
+@@ -69,6 +76,11 @@ class Contest(ContestBase):
+         key's business (see :meth:`mult_sql`), so the bandmap can still answer
+         for a spot.
+         """
++        if slot == 2:
++            # Rule 6: a /MM station counts for its zone, not for a country.
++            if not self._im_ja() or str(contact.get("Call", "")).endswith("/MM"):
++                return None
++            return contact.get("CountryPrefix") or None
+         if slot != 1:
+             return super().mult_value(slot, contact)
+         try:
+@@ -77,9 +89,16 @@ class Contest(ContestBase):
+             return None
+ 
+     def mult_sql(self, slot):
+-        """Only a scoring contact's prefecture counts (rule 6)."""
++        """Only a scoring contact's prefecture, zone or country counts (rule 6)."""
+         if slot == 1:
+             return "CASE WHEN Points > 0 THEN NR END"
++        if slot == 2:
++            if not self._im_ja():
++                return None
++            return (
++                "CASE WHEN Points > 0 AND Call NOT LIKE '%/MM' "
++                "THEN CountryPrefix END"
++            )
+         return super().mult_sql(slot)
+ 
+     def is_new_mult(self, slot: int, contact) -> int:
+@@ -96,8 +115,7 @@ class Contest(ContestBase):
+         """Calc point"""
+         # Rule 5: only contacts between a JA station and a DX station score.
+         # JA-JA and DX-DX contacts are worth no points and no multiplier.
+-        im_ja = _is_ja(self.station_info.get("CountryPrefix", ""))
+-        if im_ja == _is_ja(contact.get("CountryPrefix", "")):
++        if self._im_ja() == _is_ja(contact.get("CountryPrefix", "")):
+             return 0
+ 
+         pts = {
+@@ -116,14 +134,16 @@ class Contest(ContestBase):
+         parent = self.parent
+         seen = set()
+         for contact in parent.database.fetch_all_contacts_asc():
+-            # One multiplier per prefecture per band (rule 6).  A contact that
+-            # scores nothing - a duplicate, or a DX-DX contact - carries none.
+-            key = (str(contact.get("NR", "")), str(contact.get("Band", "")))
+-            if (contact.get("Points") or 0) > 0 and key not in seen:
+-                seen.add(key)
+-                contact["IsMultiplier1"] = 1
+-            else:
+-                contact["IsMultiplier1"] = 0
++            # One multiplier per prefecture, zone or country per band (rule 6).
++            # A contact that scores nothing - a duplicate, or a DX-DX contact -
++            # carries none.
++            for slot in (1, 2):
++                value = self.mult_value(slot, contact)
++                key = (slot, value, str(contact.get("Band", "")))
++                scored = (contact.get("Points") or 0) > 0 and value is not None
++                contact[f"IsMultiplier{slot}"] = int(scored and key not in seen)
++                if scored:
++                    seen.add(key)
+             parent.database.change_contact(contact)
+ 
+     def get_mults(self):
+diff --git a/not1mm/plugins/jidx_ph.py b/not1mm/plugins/jidx_ph.py
+index 0648493..30e6cd0 100644
+--- a/not1mm/plugins/jidx_ph.py
++++ b/not1mm/plugins/jidx_ph.py
+@@ -27,8 +27,8 @@ from not1mm.lib.version import __version__
+ 
+ 
+ def _is_ja(prefix) -> bool:
+-    """True when the country prefix belongs to a Japanese station."""
+-    return prefix == "JA"
++    """True for Japan, and for JD1 (Ogasawara, Minami-Torishima): rule 6."""
++    return str(prefix or "").upper() in ("JA", "JD/M", "JD/O")
+ 
+ 
+ class Contest(ContestBase):
+@@ -53,12 +53,19 @@ class Contest(ContestBase):
+         "M1",
+         "PTS",
+     ]
+-    # Each prefecture (the JA station's number) once per band, and only a
+-    # contact that scored carries one.
+-    NumMults = 1
++    # Each prefecture (the JA station's number) once per band, or from Japan
++    # each CQ zone and each DXCC country; only a contact that scored counts.
++    NumMults = 2
+     Multiplier1Name = "Prefecture"
+     MultSqlString = "NR"
+     IsMult1Per = 1
++    Multiplier2Name = "CountryPrefix"
++    MultSqlString2 = "CountryPrefix"
++    IsMult2Per = 1
++
++    def _im_ja(self) -> bool:
++        """True for a station in Japan."""
++        return _is_ja(self.station_info.get("CountryPrefix", ""))
+ 
+     def mult_value(self, slot, contact):
+         """The received number, as the log stores it.
+@@ -69,6 +76,11 @@ class Contest(ContestBase):
+         key's business (see :meth:`mult_sql`), so the bandmap can still answer
+         for a spot.
+         """
++        if slot == 2:
++            # Rule 6: a /MM station counts for its zone, not for a country.
++            if not self._im_ja() or str(contact.get("Call", "")).endswith("/MM"):
++                return None
++            return contact.get("CountryPrefix") or None
+         if slot != 1:
+             return super().mult_value(slot, contact)
+         try:
+@@ -77,9 +89,16 @@ class Contest(ContestBase):
+             return None
+ 
+     def mult_sql(self, slot):
+-        """Only a scoring contact's prefecture counts (rule 6)."""
++        """Only a scoring contact's prefecture, zone or country counts (rule 6)."""
+         if slot == 1:
+             return "CASE WHEN Points > 0 THEN NR END"
++        if slot == 2:
++            if not self._im_ja():
++                return None
++            return (
++                "CASE WHEN Points > 0 AND Call NOT LIKE '%/MM' "
++                "THEN CountryPrefix END"
++            )
+         return super().mult_sql(slot)
+ 
+     def is_new_mult(self, slot: int, contact) -> int:
+@@ -96,8 +115,7 @@ class Contest(ContestBase):
+         """Calc point"""
+         # Rule 5: only contacts between a JA station and a DX station score.
+         # JA-JA and DX-DX contacts are worth no points and no multiplier.
+-        im_ja = _is_ja(self.station_info.get("CountryPrefix", ""))
+-        if im_ja == _is_ja(contact.get("CountryPrefix", "")):
++        if self._im_ja() == _is_ja(contact.get("CountryPrefix", "")):
+             return 0
+ 
+         pts = {
+@@ -116,14 +134,16 @@ class Contest(ContestBase):
+         parent = self.parent
+         seen = set()
+         for contact in parent.database.fetch_all_contacts_asc():
+-            # One multiplier per prefecture per band (rule 6).  A contact that
+-            # scores nothing - a duplicate, or a DX-DX contact - carries none.
+-            key = (str(contact.get("NR", "")), str(contact.get("Band", "")))
+-            if (contact.get("Points") or 0) > 0 and key not in seen:
+-                seen.add(key)
+-                contact["IsMultiplier1"] = 1
+-            else:
+-                contact["IsMultiplier1"] = 0
++            # One multiplier per prefecture, zone or country per band (rule 6).
++            # A contact that scores nothing - a duplicate, or a DX-DX contact -
++            # carries none.
++            for slot in (1, 2):
++                value = self.mult_value(slot, contact)
++                key = (slot, value, str(contact.get("Band", "")))
++                scored = (contact.get("Points") or 0) > 0 and value is not None
++                contact[f"IsMultiplier{slot}"] = int(scored and key not in seen)
++                if scored:
++                    seen.add(key)
+             parent.database.change_contact(contact)
+ 
+     def get_mults(self):
+diff --git a/not1mm/plugins/lz-dx.py b/not1mm/plugins/lz-dx.py
+index bffa251..ab7c19e 100644
+--- a/not1mm/plugins/lz-dx.py
++++ b/not1mm/plugins/lz-dx.py
+@@ -73,6 +73,12 @@ class Contest(ContestBase):
+         """True when the entrant is a Bulgarian station."""
+         return self.station_info.get("CountryPrefix", "") == "LZ"
+ 
++    def prepare_contact(self, contact):
++        """Log the ITU zone the station sent, not the country file's guess."""
++        zone = str(contact.get("NR", "") or "").strip()
++        if zone.isdigit() and 1 <= int(zone) <= 90:
++            contact["ZN"] = int(zone)
++
+     def mult_value(self, slot, contact):
+         """A live ITU zone, or the district/country according to the entrant."""
+         if slot == 1:
+diff --git a/not1mm/plugins/ref_cw.py b/not1mm/plugins/ref_cw.py
+index 4cc993f..d149919 100644
+--- a/not1mm/plugins/ref_cw.py
++++ b/not1mm/plugins/ref_cw.py
+@@ -21,11 +21,15 @@ from not1mm.lib.fields import DEFAULT_ENTRY_WINDOW
+ 
+ 
+ def _is_french(prefix) -> bool:
+-    """True for a French station: F itself or a DOM/TOM prefix (FG, FM, ...).
++    """True for a French station: F itself, Corsica or a DOM/TOM prefix.
+ 
+     Every primary prefix in cty.dat that starts with F is a French territory.
++    Corsica (TK) sends its department, 2A or 2B, like any other.
+     """
+-    return bool(prefix) and str(prefix).upper().startswith("F")
++    return bool(prefix) and str(prefix).upper().startswith(("F", "TK"))
++
++
++_FRENCH_SQL = "(CountryPrefix LIKE 'F%' OR CountryPrefix = 'TK')"
+ 
+ 
+ class Contest(ContestBase):
+@@ -100,12 +104,12 @@ class Contest(ContestBase):
+     def mult_sql(self, slot):
+         """A department from a French station; a country only for a French log."""
+         if slot == 1:
+-            return "CASE WHEN CountryPrefix LIKE 'F%' AND NR <> '' THEN NR END"
++            return f"CASE WHEN {_FRENCH_SQL} AND NR <> '' THEN NR END"
+         if slot == 2:
+             if not self._i_am_french():
+                 return None
+             return (
+-                "CASE WHEN CountryPrefix <> '' AND CountryPrefix NOT LIKE 'F%' "
++                f"CASE WHEN CountryPrefix <> '' AND NOT {_FRENCH_SQL} "
+                 "THEN CountryPrefix END"
+             )
+         return super().mult_sql(slot)
+diff --git a/not1mm/plugins/ref_ssb.py b/not1mm/plugins/ref_ssb.py
+index 89a66bf..bb4174b 100644
+--- a/not1mm/plugins/ref_ssb.py
++++ b/not1mm/plugins/ref_ssb.py
+@@ -21,11 +21,15 @@ from not1mm.lib.fields import DEFAULT_ENTRY_WINDOW
+ 
+ 
+ def _is_french(prefix) -> bool:
+-    """True for a French station: F itself or a DOM/TOM prefix (FG, FM, ...).
++    """True for a French station: F itself, Corsica or a DOM/TOM prefix.
+ 
+     Every primary prefix in cty.dat that starts with F is a French territory.
++    Corsica (TK) sends its department, 2A or 2B, like any other.
+     """
+-    return bool(prefix) and str(prefix).upper().startswith("F")
++    return bool(prefix) and str(prefix).upper().startswith(("F", "TK"))
++
++
++_FRENCH_SQL = "(CountryPrefix LIKE 'F%' OR CountryPrefix = 'TK')"
+ 
+ 
+ class Contest(ContestBase):
+@@ -100,12 +104,12 @@ class Contest(ContestBase):
+     def mult_sql(self, slot):
+         """A department from a French station; a country only for a French log."""
+         if slot == 1:
+-            return "CASE WHEN CountryPrefix LIKE 'F%' AND NR <> '' THEN NR END"
++            return f"CASE WHEN {_FRENCH_SQL} AND NR <> '' THEN NR END"
+         if slot == 2:
+             if not self._i_am_french():
+                 return None
+             return (
+-                "CASE WHEN CountryPrefix <> '' AND CountryPrefix NOT LIKE 'F%' "
++                f"CASE WHEN CountryPrefix <> '' AND NOT {_FRENCH_SQL} "
+                 "THEN CountryPrefix END"
+             )
+         return super().mult_sql(slot)
+diff --git a/not1mm/plugins/sac_cw.py b/not1mm/plugins/sac_cw.py
+index b4392d4..1f5944d 100644
+--- a/not1mm/plugins/sac_cw.py
++++ b/not1mm/plugins/sac_cw.py
+@@ -76,7 +76,8 @@ class Contest(ContestBase):
+         """The key rule 8 asks for, from the operator's side.
+ 
+         8.1: a Scandinavian entrant counts each worked DXCC entity once per
+-        band -- the plain ``CountryPrefix`` column.
++        band.  Only contacts with stations outside Scandinavia are valid, so
++        a Scandinavian entity is no multiplier.
+         8.2: everyone else counts each prefix number (0-9) inside each
+         Scandinavian entity once per band, so the key is the entity and the
+         third character of the worked station's WPX prefix.  A non-Scandinavian
+@@ -85,9 +86,9 @@ class Contest(ContestBase):
+         """
+         if slot != 1:
+             return super().mult_sql(slot)
+-        if self.im_scandinavian():
+-            return "CountryPrefix"
+         entities = ", ".join(f"'{prefix}'" for prefix in scandinavian_prefixes)
++        if self.im_scandinavian():
++            return f"CASE WHEN CountryPrefix NOT IN ({entities}) THEN CountryPrefix END"
+         area = "COALESCE(substr(WPXPrefix, 3, 1), '')"
+         return (
+             f"CASE WHEN CountryPrefix = 'JW/b' THEN 'JW' || ':' || {area} "
+@@ -101,6 +102,8 @@ class Contest(ContestBase):
+             return super().mult_value(slot, contact)
+         prefix = str(contact.get("CountryPrefix", "") or "")
+         if self.im_scandinavian():
++            if scandinavian_entity({"CountryPrefix": prefix}):
++                return None
+             return prefix or None
+         entity = scandinavian_entity({"CountryPrefix": prefix})
+         if not entity:
+diff --git a/not1mm/plugins/sac_ssb.py b/not1mm/plugins/sac_ssb.py
+index c924a66..e332c88 100644
+--- a/not1mm/plugins/sac_ssb.py
++++ b/not1mm/plugins/sac_ssb.py
+@@ -76,7 +76,8 @@ class Contest(ContestBase):
+         """The key rule 8 asks for, from the operator's side.
+ 
+         8.1: a Scandinavian entrant counts each worked DXCC entity once per
+-        band -- the plain ``CountryPrefix`` column.
++        band.  Only contacts with stations outside Scandinavia are valid, so
++        a Scandinavian entity is no multiplier.
+         8.2: everyone else counts each prefix number (0-9) inside each
+         Scandinavian entity once per band, so the key is the entity and the
+         third character of the worked station's WPX prefix.  A non-Scandinavian
+@@ -85,9 +86,9 @@ class Contest(ContestBase):
+         """
+         if slot != 1:
+             return super().mult_sql(slot)
+-        if self.im_scandinavian():
+-            return "CountryPrefix"
+         entities = ", ".join(f"'{prefix}'" for prefix in scandinavian_prefixes)
++        if self.im_scandinavian():
++            return f"CASE WHEN CountryPrefix NOT IN ({entities}) THEN CountryPrefix END"
+         area = "COALESCE(substr(WPXPrefix, 3, 1), '')"
+         return (
+             f"CASE WHEN CountryPrefix = 'JW/b' THEN 'JW' || ':' || {area} "
+@@ -101,6 +102,8 @@ class Contest(ContestBase):
+             return super().mult_value(slot, contact)
+         prefix = str(contact.get("CountryPrefix", "") or "")
+         if self.im_scandinavian():
++            if scandinavian_entity({"CountryPrefix": prefix}):
++                return None
+             return prefix or None
+         entity = scandinavian_entity({"CountryPrefix": prefix})
+         if not entity:
+diff --git a/not1mm/plugins/stew_perry_topband.py b/not1mm/plugins/stew_perry_topband.py
+index c27273c..9b573a1 100644
+--- a/not1mm/plugins/stew_perry_topband.py
++++ b/not1mm/plugins/stew_perry_topband.py
+@@ -11,7 +11,15 @@ Only the parts that differ from :mod:`not1mm.lib.contest` are here.
+ """
+ 
+ from not1mm.lib.contest import ContestBase
+-from not1mm.lib.ham_utility import distance
++from not1mm.lib.ham_utility import gridtolatlon, haversine
++
++
++def square_distance(grid1: str, grid2: str) -> float:
++    """Kilometers between the centers of two four character grid squares."""
++    lat1, lon1 = gridtolatlon(grid1[:4])
++    lat2, lon2 = gridtolatlon(grid2[:4])
++    # gridtolatlon gives the south-west corner; the center is 1 by 0.5 degree on.
++    return haversine(lon1 + 1, lat1 + 0.5, lon2 + 1, lat2 + 0.5)
+ 
+ 
+ class Contest(ContestBase):
+@@ -48,7 +56,8 @@ class Contest(ContestBase):
+         contact, not the entry field, which an imported log leaves empty.
+         """
+         their_grid = str(contact.get("NR", "")).upper()
+-        kilometers = distance(self.station_info.get("GridSquare", ""), their_grid)
++        my_grid = str(self.station_info.get("GridSquare", "")).upper()
++        kilometers = square_distance(my_grid, their_grid)
+         return 1 + int(kilometers / 500)
+ 
+     def calc_score(self):
+diff --git a/not1mm/plugins/wag.py b/not1mm/plugins/wag.py
+index cd249b7..c886459 100644
+--- a/not1mm/plugins/wag.py
++++ b/not1mm/plugins/wag.py
+@@ -88,52 +88,17 @@ class Contest(ContestBase):
+             return None
+         return get_district(dok)
+ 
+-    def show_mults(self):
+-        """The number of multipliers is the number of marked contacts.
+-
+-        The key is not a SQL expression (the district is a letter inside the
+-        received exchange), so the log cannot be counted by a query; the marks
+-        :meth:`recalculate_mults` leaves are the count.
+-        """
+-        result = self.parent.database.fetch_mult_count(1)
+-        return int(result.get("count", 0)) if result else 0
+-
+-    def is_new_mult(self, slot: int, contact) -> int:
+-        """Whether the district or DXCC entity is a new multiplier."""
++    def mult_sql(self, slot):
++        """The same key as SQL, for counting the log once per band and mode."""
+         if slot != 1:
+-            return super().is_new_mult(slot, contact)
+-        dxcc = contact.get("CountryPrefix", "")
+-        band = contact.get("Band", "")
++            return super().mult_sql(slot)
+         if self.is_german:
+-            if not dxcc:
+-                return 0
+-            query = (
+-                "select count(*) as dxcc_count from dxlog where 1=1 "
+-                "and CountryPrefix = ? and Band = ? and ContestNR = ?;"
+-            )
+-            params = (dxcc, band, self.parent.pref.get("contest", "1"))
+-            key = "dxcc_count"
+-        else:
+-            if dxcc != "DL":
+-                return 0
+-            dok = str(contact.get("NR", "") or "").upper()
+-            if dok == "NM" or not dok:
+-                return 0
+-            district = get_district(dok)
+-            if not district:
+-                return 0
+-            query = (
+-                "select count(*) as dok_count from dxlog where 1=1 "
+-                "and NR like ? and Band = ? and ContestNR = ?;"
+-            )
+-            params = (
+-                f"{district}%",
+-                band,
+-                self.parent.pref.get("contest", "1"),
+-            )
+-            key = "dok_count"
+-        result = self.parent.database.exec_sql(query, params) or {}
+-        return 0 if int(result.get(key, 0)) else 1
++            return "CountryPrefix"
++        dok = "upper(trim(NR))"
++        return (
++            f"CASE WHEN CountryPrefix = 'DL' AND {dok} <> 'NM' "
++            f"THEN nullif(substr(ltrim({dok}, '0123456789'), 1, 1), '') END"
++        )
+ 
+     def contact_is_invalid(
+         self, call, band, mode, fields, is_dupe=False
+diff --git a/test/contest_rules_tests.py b/test/contest_rules_tests.py
+new file mode 100644
+index 0000000..fe00b33
+--- /dev/null
++++ b/test/contest_rules_tests.py
+@@ -0,0 +1,208 @@
++"""Scoring details checked against the published contest rules.
++
++Every case puts the same contacts through both halves of a multiplier: the
++Python key used while logging and the SQL key used to count the log.
++"""
++
++import json
++import sqlite3
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++
++from not1mm.lib import contact_info
++from not1mm.lib.contest import load_contest
++from not1mm.lib.country_lists import country_prefix
++from not1mm.plugins.stew_perry_topband import square_distance
++
++CTY = json.loads(
++    (Path(__file__).parents[1] / "not1mm" / "data" / "cty.json").read_text("utf-8")
++)
++
++
++def lookup(call):
++    for end in range(len(call), 0, -1):
++        item = CTY.get(call[:end])
++        if item and (not item.get("exact_match") or end == len(call)):
++            return {call[:end]: item}
++    return None
++
++
++def make(plugin, mycall, grid=""):
++    parent = SimpleNamespace(
++        station={"Call": mycall, "GridSquare": grid},
++        cty_lookup=lookup,
++        contest_settings={},
++        database=None,
++        is_dupe=0,
++    )
++    parent.contest = load_contest(plugin, parent)
++    if plugin == "wag":
++        parent.contest.is_german = mycall.startswith("DL")
++    return parent.contest
++
++
++def log(contest, call, band=14.0, mode="CW", nr=1):
++    """A contact with everything that logging it would fill in."""
++    contact = {"Call": call, "Band": band, "Mode": mode, "NR": nr, "Freq": band * 1000}
++    contact_info.fill_country_facts(contest.parent, call, contact, contest.ZoneType)
++    contest.prepare_contact(contact)
++    contact["Points"] = contest.points(contact)
++    return contact
++
++
++def keys(contest, slot, contacts):
++    """The multiplier keys of *contacts*; the SQL key must say the same."""
++    values = [contest.mult_value(slot, contact) for contact in contacts]
++    expression = contest.mult_sql(slot)
++    if expression is None:
++        assert not any(values)
++        return values
++    database = sqlite3.connect(":memory:")
++    database.execute(
++        "create table dxlog (Call text, Band real, Mode text, NR integer, "
++        "CountryPrefix text, WPXPrefix text, Continent text, ZN integer, Points integer)"
++    )
++    for contact in contacts:
++        columns = [name for name in contact if name not in ("Freq", "_lat")]
++        database.execute(
++            f"insert into dxlog ({', '.join(columns)}) "
++            f"values ({', '.join('?' * len(columns))})",
++            [contact[name] for name in columns],
++        )
++    rows = database.execute(f"select {expression} from dxlog order by rowid").fetchall()
++    database.close()
++    counted = [
++        value if contact["Points"] else None
++        for value, contact in zip(values, contacts, strict=True)
++    ]
++    found = [
++        row[0] if contact["Points"] else None
++        for row, contact in zip(rows, contacts, strict=True)
++    ]
++    assert found == counted
++    return values
++
++
++@pytest.mark.parametrize(
++    "contest, call, expected",
++    [
++        ("ARRL-DX-CW", "IT9XYZ", "I"),
++        ("ARRL-DX-CW", "IG9ABC", "I"),
++        ("ARRL-DX-CW", "TA1ABC", "TA"),
++        ("ARRL-DX-CW", "4U1VIC", "OE"),
++        ("ARRL-DX-CW", "DL1ABC", "DL"),
++        ("CQ-WW-CW", "IT9XYZ", "IT9"),
++        ("CQ-WW-CW", "IG9ABC", "IG9"),
++        ("CQ-WW-CW", "4U1VIC", "4U1V"),
++        ("CQ-WW-CW", "OE1ABC", "OE"),
++        ("CQ-WW-CW", "4U1UN", "4U1U"),
++        ("NAQP-CW", "IT9XYZ", "IT9"),
++    ],
++)
++def test_country_lists(contest, call, expected):
++    prefix = next(iter(lookup(call).values()))["primary_pfx"]
++    assert (
++        country_prefix(SimpleNamespace(CabrilloName=contest), call, prefix) == expected
++    )
++
++
++def test_our_own_country_is_on_the_same_list():
++    """A station in Sicily works its own country in the ARRL contests."""
++    assert make("arrl_dx_cw", "IT9XYZ").station_info["CountryPrefix"] == "I"
++    assert make("cq_ww_cw", "IT9XYZ").station_info["CountryPrefix"] == "IT9"
++
++
++def test_wag_counts_districts_per_band_and_mode():
++    contest = make("wag", "PA0ABC")
++    contacts = [
++        log(contest, "DL1ABC", nr="C08"),
++        log(contest, "DL2ABC", nr="60CHILD"),
++        log(contest, "DL3ABC", nr="NM"),
++        log(contest, "PA3ABC", nr=12),
++    ]
++    assert keys(contest, 1, contacts) == ["C", "C", None, None]
++    assert contest._mult_columns(1) == ("Band", "Mode")
++
++
++def test_wag_counts_countries_from_germany():
++    contest = make("wag", "DL1SIM")
++    contacts = [log(contest, call) for call in ("DL1ABC", "IT9XYZ", "I2ABC", "4U1VIC")]
++    assert keys(contest, 1, contacts) == ["DL", "IT9", "I", "4U1V"]
++
++
++@pytest.mark.parametrize("plugin", ["jidx_cw", "jidx_ph"])
++def test_jidx_counts_zones_and_countries_from_japan(plugin):
++    contest = make(plugin, "JA1SIM")
++    contacts = [
++        log(contest, "PA3ABC", nr=14),
++        log(contest, "DL1ABC/MM", nr=14),
++        log(contest, "JA3ABC", nr=25),
++    ]
++    assert [contact["Points"] for contact in contacts] == [1, 1, 0]
++    assert keys(contest, 1, contacts[:2]) == [14, 14]
++    assert keys(contest, 2, contacts[:2]) == ["PA", None]
++
++
++@pytest.mark.parametrize("plugin", ["jidx_cw", "jidx_ph"])
++def test_jidx_counts_only_prefectures_from_elsewhere(plugin):
++    contest = make(plugin, "PA0SIM")
++    contacts = [log(contest, "JA1ABC", nr=10), log(contest, "DL1ABC", nr=14)]
++    assert keys(contest, 1, contacts) == [10, 14]
++    assert keys(contest, 2, contacts) == [None, None]
++    assert contacts[1]["Points"] == 0
++    # JD1 is on the Japanese side of the contest (rule 6).
++    assert contest.points({"CountryPrefix": "JD/o", "Freq": 14025}) == 1
++
++
++def test_euhfc_counts_european_contacts_only():
++    contest = make("euhfc", "PA0SIM")
++    contacts = [log(contest, "DL1ABC", nr=85), log(contest, "K1ABC", nr=72)]
++    assert keys(contest, 1, contacts) == [85, None]
++
++
++@pytest.mark.parametrize("plugin", ["sac_cw", "sac_ssb"])
++def test_sac_ignores_scandinavia_from_scandinavia(plugin):
++    contest = make(plugin, "SM5SIM")
++    contacts = [log(contest, call) for call in ("OZ1ABC", "IT9XYZ", "K1ABC")]
++    assert keys(contest, 1, contacts) == [None, "I", "K"]
++
++
++@pytest.mark.parametrize("plugin", ["ref_cw", "ref_ssb"])
++def test_ref_counts_corsica(plugin):
++    contest = make(plugin, "PA0SIM")
++    contacts = [log(contest, "TK5EP", nr="2A"), log(contest, "F5ABC", nr=75)]
++    assert [contact["Points"] for contact in contacts] == [1, 1]
++    assert keys(contest, 1, contacts) == ["2A", 75]
++
++
++def test_ari_scores_every_italian_station():
++    contest = make("ari_dx", "PA0SIM")
++    contacts = [log(contest, "IG9ABC", nr="AG"), log(contest, "TA1ABC", nr=3)]
++    assert [contact["Points"] for contact in contacts] == [10, 1]
++    assert keys(contest, 1, contacts) == ["AG", None]
++    assert keys(contest, 2, contacts) == [None, "TA"]
++
++
++def test_hadx_maritime_mobile():
++    contest = make("hadx", "PA0SIM")
++    contacts = [log(contest, "PY5XYZ/MM"), log(contest, "PY5XYZ")]
++    assert [contact["Points"] for contact in contacts] == [2, 5]
++    assert keys(contest, 2, contacts) == [None, "PY"]
++
++
++def test_lz_dx_counts_the_received_zone():
++    contest = make("lz-dx", "PA0SIM")
++    contacts = [
++        log(contest, "VE6ABC", nr="3"),
++        log(contest, "VE7ABC", nr="2"),
++        log(contest, "LZ1ABC", nr="SF"),
++    ]
++    assert keys(contest, 1, contacts) == [3, 2, 28]
++
++
++def test_stew_perry_measures_between_square_centers():
++    # One degree of latitude is 111.2 km, wherever in the square we start.
++    assert square_distance("JO22", "JO23") == pytest.approx(111.2, abs=0.1)
++    assert square_distance("JO22MM", "JO23AA") == square_distance("JO22", "JO23")
+diff --git a/test/plugin_jidx_tests.py b/test/plugin_jidx_tests.py
+index e3ded44..77339a1 100644
+--- a/test/plugin_jidx_tests.py
++++ b/test/plugin_jidx_tests.py
+@@ -113,7 +113,7 @@ def test_class_metadata(plugin):
+     assert contest.CabrilloName == ("JIDX-CW" if plugin == "jidx_cw" else "JIDX-SSB")
+     assert contest.Mode == ("CW" if plugin == "jidx_cw" else "SSB")
+     assert contest.DupeType == 2
+-    assert contest.NumMults == 1
++    assert contest.NumMults == 2
+     assert contest.IsMult1Per == 1
+     assert contest._mult_columns(1) == ("Band",)
+     assert contest.mult_sql(1) == "CASE WHEN Points > 0 THEN NR END"
+diff --git a/test/plugin_ref_tests.py b/test/plugin_ref_tests.py
+index 8616ee7..00d1a80 100644
+--- a/test/plugin_ref_tests.py
++++ b/test/plugin_ref_tests.py
+@@ -103,10 +103,12 @@ def test_the_sql_keys(plugin):
+     """The SQL keys say the same thing as the Python ones."""
+     french = load_contest(plugin, _ctx("F5ABC", "DL1ABC"))
+     assert french.mult_sql(1) == (
+-        "CASE WHEN CountryPrefix LIKE 'F%' AND NR <> '' THEN NR END"
++        "CASE WHEN (CountryPrefix LIKE 'F%' OR CountryPrefix = 'TK') "
++        "AND NR <> '' THEN NR END"
+     )
+     assert french.mult_sql(2) == (
+-        "CASE WHEN CountryPrefix <> '' AND CountryPrefix NOT LIKE 'F%' "
++        "CASE WHEN CountryPrefix <> '' "
++        "AND NOT (CountryPrefix LIKE 'F%' OR CountryPrefix = 'TK') "
+         "THEN CountryPrefix END"
+     )
+     foreign = load_contest(plugin, _ctx("K6GTE", "F5ABC"))
+diff --git a/test/plugin_sac_tests.py b/test/plugin_sac_tests.py
+index ce1c8ee..f185441 100644
+--- a/test/plugin_sac_tests.py
++++ b/test/plugin_sac_tests.py
+@@ -197,10 +197,10 @@ def test_the_multiplier_key(plugin, mycall, contact, expected):
+ 
+ @pytest.mark.parametrize("plugin", PLUGINS)
+ def test_the_side_decides_the_sql_key(plugin):
+-    """A Scandinavian entrant's key is the column; everyone else's is a CASE."""
+-    assert (
+-        load_contest(plugin, _ctx([], mycall="SM5XYZ")).mult_sql(1) == "CountryPrefix"
+-    )
++    """A Scandinavian entrant's key is the entity; everyone else's the area."""
++    sql = load_contest(plugin, _ctx([], mycall="SM5XYZ")).mult_sql(1)
++    assert sql.startswith("CASE WHEN CountryPrefix NOT IN ('JW', ")
++    assert sql.endswith("THEN CountryPrefix END")
+     sql = load_contest(plugin, _ctx([], mycall="K6GTE")).mult_sql(1)
+     assert sql.startswith("CASE WHEN CountryPrefix = 'JW/b'")
+     assert "'OH0'" in sql
+diff --git a/test/plugin_stew_perry_tests.py b/test/plugin_stew_perry_tests.py
+index 62001bf..0978fea 100644
+--- a/test/plugin_stew_perry_tests.py
++++ b/test/plugin_stew_perry_tests.py
+@@ -33,12 +33,12 @@ def test_points_read_the_contact_not_the_entry_field():
+ 
+ def test_points_add_one_for_every_500_km(monkeypatch):
+     # Rule 5's own example: 1750 km is four points.
+-    monkeypatch.setattr(f"{PLUGIN}.distance", lambda ours, theirs: 1750)
++    monkeypatch.setattr(f"{PLUGIN}.square_distance", lambda ours, theirs: 1750)
+     assert points_of(load_contest("stew_perry_topband", _ctx("FN31"))) == 4
+     # Exactly 500 km earns the extra point too.
+-    monkeypatch.setattr(f"{PLUGIN}.distance", lambda ours, theirs: 500)
++    monkeypatch.setattr(f"{PLUGIN}.square_distance", lambda ours, theirs: 500)
+     assert points_of(load_contest("stew_perry_topband", _ctx("FN31"))) == 2
+-    monkeypatch.setattr(f"{PLUGIN}.distance", lambda ours, theirs: 499)
++    monkeypatch.setattr(f"{PLUGIN}.square_distance", lambda ours, theirs: 499)
+     assert points_of(load_contest("stew_perry_topband", _ctx("FN31"))) == 1
+ 
+ 
