@@ -257,3 +257,22 @@ def test_demo_history_and_live_packets(db):
     t.join(2)
     posts = [p for p in sent if p["cmd"] == "POST"]
     assert posts and {p["NetBiosName"] for p in posts} <= {"shack-run", "shack-mult"}
+
+
+def test_toggle_monitor_key(db, monkeypatch):
+    app = monitor_app(db)
+    app.log_info = lambda msg: app.server_msg.on_update(msg)
+    app.monitor = None
+    monkeypatch.setenv("RENFIELD_MONITOR", "127.0.0.1:0")
+    assert ("m", "toggle_monitor", "Monitor aan/uit") in type(app).BINDINGS
+    app.action_toggle_monitor()
+    assert app.monitor is not None
+    port = app.monitor.port
+    app.action_toggle_monitor()
+    assert app.monitor is None and app.server_msg.contents[0].endswith("Contest-monitor gestopt.")
+    monkeypatch.setenv("RENFIELD_MONITOR", f"127.0.0.1:{port}")
+    app.action_toggle_monitor()  # dezelfde poort meteen weer vrij
+    try:
+        assert app.monitor is not None and app.monitor.port == port
+    finally:
+        app.monitor.stop()

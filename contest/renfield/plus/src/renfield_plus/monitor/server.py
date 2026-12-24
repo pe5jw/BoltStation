@@ -118,14 +118,20 @@ class MonitorServer:
         self.ready.set()
         loop.run_forever()
 
-    def stop(self) -> None:
+    def stop(self, wait: float = 5) -> None:
+        """Stop de server; wacht tot de poort vrij is, zodat opnieuw starten meteen kan."""
         loop = self._loop
-        if loop is None:
+        if loop is None or loop.is_closed():
             return
 
         async def _down():
             if self._runner is not None:
                 await self._runner.cleanup()
-            loop.stop()
+            loop.call_soon(loop.stop)
 
-        asyncio.run_coroutine_threadsafe(_down(), loop)
+        future = asyncio.run_coroutine_threadsafe(_down(), loop)
+        try:
+            future.result(wait)
+        except Exception:  # noqa: BLE001 - bij afsluiten maakt het niet uit
+            pass
+        self._loop = None

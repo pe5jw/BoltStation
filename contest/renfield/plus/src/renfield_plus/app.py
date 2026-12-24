@@ -40,6 +40,8 @@ RECV_BUFFER = 4 * 1024 * 1024  # SO_RCVBUF; het OS kan het lager afronden
 # worden in verschillende tikken getekend: allebei in hetzelfde frame liet de
 # interface bij een volle database ruim 100 ms haperen, elk apart niet.
 REFRESH_INTERVAL = 0.5
+# Monitor via de toets m zonder --monitor: ook op het LAN, zodat andere schermen meekijken.
+MONITOR_DEFAULT = "0.0.0.0:8080"
 LOG_INTERVAL = 0.5
 
 class _ScoreView:
@@ -83,6 +85,8 @@ _REFRESH = {
 
 class PlusApplication(Application):
     """Renfield met geparametriseerde SQL, ACK-na-succes en een eigen ontvanger."""
+
+    BINDINGS = [*Application.BINDINGS, ("m", "toggle_monitor", "Monitor aan/uit")]
 
     def __init__(self):
         super().__init__()
@@ -135,6 +139,15 @@ class PlusApplication(Application):
         count = Demo(feed, self._plus_stop).start(self.database)
         self.log_info(f"DEMO: {count} QSO's van een nagespeelde CQ WW CW; er komen live QSO's bij.")
 
+    def action_toggle_monitor(self) -> None:
+        """Toets m (of klik in de voetregel): contest-monitor aan of uit."""
+        if self.monitor is not None:
+            self.monitor.stop()
+            self.monitor = None
+            self.log_info("Contest-monitor gestopt.")
+            return
+        self.start_monitor(os.environ.get("RENFIELD_MONITOR") or MONITOR_DEFAULT)
+
     def start_monitor(self, spec: str | None = None) -> None:
         """Contest-monitor (webpagina) als RENFIELD_MONITOR="host:poort" gezet is."""
         spec = spec if spec is not None else os.environ.get("RENFIELD_MONITOR", "")
@@ -153,7 +166,8 @@ class PlusApplication(Application):
             return
         self.monitor = server
         shown = "localhost" if server.host in ("127.0.0.1", "0.0.0.0", "") else server.host
-        self.log_info(f"Contest-monitor: http://{shown}:{server.port}/")
+        lan = " (ook op het LAN: naam of IP van deze pc)" if server.host in ("0.0.0.0", "") else ""
+        self.log_info(f"Contest-monitor: http://{shown}:{server.port}/{lan}")
 
     def _plus_title(self) -> None:
         self.title = "Renfield-plus"
