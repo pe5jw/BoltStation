@@ -58,11 +58,19 @@
   for (const panel of document.querySelectorAll(".panel")) {
     const id = [...panel.classList].find((c) => c.endsWith("-panel"));
     const btn = panel.querySelector(".fold");
+    // Een duidelijke knop rechtsboven; de titel zelf klikt ook.
+    const corner = document.createElement("button");
+    corner.type = "button"; corner.className = "fold-corner";
+    panel.querySelector(".panel-head").appendChild(corner);
     const apply = () => {
       const closed = !MAP_ONLY && folded.has(id);
       panel.classList.toggle("collapsed", closed);
       btn.setAttribute("aria-expanded", String(!closed));
+      corner.setAttribute("aria-expanded", String(!closed));
+      corner.textContent = closed ? "Uitklappen" : "Inklappen";
+      corner.title = closed ? "Dit onderdeel weer tonen" : "Dit onderdeel inklappen";
     };
+    corner.addEventListener("click", () => btn.click());
     btn.addEventListener("click", () => {
       if (MAP_ONLY) return;
       folded.has(id) ? folded.delete(id) : folded.add(id);
