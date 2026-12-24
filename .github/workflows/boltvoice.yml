@@ -1,0 +1,50 @@
+# BoltVoice (Chatterbox-spraak voor de DVK): tests zonder PyTorch bij elke wijziging,
+# en met de hand (Run workflow) een echte installatie via install.ps1 -Voice op Windows
+# met een starttest (webpagina antwoordt, Chatterbox is gevonden). Het model zelf (~3 GB)
+# wordt in CI niet gedownload.
+name: boltvoice
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [contest/boltvoice/**, .github/workflows/boltvoice.yml]
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Tests
+        working-directory: contest/boltvoice
+        run: |
+          pip install -q numpy pytest
+          pip install -q --no-deps .
+          python -m pytest -q
+
+  install:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: install.ps1 -ContestOnly -Voice
+        shell: powershell
+        run: .\scripts\install.ps1 -ContestOnly -Voice -Dir "$env:RUNNER_TEMP\bs"
+      - name: Starttest
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\bs\boltvoice"
+          if (-not (Test-Path "$d\boltvoice.bat")) { throw "boltvoice.bat ontbreekt" }
+          $p = Start-Process "$d\venv\Scripts\python.exe" -ArgumentList "-m", "boltvoice", "--no-browser" -WorkingDirectory $d -PassThru
+          Start-Sleep -Seconds 8
+          $s = Invoke-RestMethod http://127.0.0.1:8076/api/state
+          $p | Stop-Process -Force
+          if (-not $s.model.installed) { throw "Chatterbox niet gevonden in de venv" }
+          if ($s.dvk.dir -ne "$env:RUNNER_TEMP\bs\data\dvk") { throw "verkeerde DVK-map: $($s.dvk.dir)" }
+          Write-Host "ok: $($s.version), DVK $($s.dvk.dir)"
