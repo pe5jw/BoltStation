@@ -15,7 +15,7 @@ ook en zet de zips erbij (`release.yml` → job `contest`). Voor gebruikers: zie
 | `renfield/patches/` | R1 data-map, R2 PACC-multipliers (zelfde regels als N8; score punten × mults), R3 ES Open, EU DX, Helvetia en Weekly RTTY laden weer, R4 ARRL Field Day: punten × vermenigvuldiger voor zendvermogen, R5 PACC: VO/VY apart, alleen DXCC-landen (zelfde als N12) |
 | `renfield/plus/` | renfield-plus: laag bovenop Renfield (veilige database, ACK pas na opslaan, scoretelling volgens de reglementen over alle werkplekken, tests met upstream-vingerafdruk); zit in de build |
 | `migrate_data.py` | neemt bij de eerste start de `data`-map over uit een oude `not1mm`/`renfield`-map ernaast (de builds heten sinds 21 dec 2026 `not1mm-plus`/`renfield-plus`) |
-| `*/launcher.py` | startpunt voor PyInstaller (Renfield: start renfield-plus; ook `--web` en `--origineel`) |
+| `*/launcher.py` | startpunt voor PyInstaller (Renfield: start renfield-plus; ook `--web`, `--monitor` en `--origineel`) |
 | `boltcluster/` | BoltCluster: eigen code (geen upstream), build `.github/workflows/cluster.yml`, uitleg [boltcluster/LEES-MIJ.md](boltcluster/LEES-MIJ.md) |
 | `simulator/` | contestsimulator: speelt een contest met meerdere werkplekken na en controleert de scores van beide apps tegen het reglement; Actions → contestsimulator, uitleg [simulator/README.md](simulator/README.md) |
 | `boltvoice/` | BoltVoice: Chatterbox-spraak (Engels, eigen stem) voor de DVK van BoltStation en de letters van Not1MM. Eigen code, geen PyInstaller (PyTorch is te groot): `install.ps1 -Voice` zet een venv in `<Dir>\boltvoice`. Tests: `.github/workflows/boltvoice.yml`. Uitleg [boltvoice/LEES-MIJ.md](boltvoice/LEES-MIJ.md) |

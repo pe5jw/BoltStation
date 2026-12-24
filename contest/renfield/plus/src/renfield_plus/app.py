@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gc
 import logging
+import os
 import queue
 import socket
 import threading
@@ -105,15 +106,40 @@ class PlusApplication(Application):
         self._log_buffer: list[str] = []
         self._scores_busy = False
         self._scores_again = False
+        self.monitor_scores: tuple | None = None  # (punten, mults, score) voor de contest-monitor
+        self.monitor = None
 
     def on_mount(self) -> None:
         """Titel "Renfield-plus" (Textual roept ook de on_mount van het origineel aan,
         die "renfield" zet; daarom pas na de eerste verversing) en de ontvanger starten."""
         self.call_after_refresh(self._plus_title)
         self.start_receiver()
+        self.start_monitor()
 
     def on_unmount(self) -> None:
         self._plus_stop.set()
+        if self.monitor is not None:
+            self.monitor.stop()
+
+    def start_monitor(self, spec: str | None = None) -> None:
+        """Contest-monitor (webpagina) als RENFIELD_MONITOR="host:poort" gezet is."""
+        spec = spec if spec is not None else os.environ.get("RENFIELD_MONITOR", "")
+        if not spec or self.monitor is not None:
+            return
+        host, _, port = spec.rpartition(":")
+        try:
+            from renfield_plus.monitor.server import MonitorServer  # pylint: disable=import-outside-toplevel
+
+            server = MonitorServer(self, host or "127.0.0.1", int(port or 8080)).start()
+        except Exception as error:  # pylint: disable=broad-exception-caught
+            self.log_info(f"Contest-monitor start niet: {error!r}")
+            return
+        if server.error is not None:
+            self.log_info(f"Contest-monitor start niet: {server.error}")
+            return
+        self.monitor = server
+        shown = "localhost" if server.host in ("127.0.0.1", "0.0.0.0", "") else server.host
+        self.log_info(f"Contest-monitor: http://{shown}:{server.port}/")
 
     def _plus_title(self) -> None:
         self.title = "Renfield-plus"
@@ -224,6 +250,7 @@ class PlusApplication(Application):
             if error is not None:
                 self.log_info(f"Fout bij score uitrekenen: {error!r}")
             else:
+                self.monitor_scores = values
                 self.contactsinfo.on_update(stats)
                 self.scoringinfo.on_update(_ScoreView(values))
         finally:

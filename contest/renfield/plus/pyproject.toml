@@ -1,6 +1,6 @@
 [project]
 name = "renfield-plus"
-version = "0.3.1"
+version = "0.4.0"
 description = "Veiliger, sneller renfield met live contest-monitoring, als laag bovenop het originele renfield."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -8,6 +8,7 @@ license = { text = "GPL-3.0-or-later" }
 authors = [{ name = "PE5JW" }]
 dependencies = [
     "renfield>=26.10.4,<27",
+    "aiohttp>=3.9",  # contest-monitor (zit ook al in textual-serve, voor --web)
 ]
 
 [project.optional-dependencies]
@@ -22,6 +23,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+renfield_plus = ["monitor/static/*", "monitor/data/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

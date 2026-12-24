@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contest-monitor · Renfield-plus</title>
+<link rel="stylesheet" href="/static/monitor.css">
+</head>
+<body class="viz-root">
+<header class="top">
+  <div class="title">
+    <h1 id="contest">Contest-monitor</h1>
+    <div class="sub"><span id="call">–</span> · <span id="clock">–</span> UTC <span id="replay" class="badge" hidden>terugkijken</span> <span id="offline" class="badge warn" hidden>geen verbinding</span></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi hero"><span class="label">Score</span><span class="value" id="k-score">–</span></div>
+    <div class="kpi"><span class="label">QSO's</span><span class="value" id="k-qsos">–</span></div>
+    <div class="kpi"><span class="label">Punten</span><span class="value" id="k-points">–</span></div>
+    <div class="kpi"><span class="label">Mults</span><span class="value" id="k-mults">–</span></div>
+    <div class="kpi"><span class="label">Rate 60 min</span><span class="value" id="k-rate">–</span><span class="unit">QSO/uur</span></div>
+    <div class="kpi time">
+      <span class="label">Contesttijd</span>
+      <span class="value" id="k-elapsed">–</span>
+      <div class="progress" aria-hidden="true"><div id="k-progress"></div></div>
+      <span class="unit" id="k-remaining"></span>
+    </div>
+    <div class="kpi"><span class="label">Verwachte eindscore</span><span class="value" id="k-projected">–</span><span class="unit" id="k-projected-note">bij de rate van het laatste uur</span></div>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="panel map-panel" aria-label="Wereldkaart">
+    <div class="panel-head">
+      <h2>Gewerkt</h2>
+      <div class="chips" id="band-chips" role="group" aria-label="Banden tonen"></div>
+    </div>
+    <div class="map-wrap"><canvas id="map"></canvas><div class="tip" id="map-tip" hidden></div></div>
+    <p class="foot">Elke stip is een QSO, gekleurd per band; nieuwe QSO's lichten op. Positie uit de locator of anders het land (cty.dat). Donker: nacht, met de grayline (schemering) ertussen.</p>
+  </section>
+
+  <section class="panel stations-panel" aria-label="Werkplekken">
+    <div class="panel-head"><h2>Werkplekken</h2></div>
+    <div class="scroll"><table class="tbl" id="stations">
+      <thead><tr><th>Werkplek</th><th>Operator</th><th>Band</th><th>Mode</th><th class="num">10 min</th><th class="num">60 min</th><th class="num">Totaal</th><th>Laatste QSO</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <ul class="alerts" id="alerts"></ul>
+  </section>
+
+  <section class="panel rate-panel" aria-label="Rate per werkplek">
+    <div class="panel-head"><h2>Rate per werkplek</h2><span class="hint">QSO's per uur, glijdend over 60 minuten</span></div>
+    <div class="chart-wrap"><canvas id="rate"></canvas><div class="tip" id="rate-tip" hidden></div></div>
+    <div class="legend" id="rate-legend"></div>
+  </section>
+
+  <section class="panel bands-panel" aria-label="Banden per uur">
+    <div class="panel-head"><h2>Banden per uur</h2><span class="hint">QSO's per band per uur (UTC)</span></div>
+    <div class="chart-wrap"><canvas id="bands"></canvas><div class="tip" id="bands-tip" hidden></div></div>
+  </section>
+
+  <section class="panel last-panel" aria-label="Laatste QSO's">
+    <div class="panel-head"><h2>Laatste QSO's</h2></div>
+    <div class="scroll"><table class="tbl" id="last">
+      <thead><tr><th>Tijd</th><th>Call</th><th>Band</th><th>Mode</th><th>Land</th><th>Werkplek</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+</main>
+<script src="/static/monitor.js"></script>
+</body>
+</html>

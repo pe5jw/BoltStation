@@ -94,6 +94,9 @@ De andere operator-pc's hebben alleen Not1MM-plus nodig.
 - `renfield-plus.exe` — het scherm in een terminalvenster.
 - `renfield-plus.exe --web 0.0.0.0 8000` — hetzelfde scherm als webpagina, voor iedereen op het LAN (en via
   je tailnet-router ook van buiten): `http://<pc>:8000`. Zonder `0.0.0.0` alleen op deze pc.
+- `renfield-plus.exe --monitor 0.0.0.0 8080` — de contest-monitor: wereldkaart met gewerkte stations en
+  grayline, score, rate per werkplek, banden per uur en de laatste QSO's: `http://<pc>:8080`. Kan samen
+  met `--web` (bv. `--web 0.0.0.0 8000 --monitor 0.0.0.0 8080`).
 - De Not1MM-stations en Renfield moeten op hetzelfde LAN zitten (multicast 239.1.1.1). Het webscherm
   kan wel via het tailnet.
 

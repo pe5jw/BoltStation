@@ -139,7 +139,8 @@ tussendoor verschijnen nieuwe builds onder de tags `contest-v…` op de
   spraakgeheugens, en de letters en cijfers voor roepnamen en volgnummers maakt BoltStation met
   tekst naar spraak (DVK → Letters en cijfers maken).
 - **Renfield-plus** verzamelt de QSO's van alle Not1MM-stations op het LAN; `renfield-plus --web 0.0.0.0 8000`
-  maakt er een webpagina van (ook via je tailnet).
+  maakt er een webpagina van (ook via je tailnet), en `--monitor 0.0.0.0 8080` geeft een contest-monitor met
+  wereldkaart, grayline, score en rate per werkplek.
 - **Andere TCI-programma's**: de engine kent de RTTY-commando's van deskHPSDR (`rtty_enable:1;`,
   `rtty_text:[tekst];`, `rtty_stop;`, `rtty_drain;`, `rtty_baud`, `rtty_shift`, …, melding `rtty_buffer_empty;`)
   en voor CW `cw_msg:rx,prefix,call,suffix;` met correctie van de call (`cw_msg:CALL;`, melding

@@ -1,6 +1,6 @@
 # renfield-plus
 
-Een veiligere en snellere variant van [renfield](https://github.com/mbridak/renfield), de contest-aggregatieserver voor Not1MM, met (binnenkort) een live monitoringpagina.
+Een veiligere en snellere variant van [renfield](https://github.com/mbridak/renfield), de contest-aggregatieserver voor Not1MM, met een live contest-monitor (webpagina).
 
 renfield-plus is **een laag bovenop het originele renfield**, geen kopie van de broncode. Het pakket heeft `renfield` als dependency, erft alles daarvan (scherm, plug-ins, Cabrillo) en vervangt alleen wat nodig is. Zo kun je mee blijven gaan met updates van het origineel.
 
@@ -62,12 +62,34 @@ Een bestaande database wordt bij de eerste start omgebouwd; vooraf komt er een b
 die Not1MM gebruikt en de dupe-regel. Een contest die daar niet in staat, telt met de plug-in van het
 origineel. De telling wordt nagerekend door `contest/simulator`; de punten per QSO komen van Not1MM.
 
+## Contest-monitor (0.4.0)
+
+`renfield-plus --monitor` start naast het scherm een webpagina op `http://localhost:8080`
+(`--monitor 0.0.0.0 8080` voor het LAN; mag samen met `--web`). Op de pagina:
+
+- wereldkaart met elke gewerkte QSO als stip, gekleurd per band (filter per band, tooltip), de eigen
+  locatie en de grayline: dag, schemering en nacht, elke minuut bijgewerkt;
+- kopregel met score, QSO's, punten, mults, rate van het laatste uur, contesttijd (verstreken en
+  resterend) en een geschatte eindscore bij de huidige rate;
+- per werkplek: operator, band en mode nu, rate over 10 en 60 minuten, totaal, laatste QSO, met een
+  melding als een werkplek 15 minuten stil is (`?stil=30` in de URL) of twee werkplekken op dezelfde
+  band en mode zitten;
+- rate per werkplek in de tijd, QSO's per band per uur en de laatste QSO's.
+
+De pagina leest alleen (eigen databaseverbinding, alleen GET) en komt helemaal uit het pakket: geen
+internet nodig. Land en positie komen uit de locator of anders uit cty.dat (AD1C, via Not1MM);
+de kaart is Natural Earth (publiek domein). `scripts/make_monitor_data.py` maakt beide bestanden
+opnieuw. De contestduur staat in `monitor/data.py` (andere contests: `?duur=24` in de URL of
+`RENFIELD_MONITOR_HOURS`). Is het log ouder dan 12 uur (simulator, oud log), dan kijkt de pagina terug
+vanaf de laatste QSO.
+
 ## Roadmap
 
 1. Dataveiligheid (klaar)
 2. Netwerk en performance (klaar, 0.2.0)
 3. Tests en CI (klaar)
-4. Contest-monitoring webpagina
+4. Contest-monitoring webpagina (stap 1 klaar, 0.4.0; stap 2: mults in de tijd, continenten,
+   onbewerkte clusterspots op de kaart, kioskmodus)
 5. Plug-ins en protocol (serienummer-retry, reverse feed), deels met Not1MM
 
 ## Ontwikkelen en testen

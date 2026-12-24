@@ -43,7 +43,7 @@ jobs:
       - name: Installeren
         shell: bash
         run: |
-          python -m pip install -q -c contest/renfield/constraints.txt ./src pytest pytest-cov
+          python -m pip install -q -c contest/renfield/constraints.txt ./src aiohttp pytest pytest-cov
           python -m pip install -q --no-deps -e contest/renfield/plus
       - name: pytest
         shell: bash

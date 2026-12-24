@@ -72,7 +72,7 @@ jobs:
               RENFIELD_HOME="$RUNNER_TEMP/renfield-bench" python contest/renfield/plus/scripts/bench_fase2.py --max-stilstand 250
             fi
             python -m PyInstaller --noconfirm --clean --log-level WARN --name "$PKG" --paths contest \
-              --collect-submodules renfield --collect-data renfield --collect-submodules renfield_plus \
+              --collect-submodules renfield --collect-data renfield --collect-submodules renfield_plus --collect-data renfield_plus \
               --collect-all textual --collect-all textual_serve --collect-all rich \
               --distpath dist --workpath build contest/renfield/launcher.py
           fi
