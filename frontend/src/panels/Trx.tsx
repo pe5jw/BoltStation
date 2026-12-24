@@ -1,4 +1,5 @@
 import { T } from "../i18n";
+import { latencyTitle, useLatency } from "./Latency";
 import { useLayout } from "../ui/layout";
 import { wisdomStep } from "../engine/wisdom";
 import { SplitControl } from "./Split";
@@ -703,6 +704,7 @@ function AfControl() {
     void engine.setMonitorOnTransmit(on).catch(() => {});
   };
   const keyed = tx.mox || tx.tun;
+  const lat = useLatency(mon);
   // MON-volume bewaart de engine zelf (-60…0 dB).
   const [monDb, setMonDb] = useState(0);
   useEffect(() => {
@@ -772,6 +774,14 @@ function AfControl() {
             void engine.setTxMonitorVolume(v).catch(() => {});
           }}
         />
+      )}
+      {mon && lat && (
+        <span
+          className="dim small"
+          title={`${T("Vertraging zenden (spraak → zender), Instellingen → Audio voor details:")}\n${latencyTitle(lat.tx)}`}
+        >
+          TX ≈ {Math.round(lat.txMs)} ms
+        </span>
       )}
     </div>
   );

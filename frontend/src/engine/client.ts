@@ -36,6 +36,8 @@ export interface EngineState {
   dexp?: DexpConfig | null;
   rxFilterPhase?: FilterPhase;
   txFilterPhase?: FilterPhase;
+  rxFilterWindow?: string | number;
+  txFilterWindow?: string | number;
   /** split: zenden op SplitTxHz i.p.v. de VFO */
   splitEnabled?: boolean;
   splitTxHz?: number;
@@ -763,6 +765,13 @@ export class EngineClient {
     const s = this.state.get();
     if (s) this.state.set({ ...s, [dir === "rx" ? "rxFilterPhase" : "txFilterPhase"]: phase });
     return this.post(`/api/${dir}/filter-phase`, { phase });
+  };
+
+  /** Steilheid (aantal taps) van het RX- of TX-filter: Soft 1024, Normal 2048, Sharp 4096, Taps8192. */
+  setFilterWindow = (dir: "rx" | "tx", window: string) => {
+    const s = this.state.get();
+    if (s) this.state.set({ ...s, [dir === "rx" ? "rxFilterWindow" : "txFilterWindow"]: window });
+    return this.post(`/api/${dir}/filter-window`, { window });
   };
 
   setDexp = (patch: Partial<DexpConfig>) => {

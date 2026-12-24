@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LatencySection } from "./Latency";
 import type { AudioDevices, AudioDevicesUpdate, CfcConfig, RxEq, RxLevelerConfig, TxEq } from "../engine/client";
 import { RX_EQ_KEY } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
@@ -26,6 +27,8 @@ export function AudioPanel() {
           <TxSection />
         </section>
       </div>
+      <h3>{T("Vertraging")}</h3>
+      <LatencySection />
     </div>
   );
 }
