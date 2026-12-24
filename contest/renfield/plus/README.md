@@ -84,9 +84,11 @@ Renfield-plus die opnieuw over het hele log. dxpedition en randomgram hebben ook
 - per werkplek: operator, band en mode nu, rate over 10 en 60 minuten, totaal, laatste QSO, met een
   melding als een werkplek 15 minuten stil is (`?stil=30` in de URL) of twee werkplekken op dezelfde
   band en mode zitten;
+- operators: wie op welke werkplek zit en sinds wanneer (operatorwissel met Ctrl+O / OPON in Not1MM),
+  QSO's en rate per operator, en wie pauze heeft;
 - rate per werkplek in de tijd, QSO's per band per uur en de laatste QSO's.
 
-Met de knoppen bij *Tonen* zet je elk venster aan of uit; de rest schuift door (de browser onthoudt het). `/kaart` is een pagina met
+Met de knoppen bij *Tonen* zet je elk venster aan of uit; de rest verdeelt zich vanzelf over de kolommen (de browser onthoudt het). `/kaart` is een pagina met
 alleen de kaart en de band- en modeknoppen, schermvullend.
 
 De pagina leest alleen (eigen databaseverbinding, alleen GET) en komt helemaal uit het pakket: geen

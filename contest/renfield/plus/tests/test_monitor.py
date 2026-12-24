@@ -278,3 +278,28 @@ def test_toggle_monitor_key(db, monkeypatch):
         assert app.monitor is not None and app.monitor.port == port
     finally:
         app.monitor.stop()
+
+
+def test_demo_has_operator_changes():
+    from renfield_plus.monitor import demo
+    assert demo.operator_at("shack-run", 0) == "PE5JW"
+    assert demo.operator_at("shack-run", 7) == "PD1RUN"
+    assert demo.operator_at("shack-mult", 12) == "PD1RUN"
+    assert demo.operator_at("tent", 10) == "PD0ZZZ"
+    ops = {(r["NetBiosName"], r["Operator"]) for r in demo.history(datetime.now(UTC))}
+    assert ("shack-run", "PA2OPS") in ops and ("shack-mult", "PD1RUN") in ops
+
+
+def test_operator_change_moves_to_end_of_operators_seen():
+    """Na een operatorwissel staat de nieuwe operator achteraan, zodat de monitor hem kiest."""
+    from renfield_plus.dispatch import PacketHandler
+
+    class App:
+        operators_seen = {}
+
+    d = PacketHandler.__new__(PacketHandler)
+    d.app = App()
+    d._note_operator({"Operator": "PE5JW", "NetBiosName": "run", "Mode": "CW"}, "7")
+    d._note_operator({"Operator": "PD1RUN", "NetBiosName": "run", "Mode": "CW"}, "7")
+    d._note_operator({"Operator": "PE5JW", "NetBiosName": "run", "Mode": "CW"}, "7")
+    assert list(App.operators_seen) == ["PD1RUN", "PE5JW"]

@@ -95,3 +95,5 @@ body.map-only .toggles, body.map-only .kpis, body.map-only .col > :not(.map-pane
 body.map-only .grid { grid-template-columns: minmax(0, 1fr); padding-top: 8px; }
 body.map-only .col.right { display: none; }
 body.map-only #map { margin: 0 auto; }
+
+.sub { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }

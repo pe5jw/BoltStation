@@ -28,6 +28,11 @@ STATIONS = {
     "shack-mult": ("PA1AA", [(0, "21", "USB"), (3, "28", "USB"), (6, "7", "CW"), (9, "3.5", "LSB"), (13, "7", "LSB")], 50),
     "tent": ("PD0ZZZ", [(1, "7", "LSB"), (5, "14", "CW"), (9, "1.8", "CW")], 60),
 }
+# Operatorwissels (Ctrl+O / OPON in Not1MM): werkplek -> [(vanaf uur, operator)].
+SHIFTS = {
+    "shack-run": [(0, "PE5JW"), (6, "PD1RUN"), (11, "PE5JW"), (16, "PA2OPS")],
+    "shack-mult": [(0, "PA1AA"), (11, "PD1RUN")],
+}
 HOURS_DONE = 18  # van de 24 uur
 PROVINCES = ("DR", "FL", "FR", "GD", "GR", "LB", "NB", "NH", "OV", "UT", "ZH", "ZL")
 PREFIXES = [
@@ -54,10 +59,15 @@ def _call(rnd: random.Random) -> str:
     return rnd.choice(PREFIXES) + "".join(rnd.choice(LETTERS) for _ in range(rnd.randint(1, 3)))
 
 
-def qso(rnd: random.Random, when: datetime, station: str, band_mode: tuple[str, str]) -> dict:
+def operator_at(station: str, hours: float) -> str:
+    shifts = [op for h, op in SHIFTS.get(station, []) if h <= hours]
+    return shifts[-1] if shifts else STATIONS[station][0]
+
+
+def qso(rnd: random.Random, when: datetime, station: str, band_mode: tuple[str, str], hours: float = HOURS_DONE) -> dict:
     """Een POST zoals Not1MM die stuurt (de velden die Renfield gebruikt). PACC: 1 punt per QSO."""
     band, mode = band_mode
-    operator = STATIONS[station][0]
+    operator = operator_at(station, hours)
     call = _call(rnd)
     info = geo.lookup(call) or {}
     dutch = info.get("country") == "Netherlands"
@@ -88,7 +98,8 @@ def history(now: datetime, seed: int = 7) -> list[dict]:
             t += timedelta(seconds=rnd.expovariate(_rate(base, hours) / 3600))
             if t >= now:
                 break
-            rows.append(qso(rnd, t, station, _band(plan, (t - start).total_seconds() / 3600)))
+            hours = (t - start).total_seconds() / 3600
+            rows.append(qso(rnd, t, station, _band(plan, hours), hours))
     rows.sort(key=lambda r: r["TS"])
     return rows
 

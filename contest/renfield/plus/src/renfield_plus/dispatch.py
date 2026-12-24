@@ -101,7 +101,11 @@ class PacketHandler:
         )
 
     def _note_operator(self, data: dict, band) -> None:
-        self.app.operators_seen[data.get("Operator", "Unknown")] = [
+        # Opnieuw invoegen zodat de laatst geziene operator achteraan staat: na een operatorwissel
+        # (Ctrl+O / OPON) is dat de operator die nu op de werkplek zit.
+        operator = data.get("Operator", "Unknown")
+        self.app.operators_seen.pop(operator, None)
+        self.app.operators_seen[operator] = [
             data.get("NetBiosName", "Unknown"),
             band,
             data.get("Mode", "Unknown"),

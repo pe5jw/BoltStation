@@ -374,7 +374,43 @@
     }
     return stationColors.get(name);
   }
+  // Operatorwissels (Ctrl+O / OPON in Not1MM): per werkplek wie er zit en sinds welk QSO.
+  let shifts = new Map();
+  function scanOperators() {
+    shifts = new Map();
+    for (const q of store.qsos) {
+      const cur = shifts.get(q.station);
+      if (!cur) shifts.set(q.station, { operator: q.operator, since: q.t, changes: 0 });
+      else if (q.operator !== cur.operator) Object.assign(cur, { operator: q.operator, since: q.t, changes: cur.changes + 1 });
+    }
+  }
+  function opSince(s) {
+    const sh = shifts.get(s.station);
+    if (!sh || (!sh.changes && sh.operator === s.operator)) return "";
+    // Live gewisseld maar nog geen QSO van de nieuwe operator: "net gewisseld".
+    return sh.operator === s.operator ? ` <span class="hint">sinds ${hhmm(sh.since)}</span>` : ` <span class="hint">net gewisseld</span>`;
+  }
+  function renderOperators(now) {
+    const ops = new Map();
+    for (const q of store.qsos) {
+      const name = q.operator || "(onbekend)";
+      const o = ops.get(name) || { name, n: 0, n60: 0, stations: new Set(), last: 0, station: "" };
+      o.n++; if (now - q.t <= 3600000) o.n60++;
+      o.stations.add(q.station || "(onbekend)"); o.last = q.t; o.station = q.station || "(onbekend)";
+      ops.set(name, o);
+    }
+    const live = new Map((store.activity ? store.activity.stations : []).map((s) => [s.operator, s.station]));
+    const rows = [...ops.values()].sort((a, b) => b.last - a.last);
+    $("operators").tBodies[0].innerHTML = rows.map((o) => {
+      const sh = shifts.get(o.station);
+      const seated = live.get(o.name) === o.station && sh && sh.operator === o.name;
+      const turn = seated ? `sinds ${hhmm(sh.since)} <span class="hint">(${dur(now - sh.since)} uur)</span>` : `<span class="hint">tot ${hhmm(o.last)}</span>`;
+      return `<tr><td><b>${esc(o.name)}</b></td><td>${seated ? `<span class="swatch" style="background:${stationColor(o.station)}"></span>${esc(o.station)}` : `<span class="hint">pauze</span>`}</td>` +
+        `<td class="num">${fmtInt(o.n)}</td><td class="num">${fmtInt(o.n60)}</td><td>${turn}</td><td class="hint">${esc([...o.stations].join(", "))}</td></tr>`;
+    }).join("") || `<tr><td colspan="6" class="hint">Nog geen QSO's.</td></tr>`;
+  }
   function renderStations() {
+    scanOperators();
     const a = store.activity;
     if (!a) return;
     const now = parseTs(a.now);
@@ -384,10 +420,11 @@
       const t = parseTs(s.last);
       const ago = Number.isFinite(t) ? Math.round((now - t) / 60000) : null;
       return `<tr><td><span class="swatch" style="background:${stationColor(s.station)}"></span>${esc(s.station || "(onbekend)")}</td>` +
-        `<td>${esc(s.operator)}</td><td>${esc(bandName(s.band))} m</td><td>${esc(s.mode)}</td>` +
+        `<td>${esc(s.operator)}${opSince(s)}</td><td>${esc(bandName(s.band))} m</td><td>${esc(s.mode)}</td>` +
         `<td class="num">${fmtInt(s.rate10)}</td><td class="num">${fmtInt(s.rate60)}</td><td class="num">${fmtInt(s.total)}</td>` +
         `<td>${esc(s.last_call)} <span class="hint">${ago == null ? "" : ago < 1 ? "net" : ago < 60 ? `${ago} min` : `${dur(ago * 60000)} uur`}</span></td></tr>`;
     }).join("") || `<tr><td colspan="8" class="hint">Nog geen QSO's.</td></tr>`;
+    renderOperators(now);
     // Meldingen: stil gevallen werkplek, twee werkplekken op dezelfde band en mode.
     const alerts = [];
     const idleMin = Number(params.get("stil")) || 15;
