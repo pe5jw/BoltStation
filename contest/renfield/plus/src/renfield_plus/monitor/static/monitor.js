@@ -47,6 +47,31 @@
   };
   const params = new URLSearchParams(location.search);
   if (params.get("kiosk") === "1") document.body.classList.add("kiosk");
+  const MAP_ONLY = location.pathname.replace(/\/+$/, "") === "/kaart";
+  document.body.classList.toggle("map-only", MAP_ONLY);
+  $(MAP_ONLY ? "view-map" : "view-all").setAttribute("aria-current", "page");
+  for (const a of document.querySelectorAll(".views a")) a.href = a.getAttribute("href") + location.search;
+
+  // Onderdelen in- en uitklappen; de pagina onthoudt wat dicht is.
+  const FOLD_KEY = "renfield-monitor-dicht";
+  const folded = new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || "[]"));
+  for (const panel of document.querySelectorAll(".panel")) {
+    const id = [...panel.classList].find((c) => c.endsWith("-panel"));
+    const btn = panel.querySelector(".fold");
+    const apply = () => {
+      const closed = !MAP_ONLY && folded.has(id);
+      panel.classList.toggle("collapsed", closed);
+      btn.setAttribute("aria-expanded", String(!closed));
+    };
+    btn.addEventListener("click", () => {
+      if (MAP_ONLY) return;
+      folded.has(id) ? folded.delete(id) : folded.add(id);
+      localStorage.setItem(FOLD_KEY, JSON.stringify([...folded]));
+      apply();
+      if (typeof render === "function" && store.state) render();
+    });
+    apply();
+  }
 
   const store = { qsos: [], lastRowid: 0, state: null, activity: null, hidden: new Set(), hiddenModes: new Set(), online: true };
 
@@ -109,7 +134,13 @@
   function sizeMap() {
     const rect = map.canvas.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.round(rect.width), h = Math.round(rect.width / 2.05);
+    let w = Math.round(rect.width);
+    if (MAP_ONLY) {  // schermvullend: zo breed als past in de hoogte van het venster
+      const room = window.innerHeight - map.canvas.parentElement.getBoundingClientRect().top - 24;
+      w = Math.round(Math.min(map.canvas.parentElement.clientWidth, Math.max(300, room * 2.05)));
+      map.canvas.style.width = `${w}px`;
+    }
+    const h = Math.round(w / 2.05);
     if (w === map.w && h === map.h && dpr === map.dpr) return false;
     map.w = w; map.h = h; map.dpr = dpr;
     map.canvas.width = w * dpr; map.canvas.height = h * dpr;
@@ -141,6 +172,7 @@
 
   function drawMap(nowMs) {
     sizeMap();
+    if (!map.w || !map.h) return; // ingeklapt
     if (!map.base) drawBase();
     if (!grayAt || Math.abs(nowMs - grayAt) > 60000) drawGrayline(nowMs);
     const ctx = map.canvas.getContext("2d");

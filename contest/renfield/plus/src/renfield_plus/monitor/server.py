@@ -77,6 +77,7 @@ def make_app(app) -> web.Application:
 
     web_app = web.Application(middlewares=[read_only])
     web_app.router.add_get("/", index)
+    web_app.router.add_get("/kaart", index)
     web_app.router.add_get("/static/{name}", static)
     web_app.router.add_get("/api/state", state)
     web_app.router.add_get("/api/qsos", qsos)

@@ -86,6 +86,9 @@ Renfield-plus die opnieuw over het hele log. dxpedition en randomgram hebben ook
   band en mode zitten;
 - rate per werkplek in de tijd, QSO's per band per uur en de laatste QSO's.
 
+Elk onderdeel klap je in en uit met zijn titel (de browser onthoudt het). `/kaart` is een pagina met
+alleen de kaart en de band- en modeknoppen, schermvullend.
+
 De pagina leest alleen (eigen databaseverbinding, alleen GET) en komt helemaal uit het pakket: geen
 internet nodig. Land en positie komen uit de locator of anders uit cty.dat (AD1C, via Not1MM);
 de kaart is Natural Earth (publiek domein). `scripts/make_monitor_data.py` maakt beide bestanden

@@ -184,6 +184,7 @@ def get(url, method="GET"):
 
 
 def test_server_pages_and_api(server):
+    assert get(server + "/kaart")[0] == 200
     status, ctype, body = get(server + "/")
     assert status == 200 and ctype.startswith("text/html") and b"monitor.js" in body
     for name in ("monitor.js", "monitor.css", "world.json"):
