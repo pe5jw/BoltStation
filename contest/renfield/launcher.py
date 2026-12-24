@@ -9,6 +9,9 @@
   renfield-plus --monitor [host] [poort]
                       plus de contest-monitor: kaart, grayline, rates (standaard
                       127.0.0.1 8080; 0.0.0.0 voor het LAN). Mag samen met --web.
+  renfield-plus --demo [--monitor ...]
+                      nagespeelde CQ WW CW met live QSO's, om de monitor te bekijken.
+                      Eigen datamap (data-demo), het echte log blijft onaangeroerd.
 """
 
 import os
@@ -43,7 +46,15 @@ def _take_monitor(args: list[str]) -> list[str]:
 
 def main() -> None:
     frozen = getattr(sys, "frozen", False)
-    migrate("renfield")
+    if "--demo" in sys.argv:
+        sys.argv.remove("--demo")
+        base = Path(sys.executable).resolve().parent if frozen else Path.home() / ".renfield-plus"
+        os.environ["RENFIELD_HOME"] = str(base / "data-demo")
+        os.environ["RENFIELD_DEMO"] = "1"
+        if "--monitor" not in sys.argv:
+            sys.argv.append("--monitor")
+    else:
+        migrate("renfield")
     if frozen:
         data = Path(os.environ.get("RENFIELD_HOME") or Path(sys.executable).resolve().parent / "data")
         data.mkdir(parents=True, exist_ok=True)

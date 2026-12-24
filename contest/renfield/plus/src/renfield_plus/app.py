@@ -6,6 +6,7 @@ Cabrillo) en vervangen alleen de database en ``server_message``.
 
 from __future__ import annotations
 
+import contextlib
 import gc
 import logging
 import os
@@ -115,11 +116,24 @@ class PlusApplication(Application):
         self.call_after_refresh(self._plus_title)
         self.start_receiver()
         self.start_monitor()
+        if os.environ.get("RENFIELD_DEMO"):
+            self.start_demo()
 
     def on_unmount(self) -> None:
         self._plus_stop.set()
         if self.monitor is not None:
             self.monitor.stop()
+
+    def start_demo(self) -> None:
+        """``--demo``: een nagespeelde CQ WW CW, als pakketten van drie Not1MM-werkplekken."""
+        from renfield_plus.monitor.demo import Demo  # pylint: disable=import-outside-toplevel
+
+        def feed(payload: bytes) -> None:
+            with contextlib.suppress(queue.Full):
+                self.inbox.put_nowait(payload)
+
+        count = Demo(feed, self._plus_stop).start(self.database)
+        self.log_info(f"DEMO: {count} QSO's van een nagespeelde CQ WW CW; er komen live QSO's bij.")
 
     def start_monitor(self, spec: str | None = None) -> None:
         """Contest-monitor (webpagina) als RENFIELD_MONITOR="host:poort" gezet is."""

@@ -83,6 +83,9 @@ opnieuw. De contestduur staat in `monitor/data.py` (andere contests: `?duur=24` 
 `RENFIELD_MONITOR_HOURS`). Is het log ouder dan 12 uur (simulator, oud log), dan kijkt de pagina terug
 vanaf de laatste QSO.
 
+`renfield-plus --demo` speelt een CQ WW CW na (`monitor/demo.py`): 30 uur log met drie werkplekken
+en daarna live QSO's, als dezelfde pakketten die Not1MM stuurt. Eigen datamap (`data-demo`).
+
 ## Roadmap
 
 1. Dataveiligheid (klaar)

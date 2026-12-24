@@ -97,6 +97,8 @@ De andere operator-pc's hebben alleen Not1MM-plus nodig.
 - `renfield-plus.exe --monitor 0.0.0.0 8080` — de contest-monitor: wereldkaart met gewerkte stations en
   grayline, score, rate per werkplek, banden per uur en de laatste QSO's: `http://<pc>:8080`. Kan samen
   met `--web` (bv. `--web 0.0.0.0 8000 --monitor 0.0.0.0 8080`).
+- `renfield-plus.exe --demo` — de monitor met een nagespeelde CQ WW CW (drie werkplekken, live QSO's erbij)
+  op `http://localhost:8080`. Gebruikt een eigen map `data-demo`; je echte log blijft onaangeroerd.
 - De Not1MM-stations en Renfield moeten op hetzelfde LAN zitten (multicast 239.1.1.1). Het webscherm
   kan wel via het tailnet.
 
