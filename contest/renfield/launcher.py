@@ -8,7 +8,7 @@
                       0.0.0.0 voor het LAN/tailnet)
   renfield-plus --monitor [host] [poort]
                       plus de contest-monitor: kaart, grayline, rates (standaard
-                      127.0.0.1 8080; 0.0.0.0 voor het LAN). Mag samen met --web.
+                      127.0.0.1 8100; 0.0.0.0 voor het LAN). Mag samen met --web.
   renfield-plus --demo [--monitor ...]
                       nagespeelde CQ WW CW met live QSO's, om de monitor te bekijken.
                       Eigen datamap (data-demo), het echte log blijft onaangeroerd.
@@ -32,7 +32,7 @@ def _take_monitor(args: list[str]) -> list[str]:
         return args
     i = args.index("--monitor")
     rest = args[i + 1 :]
-    host, port = "127.0.0.1", "8080"
+    host, port = "127.0.0.1", "8100"
     if rest and not rest[0].startswith("--"):
         if rest[0].isdigit():
             port = rest.pop(0)

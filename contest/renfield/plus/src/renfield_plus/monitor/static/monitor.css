@@ -32,6 +32,9 @@ h2 { font-size: 14px; margin: 0; font-weight: 600; color: var(--text-primary); }
 .kpi .label { font-size: 12px; color: var(--text-secondary); }
 .kpi .value { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .kpi.hero .value { font-size: 34px; }
+.kpi .value.small { font-size: 18px; line-height: 30px; }
+.kpi .value.small .m { color: var(--text-secondary); font-size: 12px; margin: 0 8px 0 3px; }
+#mode-chips { margin-left: 8px; padding-left: 12px; border-left: 1px solid var(--line); }
 .kpi .unit { font-size: 11px; color: var(--text-secondary); }
 .kpi.time { min-width: 150px; }
 .progress { height: 4px; background: var(--surface-2); border-radius: 2px; margin: 3px 0; overflow: hidden; }

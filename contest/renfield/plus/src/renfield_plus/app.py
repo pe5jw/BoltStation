@@ -41,7 +41,7 @@ RECV_BUFFER = 4 * 1024 * 1024  # SO_RCVBUF; het OS kan het lager afronden
 # interface bij een volle database ruim 100 ms haperen, elk apart niet.
 REFRESH_INTERVAL = 0.5
 # Monitor via de toets m zonder --monitor: ook op het LAN, zodat andere schermen meekijken.
-MONITOR_DEFAULT = "0.0.0.0:8080"
+MONITOR_DEFAULT = "0.0.0.0:8100"
 LOG_INTERVAL = 0.5
 
 class _ScoreView:
@@ -157,7 +157,7 @@ class PlusApplication(Application):
         try:
             from renfield_plus.monitor.server import MonitorServer  # pylint: disable=import-outside-toplevel
 
-            server = MonitorServer(self, host or "127.0.0.1", int(port or 8080)).start()
+            server = MonitorServer(self, host or "127.0.0.1", int(port or 8100)).start()
         except Exception as error:  # pylint: disable=broad-exception-caught
             self.log_info(f"Contest-monitor start niet: {error!r}")
             return

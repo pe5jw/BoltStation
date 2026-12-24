@@ -87,7 +87,7 @@ def make_app(app) -> web.Application:
 class MonitorServer:
     """Draait de monitor in een daemon-thread met een eigen event loop."""
 
-    def __init__(self, app, host: str = "127.0.0.1", port: int = 8080):
+    def __init__(self, app, host: str = "127.0.0.1", port: int = 8100):
         self.app, self.host, self.port = app, host, int(port)
         self._loop: asyncio.AbstractEventLoop | None = None
         self._runner: web.AppRunner | None = None

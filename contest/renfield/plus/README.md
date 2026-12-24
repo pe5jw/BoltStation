@@ -64,8 +64,8 @@ origineel. De telling wordt nagerekend door `contest/simulator`; de punten per Q
 
 ## Contest-monitor (0.4.0)
 
-`renfield-plus --monitor` start naast het scherm een webpagina op `http://localhost:8080`
-(`--monitor 0.0.0.0 8080` voor het LAN; mag samen met `--web`). Op de pagina:
+`renfield-plus --monitor` start naast het scherm een webpagina op `http://localhost:8100`
+(`--monitor 0.0.0.0 8100` voor het LAN; mag samen met `--web`). Op de pagina:
 
 - wereldkaart met elke gewerkte QSO als stip, gekleurd per band (filter per band, tooltip), de eigen
   locatie en de grayline: dag, schemering en nacht, elke minuut bijgewerkt;

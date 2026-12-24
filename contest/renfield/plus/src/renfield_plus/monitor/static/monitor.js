@@ -26,6 +26,13 @@
     for (const [name, lo, hi] of BANDS) if (f >= lo - 0.001 && f <= hi + 0.001) return name;
     return s; // al een bandnaam ("160", "20") of iets onbekends
   }
+  const MODES = ["CW", "SSB", "Digi"];
+  function modeGroup(mode) {
+    const m = String(mode || "").toUpperCase();
+    if (["SSB", "USB", "LSB", "AM", "FM", "PH"].includes(m)) return "SSB";
+    if (m === "CW" || m === "CW-R") return "CW";
+    return "Digi";
+  }
   const bandColor = (name) => (BANDS.find((b) => b[0] === name) || [0, 0, 0, OTHER])[3];
   const bandRank = (name) => { const i = BAND_ORDER.indexOf(name); return i < 0 ? 99 : i; };
 
@@ -41,7 +48,7 @@
   const params = new URLSearchParams(location.search);
   if (params.get("kiosk") === "1") document.body.classList.add("kiosk");
 
-  const store = { qsos: [], lastRowid: 0, state: null, activity: null, hidden: new Set(), online: true };
+  const store = { qsos: [], lastRowid: 0, state: null, activity: null, hidden: new Set(), hiddenModes: new Set(), online: true };
 
   async function getJSON(url) {
     const r = await fetch(url, { cache: "no-store" });
@@ -148,7 +155,7 @@
     const r = map.w < 700 ? 2.5 : 3.2;
     ctx.lineWidth = 1;
     for (const q of store.qsos) {
-      if (q.lat == null || store.hidden.has(q.band)) continue;
+      if (q.lat == null || store.hidden.has(q.band) || store.hiddenModes.has(q.mg)) continue;
       const h = hash(q.call);
       const spread = q.exact ? 0 : 1.6;
       const lat = q.lat + (((h & 1023) / 1023) - 0.5) * 2 * spread;
@@ -225,6 +232,31 @@
       btn.setAttribute("aria-pressed", String(!store.hidden.has(btn.dataset.band)));
       btn.querySelector(".n").textContent = fmtInt(counts.get(btn.dataset.band));
     }
+    // Modes: alleen tonen als er meer dan één in het log zit.
+    const modeCounts = new Map();
+    for (const q of store.qsos) modeCounts.set(q.mg, (modeCounts.get(q.mg) || 0) + 1);
+    const present = MODES.filter((m) => modeCounts.has(m));
+    const mbox = $("mode-chips");
+    mbox.hidden = present.length < 2;
+    if (mbox.dataset.key !== present.join(",")) {
+      mbox.dataset.key = present.join(",");
+      mbox.innerHTML = "";
+      for (const m of present) {
+        const btn = document.createElement("button");
+        btn.className = "chip"; btn.dataset.mode = m;
+        btn.innerHTML = `${m} <span class="n"></span>`;
+        btn.addEventListener("click", () => {
+          store.hiddenModes.has(m) ? store.hiddenModes.delete(m) : store.hiddenModes.add(m);
+          renderChips(); drawMap(nowMs());
+        });
+        mbox.appendChild(btn);
+      }
+    }
+    for (const btn of mbox.children) {
+      btn.setAttribute("aria-pressed", String(!store.hiddenModes.has(btn.dataset.mode)));
+      btn.querySelector(".n").textContent = fmtInt(modeCounts.get(btn.dataset.mode));
+    }
+    $("k-modes").innerHTML = MODES.map((m) => `${fmtInt(modeCounts.get(m) || 0)}<span class="m">${m}</span>`).join("");
   }
 
   // ------------------------------------------------------------------------ kopregel
@@ -477,7 +509,7 @@
     for (let i = 0; i < 50; i++) {
       const d = await getJSON(`/api/qsos?after=${store.lastRowid}`);
       for (const r of d.rows) {
-        store.qsos.push({ rowid: r[0], t: parseTs(r[1]), call: r[2], band: bandName(r[3]), mode: r[4], operator: r[5],
+        store.qsos.push({ rowid: r[0], t: parseTs(r[1]), call: r[2], band: bandName(r[3]), mode: r[4], mg: modeGroup(r[4]), operator: r[5],
           station: r[6], lat: r[7], lon: r[8], continent: r[9], country: r[10] });
       }
       store.lastRowid = d.last;
