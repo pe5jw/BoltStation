@@ -58,13 +58,41 @@
   const PANELS = [...document.querySelectorAll(".panel")].map((panel) => ({
     panel, id: [...panel.classList].find((c) => c.endsWith("-panel")), title: panel.querySelector("h2").textContent,
   }));
+  // Dynamische indeling: de zichtbare vensters worden over twee kolommen verdeeld, telkens in de
+  // kortste kolom, zodat er geen gaten overblijven. Met de kaart erbij is links breder (kaart en
+  // rate staan daar vast); zonder kaart zijn de kolommen even breed.
+  const cols = [...document.querySelectorAll(".col")];
+  const narrow = window.matchMedia("(max-width: 1100px)");
+  function arrange() {
+    const visible = PANELS.filter(({ panel }) => !panel.hidden);
+    const grid = $("grid");
+    const mapOn = visible.some((v) => v.id === "map-panel");
+    const two = !MAP_ONLY && !narrow.matches && visible.length > 1;
+    grid.classList.toggle("one", !two);
+    grid.classList.toggle("even", two && !mapOn);
+    const place = cols.map(() => []);
+    if (!two) place[0] = visible.map((v) => v.panel);
+    else {
+      const h = [0, 0];
+      for (const { panel, id } of visible) {
+        let c = h[0] <= h[1] ? 0 : 1;
+        if (mapOn && (id === "map-panel" || id === "rate-panel")) c = 0;
+        place[c].push(panel); h[c] += panel.offsetHeight + 12;
+      }
+    }
+    place.forEach((list, i) => {
+      const same = list.length === cols[i].children.length && list.every((p, k) => cols[i].children[k] === p);
+      if (!same) for (const p of list) cols[i].appendChild(p);
+      cols[i].hidden = !list.length;
+    });
+    for (const { panel } of PANELS) if (panel.hidden && !cols.some((c) => c.contains(panel))) cols[0].appendChild(panel);
+  }
   function layout() {
     for (const { panel, id } of PANELS) panel.hidden = !MAP_ONLY && off.has(id);
-    const filled = [...document.querySelectorAll(".col")].filter((col) => [...col.children].some((p) => !p.hidden));
-    for (const col of document.querySelectorAll(".col")) col.hidden = !filled.includes(col);
-    $("grid").classList.toggle("one", filled.length < 2);
+    arrange();
     for (const btn of document.querySelectorAll("#toggles .chip")) btn.setAttribute("aria-pressed", String(!off.has(btn.dataset.id)));
   }
+  narrow.addEventListener("change", () => { arrange(); if (store.state) render(); });
   for (const { id, title } of PANELS) {
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "chip"; btn.dataset.id = id; btn.textContent = title;
@@ -72,7 +100,7 @@
       off.has(id) ? off.delete(id) : off.add(id);
       localStorage.setItem(HIDE_KEY, JSON.stringify([...off]));
       layout();
-      if (store.state) render();
+      if (store.state) { render(); arrange(); render(); }
     });
     $("toggles").appendChild(btn);
   }
@@ -570,9 +598,11 @@
     render();
     setTimeout(tick, POLL_MS);
   }
+  let arranged = false;
   function render() {
     renderHeader(); renderChips(); renderStations(); renderLast();
     drawMap(nowMs()); drawRate(); drawBands();
+    if (!arranged && store.activity) { arranged = true; arrange(); drawMap(nowMs()); drawRate(); drawBands(); }
   }
 
   window.addEventListener("resize", () => { if (sizeMap()) render(); });
