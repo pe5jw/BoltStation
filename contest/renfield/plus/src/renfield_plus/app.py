@@ -129,7 +129,7 @@ class PlusApplication(Application):
             self.monitor.stop()
 
     def start_demo(self) -> None:
-        """``--demo``: een nagespeelde CQ WW CW, als pakketten van drie Not1MM-werkplekken."""
+        """``--demo``: een nagespeelde PACC (CW en SSB), als pakketten van drie Not1MM-werkplekken."""
         from renfield_plus.monitor.demo import Demo  # pylint: disable=import-outside-toplevel
 
         def feed(payload: bytes) -> None:
@@ -137,7 +137,7 @@ class PlusApplication(Application):
                 self.inbox.put_nowait(payload)
 
         count = Demo(feed, self._plus_stop).start(self.database)
-        self.log_info(f"DEMO: {count} QSO's van een nagespeelde CQ WW CW; er komen live QSO's bij.")
+        self.log_info(f"DEMO: {count} QSO's van een nagespeelde PACC (CW en SSB); er komen live QSO's bij.")
 
     def action_toggle_monitor(self) -> None:
         """Toets m (of klik in de voetregel): contest-monitor aan of uit."""

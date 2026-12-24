@@ -10,7 +10,7 @@
                       plus de contest-monitor: kaart, grayline, rates (standaard
                       127.0.0.1 8100; 0.0.0.0 voor het LAN). Mag samen met --web.
   renfield-plus --demo [--monitor ...]
-                      nagespeelde CQ WW CW met live QSO's, om de monitor te bekijken.
+                      nagespeelde PACC (CW+SSB) met live QSO's, om de monitor te bekijken.
                       Eigen datamap (data-demo), het echte log blijft onaangeroerd.
 """
 

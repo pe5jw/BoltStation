@@ -1,7 +1,7 @@
-"""Demo voor de contest-monitor: een nagespeelde CQ WW CW met drie werkplekken.
+"""Demo voor de contest-monitor: een nagespeelde PACC (CW en SSB) met drie werkplekken.
 
 ``renfield-plus --demo`` (eigen datamap, raakt het echte log niet): de app krijgt dezelfde pakketten
-die Not1MM stuurt. Eerst NEWDB (contest en station), dan ~30 uur log tot nu, en daarna blijven er
+die Not1MM stuurt. Eerst NEWDB (contest en station), dan 18 uur log tot nu, en daarna blijven er
 live QSO's binnenkomen zodat de kaart, de rates en de meldingen bewegen.
 """
 
@@ -15,17 +15,21 @@ import time
 import uuid
 from datetime import UTC, datetime, timedelta
 
+from renfield.lib.ham_utility import calculate_wpx_prefix
+
 from . import geo
 
-CONTEST = "CQ-WW-CW"
+CONTEST = "PACC"
+PLUGIN = "pacc"
 STATION = {"Call": "PE5JW", "GridSquare": "JO22", "CQZone": "14", "Country": "Netherlands"}
-# werkplek: (operator, [(uur, band in MHz)], basisrate per uur)
+# werkplek: (operator, [(uur, band in MHz, mode)], basisrate per uur)
 STATIONS = {
-    "shack-run": ("PE5JW", [(0, "7"), (6, "3.5"), (9, "14"), (14, "21"), (17, "14"), (21, "7"), (26, "14")], 120),
-    "shack-mult": ("PA1AA", [(0, "3.5"), (5, "1.8"), (8, "21"), (13, "28"), (16, "21"), (20, "3.5"), (27, "21")], 45),
-    "tent": ("PD0ZZZ", [(2, "14"), (10, "28"), (15, "14"), (22, "1.8"), (28, "28")], 60),
+    "shack-run": ("PE5JW", [(0, "14", "CW"), (4, "21", "CW"), (7, "14", "USB"), (10, "7", "CW"), (14, "3.5", "CW")], 110),
+    "shack-mult": ("PA1AA", [(0, "21", "USB"), (3, "28", "USB"), (6, "7", "CW"), (9, "3.5", "LSB"), (13, "7", "LSB")], 50),
+    "tent": ("PD0ZZZ", [(1, "7", "LSB"), (5, "14", "CW"), (9, "1.8", "CW")], 60),
 }
-HOURS_DONE = 30
+HOURS_DONE = 18  # van de 24 uur
+PROVINCES = ("DR", "FL", "FR", "GD", "GR", "LB", "NB", "NH", "OV", "UT", "ZH", "ZL")
 PREFIXES = [
     "K1", "K3", "W4", "W6", "W9", "N2", "VE3", "VE7", "JA1", "JA3", "VK2", "VK6", "ZL2", "LU1", "PY2", "CE3",
     "CX2", "ZS6", "UA9", "UA0", "G4", "M0", "F5", "OH2", "EA5", "EA8", "I2", "SP3", "OK1", "OM3", "YO3",
@@ -40,37 +44,38 @@ def _rate(base: float, hours: float) -> float:
     return base * (0.5 + 0.5 * abs(math.sin(hours / 3.5)))
 
 
-def _band(plan, hours: float) -> str:
-    return [b for h, b in plan if h <= hours][-1]
+def _band(plan, hours: float) -> tuple[str, str]:
+    return [(b, m) for h, b, m in plan if h <= hours][-1]
 
 
 def _call(rnd: random.Random) -> str:
+    if rnd.random() < 0.08:  # andere Nederlanders: die sturen hun provincie
+        return rnd.choice(("PA", "PD", "PE", "PH")) + str(rnd.randint(0, 9)) + "".join(rnd.choice(LETTERS) for _ in range(3))
     return rnd.choice(PREFIXES) + "".join(rnd.choice(LETTERS) for _ in range(rnd.randint(1, 3)))
 
 
-def qso(rnd: random.Random, when: datetime, station: str, band: str) -> dict:
-    """Een POST zoals Not1MM die stuurt (de velden die Renfield gebruikt)."""
+def qso(rnd: random.Random, when: datetime, station: str, band_mode: tuple[str, str]) -> dict:
+    """Een POST zoals Not1MM die stuurt (de velden die Renfield gebruikt). PACC: 1 punt per QSO."""
+    band, mode = band_mode
     operator = STATIONS[station][0]
     call = _call(rnd)
     info = geo.lookup(call) or {}
-    own = geo.lookup(STATION["Call"]) or {}
-    if info.get("country") == own.get("country"):
-        points = 0
-    elif info.get("continent") == own.get("continent"):
-        points = 1
-    else:
-        points = 3
+    dutch = info.get("country") == "Netherlands"
+    report = "599" if mode == "CW" else "59"
     return {
-        "cmd": "POST", "TS": when.strftime("%Y-%m-%d %H:%M:%S"), "Call": call, "Freq": float(band) * 1000 + 25,
-        "QSXFreq": 0, "Mode": "CW", "ContestName": CONTEST, "SNT": "599", "RCV": "599",
+        "cmd": "POST", "TS": when.strftime("%Y-%m-%d %H:%M:%S"), "Call": call,
+        "Freq": float(band) * 1000 + (25 if mode == "CW" else 150), "QSXFreq": 0, "Mode": mode,
+        "ContestName": CONTEST, "SNT": report, "RCV": report,
+        "NR": rnd.choice(PROVINCES) if dutch else rnd.randint(1, 900), "SentNr": "GD",
+        "WPXPrefix": calculate_wpx_prefix(call),
         "CountryPrefix": info.get("prefix", ""), "Continent": info.get("continent", ""),
-        "ZN": str(info.get("cq", "")), "Points": points, "Band": band, "Operator": operator,
+        "ZN": str(info.get("cq", "")), "Points": 1, "Band": band, "Operator": operator,
         "NetBiosName": station, "IsRunQSO": int(station == "shack-run"), "ID": uuid.uuid4().hex,
     }
 
 
 def history(now: datetime, seed: int = 7) -> list[dict]:
-    """Het log van de eerste ``HOURS_DONE`` uur tot ``now``; de tent valt na 18,5 uur stil."""
+    """Het log van de eerste ``HOURS_DONE`` uur tot ``now``; de tent valt na 12,5 uur stil."""
     rnd = random.Random(seed)
     start = now - timedelta(hours=HOURS_DONE)
     rows = []
@@ -78,7 +83,7 @@ def history(now: datetime, seed: int = 7) -> list[dict]:
         t = start + timedelta(hours=plan[0][0])
         while True:
             hours = (t - start).total_seconds() / 3600
-            if station == "tent" and hours > 18.5:
+            if station == "tent" and hours > 12.5:
                 break
             t += timedelta(seconds=rnd.expovariate(_rate(base, hours) / 3600))
             if t >= now:
@@ -91,10 +96,10 @@ def history(now: datetime, seed: int = 7) -> list[dict]:
 def newdb(now: datetime) -> dict:
     start = now - timedelta(hours=HOURS_DONE)
     return {
-        "cmd": "NEWDB", "ContestName": "cq_ww_cw", "NetBiosName": "shack-run", "Operator": "PE5JW",
+        "cmd": "NEWDB", "ContestName": PLUGIN, "NetBiosName": "shack-run", "Operator": "PE5JW",
         "Station": dict(STATION), "StartDate": start.strftime("%Y-%m-%d %H:%M:%S"),
         "OperatorCategory": "MULTI-TWO", "BandCategory": "ALL", "PowerCategory": "HIGH",
-        "ModeCategory": "CW", "SentExchange": "14", "ID": uuid.uuid4().hex,
+        "ModeCategory": "SSB+CW", "SentExchange": "GD", "ID": uuid.uuid4().hex,
     }
 
 

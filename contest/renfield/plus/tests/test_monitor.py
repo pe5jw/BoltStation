@@ -236,20 +236,21 @@ def test_demo_history_and_live_packets(db):
 
     now = datetime(2026, 12, 24, 18, 0, tzinfo=UTC)
     rows = demo.history(now)
-    assert len(rows) > 3000
+    assert len(rows) > 2000
     assert {r["NetBiosName"] for r in rows} == set(demo.STATIONS)
     tent_last = max(r["TS"] for r in rows if r["NetBiosName"] == "tent")
-    assert tent_last < "2026-12-24 07:00:00"  # de tent valt stil (melding op de pagina)
-    assert all(r["Points"] in (0, 1, 3) and r["Continent"] for r in rows)
+    assert tent_last < "2026-12-24 13:00:00"  # de tent valt stil (melding op de pagina)
+    assert all(r["Points"] == 1 and r["Continent"] for r in rows)
+    assert {r["Mode"] for r in rows} >= {"CW", "USB", "LSB"}
 
     sent, stop = [], threading.Event()
     d = demo.Demo(lambda p: sent.append(json.loads(p)), stop, speed=5000)
     count = d.prepare(db, now)
     assert count == len(rows)
-    assert db._one_uncached("select count(*) as n from DXLOG where ContestName = 'CQ-WW-CW'")["n"] == count
-    assert sent[0]["cmd"] == "NEWDB" and sent[0]["ContestName"] == "cq_ww_cw"
+    assert db._one_uncached("select count(*) as n from DXLOG where ContestName = 'PACC'")["n"] == count
+    assert sent[0]["cmd"] == "NEWDB" and sent[0]["ContestName"] == "pacc"
     assert d.prepare(db, now) == count  # opnieuw starten: geen dubbel log
-    assert db._one_uncached("select count(*) as n from DXLOG where ContestName = 'CQ-WW-CW'")["n"] == count
+    assert db._one_uncached("select count(*) as n from DXLOG where ContestName = 'PACC'")["n"] == count
     t = threading.Thread(target=d.run)
     t.start()
     time.sleep(0.6)

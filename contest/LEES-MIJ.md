@@ -99,7 +99,7 @@ De andere operator-pc's hebben alleen Not1MM-plus nodig.
   met `--web` (bv. `--web 0.0.0.0 8000 --monitor 0.0.0.0 8100`).
 - De monitor kun je ook in het Renfield-scherm aan- en uitzetten met de toets `m` (of klik op *Monitor aan/uit*
   onderin). Zonder `--monitor` start hij dan op poort 8100, ook bereikbaar op het LAN.
-- `renfield-plus.exe --demo` — de monitor met een nagespeelde CQ WW CW (drie werkplekken, live QSO's erbij)
+- `renfield-plus.exe --demo` — de monitor met een nagespeelde PACC in CW en SSB (drie werkplekken, live QSO's erbij)
   op `http://localhost:8100`. Gebruikt een eigen map `data-demo`; je echte log blijft onaangeroerd.
 - De Not1MM-stations en Renfield moeten op hetzelfde LAN zitten (multicast 239.1.1.1). Het webscherm
   kan wel via het tailnet.
