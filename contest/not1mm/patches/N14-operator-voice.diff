@@ -1,8 +1,8 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index 923b8b1..4893403 100644
+index 923b8b1..553ee3e 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -3099,11 +3099,47 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3099,11 +3099,63 @@ class MainWindow(QtWidgets.QMainWindow):
          if found is not None:
              self.pref["boltstation_dvk"] = str(found)
              Preferences.save()
@@ -31,7 +31,21 @@ index 923b8b1..4893403 100644
 +        if found is None:
 +            found = self.boltstation_dvk_dir(self.pref.get("boltstation_dvk", ""))
 +        if found is None:
++            # voice folder not chosen (yet): BoltStation found another way still
++            # gets to know the operator, so its recordings page can show them
++            try:
++                root = self.find_boltstation_root()
++            except Exception:  # noqa: BLE001
++                root = None
++            if root is not None and (Path(root) / "data").is_dir():
++                found = Path(root) / "data" / "dvk"
++                try:
++                    found.mkdir(exist_ok=True)
++                except OSError:
++                    found = None
++        if found is None:
 +            voice_keying.extra_voice_dirs = []
++            logger.info("BoltStation voice operator: BoltStation folder not found")
 +            return
 +        found = Path(found)
 +        op = self.boltstation_dvk_operator()
@@ -40,6 +54,8 @@ index 923b8b1..4893403 100644
 +        marker = found / "operator.txt"
 +        try:
 +            if op:
++                # the folder makes the operator show up in BoltStation's list
++                (found / op).mkdir(exist_ok=True)
 +                if not marker.is_file() or marker.read_text(encoding="utf-8").strip() != op:
 +                    marker.write_text(op, encoding="utf-8")
 +            elif marker.exists():
@@ -51,7 +67,7 @@ index 923b8b1..4893403 100644
      @staticmethod
      def boltstation_dir_ok(cand) -> bool:
          """True when cand looks like a BoltStation folder (has a data folder)."""
-@@ -4248,6 +4284,7 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -4248,6 +4300,7 @@ class MainWindow(QtWidgets.QMainWindow):
          self.pref["current_op"] = self.settings_dialog.Operator.text().upper() or mycall
          Preferences.save()
          self.make_op_dir()
