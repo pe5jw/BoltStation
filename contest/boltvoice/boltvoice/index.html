@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoltVoice</title>
+<style>
+  :root { --bg:#0b0f14; --panel:#121820; --line:#1f2a36; --text:#e6edf3; --dim:#8b98a5; --acc:#4fd1ff; --ok:#7ee787; --bad:#ff7a7a; --warn:#ffd54a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui, "Segoe UI", sans-serif; }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:.8em 1.2em; padding:.7em 1em; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:2; }
+  header h1 { font-size:1.1em; margin:0; letter-spacing:.04em; }
+  header h1 b { color:var(--acc); }
+  main { display:grid; grid-template-columns: minmax(340px, 480px) 1fr; gap:1em; padding:1em; }
+  @media (max-width: 950px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.8em 1em; margin-bottom:1em; }
+  h2 { font-size:.85em; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 .6em; }
+  label { display:flex; align-items:center; gap:.5em; margin:.3em 0; }
+  label > span:first-child { min-width: 9em; color:var(--dim); }
+  input[type=text], input[type=number], textarea, select { background:#0b0f14; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:.3em .45em; font:inherit; }
+  input[type=text] { flex:1; min-width:0; }
+  input[type=range] { flex:1; }
+  textarea { width:100%; min-height:2.4em; resize:vertical; }
+  button { background:#1a2430; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:.35em .8em; cursor:pointer; font:inherit; }
+  button.primary { background:var(--acc); color:#04121a; border-color:var(--acc); font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  button:hover:not(:disabled) { filter:brightness(1.15); }
+  .dim { color:var(--dim); } .small { font-size:.85em; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  .row { display:flex; gap:.5em; flex-wrap:wrap; align-items:center; }
+  .hint { font-size:.85em; color:var(--dim); margin:.3em 0; }
+  .slot { border:1px solid var(--line); border-radius:6px; padding:.5em .7em; margin:.5em 0; }
+  .slot .head { display:flex; gap:.5em; align-items:center; }
+  .slot .key { font-weight:700; color:var(--acc); min-width:2em; }
+  .slot .label { max-width: 12em; }
+  audio { height: 2em; vertical-align: middle; max-width: 100%; }
+  .refs div { display:flex; gap:.5em; align-items:center; padding:.2em 0; border-bottom:1px solid var(--line); }
+  .refs div span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .val { min-width:2.6em; text-align:right; font-variant-numeric: tabular-nums; }
+  progress { width: 100%; }
+  .rec { color: var(--bad); font-weight: 600; }
+  .readme { background:#0b0f14; border:1px solid var(--line); border-radius:6px; padding:.6em .8em; margin:.5em 0; font-size:1.15em; line-height:1.5; }
+  .readme.ready { border-color: var(--ok); font-size:1.35em; }
+  .readme.on { border-color: var(--bad); font-size:1.35em; }
+  .go { color: var(--ok); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1><b>Bolt</b>Voice <span class="dim small" id="ver"></span></h1>
+  <span id="mstate"></span>
+  <span style="flex:1"></span>
+  <span class="dim small" id="dvkdir"></span>
+  <a href="/api/export.zip" download><button title="F1-F8, labels en letters als zip, om uit te pakken in C:\BoltStation\data\dvk">Zip downloaden</button></a>
+  <button id="opendvk" title="Map met de DVK-bestanden van BoltStation openen">DVK-map</button>
+  <button id="quit" title="BoltVoice stoppen (draait anders op de achtergrond door)">Afsluiten</button>
+</header>
+<main>
+<div>
+  <section>
+    <h2>Chatterbox</h2>
+    <label><span>Model</span><select id="model">
+      <option value="standard">Chatterbox (standaard, met emotie en tempo)</option>
+      <option value="turbo">Chatterbox Turbo (sneller, eigen stem nodig)</option>
+    </select></label>
+    <label><span>Rekenen op</span><select id="device">
+      <option value="auto">automatisch (NVIDIA-kaart als die er is)</option>
+      <option value="cuda">NVIDIA-kaart (CUDA)</option>
+      <option value="cpu">processor (traag)</option>
+    </select></label>
+    <div class="row"><button class="primary" id="load">Laden</button><span id="loadinfo" class="small"></span></div>
+    <p class="hint">De eerste keer downloadt Chatterbox het model (ongeveer 3 GB) naar <code>boltvoice\data\models</code>.
+      Daarna werkt alles zonder internet. Op een NVIDIA-kaart duurt een macro een paar seconden, op de processor
+      eerder een halve minuut of meer.</p>
+  </section>
+
+  <section>
+    <h2>Stem</h2>
+    <div class="refs" id="refs"></div>
+    <div class="row" style="margin-top:.6em"><span class="small dim">Voorleestekst bij het opnemen (Engels, in contest-tempo):</span>
+      <span style="flex:1"></span><button id="nexttext" title="andere tekst">↻ andere</button></div>
+    <div class="readme" id="readme"></div>
+    <div class="row" style="margin-top:.5em">
+      <input type="text" id="refname" placeholder="naam, bv. joeri" style="max-width:10em">
+      <button id="rec">Opnemen (12 s)</button>
+      <label style="margin:0"><input type="file" id="reffile" accept=".wav,.flac,.mp3,.ogg" style="max-width:14em"></label>
+    </div>
+    <p class="hint">Voor je eigen stem: 2 s groen om klaar te gaan zitten, bij rood begint de opname: lees dan de tekst hierboven voor. Stiltes aan begin en eind en lange pauzes haalt BoltVoice er zelf af. Gewoon praten, in een stille kamer, zonder galm en zonder
+      muziek. Praat zoals je de macro's wilt horen (rustig of contest-tempo). Kloon alleen je eigen stem, of een stem
+      waarvoor je toestemming hebt.</p>
+    <label><span>Emotie <span class="val" id="exv"></span></span><input type="range" id="exaggeration" min="0.25" max="2" step="0.05"></label>
+    <label><span>Tempo (cfg) <span class="val" id="cfgv"></span></span><input type="range" id="cfg_weight" min="0" max="1" step="0.05"></label>
+    <label><span>Variatie <span class="val" id="tv"></span></span><input type="range" id="temperature" min="0.05" max="1.5" step="0.05"></label>
+    <p class="hint">Standaard 0,5 / 0,5 / 0,8. Meer emotie praat ook sneller; zet dan tempo lager (0,3) voor een rustiger
+      zin. Turbo gebruikt alleen Variatie.</p>
+  </section>
+
+  <section>
+    <h2>Uitspraak</h2>
+    <label><span>Roepletters spellen</span><input type="checkbox" id="spell"> <span class="small dim">PA6D → Papa, Alpha, Six, Delta</span></label>
+    <p class="hint">Eigen uitspraakregels, één per regel: <code>woord=uitspraak</code> (bv. <code>Juliet=Juliett</code>, <code>QRZ=Q R Z</code>).</p>
+    <textarea id="replace" rows="3"></textarea>
+  </section>
+
+  <section>
+    <h2>Letters en cijfers voor Not1MM</h2>
+    <p class="hint">Not1MM spelt roepnamen en volgnummers met <code>data\dvk\letters\a.wav … 9.wav</code> van BoltStation.</p>
+    <label><span>Letters als</span><select id="nato_letters"><option value="true">NAVO-woord (Alpha, Bravo…)</option><option value="false">letter (A, B…)</option></select></label>
+    <div class="row"><button id="letters">36 bestanden maken</button><span id="lettersinfo" class="small dim"></span></div>
+  </section>
+</div>
+
+<div>
+  <section>
+    <h2>Macro's (F1 … F8 in BoltStation)</h2>
+    <label><span>Mijn roepnaam</span><input type="text" id="call" placeholder="PE5JW" style="max-width:10em"><span class="small dim">voor <code>{call}</code> in de teksten</span></label>
+    <div id="slots"></div>
+    <div class="row"><button id="all">Alles maken en opslaan</button><span id="allinfo" class="small dim"></span></div>
+    <p class="hint" id="savehint">Maak = proef om te beluisteren; pas met <b>Opslaan</b> komt hij in BoltStation (overschrijft het
+      bestaande geheugen). In BoltStation verschijnt hij in het DVK-venster na openen of verversen.</p>
+  </section>
+
+  <section>
+    <h2>Vrij proberen</h2>
+    <textarea id="free" rows="2" placeholder="CQ contest, this is ..."></textarea>
+    <div class="row"><button class="gen" id="freego">Maak</button><span id="freeout"></span></div>
+  </section>
+</div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let S = null;          // laatste state
+let saveTimer = 0;
+// Zelfde standaardnamen als het DVK-venster van BoltStation
+const DEFAULT_LABELS = { 1: "CQ", 2: "uitwisseling", 3: "TU", 4: "mijn call", 6: "AGN?" };
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  const j = r.headers.get("content-type")?.includes("json") ? await r.json() : null;
+  if (!r.ok) throw new Error(j?.error || `HTTP ${r.status}`);
+  return j;
+}
+const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+
+function settingsChanged(changes) {
+  Object.assign(S.settings, changes);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => post("/api/settings", S.settings).catch(err), 400);
+}
+function err(e) { alert(String(e.message || e)); }
+
+function renderModel() {
+  const m = S.model;
+  const txt = !m.installed ? ['bad', 'Chatterbox niet geïnstalleerd (install.ps1 -Voice)']
+    : m.state === "klaar" ? ['ok', `klaar: ${m.kind} op ${m.device}${m.gpu ? " (" + m.gpu + ")" : ""}`]
+    : m.state === "laden" ? ['warn', 'laden… (eerste keer: download)']
+    : m.state === "fout" ? ['bad', 'fout bij laden'] : ['dim', 'niet geladen'];
+  $("mstate").className = txt[0]; $("mstate").textContent = "● " + txt[1];
+  $("load").disabled = !m.installed || m.state === "laden";
+  $("load").textContent = m.state === "klaar" ? "Opnieuw laden" : "Laden";
+  $("loadinfo").textContent = m.state === "fout" ? m.error : "";
+  $("loadinfo").className = "small " + (m.state === "fout" ? "bad" : "dim");
+  const ready = m.state === "klaar";
+  document.querySelectorAll("button.gen").forEach((b) => { if (b.textContent !== "bezig…") b.disabled = !ready || S.job.running; });
+  $("letters").disabled = $("all").disabled = !ready || S.job.running;
+}
+
+function renderRefs() {
+  const box = $("refs");
+  box.innerHTML = "";
+  const add = (name, title) => {
+    const d = document.createElement("div");
+    const r = document.createElement("input");
+    r.type = "radio"; r.name = "ref"; r.checked = (S.settings.ref || "") === name;
+    r.onchange = () => settingsChanged({ ref: name });
+    const s = document.createElement("span"); s.textContent = title; s.title = title;
+    d.append(r, s);
+    if (name) {
+      const a = document.createElement("button"); a.textContent = "▶"; a.title = "afspelen";
+      a.onclick = () => new Audio(`/api/refs/${encodeURIComponent(name)}`).play();
+      const x = document.createElement("button"); x.textContent = "✕"; x.title = "verwijderen";
+      x.onclick = async () => { if (!confirm(`${name} verwijderen?`)) return;
+        try { const j = await api(`/api/refs/${encodeURIComponent(name)}`, { method: "DELETE" }); S.refs = j.refs; S.settings = j.settings; renderRefs(); } catch (e) { err(e); } };
+      d.append(a, x);
+    }
+    box.append(d);
+  };
+  add("", "Ingebouwde stem (Engels, standaardmodel)");
+  S.refs.forEach((r) => add(r.name, `${r.name}  (${Math.round(r.bytes / 1024)} kB)`));
+}
+
+function renderSlots() {
+  const box = $("slots");
+  box.innerHTML = "";
+  for (let i = 1; i <= 8; i++) {
+    const k = String(i);
+    const have = S.dvk.slots[k];
+    const d = document.createElement("div"); d.className = "slot";
+    d.innerHTML = `<div class="head"><span class="key">F${i}</span>
+      <input type="text" class="label" placeholder="label" title="naam in BoltStation">
+      <span style="flex:1"></span>
+      <span class="small dim cur"></span></div>
+      <textarea rows="1" placeholder="tekst (leeg = niet gebruikt)"></textarea>
+      <div class="row"><button class="gen">Maak</button><span class="out row"></span></div>`;
+    const [label, ta, gen, out, cur] = [d.querySelector(".label"), d.querySelector("textarea"), d.querySelector(".gen"), d.querySelector(".out"), d.querySelector(".cur")];
+    label.value = have.label || DEFAULT_LABELS[i] || "";
+    ta.value = S.settings.texts[k] || "";
+    ta.oninput = () => settingsChanged({ texts: { ...S.settings.texts, [k]: ta.value } });
+    if (have.bytes) {
+      cur.innerHTML = "";
+      const p = document.createElement("button"); p.textContent = "▶ huidige"; p.title = "wat nu in BoltStation staat";
+      p.onclick = () => new Audio(`/api/dvk/${i}.wav?${Date.now()}`).play();
+      cur.append(p);
+    } else cur.textContent = "leeg";
+    gen.onclick = () => make(ta.value, out, async (id) => {
+      try { S.dvk = await post("/api/save", { id, slot: i, label: label.value }); renderSlots(); } catch (e) { err(e); }
+    }, `Opslaan in F${i}`, gen);
+    box.append(d);
+  }
+}
+
+async function make(text, out, onSave, saveText, btn) {
+  if (!text.trim()) return;
+  btn.disabled = true; const old = btn.textContent; btn.textContent = "bezig…";
+  out.textContent = "";
+  try {
+    const j = await post("/api/generate", { text });
+    const a = document.createElement("audio"); a.controls = true; a.src = `/api/preview/${j.id}.wav`; a.autoplay = true;
+    const info = document.createElement("span"); info.className = "small dim"; info.textContent = `${j.seconds} s`;
+    out.append(a, info);
+    if (onSave) { const s = document.createElement("button"); s.className = "primary"; s.textContent = saveText; s.onclick = () => onSave(j.id); out.append(s); }
+  } catch (e) { out.innerHTML = `<span class="bad small"></span>`; out.firstChild.textContent = e.message; }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+
+// Voorleesteksten: NAVO-letters en cijfers (wat de macro's en de Not1MM-letters zeggen),
+// contestwoorden, en open en gesloten klinkers. Elk ~10 s in normaal tempo.
+const READ_TEXTS = [
+  "CQ contest, CQ contest, this is {call}. Thank you, five nine, zero two seven. Quebec, X-ray, Juliet, Zulu, Whiskey. Again please?",
+  "QRZ? {call} contest. You are five nine, one three eight. Golf, Hotel, Uniform, Victor, Yankee, Kilo. Thanks, seventy-three!",
+  "Good evening, {call} calling. Copy your report, five nine, number four six nine. Foxtrot, India, Lima, Oscar, Papa, Sierra. Good luck!",
+];
+let readIdx = 0;
+function spellCall(c) {
+  const N = { A: "Alpha", B: "Bravo", C: "Charlie", D: "Delta", E: "Echo", F: "Foxtrot", G: "Golf", H: "Hotel", I: "India", J: "Juliet", K: "Kilo", L: "Lima", M: "Mike", N: "November", O: "Oscar", P: "Papa", Q: "Quebec", R: "Romeo", S: "Sierra", T: "Tango", U: "Uniform", V: "Victor", W: "Whiskey", X: "X-ray", Y: "Yankee", Z: "Zulu" };
+  const D = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+  return [...c.toUpperCase()].map((ch) => (ch === "/" ? "stroke" : /[0-9]/.test(ch) ? D[+ch] : N[ch] || ch)).join(" ");
+}
+function renderReadme() {
+  const call = (S?.settings.call || "").trim();
+  $("readme").textContent = READ_TEXTS[readIdx].replaceAll("{call}", call ? spellCall(call) : "Papa Alpha Six Delta");
+}
+
+function renderSettings() {
+  const c = S.settings;
+  $("model").value = c.model; $("device").value = c.device;
+  for (const [id, v] of [["exaggeration", "exv"], ["cfg_weight", "cfgv"], ["temperature", "tv"]]) { $(id).value = c[id]; $(v).textContent = Number(c[id]).toFixed(2); }
+  $("spell").checked = !!c.spell; $("replace").value = c.replace || ""; $("call").value = c.call || "";
+  $("nato_letters").value = String(!!c.nato_letters);
+  renderReadme();
+}
+
+function renderJob() {
+  const j = S.job;
+  const t = j.running ? `bezig: ${j.done} / ${j.total}` : j.error ? `fout: ${j.error}` : "";
+  $("lettersinfo").textContent = j.what === "letters" && t ? t : `${S.dvk.letters} / 36 aanwezig`;
+  $("allinfo").textContent = j.what === "macros" ? (t || (j.total ? `${j.done} opgeslagen` : "")) : "";
+}
+
+async function refresh(full) {
+  try {
+    const prev = S;
+    S = await api("/api/state");
+    $("ver").textContent = S.version;
+    $("dvkdir").textContent = S.dvk.found ? S.dvk.dir : "geen BoltStation hier; uitvoer in " + S.dvk.dir;
+    $("dvkdir").className = "small " + (S.dvk.found || !S.local ? "dim" : "warn");
+    if (full) {
+      renderSettings(); renderRefs(); renderSlots();
+      if (!S.local) {
+        // Op een server: opslaan gaat naar de map op de server; ophalen met de zip
+        $("opendvk").style.display = "none";
+        $("savehint").innerHTML = "BoltVoice draait op een server: <b>Opslaan</b> bewaart op de server. Haal alles op met " +
+          "<b>Zip downloaden</b> (rechtsboven) en pak die uit in <code>C:\\BoltStation\\data\\dvk</code>.";
+        if (!window.isSecureContext) $("rec").title = "Opnemen kan de browser alleen op de server zelf (of via https); kies hier een bestand";
+      }
+    }
+    else if (prev && prev.job.running && !S.job.running) renderSlots();
+    renderModel(); renderJob();
+  } catch (e) { $("mstate").className = "bad"; $("mstate").textContent = "● BoltVoice draait niet meer"; }
+}
+
+// ── bediening ──
+$("model").onchange = (e) => settingsChanged({ model: e.target.value });
+$("device").onchange = (e) => settingsChanged({ device: e.target.value });
+$("load").onclick = async () => { clearTimeout(saveTimer); await post("/api/settings", S.settings); post("/api/load").then(() => refresh()).catch(err); };
+for (const [id, v] of [["exaggeration", "exv"], ["cfg_weight", "cfgv"], ["temperature", "tv"]]) {
+  $(id).oninput = (e) => { $(v).textContent = Number(e.target.value).toFixed(2); settingsChanged({ [id]: Number(e.target.value) }); };
+}
+$("spell").onchange = (e) => settingsChanged({ spell: e.target.checked });
+$("replace").oninput = (e) => settingsChanged({ replace: e.target.value });
+$("call").oninput = (e) => { const p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); e.target.setSelectionRange(p, p); settingsChanged({ call: e.target.value }); renderReadme(); };
+$("nexttext").onclick = () => { readIdx = (readIdx + 1) % READ_TEXTS.length; renderReadme(); };
+$("nato_letters").onchange = (e) => settingsChanged({ nato_letters: e.target.value === "true" });
+$("opendvk").onclick = () => post("/api/open-dvk").catch(err);
+$("quit").onclick = async () => {
+  if (S.job.running && !confirm("Er loopt nog een taak. Toch afsluiten?")) return;
+  if (!S.job.running && !confirm("BoltVoice afsluiten? Het geladen model is daarna weg uit het geheugen.")) return;
+  clearTimeout(saveTimer); await post("/api/settings", S.settings).catch(() => {});
+  await post("/api/quit").catch(() => {});
+  clearInterval(poll);
+  document.body.innerHTML = '<p style="padding:2em">BoltVoice is afgesloten. Opnieuw starten: Startmenu → BoltVoice. Dit tabblad kun je sluiten.</p>';
+};
+$("letters").onclick = async () => { if (S.dvk.letters && !confirm("Bestaande letters en cijfers overschrijven?")) return;
+  clearTimeout(saveTimer); await post("/api/settings", S.settings); post("/api/letters").then(() => refresh()).catch(err); };
+$("all").onclick = async () => { if (!confirm("Alle F-toetsen met tekst maken en meteen opslaan in BoltStation?")) return;
+  clearTimeout(saveTimer); await post("/api/settings", S.settings); post("/api/macros").then(() => refresh()).catch(err); };
+$("freego").onclick = () => make($("free").value, $("freeout"), null, "", $("freego"));
+
+async function uploadRef(name, blob) {
+  const j = await api("/api/refs", { method: "POST", headers: { "X-Name": encodeURIComponent(name) }, body: blob });
+  S.refs = j.refs; settingsChanged({ ref: j.name }); renderRefs();
+}
+$("reffile").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const ext = f.name.slice(f.name.lastIndexOf("."));
+  const name = ($("refname").value.trim() || f.name.slice(0, f.name.lastIndexOf("."))) + ext;
+  try { await uploadRef(name, f); } catch (x) { err(x); } finally { e.target.value = ""; }
+};
+
+// Opnemen in de browser, als WAV (mono, 16 bit) naar de app
+$("rec").onclick = async () => {
+  const btn = $("rec");
+  let stream;
+  if (!navigator.mediaDevices) return err("Opnemen in de browser kan alleen op de server zelf (of via https). Neem op met een ander programma en kies het bestand.");
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { return err("Geen toegang tot de microfoon: " + e.message); }
+  const ctx = new AudioContext();
+  const src = ctx.createMediaStreamSource(stream);
+  const proc = ctx.createScriptProcessor(4096, 1, 1);
+  const chunks = [];
+  let recording = false;
+  proc.onaudioprocess = (ev) => { if (recording) chunks.push(new Float32Array(ev.inputBuffer.getChannelData(0))); };
+  src.connect(proc); proc.connect(ctx.destination);
+  const rm = $("readme"), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  btn.disabled = true;
+  // 2 s groen: klaarzitten (niet opgenomen); dan rood: 12 s opnemen
+  rm.classList.add("ready");
+  for (let s = 2; s > 0; s--) { btn.innerHTML = `<span class="go">● klaar… ${s}</span>`; await wait(1000); }
+  rm.classList.remove("ready"); rm.classList.add("on"); recording = true;
+  for (let s = 12; s > 0; s--) { btn.innerHTML = `<span class="rec">● ${s}</span>`; await wait(1000); }
+  recording = false; rm.classList.remove("on");
+  proc.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop());
+  const n = chunks.reduce((a, c) => a + c.length, 0), x = new Float32Array(n);
+  let o = 0; for (const c of chunks) { x.set(c, o); o += c.length; }
+  const rate = ctx.sampleRate; await ctx.close();
+  btn.disabled = false; btn.textContent = "Opnemen (12 s)";
+  const name = ($("refname").value.trim() || "mijn-stem") + ".wav";
+  try { await uploadRef(name, wav(x, rate)); } catch (e) { err(e); }
+};
+function wav(x, rate) {
+  const b = new ArrayBuffer(44 + x.length * 2), v = new DataView(b);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + x.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, x.length * 2, true);
+  for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+  return new Blob([b], { type: "audio/wav" });
+}
+
+refresh(true);
+const poll = setInterval(() => refresh(false), 1500);
+</script>
+</body>
+</html>
