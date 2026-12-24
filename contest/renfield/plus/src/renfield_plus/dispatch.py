@@ -156,6 +156,8 @@ class PacketHandler:
                 result = database.check_dupe_on_band(call, band)
             elif dupe_type == 3:
                 result = database.check_dupe_on_band_mode(call, band, mode)
+            elif dupe_type == 5 and hasattr(contest, "plus_check_dupe"):
+                result = {"isdupe": contest.plus_check_dupe(self.app, data)}
             elif dupe_type == 5:
                 specific = getattr(contest, "specific_contest_check_dupe", None)
                 if specific is not None and not hasattr(contest, "check_dupe"):
@@ -220,6 +222,7 @@ class PacketHandler:
         self.app.contest = module
         self.app.database.current_contest = module.cabrillo_name
         self.app.database.dupe_type = getattr(module, "dupe_type", 4)
+        self.app.database.dupe_scope = getattr(module, "dupe_scope", "")
         self.app.station = data.get("Station", {}) or {}
         self.app.contest_settings = data
         out.refresh |= {"contest", "contacts", "scoring"}
@@ -235,5 +238,6 @@ class PacketHandler:
         self.app.contest = module
         self.app.database.current_contest = module.cabrillo_name
         self.app.database.dupe_type = getattr(module, "dupe_type", 4)
+        self.app.database.dupe_scope = getattr(module, "dupe_scope", "")
         out.refresh |= {"contest", "contacts", "scoring"}
         out.messages.append(f"Active contest set to {name}")

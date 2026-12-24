@@ -118,6 +118,8 @@ class SafeDataBase(DataBase):
     # Dupe-regel van de contest: 1 per contest, 2 per band, 3 per band en mode. Bij een andere
     # waarde (geen regel, of per tijdvak) tellen alle QSO's.
     dupe_type = 4
+    # Bij dupe-regel 5 (eigen regel van de contest): SQL waarover een QSO één keer telt.
+    dupe_scope = ""
 
     # ------------------------------------------------------------------ setup
 
@@ -157,6 +159,7 @@ class SafeDataBase(DataBase):
         other.database = self.database
         other.current_contest = self.current_contest
         other.dupe_type = self.dupe_type
+        other.dupe_scope = self.dupe_scope
         other._columns = dict(self._columns)
         other._lock = threading.RLock()
         other._conn = None
@@ -551,6 +554,8 @@ class SafeDataBase(DataBase):
             2: "Call, Band",
             3: f"Call, Band, {MODE_GROUP}",
         }.get(self.dupe_type)
+        if self.dupe_type == 5 and self.dupe_scope:
+            scope = self.dupe_scope
         if scope is None:
             return "Points"
         return (
@@ -602,7 +607,7 @@ class SafeDataBase(DataBase):
                 log.error("get_statistics: %s", exception)
                 return []
 
-        return self._cached(("stats", self.current_contest, self.dupe_type), run)
+        return self._cached(("stats", self.current_contest, self.dupe_type, self.dupe_scope), run)
 
 
 def _install_simple_queries() -> None:
