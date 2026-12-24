@@ -87,6 +87,10 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 
 ## Renfield (multi-op)
 
+Renfield-plus hoeft maar op één pc: de master of een server. `install.ps1` installeert hem daarom alleen
+met `-Renfield` (bv. `.\scripts\install.ps1 -ContestOnly -Renfield`); ook bijwerken gaat alleen met `-Renfield`.
+De andere operator-pc's hebben alleen Not1MM-plus nodig.
+
 - `renfield-plus.exe` — het scherm in een terminalvenster.
 - `renfield-plus.exe --web 0.0.0.0 8000` — hetzelfde scherm als webpagina, voor iedereen op het LAN (en via
   je tailnet-router ook van buiten): `http://<pc>:8000`. Zonder `0.0.0.0` alleen op deze pc.

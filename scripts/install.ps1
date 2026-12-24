@@ -1,7 +1,7 @@
 ﻿# BoltStation — installatie op Windows x64
 #
 #   .\scripts\install.ps1 [-Dir C:\BoltStation] [-Port 4040] [-EngineOnly] [-AppOnly] [-ForceEngine]
-#                         [-NoContest] [-ContestOnly] [-ForceContest] [-GeenBureaublad] [-Voice] [-NoVoice]
+#                         [-NoContest] [-ContestOnly] [-ForceContest] [-GeenBureaublad] [-Voice] [-NoVoice] [-Renfield]
 #
 # De engine wordt alleen opnieuw gebouwd als engine.lock of engine-patches\ veranderd
 # zijn sinds de vorige keer (of met -ForceEngine). -AppOnly slaat de engine altijd over.
@@ -12,13 +12,15 @@
 # 4. bouwt de BoltStation-app (Node 20+, Rust en VS Build Tools nodig; overslaan met -EngineOnly)
 # 5. schrijft config\engine.json en start.bat
 # 6. bouwt de BoltContestSuite (Python 3.11+ nodig; overslaan met -NoContest):
-#    Not1MM-plus, Renfield-plus en BoltCluster in <Dir>\not1mm-plus, \renfield-plus en \boltcluster.
+#    Not1MM-plus en BoltCluster in <Dir>\not1mm-plus en \boltcluster.
+#    Renfield-plus (<Dir>\renfield-plus) is een optie: alleen met -Renfield, want die hoeft maar op
+#    één pc (de master of een server). Ook bijwerken alleen met -Renfield.
 #    -ContestOnly: alleen stap 6 (engine en app blijven zoals ze zijn).
 #    Alleen opnieuw gebouwd als hun bron in de repo veranderd is (of met -ForceContest).
 #    De data-map van elk programma blijft staan.
 # 7. BoltVoice (Chatterbox-spraak voor de DVK-macro's), alleen op verzoek: -Voice.
-#    Groot (PyTorch + ~3 GB model bij de eerste start), daarom niet standaard. Staat het er eenmaal
-#    (<Dir>\boltvoice\venv), dan wordt het bij elke install bijgewerkt; -NoVoice slaat het over.
+#    Groot (PyTorch + ~3 GB model bij de eerste start), daarom niet standaard: ook bijwerken alleen
+#    met -Voice. Zonder -Voice blijft een bestaande BoltVoice zoals hij is.
 #    Alleen met een NVIDIA-kaart die PyTorch aankan (compute 5.0+, 4 GB) komt de CUDA-build erin.
 # 8. snelkoppelingen: Startmenu-map "BoltContestSuite" en het bureaublad (-GeenBureaublad: alleen Startmenu)
 param(
@@ -32,7 +34,8 @@ param(
     [switch]$ForceContest,
     [switch]$GeenBureaublad,
     [switch]$Voice,
-    [switch]$NoVoice
+    [switch]$NoVoice,
+    [switch]$Renfield
 )
 $ErrorActionPreference = "Stop"
 
@@ -212,7 +215,7 @@ if exist "frontend\BoltStation.exe" (
 if ($NoContest -or $EngineOnly) {
     Write-Host "── 6/6 BoltContestSuite overgeslagen" -ForegroundColor Yellow
 } else {
-    Write-Host "── 6/6 BoltContestSuite (Not1MM-plus, Renfield-plus, BoltCluster)" -ForegroundColor Yellow
+    Write-Host "── 6/6 BoltContestSuite (Not1MM-plus, BoltCluster$(if ($Renfield) { ', Renfield-plus' }))" -ForegroundColor Yellow
     # Python 3.11 of nieuwer: liefst via de py-launcher
     $Py = $null
     $oldEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
@@ -297,6 +300,11 @@ if ($NoContest -or $EngineOnly) {
             $stampFile = Join-Path $Dir "$app\.boltstation-build"
             $stamp = SrcStamp ($a.src | ForEach-Object { Join-Path $RepoDir $_ })
             $exe = Join-Path $Dir "$app\$($a.exe).exe"
+            if ($app -eq "renfield-plus" -and -not $Renfield) {
+                if (Test-Path $exe) { Write-Host "   ${app}: optie, niet bijgewerkt (bijwerken met -Renfield)" -ForegroundColor DarkGray }
+                else { Write-Host "   ${app}: optie, niet geïnstalleerd (alleen op de master- of server-pc: -Renfield)" -ForegroundColor DarkGray }
+                continue
+            }
             if (-not $ForceContest -and (Test-Path $exe) -and (Test-Path $stampFile) -and ((Get-Content $stampFile -Raw).Trim() -eq $stamp)) {
                 Write-Host "   ${app}: ongewijzigd, overgeslagen"
                 continue
@@ -362,7 +370,10 @@ if ($NoContest -or $EngineOnly) {
 $VoiceDir = Join-Path $Dir "boltvoice"
 $VoiceVenv = Join-Path $VoiceDir "venv"
 if ($Voice -and $NoVoice) { throw "-Voice gaat niet samen met -NoVoice." }
-if (-not $NoVoice -and -not $EngineOnly -and ($Voice -or (Test-Path $VoiceVenv))) {
+if ((Test-Path $VoiceVenv) -and -not $Voice -and -not $NoVoice) {
+    Write-Host "── 7 BoltVoice niet bijgewerkt (optioneel; bijwerken met -Voice)" -ForegroundColor DarkGray
+}
+if ($Voice -and -not $EngineOnly) {
     Write-Host "── 7 BoltVoice (Chatterbox-spraak, Engels)" -ForegroundColor Yellow
     $VSrc = Join-Path $RepoDir "contest\boltvoice"
     $VPyw = Join-Path $VoiceVenv "Scripts\pythonw.exe"
@@ -460,6 +471,7 @@ if (-not $EngineOnly) {
 
 if (-not $ContestOnly) { Write-Host "`nKlaar. Starten: $Dir\start.bat of via het Startmenu." -ForegroundColor Green } else { Write-Host "`nKlaar." -ForegroundColor Green }
 if (-not $NoContest -and -not $EngineOnly) {
-    Write-Host "Contest-programma's: $Dir\not1mm-plus\not1mm-plus.exe, $Dir\renfield-plus\renfield-plus.exe, $Dir\boltcluster\boltcluster.exe" -ForegroundColor Green
+    Write-Host "Contest-programma's: $Dir\not1mm-plus\not1mm-plus.exe, $Dir\boltcluster\boltcluster.exe" -ForegroundColor Green
+    if (Test-Path (Join-Path $Dir "renfield-plus\renfield-plus.exe")) { Write-Host "Renfield-plus: $Dir\renfield-plus\renfield-plus.exe" -ForegroundColor Green }
 }
 if (Test-Path (Join-Path $Dir "boltvoice\boltvoice.bat")) { Write-Host "Spraak (Chatterbox): $Dir\boltvoice\boltvoice.bat" -ForegroundColor Green }

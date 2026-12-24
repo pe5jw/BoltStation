@@ -13,7 +13,7 @@ BoltStation en de Piper-stemmen blijven zoals ze zijn; BoltVoice schrijft alleen
 - Met een NVIDIA-kaart komt PyTorch met CUDA erin (snel); zonder rekent hij op de processor (traag).
 - Groot: PyTorch en Chatterbox samen 2–5 GB in `C:\BoltStation\boltvoice\venv`, plus ~3 GB model
   dat bij het eerste **Laden** wordt gedownload naar `boltvoice\data\models`. Daarna offline.
-- Daarna wordt BoltVoice bij elke `install.ps1` bijgewerkt; `-NoVoice` slaat hem over.
+- BoltVoice is een optie: zonder `-Voice` installeert of werkt `install.ps1` hem niet bij (een bestaande blijft staan).
 - Starten: Startmenu → **BoltVoice**, of `C:\BoltStation\boltvoice\boltvoice.bat`. De pagina
   opent in de browser op http://127.0.0.1:8076/.
 
