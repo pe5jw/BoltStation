@@ -189,7 +189,8 @@ class Suite:
             place.app.ask(
                 "setup",
                 station={"Call": self.me.call, "Operator": self.me.call, "Name": "Suite Test",
-                         "GridSquare": self.me.grid},
+                         "GridSquare": self.me.grid, "Address1": "Teststraat 1",
+                         "City": "Testdorp", "Zip": "1234 AB"},
                 contest={"contest": "pacc", "operator_class": "MULTI-OP",
                          "transmitter": "UNLIMITED", "band": "ALL", "mode": "MIXED",
                          "power": "HIGH", "assisted": "ASSISTED", "exchange": self.plan.exchange,
@@ -495,11 +496,51 @@ class Suite:
         due = self.plan.rules.judge([qso for qso, _r, _o in everything], self.me)
         self.checks.same(group, "Cabrillo van Renfield: aantal QSO's",
                          sum(line.startswith("QSO:") for line in lines), len(everything))
-        modes = [line.split()[2] for line in lines if line.startswith("QSO:")]
-        self.checks.same(group, "Cabrillo van Renfield: modes CW en PH", sorted(modes), sorted(
-            "CW" if qso.mode == "CW" else "PH" for qso, _r, _o in everything))
+        self.check_standard(group, lines, everything)
         claimed = [line.split(":")[1].strip() for line in lines if line.startswith("CLAIMED-SCORE")]
         self.checks.same(group, "Cabrillo van Renfield: score", claimed, [str(due.score)])
+
+    def check_standard(self, group: str, lines: list[str], everything) -> None:
+        """De Cabrillo-standaard (wwrof.org/cabrillo) en reglement 6.1 en 11 van de PACC."""
+        checks, name = self.checks, "Cabrillo volgens standaard en PACC"
+        header = [line for line in lines if not line.startswith("QSO:")]
+        tags: dict[str, str] = {}
+        for line in header:
+            tag, _, value = line.partition(":")
+            tags[tag] = f"{tags[tag]}, {value.strip()}" if tag in tags else value.strip()
+            checks.add(group, f"{name}: kopregels hooguit 75 tekens", len(line) <= 75, line)
+        checks.same(group, f"{name}: begin en eind", (lines[0], lines[-1]),
+                    ("START-OF-LOG: 3.0", "END-OF-LOG:"))
+        expected = {
+            "CONTEST": "PACC", "CALLSIGN": self.me.call, "CATEGORY-OPERATOR": "MULTI-OP",
+            "CATEGORY-TRANSMITTER": "UNLIMITED", "CATEGORY-BAND": "ALL", "CATEGORY-POWER": "HIGH",
+            "CATEGORY-MODE": "MIXED", "LOCATION": "DX",
+        }
+        checks.same(group, f"{name}: categorie en station", {t: tags.get(t) for t in expected},
+                    expected)
+        for tag in ("NAME", "ADDRESS", "ADDRESS-CITY", "ADDRESS-POSTALCODE", "ADDRESS-COUNTRY"):
+            checks.add(group, f"{name}: naam en adres", tags.get(tag), f"{tag} is leeg")
+        checks.same(group, f"{name}: alle operators", sorted(tags["OPERATORS"].split(", ")),
+                    sorted({operator for _q, _r, operator in everything}))
+        found = [line.rstrip() for line in lines if line.startswith("QSO:")]
+        times = [line[14:29] for line in found]
+        checks.add(group, f"{name}: op volgorde van tijd", times == sorted(times),
+                   "niet op volgorde")
+        expected_lines = []
+        for qso, row, _operator in everything:
+            mode, rst = ("CW", "599") if qso.mode == "CW" else ("PH", "59")
+            sent, received = (str(value).zfill(3) if str(value).isdigit() else str(value)
+                              for value in (row["SentNr"], qso.received))
+            moment = row["TS"]
+            due = (f"QSO: {KHZ[qso.band][qso.mode]:>5} {mode} {moment[:10]} "
+                   f"{moment[11:13]}{moment[14:16]} {self.me.call:<13} {rst:<3} {sent:<6} "
+                   f"{qso.he.call:<13} {rst:<3} {received:<6}")
+            if len(self.places) > 1:  # reglement 11.10: het nummer van de zender
+                due += f" {qso.station}"
+            expected_lines.append(due.rstrip())
+        # QSO's in dezelfde seconde hebben geen vaste volgorde.
+        for line, due in zip(sorted(found), sorted(expected_lines), strict=False):
+            checks.same(group, f"{name}: elke QSO-regel", line, due)
 
     def pictures(self) -> None:
         with contextlib.suppress(AppError):
