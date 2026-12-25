@@ -177,7 +177,8 @@ def _jidx_country(app) -> str:
 
 def _jidx_other(app) -> str:
     if entrant_is(app, "JA"):
-        return _when(f"CountryPrefix NOT IN {_JAPAN}", ZONE)
+        # De ontvangen zone: die van de landenlijst klopt niet voor bv. N8BJQ/4.
+        return _when(f"CountryPrefix NOT IN {_JAPAN} AND {_NR} <> ''", f"CAST({_NR} AS INTEGER)")
     return _when(f"CountryPrefix IN {_JAPAN} AND Points > 0", _NR)
 
 
