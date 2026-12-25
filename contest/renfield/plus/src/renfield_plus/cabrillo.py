@@ -2,20 +2,55 @@
 
 De plug-ins schrijven regel voor regel met ``output_cabrillo_line``; daar zit deze laag tussen.
 Standaard: https://wwrof.org/cabrillo/ ; PACC: reglement 6.1 (nummers vanaf 001) en 11.10 (bij
-multi-op het nummer van de zender die het QSO maakte).
+multi-op het nummer van de zender die het QSO maakte); CQ WW: https://cqww.com/cabrillo.htm
+(alleen bij multi-one en multi-two, altijd 0 of 1).
 """
 
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 WIDTH = 75  # langste kopregel volgens de standaard
+COLUMN = 80  # daarachter staat het zendernummer
+CQ_WW = ("cq_ww_cw", "cq_ww_ssb", "cq_ww_rtty")
 
 
-def transmitters(log: list[dict]) -> dict[str, int]:
-    """Zendernummer per werkplek: 0, 1, ... op volgorde van naam."""
-    names = sorted({str(contact.get("NetBiosName") or "") for contact in log})
-    return {name: number for number, name in enumerate(names)}
+def _place(contact: dict) -> str:
+    return str(contact.get("NetBiosName") or "")
+
+
+def transmitters(log: list[dict], category: str = "") -> dict[str, int]:
+    """Zendernummer per werkplek: 0, 1, ... op volgorde van naam.
+
+    Bij multi-one is 0 het run-station en 1 het multiplier-station. Dat laatste mag geen CQ geven,
+    dus de werkplek met de meeste QSO's in Run is het run-station.
+    """
+    names = sorted({_place(contact) for contact in log})
+    if category == "ONE":
+        runs = Counter(_place(c) for c in log if str(c.get("IsRunQSO")) in ("1", "True"))
+        names.sort(key=lambda name: -runs[name])
+    last = 1 if category in ("ONE", "TWO") else len(names)
+    return {name: min(number, last) for number, name in enumerate(names)}
+
+
+def numbers_for(contest: str, app, log: list[dict]) -> dict[str, int]:
+    """De zendernummers die in dit log moeten komen; leeg als de contest ze niet vraagt."""
+    settings = app.contest_settings or {}
+    category = settings.get("TransmitterCategory", "")
+    numbers = transmitters(log, category)
+    if contest == "pacc":
+        wanted = len(numbers) > 1
+    else:
+        wanted = settings.get("OperatorCategory") == "MULTI-OP" and category in ("ONE", "TWO")
+    if not wanted:
+        return {}
+    app.log_info("Zendernummers in Cabrillo: "
+                 + ", ".join(f"{name} = {number}" for name, number in numbers.items()))
+    if category in ("ONE", "TWO") and len(numbers) > 2:
+        app.log_info(f"LET OP: {len(numbers)} werkplekken bij multi-{category.lower()}; "
+                     "controleer de zendernummers.")
+    return numbers
 
 
 def operator_lines(line: str) -> list[str]:
@@ -50,12 +85,14 @@ def pacc_line(contact: dict, transmitter: int | None) -> str:
     return line.rstrip() if transmitter is None else f"{line} {transmitter}"
 
 
-def improve(module, pacc: bool = False):
+def improve(module, contest: str = ""):
     """Zet deze laag in een plug-in (één keer)."""
     write = getattr(module, "output_cabrillo_line", None)
     if write is None or getattr(write, "improved", False):
         return module
+    pacc, cq_ww = contest == "pacc", contest in CQ_WW
     lines: list[str] = []  # de QSO-regels van de PACC die nog geschreven moeten worden
+    numbers: list[int] = []  # en voor CQ WW de zendernummers van die regels
 
     def output_cabrillo_line(line, *args):
         if line.startswith("OPERATORS:"):
@@ -67,21 +104,26 @@ def improve(module, pacc: bool = False):
         if pacc and line.strip() == "LOCATION:":
             line = "LOCATION: DX"  # buiten de VS en Canada
         # Cabrillo kent voor spraak alleen PH, maar Not1MM logt SSB.
-        write(re.sub(r"^(QSO: +\S+ )SSB ", r"\1PH ", line), *args)
+        line = re.sub(r"^(QSO: +\S+ )SSB ", r"\1PH ", line)
+        if cq_ww and line.startswith("QSO:"):
+            if contest == "cq_ww_rtty":  # de plug-in schrijft zone en staat aan elkaar
+                line = re.sub(r" (\d\d)([A-Za-z]+ *)$", r" \1 \2", line)
+            if numbers:
+                line = f"{line:<{COLUMN - 1}} {numbers.pop(0)}"
+        write(line, *args)
 
     output_cabrillo_line.improved = True
     module.output_cabrillo_line = output_cabrillo_line
-    if pacc:
+    if pacc or cq_ww:
         original = module.cabrillo
 
         def cabrillo(app, file_encoding):
             log = app.database.fetch_all_contacts_asc()
-            numbers = transmitters(log)
-            multi = len(numbers) > 1
-            lines[:] = [
-                pacc_line(c, numbers[str(c.get("NetBiosName") or "")] if multi else None)
-                for c in log
-            ]
+            places = numbers_for(contest, app, log)
+            if pacc:
+                lines[:] = [pacc_line(c, places.get(_place(c))) for c in log]
+            elif places:
+                numbers[:] = [places[_place(c)] for c in log]
             original(app, file_encoding)
 
         module.cabrillo = cabrillo

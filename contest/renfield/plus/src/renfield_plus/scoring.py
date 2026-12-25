@@ -381,10 +381,10 @@ def load_contest(name: str, load_plugin: Callable[[str], object]):
 
         if name in not1mm_contests.CONTESTS:
             return not1mm_contests.load(name)
-        return cabrillo.improve(load_plugin(name), name == "pacc")
+        return cabrillo.improve(load_plugin(name), name)
     original = load_plugin(rule.template or name)
     # Een eigen kopie: het origineel (en een contest met dezelfde sjabloon) blijft zoals het is.
     module = importlib.util.module_from_spec(original.__spec__)
     original.__spec__.loader.exec_module(module)
     _install(module, rule)
-    return cabrillo.improve(module, name == "pacc")
+    return cabrillo.improve(module, name)

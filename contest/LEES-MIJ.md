@@ -140,7 +140,10 @@ heeft. Not1MM vraagt met `LSB` of `USB`, maar in het log staat `SSB`. Alleen de 
 
 Cabrillo: spraak staat er als `PH` in, een lange lijst operators komt op meer `OPERATORS`-regels. Bij de PACC staat
 bij meer werkplekken achter elk QSO het zendernummer (reglement 11.10): 0, 1, 2, ... op volgorde van de computernaam.
-Volgnummers staan er als `001` in. Vul in Not1MM je adres in, want de PACC vraagt dat in de kop.
+CQ WW CW, SSB en RTTY krijgen het zendernummer bij multi-one en multi-two. Bij multi-one is 0 het run-station en 1 het
+multiplier-station: Renfield-plus neemt de pc met de meeste QSO's in Run als run-station. Bij multi-two gaat het op
+volgorde van de computernaam. Bij het opslaan staat in het venster van Renfield welke pc welk nummer kreeg.
+Volgnummers staan bij de PACC als `001` in het log. Vul in Not1MM je adres in, want de PACC vraagt dat in de kop.
 
 ## Broncode en licentie
 
