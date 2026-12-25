@@ -138,6 +138,10 @@ vermenigvuldigde met het aantal band-mode-combinaties.
 Dupe-melding tussen werkplekken: Renfield-plus antwoordt nu ook in SSB goed als een andere werkplek het station al
 heeft. Not1MM vraagt met `LSB` of `USB`, maar in het log staat `SSB`. Alleen de melding was fout, de score niet.
 
+Cabrillo: spraak staat er als `PH` in, een lange lijst operators komt op meer `OPERATORS`-regels. Bij de PACC staat
+bij meer werkplekken achter elk QSO het zendernummer (reglement 11.10): 0, 1, 2, ... op volgorde van de computernaam.
+Volgnummers staan er als `001` in. Vul in Not1MM je adres in, want de PACC vraagt dat in de kop.
+
 ## Broncode en licentie
 
 Not1MM en Renfield: GNU GPL v3, © Michael Bridak (K6GTE) en bijdragers. Bron: de commit in `BRON.txt`
