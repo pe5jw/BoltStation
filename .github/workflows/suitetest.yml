@@ -1,0 +1,74 @@
+# Werkt de hele BoltContestSuite samen? Start Not1MM-plus (zes keer), Renfield-plus, BoltCluster en
+# de engine echt, en speelt een PACC multi-multi na. Rood is: er klopt iets niet, zie de samenvatting.
+name: suitetest
+
+on:
+  workflow_dispatch:
+    inputs:
+      qso:
+        description: Aantal QSO's
+        default: "288"
+      zaad:
+        description: Ander getal geeft een ander log
+        default: "1"
+  pull_request:
+    paths:
+      - contest/**
+      - "!contest/boltvoice/**"
+      - engine-patches/**
+      - engine.lock
+      - .github/workflows/suitetest.yml
+
+permissions:
+  contents: read
+
+jobs:
+  pacc:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Apps ophalen en patchen
+        run: |
+          bash contest/fetch.sh not1mm sim/not1mm
+          bash contest/fetch.sh renfield sim/renfield
+          bash scripts/ci/fetch-engine.sh sim/engine-src
+      - name: Installeren
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq libegl1 libportaudio2
+          fi
+          python -m pip install -q ./sim/not1mm ./sim/renfield websockets ruff
+          python -m pip install -q ./contest/renfield/plus
+          dotnet publish sim/engine-src/StationEngine/StationEngine.csproj -c Release --self-contained false -o sim/engine --nologo -v q
+      - name: Controle van de code
+        run: ruff check --output-format github contest/suitetest
+      - name: PACC naspelen
+        working-directory: contest/suitetest
+        env:
+          QSO: ${{ inputs.qso || '288' }}
+          ZAAD: ${{ inputs.zaad || '1' }}
+        run: |
+          EXE=../../sim/engine/StationEngine; [ "$RUNNER_OS" = Windows ] && EXE=$EXE.exe
+          python -u -m suitetest --qso "$QSO" --zaad "$ZAAD" --engine "$EXE" --rapport uit
+      - name: Rapport in de samenvatting
+        if: always()
+        run: cat contest/suitetest/uit/rapport.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suitetest-${{ matrix.os }}
+          path: contest/suitetest/uit
