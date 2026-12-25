@@ -385,21 +385,34 @@ def _points_ta(app) -> int:
     return sum(max(stations.values()) for stations in worked.values())
 
 
+def _wia_value(band: float, mode: str, when: datetime) -> int:
+    """Punten van een geldig QSO (regel 10): 160 m en vanaf 23 cm dubbel, CW en RTTY dubbel, 01:00-06:00 driedubbel."""
+    local = when.replace(tzinfo=UTC).astimezone()
+    value = 2 if band == 1.8 or band >= 1240 else 1
+    value *= 2 if mode == "CW" else 1
+    return value * (3 if 100 <= local.hour * 100 + local.minute <= 600 else 1)
+
+
 def _points_wia(app) -> int:
-    """Zelfde call, band en mode telt opnieuw na drie uur (eigen dupe-regel)."""
+    """Zelfde call, band en mode telt opnieuw na drie uur, over alle werkplekken samen.
+
+    Een werkplek geeft 0 punten binnen drie uur na het eigen vorige QSO. Was dat vorige QSO zelf
+    een dupe van een andere werkplek, dan is dit QSO toch geldig: dan rekenen we de punten uit.
+    """
     last: dict = {}
     total = 0
     mode = _sql(MODE_WIA)
     for row in _rows(app, f"upper(Call) as C, Band, {mode} as M, TS, Points"):
         pts = int(row.get("Points") or 0)
-        if not pts:
-            continue
         key = (row["C"], row["Band"], row["M"])
         when = datetime.strptime(str(row["TS"])[:19], "%Y-%m-%d %H:%M:%S")
-        if key in last and (when - last[key]).total_seconds() < 3 * 3600:
-            continue
-        last[key] = when
-        total += pts
+        if key in last:
+            if (when - last[key]).total_seconds() < 3 * 3600:
+                continue
+            pts = pts or _wia_value(float(row["Band"] or 0), row["M"], when)
+        if pts:
+            last[key] = when
+            total += pts
     return total
 
 

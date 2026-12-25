@@ -127,6 +127,15 @@ def test_wia_three_hour_rule(tmp_path):
     assert not module.plus_check_dupe(app, {"Call": "VK2AA", "Band": "14", "Mode": "CW", "TS": "2026-11-28 14:31:00"})
 
 
+def test_wia_dupe_of_a_dupe_counts_again(tmp_path):
+    # s2 geeft het laatste QSO 0 punten (dupe van 10:00), maar dat van 10:00 was zelf een dupe van s1.
+    rows = [q("VK2AA", "2026-11-28 08:00:00", band="1.8", points=4),
+            q("VK2AA", "2026-11-28 10:00:00", band="1.8", points=4, station="s2"),
+            q("VK2AA", "2026-11-28 11:30:00", band="1.8", points=0, station="s2")]
+    app, module = app_for(tmp_path, "wia_remembrance", rows)
+    assert module.calc_score(app) in (8, 16)  # 01:00-06:00 op de pc telt driedubbel
+
+
 def test_beru_bonus_per_call_area_over_all_stations(tmp_path):
     # Elke werkplek gaf zijn eigen eerste drie QSO's met VK2 de bonus (10 + 20); samen mogen het er drie zijn.
     rows = [q(f"VK2A{i}", f"2026-11-28 10:0{i}:00", points=30, station=f"s{i % 2}", IsMultiplier2=1,
