@@ -1,6 +1,7 @@
 """De eigen telregels (scoring.py): over alle werkplekken heen, volgens het reglement."""
 
 import importlib
+import io
 import re
 from types import SimpleNamespace
 
@@ -265,3 +266,16 @@ def test_cabrillo_has_the_right_name_and_score(app, tmp_path, monkeypatch, name)
     assert len(lines) == 2  # dupes blijven in het log staan
     if name != "sac_cw":
         assert "C08" in lines[0]
+
+
+@pytest.mark.parametrize("name", ["pacc", "cq_ww_ssb"])
+def test_cabrillo_writes_ssb_as_ph(name):
+    """Not1MM stuurt mode SSB; een Cabrillo-robot verwacht PH."""
+    out = io.StringIO()
+    module = contest(name)
+    for line in ("QSO: 14200 SSB 2026-02-14 1200 PA0SIM", "QSO:  7020 CW 2026-02-14 1200 PA0SSB",
+                 "NAME: SSB "):
+        module.output_cabrillo_line(line, "\n", out, "ascii")
+    assert out.getvalue().splitlines() == [
+        "QSO: 14200 PH 2026-02-14 1200 PA0SIM", "QSO:  7020 CW 2026-02-14 1200 PA0SSB", "NAME: SSB ",
+    ]

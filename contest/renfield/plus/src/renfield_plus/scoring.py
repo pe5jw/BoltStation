@@ -369,6 +369,20 @@ def _install(module, rule: Rule) -> None:
         module.calc_score = lambda app: round(_points(app) * rule.factor(app))
 
 
+def _phone_as_ph(module):
+    """Cabrillo kent voor spraak alleen PH, maar Not1MM logt SSB en de plug-ins zetten dat niet om."""
+    write = getattr(module, "output_cabrillo_line", None)
+    if write is None or getattr(write, "phone_as_ph", False):
+        return module
+
+    def output_cabrillo_line(line, *args):
+        write(re.sub(r"^(QSO: +\S+ )SSB ", r"\1PH ", line), *args)
+
+    output_cabrillo_line.phone_as_ph = True
+    module.output_cabrillo_line = output_cabrillo_line
+    return module
+
+
 def load_contest(name: str, load_plugin: Callable[[str], object]):
     """De plug-in voor ``name``, met de telling uit ``RULES`` als die er is.
 
@@ -380,10 +394,10 @@ def load_contest(name: str, load_plugin: Callable[[str], object]):
 
         if name in not1mm_contests.CONTESTS:
             return not1mm_contests.load(name)
-        return load_plugin(name)
+        return _phone_as_ph(load_plugin(name))
     original = load_plugin(rule.template or name)
     # Een eigen kopie: het origineel (en een contest met dezelfde sjabloon) blijft zoals het is.
     module = importlib.util.module_from_spec(original.__spec__)
     original.__spec__.loader.exec_module(module)
     _install(module, rule)
-    return module
+    return _phone_as_ph(module)
