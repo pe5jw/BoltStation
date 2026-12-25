@@ -110,9 +110,22 @@ def rules_text(rules: Rules) -> str:
         lines.append(f"  Punten: {row['points']}" + (f"  als {row['if']}" if "if" in row else ""))
     for row in rules.mults:
         lines.append(
-            f"  Multiplier {row['name']}: {row['key']}, per {_per(row['per'])}"
+            f"  Multiplier {row['name']}: {row['key']}, per {_per(row.get('per', ''))}"
             + (f"  als {row['if']}" if "if" in row else "")
         )
+    for row in rules.bonus:
+        lines.append(
+            f"  Bonus: {row['points']} punten voor de eerste {row.get('first', 1)} per {row['key']}, "
+            f"per {_per(row.get('per', ''))}" + (f"  als {row['if']}" if "if" in row else "")
+        )
+    if rules.period:
+        lines.append(f"  Tijdvak: {rules.period} minuten, vanaf {rules.period_start} UTC")
+    if rules.interval:
+        lines.append(f"  Hetzelfde station telt opnieuw na {rules.interval} minuten")
+    if rules.best:
+        lines.append("  Van QSO's met hetzelfde station telt het beste")
+    if rules.split:
+        lines.append(f"  Apart geteld per: {rules.split}")
     lines.append(f"  Score: {rules.score}")
     lines += [f'  Citaat: "{quote}"' for quote in rules.quotes]
     if rules.notes:
@@ -121,9 +134,9 @@ def rules_text(rules: Rules) -> str:
 
 
 def _per(text: str) -> str:
-    return {"": "contest", "contest": "contest", "band": "band", "mode": "mode"}.get(
-        text, "band en mode"
-    )
+    names = {"contest": "contest", "band": "band", "mode": "mode", "period": "tijdvak"}
+    parts = [names[part] for part in text.split("+") if part] or ["contest"]
+    return " en ".join([", ".join(parts[:-1]), parts[-1]] if parts[1:] else parts)
 
 
 def as_markdown(reports: list[Report], links: list[Link]) -> str:

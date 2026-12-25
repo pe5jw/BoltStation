@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from contestsim import rulecheck
+from contestsim import report, rulecheck
 from contestsim.generate import SCENARIOS, simulate
 from contestsim.rules import Qso, RuleError, distance, load_all, started_km
 from contestsim.world import SPECIALS, World, exact, own_station
@@ -178,3 +178,11 @@ def test_wachtpagina_is_geen_gewijzigd_reglement(monkeypatch, capsys):
     assert "NIET BEREIKBAAR" in capsys.readouterr().out
     monkeypatch.setattr(rulecheck, "fetch", lambda url: "Two points per QSO")
     assert rulecheck.check([rules]) == 1
+
+
+@pytest.mark.parametrize("contest", KNOWN)
+def test_elk_reglement_is_te_lezen(contest):
+    rules, _ = KNOWN[contest]
+    text = report.rules_text(rules)
+    assert rules.source in text
+    assert text.count("Multiplier ") == len(rules.mults)
