@@ -1,0 +1,11 @@
+name = "cqws"
+source = "https://www.escoteiros.org.br/wp-content/uploads/2026/02/Boletim_CQWS_2026_ingles.pdf"
+read = "2026-12-25"
+contests = []
+bands = [14]
+dupe = "band"
+sides = []
+focus = []
+score = 'points'
+exchange = [{ send = '-' }]
+points = [{ points = 1 }]

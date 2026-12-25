@@ -1,0 +1,11 @@
+name = "es_field_day"
+source = "https://www.erau.ee/images/LL/ES_LL_Valipaev_juhend.pdf"
+read = "2026-12-25"
+contests = []
+bands = [14]
+dupe = "band"
+sides = []
+focus = []
+score = 'points'
+exchange = [{ send = '-' }]
+points = [{ points = 1 }]

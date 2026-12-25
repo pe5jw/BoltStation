@@ -127,7 +127,7 @@ jobs:
         working-directory: contest/simulator/uit
         run: |
           for f in *-telling.txt; do
-            echo "=== ${f%-telling.txt}"; head -c 14000 "$f"; echo
+            echo "=== ${f%-telling.txt}"; head -c 30000 "$f"; echo
           done
       - uses: actions/upload-artifact@v4
         if: always()

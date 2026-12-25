@@ -1,0 +1,11 @@
+name = "rda_contest"
+source = "https://www.rdaward.org/rdac.htm"
+read = "2026-12-25"
+contests = []
+bands = [14]
+dupe = "band"
+sides = []
+focus = []
+score = 'points'
+exchange = [{ send = '-' }]
+points = [{ points = 1 }]

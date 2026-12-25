@@ -1,0 +1,11 @@
+name = "na_sprint_cw"
+source = "https://ncjweb.com/Sprint-Rules.pdf"
+read = "2026-12-25"
+contests = []
+bands = [14]
+dupe = "band"
+sides = []
+focus = []
+score = 'points'
+exchange = [{ send = '-' }]
+points = [{ points = 1 }]

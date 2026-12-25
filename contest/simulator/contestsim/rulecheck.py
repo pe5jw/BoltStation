@@ -20,7 +20,8 @@ AGENT = "Mozilla/5.0 (compatible; contest-rule-check)"
 
 
 SCORING = re.compile(
-    r"multipl|\bpoints?\b|\bscor|punkt|punti|dupe|duplicate|once|each band|per band|exchange", re.I
+    r"multipl|\bpoints?\b|\bscor|punkt|punti|dupe|duplicate|once|each band|per band|exchange"
+    r"|poäng|kordaja|boonus|staaž|staaz|\bpontos?\b|очк|множит|повторн", re.I
 )
 
 
