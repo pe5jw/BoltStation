@@ -9,6 +9,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from . import plan
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
@@ -21,12 +23,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--diensten", type=int, default=4, help="operatorwissels per werkplek")
     parser.add_argument("--qso", type=int, default=288, help="aantal QSO's (standaard 288)")
     parser.add_argument("--zaad", type=int, default=1, help="ander getal geeft een ander log")
+    parser.add_argument("--land", default="PA", choices=plan.SIDES,
+                        help="land van het eigen station (standaard PA; bv. DL)")
     parser.add_argument("--vensters", action="store_true", help="laat de vensters van Not1MM zien")
     parser.add_argument("--engine", type=Path, help="pad naar StationEngine: test die ook")
     parser.add_argument("--rapport", type=Path, help="bewaar rapport, logs en schermafdrukken hier")
     args = parser.parse_args(argv)
 
-    from . import plan
     from .suite import Suite
 
     if args.engine and not args.engine.is_file():
@@ -34,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # ruim dan ook de apps op
     folder = Path(tempfile.mkdtemp(prefix="suitetest-"))
     try:
-        script = plan.make(args.stations, args.diensten, args.qso, args.zaad)
+        script = plan.make(args.stations, args.diensten, args.qso, args.zaad, args.land)
         print(f"{args.stations} werkplekken, {script.qsos()} QSO's. De apps worden gestart...")
         engine = args.engine.resolve() if args.engine else None
         checks = Suite(script, folder, args.vensters, engine).run()

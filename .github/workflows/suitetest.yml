@@ -28,6 +28,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-latest]
+        land: [PA, DL]  # een Nederlands station geeft zijn provincie, een buitenlands een volgnummer
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -63,12 +64,12 @@ jobs:
           ZAAD: ${{ inputs.zaad || '1' }}
         run: |
           EXE=../../sim/engine/StationEngine; [ "$RUNNER_OS" = Windows ] && EXE=$EXE.exe
-          python -u -m suitetest --qso "$QSO" --zaad "$ZAAD" --engine "$EXE" --rapport uit
+          python -u -m suitetest --land ${{ matrix.land }} --qso "$QSO" --zaad "$ZAAD" --engine "$EXE" --rapport uit
       - name: Rapport in de samenvatting
         if: always()
         run: cat contest/suitetest/uit/rapport.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: suitetest-${{ matrix.os }}
+          name: suitetest-${{ matrix.os }}-${{ matrix.land }}
           path: contest/suitetest/uit

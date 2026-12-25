@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import random
 import socket
 import sqlite3
 import subprocess
@@ -23,10 +24,8 @@ from .link import AppError, Server
 from .plan import (
     FULL,
     KHZ,
-    ME,
     METERS,
     NONE,
-    OPERATORS,
     PART,
     PART_KEYS,
     STATION,
@@ -43,9 +42,20 @@ MODE_NAMES = {"CW": {"CW", "CWL", "CWU", "CW-L", "CW-U"}, "SSB": {"USB", "LSB"}}
 
 
 def free_port(kind=socket.SOCK_STREAM) -> int:
-    with socket.socket(socket.AF_INET, kind) as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
+    """Een vrije poort, onder het bereik waaruit het systeem zelf poorten voor verbindingen pakt.
+
+    Anders kan een andere app hem net bezet hebben als het programma dat hem krijgt opstart.
+    """
+    while True:
+        port = random.randrange(20000, 32000)  # noqa: S311
+        with contextlib.suppress(OSError), socket.socket(socket.AF_INET, kind) as sock:
+            sock.bind(("127.0.0.1", port))
+            if port not in given_ports:
+                given_ports.add(port)
+                return port
+
+
+given_ports: set[int] = set()
 
 
 def get_json(url: str, timeout: float = 5.0):
@@ -70,7 +80,7 @@ def until(condition, timeout: float, pause: float = 0.1):
 class Place:
     """Een werkplek: BoltStation (nagebootst), zijn mappen en Not1MM."""
 
-    def __init__(self, number: int, root: Path, recordings: audio.Recordings):
+    def __init__(self, number: int, root: Path, recordings: audio.Recordings, team: dict):
         self.number, self.band = number, plans.BANDS[number]
         self.name = f"STN{number + 1}-{METERS[self.band]}M"
         self.bolt = root / self.name / "BoltStation"
@@ -78,7 +88,7 @@ class Place:
         self.dvk = self.bolt / "data" / "dvk"
         self.app = Server(f"Not1MM {self.name}")
         self.radio = Radio(self.name, free_port(), free_port(), KHZ[self.band]["CW"] * 1000)
-        self.recordings = recordings
+        self.recordings, self.team = recordings, team
         self.log: list[Qso] = []
         self.rows: list[dict] = []  # wat Not1MM bij elk QSO opsloeg
         self.operators: list[str] = []  # wie elk QSO maakte
@@ -88,7 +98,7 @@ class Place:
     def configure(self, group_port: int) -> None:
         """Mappen, spraakbestanden, macro's en instellingen zoals op een echte pc."""
         self.recordings.write(self.dvk, audio.SHARED, (*audio.FKEYS, *audio.LETTERS, "space"))
-        for call, has in OPERATORS.items():
+        for call, has in self.team.items():
             names = {FULL: (*audio.FKEYS, *audio.LETTERS), PART: PART_KEYS}.get(has, ())
             self.recordings.write(self.dvk / call.replace("/", "-"), call, names)
         (self.bolt / "data" / "engine-port").write_text(str(self.radio.http_port))
@@ -102,7 +112,7 @@ class Place:
 
     def voice_owner(self, operator: str) -> str | None:
         """Wiens eigen opnames gelden; None als het de gezamenlijke zijn."""
-        return operator if OPERATORS[operator] in (FULL, PART) else None
+        return operator if self.team[operator] in (FULL, PART) else None
 
 
 class Suite:
@@ -110,9 +120,11 @@ class Suite:
 
     def __init__(self, plan: Plan, folder: Path, windows: bool = False, engine: Path | None = None):
         self.plan, self.folder, self.windows, self.engine = plan, folder, windows, engine
+        self.me = plan.me
         self.checks = Checks()
         self.recordings = audio.Recordings()
-        self.places = [Place(n, folder, self.recordings) for n in range(plan.stations)]
+        self.places = [Place(n, folder, self.recordings, plan.operators)
+                       for n in range(plan.stations)]
         self.renfield = Server("Renfield-plus")
         self.monitor_port, self.group_port = free_port(), free_port(socket.SOCK_DGRAM)
         self.cluster_ports = {"web": free_port(), "telnet": free_port()}
@@ -176,12 +188,12 @@ class Suite:
             place.app.accept(90)
             place.app.ask(
                 "setup",
-                station={"Call": ME.call, "Operator": ME.call, "Name": "Suite Test",
-                         "GridSquare": ME.grid},
+                station={"Call": self.me.call, "Operator": self.me.call, "Name": "Suite Test",
+                         "GridSquare": self.me.grid},
                 contest={"contest": "pacc", "operator_class": "MULTI-OP",
                          "transmitter": "UNLIMITED", "band": "ALL", "mode": "MIXED",
-                         "power": "HIGH", "assisted": "ASSISTED", "exchange": ME.prov,
-                         "operators": " ".join(OPERATORS)},
+                         "power": "HIGH", "assisted": "ASSISTED", "exchange": self.plan.exchange,
+                         "operators": " ".join(self.plan.operators)},
             )
             first = place.app.ask("ready", timeout=120)
             state = place.app.ask("menu_setup")
@@ -202,7 +214,8 @@ class Suite:
             checks.add(group, "Not1MM: geen onverwachte meldingen", not odd, f"{where}: {odd}")
         found = until(lambda: self.score()["contest"]["cabrillo"] == "PACC", 15)
         checks.add(group, "Renfield: neemt PACC over van de hoofdwerkplek", found, "niet geladen")
-        checks.same(group, "Renfield: kent het station", self.score()["station"]["call"], ME.call)
+        checks.same(group, "Renfield: kent het station", self.score()["station"]["call"],
+                    self.me.call)
         self.check_cluster(group)
         if self.engine:
             self.check_engine_tci(group)
@@ -211,11 +224,12 @@ class Suite:
         home = self.folder / "boltcluster"
         home.mkdir()
         settings = {
-            "mycall": ME.call, "locator": ME.grid, "http": {"port": self.cluster_ports["web"]},
+            "mycall": self.me.call, "locator": self.me.grid,
+            "http": {"port": self.cluster_ports["web"]},
             "tci": {"enabled": True, "url": f"ws://127.0.0.1:{self.places[0].radio.tci_port}"},
             "telnet": {"enabled": True, "port": self.cluster_ports["telnet"], "lan": False},
             "sources": [{"name": "Test", "type": "cluster", "enabled": True, "host": "127.0.0.1",
-                         "port": self.feed.port, "login": ME.call, "commands": []}],
+                         "port": self.feed.port, "login": self.me.call, "commands": []}],
         }
         (home / "boltcluster.json").write_text(json.dumps(settings), encoding="utf-8")
         self.start("boltcluster", [sys.executable, "-m", "boltcluster", "--no-browser"],
@@ -292,14 +306,14 @@ class Suite:
         folder = call.replace("/", "-")
         marker = place.dvk / "operator.txt"
         active = marker.read_text(encoding="utf-8").strip() if marker.exists() else None
-        expected = None if OPERATORS[call] == STATION else folder
+        expected = None if self.plan.operators[call] == STATION else folder
         checks.same(group, "BoltStation: spraakgeheugen op deze operator", active, expected, where)
         first = Path(state["voice"][0]) if state["voice"] else None
         checks.same(group, "Not1MM: zoekt eerst bij deze operator", first,
                     place.dvk / folder if expected else place.dvk, where)
         warned = any("no own recordings" in message for message in state["messages"])
         checks.same(group, "Melding alleen zonder eigen opnames", warned,
-                    OPERATORS[call] == NONE, where)
+                    self.plan.operators[call] == NONE, where)
         if place.engine_port:
             base = f"http://127.0.0.1:{place.engine_port}/api/boltstation"
             checks.same(group, "Echte engine: volgt de operator",
@@ -328,16 +342,17 @@ class Suite:
         for run in (False, True):
             place.app.ask("run", run=run)
             for key, text in plans.ON_AIR[mode, run].items():
-                if text == "{he}":
-                    continue  # zonder roepnaam valt er niets te seinen; komt bij de QSO's
-                self.press(place, operator, mode, run, key, "Macro's per operator")
+                if text == "{he}" or (self.plan.serial and "{exch}" in text):
+                    continue  # zonder roepnaam niets te seinen en geen nummer; komt bij de QSO's
+                self.press(place, operator, mode, run, key, "Macro's per operator",
+                           exch=self.plan.exchange)
 
-    def press(self, place, operator, mode, run, key, group, he="") -> None:
+    def press(self, place, operator, mode, run, key, group, he="", exch="") -> None:
         """Druk op een functietoets en controleer wat de radio uitzendt."""
         radio = place.radio
         before = len(radio.sent)
         place.app.ask("key", key=key)
-        text = on_air(mode, run, key, he)
+        text = on_air(self.me.call, mode, run, key, he, exch)
         name = f"{mode}: juiste {'tekst' if mode == 'CW' else 'spraakbestanden'}"
         where = f"{place.name}, {operator}, {'Run' if run else 'S&P'} {key}"
         if not radio.wait_sent(before + 1):
@@ -360,13 +375,20 @@ class Suite:
         checks, group, app = self.checks, "QSO's", place.app
         elsewhere = qso.note == "dubbel, andere werkplek"
         where = f"{place.name} {qso.he.call} {METERS[qso.band]} m {qso.mode}"
-        shown = app.ask("call", call=qso.he.call, server_dupe=elsewhere)
+        answer = app.ask("call", call=qso.he.call, dupe=bool(qso.note), serial=self.plan.serial)
+        shown = answer["shown"]
+        exch = self.plan.exchange
+        if self.plan.serial:
+            exch = str(answer["serial"]).zfill(3)
+            checks.add(group, "Not1MM: krijgt een volgnummer van Renfield", exch.isdigit(),
+                       f"{where}: {exch}")
         if qso.note:
             kind = "andere werkplek (via Renfield)" if elsewhere else "deze werkplek"
             checks.add(group, f"Dupe-melding, eerder gewerkt op {kind}", shown == "Dupe",
                        f"{where}: melding is {shown!r}")
         for key in ("F2", "F3"):
-            self.press(place, operator, qso.mode, True, key, "Macro's tijdens QSO's", qso.he.call)
+            self.press(place, operator, qso.mode, True, key, "Macro's tijdens QSO's", qso.he.call,
+                       exch)
         answer = app.ask("log", received=qso.received)
         self.press(place, operator, qso.mode, True, "F4", "Macro's tijdens QSO's")
         row = answer["row"]
@@ -377,12 +399,12 @@ class Suite:
         found = {name: row[name] for name in names}
         found["Band"] = float(row["Band"])
         expected = {
-            "Call": qso.he.call, "Mode": qso.mode, "NR": qso.received, "SentNr": ME.prov,
+            "Call": qso.he.call, "Mode": qso.mode, "NR": qso.received, "SentNr": exch,
             "Operator": operator, "NetBiosName": place.name, "Band": float(qso.band),
         }
         found["NR"], found["SentNr"] = str(found["NR"]), str(found["SentNr"])
         checks.same(group, "Not1MM: goed opgeslagen", found, expected, where)
-        own = self.plan.rules.judge(place.log, ME)
+        own = self.plan.rules.judge(place.log, self.me)
         checks.same("Score", "Not1MM: score van de eigen werkplek na elk QSO",
                     (answer["qsos"], answer["mults"], answer["score"]),
                     (len(place.log), own.mults, own.score), where)
@@ -400,7 +422,7 @@ class Suite:
     def compare(self, moment: str) -> None:
         """De totaalscore van Renfield tegen het reglement."""
         log = [qso for qso, _row, _operator in self.everything()]
-        due = self.plan.rules.judge(log, ME)
+        due = self.plan.rules.judge(log, self.me)
         expected = {"qsos": len(log), "points": due.points, "mults": due.mults, "score": due.score}
         until(lambda: self.score()["score"] == expected, 8, 0.2)
         found = self.score()["score"]
@@ -427,11 +449,19 @@ class Suite:
         for key, value in expected.items():
             checks.same(group, "Renfield: elk QSO klopt, met operator en werkplek", found.get(key),
                         value)
+        if self.plan.serial:
+            sent = [str(row["SentNr"]) for _qso, row, _operator in everything]
+            twice = sorted({number for number in sent if sent.count(number) > 1})
+            checks.add(group, "Volgnummers: geen nummer twee keer gegeven, over alle werkplekken",
+                       not twice, f"dubbel: {twice}")
         self.check_files(group, everything)
-        due = self.plan.rules.judge([qso for qso, _r, _o in everything], ME)
+        due = self.plan.rules.judge([qso for qso, _r, _o in everything], self.me)
         dupes = sum(verdict.dupe for verdict in due.verdicts)
+        checks.fact("Eigen station", f"{self.me.call}, geeft "
+                    + ("een volgnummer" if self.plan.serial else self.plan.exchange))
         checks.fact("Werkplekken", f"{len(self.places)}, multi-multi, één per band")
-        checks.fact("Operators", f"{len(set(o for _q, _r, o in everything))} van {len(OPERATORS)}, "
+        checks.fact("Operators", f"{len(set(o for _q, _r, o in everything))} van "
+                    f"{len(self.plan.operators)}, "
                     f"{sum(len(row) for row in self.plan.shifts)} wissels")
         cw = sum(qso.mode == "CW" for qso, _r, _o in everything)
         checks.fact("QSO's", f"{len(everything)} ({cw} CW, {len(everything) - cw} SSB, "
@@ -462,9 +492,12 @@ class Suite:
         if not self.checks.add(group, "Cabrillo van Renfield: gemaakt", path, "geen bestand"):
             return
         lines = path.read_text(encoding="utf-8").splitlines()
-        due = self.plan.rules.judge([qso for qso, _r, _o in everything], ME)
+        due = self.plan.rules.judge([qso for qso, _r, _o in everything], self.me)
         self.checks.same(group, "Cabrillo van Renfield: aantal QSO's",
                          sum(line.startswith("QSO:") for line in lines), len(everything))
+        modes = [line.split()[2] for line in lines if line.startswith("QSO:")]
+        self.checks.same(group, "Cabrillo van Renfield: modes CW en PH", sorted(modes), sorted(
+            "CW" if qso.mode == "CW" else "PH" for qso, _r, _o in everything))
         claimed = [line.split(":")[1].strip() for line in lines if line.startswith("CLAIMED-SCORE")]
         self.checks.same(group, "Cabrillo van Renfield: score", claimed, [str(due.score)])
 

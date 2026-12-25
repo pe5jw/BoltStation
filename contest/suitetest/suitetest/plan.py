@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "simulator"))
 
 from contestsim.rules import Qso, Rules, load_all  # noqa: E402
-from contestsim.world import SPECIALS, Station, World, exact, own_station  # noqa: E402
+from contestsim.world import OWN, SPECIALS, Station, World, exact, own_station  # noqa: E402
 
 BANDS = (1.8, 3.5, 7, 14, 21, 28)
 METERS = {1.8: 160, 3.5: 80, 7: 40, 14: 20, 21: 15, 28: 10}
@@ -20,14 +20,14 @@ KHZ = {
     14: {"CW": 14030, "SSB": 14200}, 21: {"CW": 21030, "SSB": 21250},
     28: {"CW": 28030, "SSB": 28450},
 }
-ME = own_station("PA")
+SIDES = tuple(side for side in OWN if "/" not in side)  # landen voor het eigen station
 FULL, PART, NONE, STATION = "alles", "deels", "geen", "stationscall"
 
-# Roepnaam en welke eigen opnames iemand heeft.
+# Roepnaam en welke eigen opnames iemand heeft. Leeg is de roepnaam van het station zelf.
 OPERATORS = {
     "PA1AAA": FULL, "PA2BBB": FULL, "PA3CCC": PART, "PA4DDD": FULL, "PE1EEE": NONE,
     "PD5FFF/P": FULL,
-    "PA5GGG": FULL, "PA7HHH": FULL, ME.call: STATION, "PA8JJJ": FULL, "PE2KKK": FULL,
+    "PA5GGG": FULL, "PA7HHH": FULL, "": STATION, "PA8JJJ": FULL, "PE2KKK": FULL,
     "PA9LLL": FULL,
 }
 PART_KEYS = ("F1", "F3")  # wat de operator met PART zelf heeft ingesproken
@@ -72,9 +72,21 @@ ON_AIR = {
 }
 
 
-def on_air(mode: str, run: bool, key: str, he: str = "") -> str:
+def operators_of(me: Station) -> dict[str, str]:
+    """De ploeg van dit station; buiten Nederland met roepnamen uit het eigen land."""
+    team = {}
+    for call, has in OPERATORS.items():
+        if call and me.dxcc != "PA":
+            call = me.wpx.rstrip("0123456789") + call[2:]
+        team[call or me.call] = has
+    return team
+
+
+def on_air(me: str, mode: str, run: bool, key: str, he: str = "", exch: str = "") -> str:
     """De tekst (of voor SSB: de spraakbestanden) die bij een toets hoort."""
-    return ON_AIR[mode, run][key].format(me=ME.call, he=he, exch=ME.prov)
+    if mode == "CW" and exch.isdigit():
+        exch = exch.lstrip("0").rjust(3, "T")  # Not1MM seint voorloopnullen als T
+    return ON_AIR[mode, run][key].format(me=me, he=he, exch=exch)
 
 
 @dataclass
@@ -101,12 +113,24 @@ class Plan:
     rules: Rules
     shifts: list[list[Shift]]
     stations: int
+    me: Station
+    operators: dict[str, str]
+
+    @property
+    def exchange(self) -> str:
+        """Wat dit station geeft: de provincie, of ``#`` voor een volgnummer."""
+        return self.rules.exchange_of(self.me, "#")
+
+    @property
+    def serial(self) -> bool:
+        return self.exchange == "#"
 
     def qsos(self) -> int:
         return sum(len(h.qsos) for row in self.shifts for s in row for h in s.halves)
 
 
-def make(stations: int = 6, shifts: int = 4, qsos: int = 288, seed: int = 1) -> Plan:
+def make(stations: int = 6, shifts: int = 4, qsos: int = 288, seed: int = 1,
+         side: str = "PA") -> Plan:
     """Een herhaalbaar draaiboek. In de laatste dienst ruilen de eerste en laatste werkplek van
     band, zodat dubbele QSO's en multipliers ook tussen werkplekken voorkomen.
     """
@@ -116,11 +140,13 @@ def make(stations: int = 6, shifts: int = 4, qsos: int = 288, seed: int = 1) -> 
     rnd = random.Random(seed)
     world = World(rnd, is_exception, rules.skip)
     specials = [s for s in exact(SPECIALS, rnd) if s.call not in rules.skip]
-    operators = list(OPERATORS)
+    me = own_station(side)
+    team = operators_of(me)
+    operators = list(team)
     worked: dict[tuple[float, str], list[tuple[Station, int, str]]] = {}
     known: list[Station] = []
     each = max(4, round(qsos / (stations * shifts * 2)))
-    plan = Plan(rules, [], stations)
+    plan = Plan(rules, [], stations, me, team)
     number = 0
     for turn in range(shifts):
         row = []
@@ -149,7 +175,7 @@ def make(stations: int = 6, shifts: int = 4, qsos: int = 288, seed: int = 1) -> 
                         he, _place, received = old
                     else:
                         calls = {w[0].call for w in log}
-                        he = _choose(rnd, world, specials, known, calls)
+                        he = _choose(rnd, world, specials, known, calls, me.dxcc != "PA")
                         received = rules.exchange_of(he, rnd.randint(1, 999))
                         log.append((he, place, received))
                     number += 1
@@ -162,11 +188,23 @@ def make(stations: int = 6, shifts: int = 4, qsos: int = 288, seed: int = 1) -> 
     return plan
 
 
-def _choose(rnd, world, specials, known, calls) -> Station:
-    """Een station dat op deze band en mode nog niet gewerkt is."""
+def _choose(rnd, world, specials, known, calls, abroad: bool) -> Station:
+    """Een station dat op deze band en mode nog niet gewerkt is.
+
+    Buiten Nederland tellen alleen Nederlandse stations. Een enkel ander station (0 punten) zit
+    er dan ook bij, want ook dat moet goed in het log komen.
+    """
     while True:
         chance = rnd.random()
-        if chance < 0.12:
+        if abroad:
+            if chance < 0.08:
+                he = world.make()
+            elif chance < 0.45 and known:
+                he = rnd.choice(known)
+            else:
+                he = world.make({"PA"})
+                known.append(he)
+        elif chance < 0.12:
             he = rnd.choice(specials)
         elif chance < 0.45 and known:
             he = rnd.choice(known)

@@ -33,6 +33,8 @@ echte apps. Je echte log blijft dus onaangeroerd, ook als Not1MM of Renfield op 
 - **QSO's:** wat er in Not1MM en in Renfield staat, met operator, band, mode en werkplek, en de
   Dupe-melding, ook als een andere werkplek het station al had. In de laatste dienst ruilen de
   werkplekken van 160 en 10 m daarvoor van band.
+- **Volgnummers** (`--land DL` of een ander land): Renfield deelt ze uit over alle werkplekken. Wat er
+  geseind of gesproken is moet in het log staan, en geen nummer mag twee keer voorkomen.
 - **Score:** na elk QSO in Not1MM en na elke dienst in Renfield, tegen het reglement in
   `../simulator/rules/pacc.toml`. Ook de Cabrillo van Renfield en de operator in de ADIF.
 
@@ -52,6 +54,7 @@ python -m venv sim/venv && . sim/venv/bin/activate     # Windows: . sim/venv/Scr
 pip install ./sim/not1mm ./sim/renfield ./contest/renfield/plus websockets
 cd contest/suitetest
 python -m suitetest                          # zes werkplekken, 288 QSO's
+python -m suitetest --land DL                # een Duits station: geeft volgnummers, werkt PA
 python -m suitetest --vensters               # meekijken
 python -m suitetest --rapport uit            # bewaar rapport, logs en schermafdrukken
 ```

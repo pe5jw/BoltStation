@@ -219,15 +219,17 @@ class Operator:
     def do_key(self, key: str) -> None:
         QTest.keyClick(self.window.callsign, getattr(Key, f"Key_{key}"))
 
-    def do_call(self, call: str, server_dupe: bool = False) -> str:
-        """Typ een roepnaam. Geeft de melding (Dupe, New Mult) die de operator ziet."""
+    def do_call(self, call: str, dupe: bool = False, serial: bool = False) -> dict:
+        """Typ een roepnaam. Geeft de melding (Dupe, New Mult) en het volgnummer om te geven."""
         # Na een QSO weet Not1MM de band pas weer bij de volgende peiling (0,5 s). Een operator
         # is nooit zo snel, deze test wel.
         self.wait(lambda: float(self.window.contact.get("Band") or 0) > 0)
         type_in(self.window.callsign, call)
-        if server_dupe:  # het antwoord van Renfield komt iets later
+        if dupe:  # na elke letter komt er een antwoord van Renfield; wacht op het laatste
             self.wait(lambda: self.window.is_dupe, 2.0)
-        return self.window.dupe_indicator.text()
+        if serial:  # Renfield deelt de nummers uit
+            self.wait(lambda: str(self.window.current_sn).isdigit(), 2.0)
+        return {"shown": self.window.dupe_indicator.text(), "serial": self.window.current_sn}
 
     def do_log(self, received: str) -> dict:
         """Spatie, uitwisseling, Enter. Geeft de opgeslagen regel en de score in beeld."""
