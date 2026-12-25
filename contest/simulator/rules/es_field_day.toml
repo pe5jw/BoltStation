@@ -1,7 +1,7 @@
 name = "es_field_day"
 source = "https://www.erau.ee/images/LL/ES_LL_Valipaev_juhend.pdf"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "es_field_day", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

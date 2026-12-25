@@ -1,7 +1,7 @@
 name = "fd_srr"
 source = "https://srr.ru/wp-content/uploads/2026/06/Reglament_CHR_PD_UKV_2026.pdf"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "fd_srr", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

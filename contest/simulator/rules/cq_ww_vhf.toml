@@ -1,7 +1,7 @@
 name = "cq_ww_vhf"
 source = "https://cqww-vhf.com/rules/"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "cq_ww_vhf", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

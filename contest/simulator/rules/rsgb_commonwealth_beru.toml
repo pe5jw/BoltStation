@@ -1,7 +1,7 @@
 name = "rsgb_commonwealth_beru"
 source = "https://www.rsgbcc.org/hf/rules/2025/rcwc.shtml"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "rsgb_commonwealth_beru", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

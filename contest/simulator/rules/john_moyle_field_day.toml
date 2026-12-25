@@ -1,7 +1,7 @@
 name = "john_moyle_field_day"
 source = "https://www.wia.org.au/members/contests/johnmoyle/documents/JMMFD_2027_RULES.pdf"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "john_moyle_field_day", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

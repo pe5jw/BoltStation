@@ -1,7 +1,7 @@
 name = "rda_contest"
 source = "https://www.rdaward.org/rdac.htm"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "rda_contest", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

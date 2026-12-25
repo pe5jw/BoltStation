@@ -1,7 +1,7 @@
 name = "darc_schwaben"
 source = "https://www.darc.de/fileadmin/filemounts/distrikte/t/Allgemein/Schwabenkontestausschreibung-2025.pdf"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "darc_schwaben", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

@@ -1,7 +1,7 @@
 name = "nac_vhf"
 source = "https://vushf.dk/contest/rules/nac-open/"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "nac_vhf", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

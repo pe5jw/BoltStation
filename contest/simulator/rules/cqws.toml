@@ -1,7 +1,7 @@
 name = "cqws"
 source = "https://www.escoteiros.org.br/wp-content/uploads/2026/02/Boletim_CQWS_2026_ingles.pdf"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "cqws", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

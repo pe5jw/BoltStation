@@ -1,7 +1,7 @@
 name = "rsgb_80m_cc"
 source = "https://www.rsgbcc.org/hf/rules/2026/r80mcc.shtml"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "rsgb_80m_cc", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

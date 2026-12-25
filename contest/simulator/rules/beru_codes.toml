@@ -1,7 +1,7 @@
 name = "beru_codes"
 source = "https://www.rsgbcc.org/hf/information/codes.shtml"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "beru_codes", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

@@ -1,7 +1,7 @@
 name = "ssa_mt_cw"
 source = "https://hfcontest.ssa.se/ssa-mt/regler.html"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "ssa_mt_cw", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

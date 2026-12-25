@@ -1,7 +1,7 @@
 name = "es_ll_kv"
 source = "https://www.erau.ee/images/LL/ES%20LL%20KV%20reeglid.pdf"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "es_ll_kv", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

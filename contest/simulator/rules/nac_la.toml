@@ -1,7 +1,7 @@
 name = "nac_la"
 source = "https://qsl.net/la1kka/vhf/regler_2022.html"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "nac_la", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

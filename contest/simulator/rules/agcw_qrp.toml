@@ -1,7 +1,7 @@
 name = "agcw_qrp"
 source = "https://www.agcw.de/contest/qrp/qrp-c-engl/"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "agcw_qrp", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

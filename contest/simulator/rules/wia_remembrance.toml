@@ -1,7 +1,7 @@
 name = "wia_remembrance"
 source = "https://www.wia.org.au/members/contests/rdcontest/documents/RDContestRules.pdf"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "wia_remembrance", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []

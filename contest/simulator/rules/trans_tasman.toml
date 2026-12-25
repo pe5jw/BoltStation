@@ -1,7 +1,7 @@
 name = "trans_tasman"
 source = "https://www.wia.org.au/members/contests/transtasman/"
 read = "2026-12-25"
-contests = []
+contests = [{ id = "trans_tasman", modes = ["CW"] }]
 bands = [14]
 dupe = "band"
 sides = []
