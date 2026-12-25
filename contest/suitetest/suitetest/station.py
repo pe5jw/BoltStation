@@ -225,10 +225,13 @@ class Operator:
         # is nooit zo snel, deze test wel.
         self.wait(lambda: float(self.window.contact.get("Band") or 0) > 0)
         type_in(self.window.callsign, call)
-        if dupe:  # na elke letter komt er een antwoord van Renfield; wacht op het laatste
-            self.wait(lambda: self.window.is_dupe, 2.0)
-        if serial:  # Renfield deelt de nummers uit
-            self.wait(lambda: str(self.window.current_sn).isdigit(), 2.0)
+        if dupe:
+            QTest.qWait(100)  # Renfield antwoordt op elke letter; het laatste antwoord telt
+        self.wait(  # samen, zodat er tussen controleren en aflezen niets meer verandert
+            lambda: (not dupe or self.window.is_dupe)
+            and (not serial or str(self.window.current_sn).isdigit()),
+            2.0,
+        )
         return {"shown": self.window.dupe_indicator.text(), "serial": self.window.current_sn}
 
     def do_log(self, received: str) -> dict:
