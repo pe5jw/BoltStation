@@ -1,0 +1,107 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index 6a5e7bb..f01350d 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -1317,6 +1317,7 @@ class MainWindow(QtWidgets.QMainWindow):
+                         #     "sn": int or None,
+                         # }
+                         self.current_sn = json_data.get("sn")
++                        self.refresh_prefill()
+                         continue
+ 
+                     if json_data.get("subject") == "HOSTINFO":
+@@ -5459,6 +5460,24 @@ class MainWindow(QtWidgets.QMainWindow):
+         self._contact_info = self._live_contact_info(callsign)
+         self._show_contact_status(self._contact_info)
+ 
++    def refresh_prefill(self) -> None:
++        """Offer the exchange again, now the server has given the serial.
++
++        A call from a spot arrives in one go, so there is no later keystroke
++        to replace what was offered before the number was there.
++        """
++        callsign = self.callsign.text().strip()
++        if not callsign or self.current_sn is None or not self.contest:
++            return
++        self._entry_prefill = contact_info.recall_prefill(
++            self,
++            self.contest,
++            callsign,
++            band=float(get_logged_band(str(self.radio_state.get("vfoa", 0.0)))),
++            mode=self.radio_state.get("mode", ""),
++        )
++        self.fields.apply_prefill(*self._entry_prefill)
++
+     def check_callsign(self, callsign: str) -> None:
+         """
+         Check callsign as it's being entered in the big_cty index.
+diff --git a/not1mm/lib/contest.py b/not1mm/lib/contest.py
+index c3b795c..88492a2 100644
+--- a/not1mm/lib/contest.py
++++ b/not1mm/lib/contest.py
+@@ -922,6 +922,8 @@ class ContestBase:
+         if not callable(process):
+             return {}
+         exchange = str(process(macro, cut=False) or "")
++        if "REQUESTED" in exchange:
++            return {"SentNr": ""}  # the server has not given the serial yet
+         return {"SentNr": exchange} if exchange else {}
+ 
+     def contact_mults(self, contact, is_invalid: bool = False) -> tuple:
+diff --git a/test/server_serial_tests.py b/test/server_serial_tests.py
+new file mode 100644
+index 0000000..e910cb5
+--- /dev/null
++++ b/test/server_serial_tests.py
+@@ -0,0 +1,51 @@
++"""BoltStation N16: the serial a multi-op server hands out must reach the log."""
++
++from types import SimpleNamespace
++
++import pytest
++
++from not1mm.__main__ import MainWindow
++from not1mm.lib.contest import ContestBase
++
++
++class Fields:
++    def __init__(self):
++        self.offered = []
++
++    def apply_prefill(self, values, mismatched=()):
++        self.offered.append(values)
++
++
++@pytest.fixture
++def main():
++    window = SimpleNamespace(
++        current_sn="REQUESTED",
++        contest_settings={"SentExchange": "#"},
++        callsign=SimpleNamespace(text=lambda: "PA3ABC"),
++        radio_state={"vfoa": 14030000, "mode": "CW"},
++        database=None,
++        fields=Fields(),
++    )
++    window.process_macro = lambda macro, cut=True: macro.replace(
++        "#", str(window.current_sn).zfill(3)
++    )
++    window.contest = ContestBase.__new__(ContestBase)
++    window.contest.parent = window
++    return window
++
++
++def test_placeholder_is_never_offered(main):
++    assert main.contest.prefill_contact("PA3ABC") == {"SentNr": ""}
++
++
++def test_number_is_offered_when_it_arrives(main):
++    main.current_sn = 7
++    MainWindow.refresh_prefill(main)
++    assert main.fields.offered == [{"SentNr": "007"}]
++
++
++def test_nothing_is_offered_without_a_call(main):
++    main.current_sn = 7
++    main.callsign = SimpleNamespace(text=lambda: "")
++    MainWindow.refresh_prefill(main)
++    assert main.fields.offered == []

@@ -86,6 +86,7 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N13 | Telling volgens de reglementen, nagerekend met de contestsimulator. WAG telt ook tijdens de contest per band en mode. JIDX telt vanuit Japan ook landen. EUHFC en SAC tellen geen multiplier uit een QSO zonder punten. REF telt Corsica mee, HA-DX geeft 2 punten voor /MM en /AM, LZ DX gebruikt de ontvangen zone en Stew Perry meet vanaf het midden van het vak. `lib/country_lists.py` kiest per contest de DXCC- of WAE-lijst (IT9, IG9, TA1, 4U1V). |
 | N14 | Operator wisselen (Ctrl+O / OPON) bij multi-op: spraakbestanden eerst uit BoltStation `data\dvk\<CALL>\` (en `letters`), daarna de gewone `data\dvk`. Not1MM zet de operator ook in `data\dvk\operator.txt`, zodat BoltStation's spraakgeheugen meewisselt. Is de operator de stationscall, dan gelden de gewone opnames. De ADIF-export bevat nu ook `OPERATOR`. |
 | N15 | CW via TCI met BoltStation: BoltStation noemt CW `CWU` of `CWL`. Not1MM herkende dat niet: `CW` typen veranderde de radio niet, en stond de radio al in CW, dan koos Not1MM de SSB-macro's en rapport 59. Nu zijn beide gewoon CW, en zet `CW` typen de radio in de zijband die hij het laatst gebruikte. |
+| N16 | Volgnummers bij multi-op met Renfield: wie een spot aanklikte of snel een roepnaam typte, kreeg het woord `REQUESTED` als gegeven nummer in het log, omdat Renfield het nummer net iets later stuurt. Nu komt het nummer alsnog in het veld zodra het er is. |
 
 ## Renfield (multi-op)
 
