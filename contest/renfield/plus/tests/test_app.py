@@ -67,7 +67,9 @@ def test_log_is_capped_and_drawn_once_per_tick():
     for _ in range(LOG_LINES * 3):
         app.inbox.put(b"kapot")
     draws = app.server_msg.draws
-    while not app.inbox.empty():
+    # Het log wordt hooguit af en toe getekend: op een trage pc staan er na het laatste pakket
+    # nog regels klaar voor een volgende tik.
+    while not app.inbox.empty() or app._log_buffer:
         app.server_message()
     assert len(app.server_msg.contents) == LOG_LINES
     # een paar tikken, niet 900 keer tekenen
