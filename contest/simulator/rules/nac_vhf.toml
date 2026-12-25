@@ -1,11 +1,38 @@
-name = "nac_vhf"
+name = "Nordic Activity Contest (NAC)"
 source = "https://vushf.dk/contest/rules/nac-open/"
 read = "2026-12-25"
-contests = [{ id = "nac_vhf", modes = ["CW"] }]
-bands = [14]
-dupe = "band"
-sides = []
+contests = [{ id = "nac_vhf", modes = ["CW", "SSB", "FM"] }]
+bands = [144]
+dupe = "contest"
 focus = []
+sides = ["PA@50", "PA@144", "SM@432", "SM@10368"]
+locator = 6
+skip = ["PY5XYZ/MM"]
 score = 'points'
-exchange = [{ send = '-' }]
-points = [{ points = 1 }]
+notes = "Elke band is een eigen test. Een begonnen kilometer telt als hele: dat staat in de Zweedse regels, en de Noorse verwijzen naar het VHF-handboek van de IARU. Op 50 MHz telt het midden van het vak van vier tekens."
+quotes = [
+  '1 point per km + 500 bonus points per WWL.',
+  '1 point per km × band multiplier + 500 bonus points per WWL, regardless of band.',
+]
+
+[[exchange]]
+if = 'band == 50'
+send = '{serial} {square}'
+
+[[exchange]]
+send = '{serial} {loc}'
+
+[[points]]
+if = 'band == 50'
+points = 'started_km(me.loc, he.loc[:4])'
+
+[[points]]
+if = 'band == 10368'
+points = 'started_km(me.loc, he.loc) * 5'
+
+[[points]]
+points = 'started_km(me.loc, he.loc)'
+
+[[bonus]]
+key = 'he.loc[:4]'
+points = 500

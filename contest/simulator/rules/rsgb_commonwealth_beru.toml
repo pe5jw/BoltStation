@@ -1,11 +1,46 @@
-name = "rsgb_commonwealth_beru"
+name = "RSGB Commonwealth Contest (BERU)"
 source = "https://www.rsgbcc.org/hf/rules/2025/rcwc.shtml"
 read = "2026-12-25"
 contests = [{ id = "rsgb_commonwealth_beru", modes = ["CW"] }]
-bands = [14]
+bands = [3.5, 7, 14, 21, 28]
 dupe = "band"
-sides = []
 focus = []
+sides = ["G", "VE", "VK"]
+extra = ["commonwealth_hq"]
+world = ["gemenebest", "gemenebest", "gemenebest", "buiten het gemenebest"]
+only_extra = true  # geen bijzondere stations van buiten
 score = 'points'
-exchange = [{ send = '-' }]
-points = [{ points = 1 }]
+notes = "De bonus geldt per call area, tot drie keer per band. Een HQ-station is een eigen call area."
+quotes = [
+  'A bonus of 20 points is earned for each of the first three contacts with a Commonwealth Call Area on each band.',
+  'Each QSO with a station in a different continent scores 10 points',
+]
+
+[[exchange]]
+if = 'he.hq'
+send = '{serial} HQ'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'not he.cca'
+points = 0
+
+[[points]]
+if = 'not he.hq and (he.cca == me.cca or (me.cca in UKEI and he.cca in UKEI))'
+points = 0
+
+[[points]]
+if = 'he.cont == me.cont'
+points = 5
+
+[[points]]
+points = 10
+
+[[bonus]]
+if = 'he.hq or (he.cca and he.cca != me.cca and not (me.cca in UKEI and he.cca in UKEI))'
+key = 'he.cca'
+per = 'band'
+first = 3
+points = 20

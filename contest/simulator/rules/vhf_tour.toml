@@ -1,0 +1,21 @@
+name = "VHF-TOUR"
+source = "https://srr.ru/wp-content/uploads/2026/06/Reglament_CHR_PD_UKV_2026.pdf"
+read = "2026-12-25"
+status = "afgeleid"
+contests = [{ id = "vhf_tour", modes = ["CW", "SSB", "FM"] }]
+bands = [144, 432, 1296]
+dupe = "band+period"
+period = 60
+focus = []
+sides = ["UA"]
+locator = 6
+skip = ["PY5XYZ/MM"]
+score = 'points'
+notes = "Van deze contest is geen reglement te vinden. Nagerekend is wat Not1MM erover zegt: de telling van Polevoj Den, met elk uur opnieuw werken."
+quotes = []
+
+[[exchange]]
+send = '{serial} {loc}'
+
+[[points]]
+points = 'km(me.loc, he.loc) * {144: 1, 432: 2, 1296: 4}.get(band, 6)'

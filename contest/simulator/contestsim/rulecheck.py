@@ -51,8 +51,20 @@ def fetch(url: str) -> str:
 
         return "\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(data)).pages)
     parser = _Text()
-    parser.feed(data.decode("utf-8", errors="replace"))
+    parser.feed(_decode(data))
     return "\n".join(parser.parts)
+
+
+def _decode(data: bytes) -> str:
+    """Oude pagina's zijn geen UTF-8; dan staat de tekenset in de kop van de pagina."""
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        found = re.search(rb"charset=[\"']?([\w-]+)", data[:4000])
+        try:
+            return data.decode(found[1].decode() if found else "utf-8", errors="replace")
+        except LookupError:
+            return data.decode("utf-8", errors="replace")
 
 
 def normal(text: str) -> str:

@@ -1,13 +1,14 @@
 """De scheidsrechter zelf: met de hand uitgerekende logs, zonder Not1MM of Renfield."""
 
 import random
-from datetime import datetime
+from dataclasses import replace
+from datetime import datetime, timedelta
 
 import pytest
 
 from contestsim import rulecheck
 from contestsim.generate import SCENARIOS, simulate
-from contestsim.rules import Qso, RuleError, distance, load_all
+from contestsim.rules import Qso, RuleError, distance, load_all, started_km
 from contestsim.world import SPECIALS, World, exact, own_station
 
 KNOWN = load_all()
@@ -17,8 +18,8 @@ def station(call):
     return next(s for s in exact(SPECIALS, random.Random(1)) if s.call == call)
 
 
-def ordinary(country, **attrs):
-    world = World(random.Random(5))
+def ordinary(country, *groups, **attrs):
+    world = World(random.Random(5), groups=groups)
     while True:
         found = world.make({country})
         if all(getattr(found, key) == value for key, value in attrs.items()):
@@ -32,6 +33,57 @@ def judge(contest, me, *contacts):
         for n, (he, band, mode) in enumerate(contacts)
     ]
     return rules.judge(log, own_station(me))
+
+
+def judge_at(contest, me, *contacts):
+    """Zoals ``judge``, met per QSO het aantal minuten na het begin van de contest."""
+    rules, _ = KNOWN[contest]
+    hour, minute = map(int, rules.start.split(":"))
+    begin = datetime(2026, 1, 10, hour, minute)
+    log = [
+        Qso(n + 1, begin + timedelta(minutes=at), he, band, mode, 0, "")
+        for n, (at, he, band, mode) in enumerate(contacts)
+    ]
+    return rules.judge(log, own_station(me))
+
+
+def points(score):
+    return [verdict.points for verdict in score.verdicts]
+
+
+def test_begonnen_kilometers():
+    # Het voorbeeld uit het reglement van de TA VHF UHF-contest.
+    assert started_km("KN90UX", "KN81DG") == 289
+
+
+def test_john_moyle_telt_hf_en_vhf_apart():
+    zl, vk = ordinary("ZL"), ordinary("VK")
+    score = judge("john_moyle_field_day", "PA", (zl, 7, "CW"), (vk, 7, "CW"), (zl, 144, "SSB"))
+    assert points(score) == [2, 2, 1]
+    assert score.score == 4 * 2 + 1 * 1
+
+
+def test_ta_vhf_telt_de_beste_mode():
+    he = ordinary("DL")
+    score = judge("ta_vhf_uhf_contest", "TA", (he, 144, "FM"), (he, 144, "CW"), (he, 144, "SSB"))
+    fm, cw, ssb = points(score)
+    assert (cw, ssb) == (2 * fm, 0)  # CW telt drie keer FM; het verschil komt erbij
+
+
+def test_commonwealth_bonus_voor_drie_per_call_area():
+    zl3 = ordinary("ZL", "gemenebest", cca="ZL3")
+    he = [replace(zl3, call=f"ZL3A{letter}") for letter in "ABCD"]
+    score = judge("rsgb_commonwealth_beru", "G", *((s, 14, "CW") for s in he), (he[3], 7, "CW"))
+    assert points(score) == [30, 30, 30, 10, 30]
+
+
+def test_remembrance_na_drie_uur_opnieuw():
+    zl = ordinary("ZL")
+    score = judge_at(
+        "wia_remembrance", "VK",
+        (0, zl, 7, "CW"), (60, zl, 7, "RTTY"), (70, zl, 7, "SSB"), (180, zl, 7, "CW"),
+    )
+    assert [v.dupe for v in score.verdicts] == [False, True, False, False]
 
 
 def test_cq_ww_met_de_hand():

@@ -1,11 +1,39 @@
-name = "darc_schwaben"
-source = "https://www.darc.de/fileadmin/filemounts/distrikte/t/Allgemein/Schwabenkontestausschreibung-2025.pdf"
+name = "Schwabenkontest"
+source = "https://www.schwaben-contest.de/"
 read = "2026-12-25"
-contests = [{ id = "darc_schwaben", modes = ["CW"] }]
-bands = [14]
-dupe = "band"
-sides = []
+contests = [{ id = "darc_schwaben", modes = ["CW", "SSB"] }]
+bands = [3.5, 7, 144, 432]
+dupe = "band+mode"
 focus = []
+sides = ["PA", "DL"]
+extra = ["schwaben"]
+world = ["alles", "duitsland"]
 score = 'points'
-exchange = [{ send = '-' }]
-points = [{ points = 1 }]
+notes = "Welke roepnamen klubstations zijn, staat niet in het reglement; de apps kijken naar DA0, DF0, DK0, DL0, DP0 en DR0. Een trainee heeft een call van DN0 tot en met DN8 of /T achter de call; DN9 is de gewone klasse N. Not1MM geeft ook 10 punten voor DL0YLT en DK0SQ; dat staat niet in het reglement en doet hier niet mee."
+quotes = []
+
+[[exchange]]
+if = 'he.dok and band > 100'
+send = '{dok} {loc}'
+
+[[exchange]]
+if = 'he.dok'
+send = '{dok}'
+
+[[exchange]]
+if = 'band > 100'
+send = '{serial} {loc}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'he.dok[:1] != "T" and he.dok != "Z30"'
+points = 1
+
+[[points]]
+if = 'he.wpx in ("DL0", "DK0", "DF0") or (he.wpx[:2] == "DN" and he.wpx != "DN9") or he.call[-2:] == "/T"'
+points = 10
+
+[[points]]
+points = 5

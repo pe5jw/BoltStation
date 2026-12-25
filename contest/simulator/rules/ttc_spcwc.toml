@@ -1,11 +1,24 @@
-name = "ttc_spcwc"
+name = "TTC, Tuesday's Telegraphy Contest"
 source = "https://spcwc.pl/ttc/rules/en"
 read = "2026-12-25"
 contests = [{ id = "ttc_spcwc", modes = ["CW"] }]
-bands = [14]
-dupe = "band"
-sides = []
+bands = [3.5, 7]
+dupe = "band+period"
+period = 15
 focus = []
-score = 'points'
-exchange = [{ send = '-' }]
-points = [{ points = 1 }]
+sides = ["PA"]
+score = 'points * mults'
+quotes = [
+  'Each unique callsign counts towards the multiplier only once',
+  'The total QSO points multiplied by the unique callsign multiplier',
+]
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+points = 1
+
+[[mults]]
+name = 'roepnaam'
+key = 'he.call'

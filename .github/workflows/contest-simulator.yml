@@ -15,6 +15,7 @@ on:
           - alles
           - aadx_cw
           - aadx_ssb
+          - agcw_qrp
           - ari_dx
           - arrl_10m
           - arrl_160m
@@ -24,18 +25,25 @@ on:
           - cq_160_cw
           - cq_160_ssb
           - cq_wpx_cw
-          - cq_wpx_ssb
           - cq_wpx_rtty
+          - cq_wpx_ssb
           - cq_ww_cw
-          - cq_ww_ssb
           - cq_ww_rtty
+          - cq_ww_ssb
+          - cq_ww_vhf
+          - cqws
           - cwt
+          - darc_schwaben
           - darc_xmas
           - ea_majestad_cw
           - ea_majestad_ssb
           - ea_rtty
+          - es_field_day
+          - es_ll_kv
+          - es_manual_key
           - eudx
           - euhfc
+          - fd_srr
           - hadx
           - helvetia
           - iaru_fieldday_r1_cw
@@ -44,23 +52,37 @@ on:
           - icwc_mst
           - jidx_cw
           - jidx_ph
+          - john_moyle_field_day
           - k1usn_sst
           - lz-dx
+          - na_sprint_cw
+          - na_sprint_rtty
+          - nac_vhf
           - oceania_dx_cw
           - oceania_dx_ssb
           - pacc
           - phone_weekly_test
+          - rda_contest
           - rdxc
           - ref_cw
           - ref_ssb
+          - rsgb_80m_cc
+          - rsgb_commonwealth_beru
           - rsgb_iota
           - sac_cw
           - sac_ssb
           - spdx
+          - ssa_mt_cw
+          - ssa_mt_ssb
           - stew_perry_topband
+          - ta_vhf_uhf_contest
+          - trans_tasman
+          - ttc_spcwc
           - ukeidx
+          - vhf_tour
           - wag
           - weekly_rtty
+          - wia_remembrance
       werkplekken:
         description: Aantal werkplekken
         default: "3"

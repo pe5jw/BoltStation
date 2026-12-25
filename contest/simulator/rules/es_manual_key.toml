@@ -1,11 +1,31 @@
-name = "es_manual_key"
+name = "ES käsivõtmevõistlus (seinsleutel)"
 source = "https://www.erau.ee/images/LL/Kasivoti_juhend.pdf"
 read = "2026-12-25"
 contests = [{ id = "es_manual_key", modes = ["CW"] }]
-bands = [14]
-dupe = "band"
-sides = []
+bands = [3.5]
+dupe = "band+period"
+period = 15
 focus = []
-score = 'points'
-exchange = [{ send = '-' }]
-points = [{ points = 1 }]
+sides = ["ES"]
+world = ["estland"]
+only_extra = true  # geen bijzondere stations van buiten
+score = 'points + 3 * (int(me.sen) + (20 if int(me.sen) <= 10 else 10 if int(me.sen) <= 20 else 0))'
+notes = "De punten zijn de jaren ervaring uit de uitwisseling, met een bonus voor beginners. De eigen jaren tellen drie keer mee."
+quotes = [
+  'lisatakse enda staažipunktid iga töötatud perioodi eest, s.t. 3 korda.',
+  'staažiga operaatorite staažile iga side puhul täiendavad 20 lisapunkti',
+]
+
+[[exchange]]
+send = '{sen}{age}{serial2}'
+
+[[points]]
+if = 'int(he.sen) <= 10'
+points = 'int(he.sen) + 20'
+
+[[points]]
+if = 'int(he.sen) <= 20'
+points = 'int(he.sen) + 10'
+
+[[points]]
+points = 'int(he.sen)'

@@ -1,11 +1,44 @@
-name = "rda_contest"
+name = "Russian District Award Contest"
 source = "https://www.rdaward.org/rdac.htm"
 read = "2026-12-25"
-contests = [{ id = "rda_contest", modes = ["CW"] }]
-bands = [14]
-dupe = "band"
-sides = []
-focus = []
-score = 'points'
-exchange = [{ send = '-' }]
-points = [{ points = 1 }]
+contests = [{ id = "rda_contest", modes = ["CW", "SSB"] }]
+bands = [1.8, 3.5, 7, 14, 21, 28]
+dupe = "band+mode"
+sides = ["PA", "UA"]
+focus = ["UA", "UA9"]
+skip = ["PY5XYZ/MM"]
+score = 'points * mults'
+notes = "Een Russische deelnemer krijgt 10 punten voor een station in de veldklasse (C1 of C2). Dat is in een log niet te herkennen, dus geen van beide apps telt het."
+quotes = [
+  'QSO с радиостанцией России - 10 очков (независимо от континента)',
+  'число DXCC стран на КАЖДОМ диапазоне не зависимо от вида модуляции',
+]
+
+[[exchange]]
+if = 'he.dxcc in RUSSIA'
+send = '{rda}'
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'me.dxcc not in RUSSIA'
+points = '10 if he.dxcc in RUSSIA else 0'
+
+[[points]]
+if = 'he.dxcc in RUSSIA'
+points = '1 if he.cont == me.cont else 2'
+
+[[points]]
+points = '3 if he.cont == me.cont else 5'
+
+[[mults]]
+name = 'district'
+if = 'he.dxcc in RUSSIA'
+key = 'he.rda'
+
+[[mults]]
+name = 'land'
+if = 'me.dxcc in RUSSIA'
+key = 'he.dxcc'
+per = 'band'

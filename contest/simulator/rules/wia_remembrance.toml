@@ -1,11 +1,30 @@
-name = "wia_remembrance"
+name = "WIA Remembrance Day Contest"
 source = "https://www.wia.org.au/members/contests/rdcontest/documents/RDContestRules.pdf"
 read = "2026-12-25"
-contests = [{ id = "wia_remembrance", modes = ["CW"] }]
-bands = [14]
-dupe = "band"
-sides = []
-focus = []
+contests = [{ id = "wia_remembrance", modes = ["CW", "SSB", "FM", "RTTY"] }]
+bands = [1.8, 3.5, 7, 14, 144]
+dupe = "band+mode"
+mode_groups = { FM = "SSB", RTTY = "CW" }
+interval = 180
+start = "12:30"
+sides = ["VK"]
+focus = ["ZL", "P2", "VK9N", "VK0M"]
+world = ["alles", "zuidzee", "zuidzee", "eilanden"]
+skip = ["PY5XYZ/MM"]
 score = 'points'
-exchange = [{ send = '-' }]
-points = [{ points = 1 }]
+notes = "De drie uur loopt vanaf het laatste geldige QSO. 01:00 tot en met 06:00 op de klok van de deelnemer telt driedubbel."
+quotes = [
+  'Points are only awarded for valid contacts between VK, ZL and P2 stations.',
+  'On CW and RTTY, irrespective of band, double points.',
+  'between 0100 and 0600 LOCAL time, are tripled.',
+]
+
+[[exchange]]
+send = '{sen}'
+
+[[points]]
+if = 'he.dxcc not in ("VK", "ZL", "P2") and not he.ext'
+points = 0
+
+[[points]]
+points = '(2 if band == 1.8 or band >= 1240 else 1) * (2 if mode in ("CW", "RTTY") else 1) * (3 if 100 <= local <= 600 else 1)'

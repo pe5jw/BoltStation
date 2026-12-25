@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from .rules import Qso, Rules
-from .world import HQ, PORTABLE, SPECIALS, Station, World, exact, own_station
+from .world import EXTRAS, SPECIALS, Station, World, exact, own_station
 
 # Wat in het eerste scenario al misgaat, is een fout in de gewone telling.
 SCENARIOS = {
@@ -15,7 +15,7 @@ SCENARIOS = {
     "bijzonder": "met /MM, IG9, IT9, KH6, OH0, LA/G3XYZ, OZ150A, ... en QSO's die niet meetellen",
     "dubbel": "gewone stations, met dubbele QSO's tussen de werkplekken",
 }
-START = datetime(2026, 1, 10, 22, 0, 0)  # loopt door de nacht (UKEI telt 0100-0459 dubbel)
+DAY = datetime(2026, 1, 10)  # gewoon vanaf 22:00 UTC, door de nacht (UKEI telt 0100-0459 dubbel)
 
 
 @dataclass
@@ -30,6 +30,7 @@ class Simulation:
     log: list[Qso]
     sent: str  # de eigen vaste uitwisseling, '#' voor een volgnummer
     scenario: str
+    band: str = ""  # bandklasse, als de contest per band gaat
 
 
 def simulate(
@@ -44,22 +45,23 @@ def simulate(
 ) -> Simulation:
     """Een herhaalbaar log voor één contest, één kant en één scenario."""
     rnd = random.Random(f"{contest['id']}/{side}/{scenario}/{seed}")
+    side, _, only = side.partition("@")  # bv. PA@144: alleen op 144 MHz
     side, _, power = side.partition(":")
+    bands = [float(only)] if only else rules.bands
     me = own_station(side)
-    world = World(rnd, avoid, rules.skip)
+    world = World(rnd, avoid, rules.skip, rules.world)
     abroad = set(rules.focus) - {me.dxcc}
     specials: list[Station] = []
-    if scenario == "bijzonder":
+    if scenario == "bijzonder" and not rules.only_extra:
         specials += [s for s in exact(SPECIALS, rnd) if s.call not in rules.skip]
-    if "hq" in rules.extra:
-        specials += exact(HQ, rnd)
-    if "portable" in rules.extra:
-        specials += exact(PORTABLE, rnd)
+    for name in rules.extra:
+        specials += exact(EXTRAS[name], rnd)
 
     log: list[Qso] = []
-    used: set[tuple] = set()
+    used: dict[tuple, datetime] = {}
     known: list[Station] = []
-    clock = START
+    hour, minute = map(int, rules.start.split(":"))
+    clock = DAY + timedelta(hours=hour, minutes=minute)
     last = {}
     while len(log) < count:
         clock += timedelta(seconds=rnd.randint(15, 60))
@@ -74,13 +76,14 @@ def simulate(
             note = "dubbel, andere werkplek"
         if again:
             old = rnd.choice(again)
+            mode = rnd.choice(contest["modes"]) if rules.best else old.mode
             log.append(
-                Qso(len(log) + 1, clock, old.he, old.band, old.mode, station, old.received, note)
+                Qso(len(log) + 1, clock, old.he, old.band, mode, station, old.received, note)
             )
             continue
         # Een werkplek blijft meestal een tijdje op dezelfde band.
         if station not in last or rnd.random() < 0.1:
-            last[station] = (rnd.choice(rules.bands), rnd.choice(contest["modes"]))
+            last[station] = (rnd.choice(bands), rnd.choice(contest["modes"]))
         band, mode = last[station]
         if specials and rnd.random() < 0.15:
             he = rnd.choice(specials)
@@ -89,17 +92,17 @@ def simulate(
         else:
             he = world.make(abroad if abroad and rnd.random() < 0.55 else None)
         qso = Qso(len(log) + 1, clock, he, band, mode, station, "")
-        key = rules.dupe_key(qso)
-        if key in used:
+        if rules.is_dupe(qso, used):
             continue
-        counts = rules.judge([qso], me).verdicts[0]
+        counts = rules.judge([qso], me, power or "HIGH").verdicts[0]
         if scenario != "bijzonder" and not counts.points and not counts.new_mults:
             continue  # zou een operator hier niet werken
         if he not in specials and he not in known:
             known.append(he)
-        used.add(key)
-        qso.received = rules.exchange_of(he, rnd.randint(1, 999))
+        used[rules.dupe_key(qso)] = clock
+        qso.received = rules.exchange_of(he, rnd.randint(1, 999), band)
         log.append(qso)
     return Simulation(
-        rules, contest, me, power or "HIGH", stations, log, rules.exchange_of(me, "#"), scenario
+        rules, contest, me, power or "HIGH", stations, log,
+        rules.exchange_of(me, "#", bands[0]), scenario, only,
     )

@@ -1,11 +1,41 @@
-name = "john_moyle_field_day"
+name = "John Moyle Memorial Field Day"
 source = "https://www.wia.org.au/members/contests/johnmoyle/documents/JMMFD_2027_RULES.pdf"
 read = "2026-12-25"
-contests = [{ id = "john_moyle_field_day", modes = ["CW"] }]
-bands = [14]
-dupe = "band"
-sides = []
-focus = []
-score = 'points'
-exchange = [{ send = '-' }]
-points = [{ points = 1 }]
+contests = [{ id = "john_moyle_field_day", modes = ["CW", "SSB", "FM"] }]
+bands = [3.5, 7, 14, 50, 144]
+dupe = "band+mode+period"
+mode_groups = { FM = "SSB" }
+period = 180
+period_start = "01:00"
+sides = ["VK", "PA"]
+focus = ["VK", "ZL", "P2"]
+world = ["alles", "zuidzee"]
+skip = ["PY5XYZ/MM"]
+split = 'band >= 50'
+score = 'sum(b.points * b.mults for b in blocks)'
+notes = "HF en VHF tellen apart: punten maal multipliers van HF, plus punten maal multipliers van VHF."
+quotes = [
+  'Phone – 1 point, CW - 2 points.',
+  'Add up the Multipliers for each block and multiply by the total points.',
+  'DX stations can only claim points for contacts with VK, ZL and P2 stations.',
+]
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'me.dxcc not in ("VK", "ZL", "P2") and he.dxcc not in ("VK", "ZL", "P2")'
+points = 0
+
+[[points]]
+if = 'mode == "CW"'
+points = 2
+
+[[points]]
+points = 1
+
+[[mults]]
+name = 'prefix'
+if = 'he.dxcc in ("VK", "ZL", "P2")'
+key = 'he.wpx'
+per = 'band+mode+period'

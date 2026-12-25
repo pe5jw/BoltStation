@@ -37,7 +37,7 @@ class Renfield:
         return outcome.responses
 
     def points(self) -> int:
-        return int((self.database.fetch_points() or {}).get("Points") or 0)
+        return int(self.contest.get_points(self) or 0)
 
     def mults(self) -> int:
         return int(self.contest.show_mults(self) or 0)
