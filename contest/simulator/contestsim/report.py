@@ -11,7 +11,11 @@ from .generate import SCENARIOS
 from .links import Link
 from .rules import Rules
 
-STATUS_NOTE = {"official": "", "secondary": " (geen officiële bron van dit jaar)"}
+STATUS_NOTE = {
+    "official": "",
+    "secondary": " (geen officiële bron van dit jaar)",
+    "afgeleid": " (geen reglement gevonden; afgeleid)",
+}
 INTRO = (
     "Elk log is verzonnen maar realistisch. Het gaat door de echte code van Not1MM-plus "
     "(één werkplek) en, verdeeld over de werkplekken, naar Renfield-plus als server. De score "
@@ -115,7 +119,8 @@ def rules_text(rules: Rules) -> str:
         )
     for row in rules.bonus:
         lines.append(
-            f"  Bonus: {row['points']} punten voor de eerste {row.get('first', 1)} per {row['key']}, "
+            f"  Bonus: {row['points']} punten voor de eerste {row.get('first', 1)} "
+            f"per {row['key']}, "
             f"per {_per(row.get('per', ''))}" + (f"  als {row['if']}" if "if" in row else "")
         )
     if rules.period:
