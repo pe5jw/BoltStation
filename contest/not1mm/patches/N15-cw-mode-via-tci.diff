@@ -1,0 +1,120 @@
+diff --git a/not1mm/lib/cat_tci.py b/not1mm/lib/cat_tci.py
+index ecc7dfc..0f4d336 100644
+--- a/not1mm/lib/cat_tci.py
++++ b/not1mm/lib/cat_tci.py
+@@ -119,7 +119,11 @@ class TciCAT(CAT):
+         # deskHPSDR, ExpertSDR) does RTTY in DIGL.
+         if mode == "RTTY" and "RTTY" not in self.get_mode_list():
+             mode = "DIGI-L"
+-        self.client.send(build_command("modulation", 0, not1mm_mode_to_tci(mode)))
++        tci_mode = not1mm_mode_to_tci(mode)
++        # BoltStation N15: CWU or CWL on a radio without a plain "cw" mode
++        if tci_mode == "cw":
++            tci_mode = self.client.get("cw_mode", "") or tci_mode
++        self.client.send(build_command("modulation", 0, tci_mode))
+         return True
+ 
+     def ptt_on(self) -> bool:
+diff --git a/not1mm/lib/tci_client.py b/not1mm/lib/tci_client.py
+index bd34bd4..fcc2961 100644
+--- a/not1mm/lib/tci_client.py
++++ b/not1mm/lib/tci_client.py
+@@ -29,6 +29,7 @@ from PyQt6.QtCore import (
+ from PyQt6.QtWebSockets import QWebSocket
+ 
+ from not1mm.lib.tci_protocol import (
++    CW_SIDEBANDS,
+     bandwidth_from_filter_band,
+     parse_frame,
+     split_frames,
+@@ -200,6 +201,8 @@ class TCIClient(QObject):
+                 self.set("vfo", args[2])
+         elif name == "modulation" and len(args) >= 2 and args[0] == "0":
+             self.set("mode", tci_mode_to_not1mm(args[1]))
++            if args[1].strip().lower() in CW_SIDEBANDS:
++                self.set("cw_mode", args[1].strip().lower())
+         elif name == "rx_filter_band" and len(args) >= 3 and args[0] == "0":
+             bandwidth = bandwidth_from_filter_band(args[1], args[2])
+             if bandwidth:
+@@ -208,6 +211,11 @@ class TCIClient(QObject):
+             self.set("ptt", "1" if args[1].strip().lower() == "true" else "0")
+         elif name == "modulations_list":
+             self.set("modes", [tci_mode_to_not1mm(m) for m in args if m])
++            # BoltStation N15: the name this radio has for CW
++            names = [m.strip().lower() for m in args]
++            sidebands = [m for m in CW_SIDEBANDS if m in names]
++            if "cw" not in names and sidebands and not self.get("cw_mode"):
++                self.set("cw_mode", sidebands[0])
+         else:
+             logger.debug("Ignoring TCI frame: %s %s", name, args)
+ 
+diff --git a/not1mm/lib/tci_protocol.py b/not1mm/lib/tci_protocol.py
+index aa3a3ea..11df0b2 100644
+--- a/not1mm/lib/tci_protocol.py
++++ b/not1mm/lib/tci_protocol.py
+@@ -98,9 +98,17 @@ def build_command(name: str, *args) -> str:
+     return f"{name}:{','.join(str(a) for a in args)};"
+ 
+ 
++# BoltStation N15: BoltStation's engine (and ExpertSDR) have no "cw" but one mode
++# per sideband. For the logger both are plain CW; TCIClient remembers which one
++# the radio uses, so TciCAT can ask for it by its own name.
++CW_SIDEBANDS = ("cwu", "cwl")
++
++
+ def tci_mode_to_not1mm(mode: str) -> str:
+     """Normalize a TCI modulation name to not1mm's convention."""
+     cleaned = mode.strip()
++    if cleaned.lower() in CW_SIDEBANDS:
++        return "CW"
+     return TCI_TO_NOT1MM_MODE.get(cleaned.lower(), cleaned.upper())
+ 
+ 
+diff --git a/test/cat_tci_tests.py b/test/cat_tci_tests.py
+index a52f9e0..a66160e 100644
+--- a/test/cat_tci_tests.py
++++ b/test/cat_tci_tests.py
+@@ -152,3 +152,18 @@ def test_close_delegates_to_client(cat):
+     go_online(cat)
+     cat.close()
+     assert cat.client.close_called is True
++
++
++# ---- BoltStation N15: a radio with CWU and CWL instead of a plain CW mode ----
++
++
++def test_cw_asks_for_the_sideband_the_radio_has(cat):
++    go_online(cat, cw_mode="cwu")
++    cat.set_mode("CW")
++    assert cat.client.sent == ["modulation:0,cwu;"]
++
++
++def test_cw_stays_cw_on_a_radio_that_has_it(cat):
++    go_online(cat)
++    cat.set_mode("CW")
++    assert cat.client.sent == ["modulation:0,cw;"]
+diff --git a/test/tci_client_tests.py b/test/tci_client_tests.py
+index bbd8e0a..819145c 100644
+--- a/test/tci_client_tests.py
++++ b/test/tci_client_tests.py
+@@ -207,3 +207,20 @@ def test_clear_state_resets_ptt(client):
+ 
+ def test_wait_for_ready_times_out_when_never_online(client):
+     assert client.wait_for_ready(100) is False
++
++
++@pytest.mark.parametrize("name", ["CWU", "cwl"])
++def test_cw_sidebands_are_cw(client, name):
++    """BoltStation N15."""
++    client.handle_frame("modulations_list", ["LSB", "USB", "CWL", "CWU"])
++    assert client.get("cw_mode") == "cwu"
++    client.handle_frame("modulation", ["0", name])
++    assert client.get("mode") == "CW"
++    assert client.get("cw_mode") == name.lower()
++
++
++def test_plain_cw_is_kept(client):
++    client.handle_frame("modulations_list", ["cw", "cwr", "usb"])
++    client.handle_frame("modulation", ["0", "cw"])
++    assert client.get("mode") == "CW"
++    assert client.get("cw_mode") == ""
