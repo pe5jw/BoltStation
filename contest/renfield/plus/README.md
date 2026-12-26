@@ -84,6 +84,14 @@ in eigen velden de computernaam, het zendernummer, Run of S&P en de punten. In w
 uitwisseling zet, verschilt per contest; dat staat in `RECEIVED`. Voeg een nieuwe contest daar toe als hij niet
 gewoon `NR` gebruikt. De punten zijn die per QSO, zonder de bonussen die een contest over het hele log telt.
 
+## Zonder Not1MM: ADIF inlezen en eigen station (0.9.0)
+
+Toets `i` (`adif_import.py`) leest de ADIF-export van N1MM Logger+ in en voegt alleen toe wat ontbreekt: een QSO is er al
+bij hetzelfde N1MM-ID, of bij dezelfde call, band en mode binnen 60 seconden. Een bestand van een andere contest dan
+de lopende wordt geweigerd. Toets `s` (`own_station.py`) bewaart de eigen locator en het vermogen in `station.json`; die gelden
+zolang geen Not1MM-master ze meldt. De N1MM-poort wordt nooit gedeeld met een ander programma: is hij bezet, dan staat dat
+in het scherm.
+
 ## Contest-monitor (0.4.0)
 
 `renfield-plus --monitor` start naast het scherm een webpagina op `http://localhost:8100`

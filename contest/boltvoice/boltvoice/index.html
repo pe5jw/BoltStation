@@ -52,7 +52,7 @@
   <span style="flex:1"></span>
   <span class="dim small" id="dvkdir"></span>
   <a href="/api/export.zip" download><button title="F1-F8, labels en letters als zip, om uit te pakken in C:\BoltStation\data\dvk">Zip downloaden</button></a>
-  <button id="opendvk" title="Map met de DVK-bestanden van BoltStation openen">DVK-map</button>
+  <button id="opendvk" title="Map met de spraakbestanden openen">DVK-map</button>
   <button id="quit" title="BoltVoice stoppen (draait anders op de achtergrond door)">Afsluiten</button>
 </header>
 <main>
@@ -104,7 +104,8 @@
 
   <section>
     <h2>Letters en cijfers voor Not1MM</h2>
-    <p class="hint">Not1MM spelt roepnamen en volgnummers met <code>data\dvk\letters\a.wav … 9.wav</code> van BoltStation.</p>
+    <p class="hint">Not1MM spelt roepnamen en volgnummers met deze bestanden. Ze staan in <code>data\dvk\letters</code> van
+      BoltStation, of zonder BoltStation in de map van de operator in Not1MM-plus.</p>
     <label><span>Letters als</span><select id="nato_letters"><option value="true">NAVO-woord (Alpha, Bravo…)</option><option value="false">letter (A, B…)</option></select></label>
     <div class="row"><button id="letters">36 bestanden maken</button><span id="lettersinfo" class="small dim"></span></div>
   </section>
@@ -112,7 +113,7 @@
 
 <div>
   <section>
-    <h2>Macro's (F1 … F8 in BoltStation)</h2>
+    <h2>Macro's (F1 … F8)</h2>
     <label><span>Mijn roepnaam</span><input type="text" id="call" placeholder="PE5JW" style="max-width:10em"><span class="small dim">voor <code>{call}</code> in de teksten</span></label>
     <div id="slots"></div>
     <div class="row"><button id="all">Alles maken en opslaan</button><span id="allinfo" class="small dim"></span></div>
@@ -198,7 +199,7 @@ function renderSlots() {
     const have = S.dvk.slots[k];
     const d = document.createElement("div"); d.className = "slot";
     d.innerHTML = `<div class="head"><span class="key">F${i}</span>
-      <input type="text" class="label" placeholder="label" title="naam in BoltStation">
+      <input type="text" class="label" placeholder="label" title="naam bij deze toets">
       <span style="flex:1"></span>
       <span class="small dim cur"></span></div>
       <textarea rows="1" placeholder="tekst (leeg = niet gebruikt)"></textarea>
@@ -209,7 +210,7 @@ function renderSlots() {
     ta.oninput = () => settingsChanged({ texts: { ...S.settings.texts, [k]: ta.value } });
     if (have.bytes) {
       cur.innerHTML = "";
-      const p = document.createElement("button"); p.textContent = "▶ huidige"; p.title = "wat nu in BoltStation staat";
+      const p = document.createElement("button"); p.textContent = "▶ huidige"; p.title = "wat er nu bewaard is";
       p.onclick = () => new Audio(`/api/dvk/${i}.wav?${Date.now()}`).play();
       cur.append(p);
     } else cur.textContent = "leeg";
@@ -273,8 +274,13 @@ async function refresh(full) {
     const prev = S;
     S = await api("/api/state");
     $("ver").textContent = S.version;
-    $("dvkdir").textContent = S.dvk.found ? S.dvk.dir : "geen BoltStation hier; uitvoer in " + S.dvk.dir;
-    $("dvkdir").className = "small " + (S.dvk.found || !S.local ? "dim" : "warn");
+    $("dvkdir").textContent = S.dvk.found ? S.dvk.dir : S.dvk.operator ? "Not1MM-plus: " + S.dvk.dir :
+      S.dvk.not1mm ? "vul je roepnaam in, dan gaan de bestanden naar Not1MM-plus" : "geen BoltStation hier; uitvoer in " + S.dvk.dir;
+    $("dvkdir").className = "small " + (S.dvk.found || S.dvk.operator || !S.local ? "dim" : "warn");
+    if (S.dvk.not1mm && S.local) $("savehint").innerHTML = S.dvk.operator
+      ? "Maak = proef om te beluisteren; pas met <b>Opslaan</b> komt hij in Not1MM-plus, voor de operator met deze roepnaam. " +
+        "Zet in Not1MM-plus <code>[f1]</code> in een spraakmacro om F1 af te spelen."
+      : "Er is hier geen BoltStation, wel Not1MM-plus. Vul bij <b>Mijn roepnaam</b> de call in waarmee je daar als operator werkt.";
     if (full) {
       renderSettings(); renderRefs(); renderSlots();
       if (!S.local) {
@@ -313,7 +319,7 @@ $("quit").onclick = async () => {
 };
 $("letters").onclick = async () => { if (S.dvk.letters && !confirm("Bestaande letters en cijfers overschrijven?")) return;
   clearTimeout(saveTimer); await post("/api/settings", S.settings); post("/api/letters").then(() => refresh()).catch(err); };
-$("all").onclick = async () => { if (!confirm("Alle F-toetsen met tekst maken en meteen opslaan in BoltStation?")) return;
+$("all").onclick = async () => { if (!confirm("Alle F-toetsen met tekst maken en meteen opslaan?")) return;
   clearTimeout(saveTimer); await post("/api/settings", S.settings); post("/api/macros").then(() => refresh()).catch(err); };
 $("freego").onclick = () => make($("free").value, $("freeout"), null, "", $("freego"));
 

@@ -17,6 +17,7 @@ Renfield-plug-in opgeven met ``RENFIELD_N1MM_CONTEST`` (bijvoorbeeld ``cq_ww_cw`
 from __future__ import annotations
 
 import contextlib
+import errno
 import json
 import logging
 import os
@@ -28,6 +29,7 @@ import xml.etree.ElementTree as ET
 from collections.abc import Callable
 
 from renfield_plus.db import TEST_ID
+from renfield_plus.own_station import from_master
 
 log = logging.getLogger(__name__)
 
@@ -288,17 +290,33 @@ class N1MMListener:
     def start(self) -> N1MMListener:
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            # Nooit een poort delen: dan krijgt maar één van de twee programma's de pakketten,
+            # zonder foutmelding. Windows deelt hem ook met een programma dat dat toestaat.
+            exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+            if exclusive is not None:
+                sock.setsockopt(socket.SOL_SOCKET, exclusive, 1)
             sock.bind((self.host, self.port))
             sock.settimeout(0.5)
             self.port = sock.getsockname()[1]
         except OSError as error:
-            self.error = f"N1MM-poort {self.host}:{self.port} niet te openen: {error}"
+            sock.close()
+            self.error = self._cannot_open(error)
             return self
         self.sock = sock
         self.thread = threading.Thread(target=self._loop, name="n1mm-udp", daemon=True)
         self.thread.start()
         return self
+
+    def _cannot_open(self, error: OSError) -> str:
+        # Windows geeft WSAEACCES als het andere programma de poort voor zichzelf houdt
+        if error.errno in (errno.EADDRINUSE, errno.EACCES, 10048, 10013):
+            other = DEFAULT_PORT + 10 if self.port == DEFAULT_PORT else self.port + 1
+            return (
+                f"N1MM: poort {self.port} is al in gebruik door een ander programma op deze pc, dus er komt niets "
+                f"binnen. Start Renfield-plus met --n1mm {other} en zet in N1MM (Broadcast Data) :{other} "
+                "achter het adres van deze pc."
+            )
+        return f"N1MM-poort {self.host}:{self.port} niet te openen: {error}"
 
     def stop(self) -> None:
         self.stop_event.set()
@@ -340,8 +358,8 @@ class N1MMListener:
             self.app.database.current_contest = t.contest_name
         if t.mycall and self.app is not None:
             station = getattr(self.app, "station", None) or {}
-            if set(station) <= {"Call"} and station.get("Call") != t.mycall:  # niet van een Not1MM-master
-                self.app.station = {"Call": t.mycall}
+            if station.get("Call") != t.mycall and not from_master(self.app):
+                self.app.station = {**station, "Call": t.mycall}
         for message in t.messages:
             self._note(message)
         t.messages.clear()

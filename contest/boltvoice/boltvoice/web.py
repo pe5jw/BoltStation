@@ -54,8 +54,9 @@ class App:
             if (d / "labels.json").is_file():
                 z.write(d / "labels.json", "labels.json")
             for c in LETTER_CHARS:
-                if (d / "letters" / f"{c}.wav").is_file():
-                    z.write(d / "letters" / f"{c}.wav", f"letters/{c}.wav")
+                letter = self.store.letters_dir() / f"{c}.wav"
+                if letter.is_file():
+                    z.write(letter, f"letters/{c}.wav")
             z.writestr("LEES-MIJ.txt", "Uitpakken in C:\\BoltStation\\data\\dvk (bestaande bestanden overschrijven).\r\n"
                        "F1.wav ... F8.wav zijn de spraakgeheugens van BoltStation, letters\\ is voor Not1MM.\r\n")
         return b.getvalue()

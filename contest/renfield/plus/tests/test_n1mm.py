@@ -194,6 +194,18 @@ def test_listener_over_udp(db):
         listener.stop()
 
 
+def test_port_in_use_is_told(db):
+    app, _ = n1mm_app(db)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
+        other.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # een programma dat delen toestaat
+        other.bind(("127.0.0.1", 0))
+        port = other.getsockname()[1]
+        listener = n1mm.N1MMListener(app, "127.0.0.1", port).start()
+    assert "al in gebruik" in listener.error and f"--n1mm {port + 1}" in listener.error
+    listener.port = n1mm.DEFAULT_PORT
+    assert "--n1mm 12070" in listener._cannot_open(OSError(10048, "WSAEADDRINUSE"))
+
+
 def test_simulator_sends_packets():
     recv = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     recv.bind(("127.0.0.1", 0))

@@ -182,6 +182,10 @@ zendernummer (zoals in de Cabrillo), Run of S&P en punten staan in eigen velden 
 is gewerkt heeft de tweede keer 0 punten. De operator klopt alleen als iedereen bij een wissel Ctrl+O of `OPON` gebruikt.
 De Cabrillo blijft het bestand om in te sturen; de ADIF is voor analyse en andere logprogramma's.
 
+Alleen N1MM en geen Not1MM (Renfield-plus 0.9.0): met `i` lees je de ADIF-export van N1MM in om gemiste QSO's aan te
+vullen, met `s` geef je je locator en vermogen op. Zie
+[N1MM-KOPPELEN.md](https://github.com/pe5jw/BoltStation/blob/main/contest/renfield/N1MM-KOPPELEN.md).
+
 ## Broncode en licentie
 
 Not1MM en Renfield: © Michael Bridak (K6GTE) en bijdragers, GNU GPL v3 of later. De patches en Renfield-plus zijn van

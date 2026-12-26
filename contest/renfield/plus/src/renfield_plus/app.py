@@ -14,18 +14,20 @@ import queue
 import socket
 import threading
 from json import dumps
+from pathlib import Path
 from time import gmtime, monotonic, strftime
 
 import renfield.__main__ as original
 from renfield.__main__ import Application, doimp
 from renfield.lib import fsutils
 
-from renfield_plus import adif
+from renfield_plus import adif, adif_import, own_station
 from renfield_plus.db import SafeDataBase
 from renfield_plus.dispatch import Outcome, PacketHandler
 from renfield_plus.network import interface_ip, tolerant_socket
 from renfield_plus.resume import Resume
 from renfield_plus.scoring import load_contest
+from renfield_plus.screens import ImportScreen, StationScreen
 
 log = logging.getLogger("renfield_plus.app")
 
@@ -91,7 +93,8 @@ class PlusApplication(Application):
     """Renfield met geparametriseerde SQL, ACK-na-succes en een eigen ontvanger."""
 
     BINDINGS = [
-        *Application.BINDINGS, ("a", "save_adif", "Save ADIF"), ("m", "toggle_monitor", "Monitor aan/uit"),
+        *Application.BINDINGS, ("a", "save_adif", "Save ADIF"), ("i", "import_adif", "ADIF inlezen"),
+        ("s", "own_station", "Eigen station"), ("m", "toggle_monitor", "Monitor aan/uit"),
     ]
 
     def __init__(self):
@@ -104,6 +107,7 @@ class PlusApplication(Application):
         self._setup_plus()
         if not os.environ.get("RENFIELD_DEMO"):
             self.resume = Resume(self, str(fsutils.HOME_PATH))
+            self.own = own_station.load(str(fsutils.HOME_PATH))
         try:
             self.network_socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, RECV_BUFFER)
         except OSError as error:
@@ -125,6 +129,7 @@ class PlusApplication(Application):
         self.monitor_scores: tuple | None = None  # (punten, mults, score) voor de contest-monitor
         self.monitor = None
         self.resume: Resume | None = None
+        self.own = {"grid": "", "power": ""}
         self._network_told = True
         self.n1mm = None  # ontvanger voor de UDP-broadcast van N1MM Logger+
 
@@ -149,6 +154,7 @@ class PlusApplication(Application):
     def start_resume(self) -> None:
         """Na een herstart meteen weer de contest tonen die liep."""
         self.database.delete_test_contacts()
+        own_station.apply(self, self.own)
         saved = self.resume.load() if self.resume is not None else None
         if saved is None:
             return
@@ -157,6 +163,7 @@ class PlusApplication(Application):
         self.database.current_contest = saved["contest"]
         self.station = saved.get("station") or {}
         self.contest_settings = saved.get("settings") or {}
+        own_station.apply(self, self.own)
         # Nog geen antwoord van een client: het origineel blijft vragen welke contest het is.
         self.active_contest = None
         self._pending_refresh |= {"contest", "contacts", "scoring"}
@@ -203,6 +210,52 @@ class PlusApplication(Application):
     def action_save_adif(self) -> None:
         """Toets a: het log van alle werkplekken als ADIF, voor analyse en andere logprogramma's."""
         adif.save(self)
+
+    def action_import_adif(self) -> None:
+        """Toets i: gemiste QSO's aanvullen uit de ADIF-export van N1MM."""
+
+        def done(values: dict | None) -> None:
+            if values is not None:
+                self.import_adif(values["pad"])
+
+        self.push_screen(ImportScreen(adif_import.newest(Path.home())), done)
+
+    def import_adif(self, filename: str) -> None:
+        try:
+            text = adif_import.load(self, filename)
+        except adif_import.AdifError as error:
+            self.log_info(f"ADIF niet ingelezen: {error}.")
+            return
+        except Exception as error:  # pylint: disable=broad-exception-caught
+            log.exception("ADIF inlezen")
+            self.log_info(f"ADIF niet ingelezen: {error!r}")
+            return
+        self.log_info(text)
+        if self.resume is not None:
+            self.resume.recheck()  # misschien zit er een vorige keer bij
+        self._pending_refresh |= {"contest", "contacts", "scoring"}
+
+    def action_own_station(self) -> None:
+        """Toets s: eigen locator en vermogen, voor gebruik zonder Not1MM-plus."""
+
+        def done(values: dict | None) -> None:
+            if values is not None:
+                self.set_own_station(values["grid"], values["power"])
+
+        self.push_screen(StationScreen(self.own), done)
+
+    def set_own_station(self, grid: str, power: str) -> None:
+        self.own = {"grid": grid, "power": power}
+        try:
+            own_station.save(str(fsutils.HOME_PATH), grid, power)
+        except OSError as error:
+            self.log_info(f"Eigen station niet bewaard: {error}")
+        own_station.apply(self, self.own, clear=True)
+        text = f"Eigen station: locator {grid or 'leeg'}, vermogen {power or 'leeg'}."
+        if own_station.from_master(self):
+            text += " Nu gelden de gegevens uit Not1MM-plus."
+        self.log_info(text)
+        self._pending_refresh |= {"contest", "scoring"}
 
     def action_toggle_monitor(self) -> None:
         """Toets m (of klik in de voetregel): contest-monitor aan of uit."""

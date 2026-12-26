@@ -75,6 +75,10 @@ class Resume:
             "in de score. Begin je opnieuw? Bewaar het log (c en a) en maak de database leeg (R)."
         ]
 
+    def recheck(self) -> None:
+        """Er zijn oude QSO's bij gekomen: kijk opnieuw of er een vorige keer bij zit."""
+        self._checked = ""
+
     def load(self, now: datetime | None = None) -> dict | None:
         """De bewaarde contest, als het laatste QSO daarvan nog vers is."""
         try:

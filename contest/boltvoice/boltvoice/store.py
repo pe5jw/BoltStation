@@ -5,6 +5,10 @@ Indeling na installatie (net als Not1MM en BoltCluster naast BoltStation):
     C:\\BoltStation\\boltvoice\\            deze app (venv\\, boltvoice.bat)
     C:\\BoltStation\\boltvoice\\data\\      boltvoice.json, refs\\ (eigen stem), models\\ (Chatterbox, ~3 GB)
     C:\\BoltStation\\data\\dvk\\            F1.wav … F8.wav, labels.json, letters\\a.wav … 9.wav (van BoltStation)
+
+Zonder BoltStation, maar met Not1MM-plus ernaast, gaan de bestanden naar de map van de operator:
+
+    C:\\BoltStation\\not1mm-plus\\data\\<CALL>\\   F1.wav … F8.wav, a.wav … 9.wav (letters in dezelfde map)
 """
 
 from __future__ import annotations
@@ -102,13 +106,28 @@ class Store:
         # Geen BoltStation ernaast (bv. op een server): in de eigen data-map, ophalen met de zip
         return bs if bs.is_dir() else self.dir / "uitvoer"
 
+    def not1mm_data(self) -> Path | None:
+        """De datamap van Not1MM-plus, als er geen BoltStation is; anders None."""
+        if self.boltstation_data() != self.dir / "uitvoer":
+            return None
+        d = app_dir().parent / "not1mm-plus" / "data"
+        return d if d.is_dir() else None
+
+    def operator_dir(self) -> Path | None:
+        """De map waarin Not1MM-plus de opnames van deze operator zoekt (zonder BoltStation)."""
+        data, call = self.not1mm_data(), str(self.cfg.get("call") or "").strip().upper().replace("/", "-")
+        if data is None or not re.fullmatch(r"(?=.*\d)(?=.*[A-Z])[A-Z0-9-]{3,16}", call):
+            return None
+        return data / call
+
     def dvk_dir(self) -> Path:
-        d = self.boltstation_data() / "dvk"
+        d = self.operator_dir() or self.boltstation_data() / "dvk"
         d.mkdir(parents=True, exist_ok=True)
         return d
 
     def letters_dir(self) -> Path:
-        d = self.dvk_dir() / "letters"
+        # Not1MM zoekt de letters in de operatormap zelf, BoltStation heeft er een map voor
+        d = self.operator_dir() or self.dvk_dir() / "letters"
         d.mkdir(parents=True, exist_ok=True)
         return d
 
@@ -143,7 +162,7 @@ class Store:
         _write(self.letters_dir() / f"{c}.wav", wav)
 
     def letters_count(self) -> int:
-        d = self.dvk_dir() / "letters"
+        d = self.letters_dir()
         return sum((d / f"{c}.wav").is_file() for c in LETTER_CHARS)
 
     def dvk_state(self) -> dict:
@@ -153,7 +172,8 @@ class Store:
             p = self.dvk_dir() / f"F{s}.wav"
             slots[str(s)] = {"bytes": p.stat().st_size if p.is_file() else 0, "label": labels.get(str(s), "")}
         return {"dir": str(self.dvk_dir()), "slots": slots, "letters": self.letters_count(),
-                "found": self.boltstation_data() != self.dir / "uitvoer"}
+                "found": self.boltstation_data() != self.dir / "uitvoer",
+                "not1mm": self.not1mm_data() is not None, "operator": self.operator_dir() is not None}
 
     # ── eigen stemmen (referentie-opnames) ────────────────────────────────
     def ref_list(self) -> list[dict]:

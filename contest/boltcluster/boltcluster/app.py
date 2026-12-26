@@ -169,8 +169,8 @@ class BoltCluster:
                     del self.live[call]
             await self.resend_all()
 
-    def _on_vfo(self, khz: float) -> None:
-        band = band_of(khz)
+    def _on_vfo(self, khz: float | None) -> None:
+        band = band_of(khz) if khz else None
         if band != self.filter.radio_band:
             self.filter.radio_band = band
             if self.filter.f.get("radioBandOnly"):

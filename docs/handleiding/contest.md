@@ -41,6 +41,9 @@ RTTY zenden en ontvangen gaat dan met fldigi.
 Valt de verbinding met de radio weg, dan wordt het radiolampje rood en kun je gewoon doorloggen: typ de frequentie in kHz
 of de mode in het callveld. Not1MM-plus verbindt vanzelf opnieuw.
 
+BoltVoice zet zijn opnames zonder BoltStation in de map van de operator in Not1MM-plus; vul in BoltVoice je roepnaam in.
+In BoltCluster werkt *alleen de band van de radio* niet zonder TCI; kies daar zelf de banden.
+
 ## 3. Werken
 
 | Toets | Wat |
@@ -97,6 +100,8 @@ niet over een VPN of een gastnetwerk.
 | `m` | Contest-monitor aan of uit |
 | `c` | Cabrillo opslaan, om in te sturen |
 | `a` | ADIF opslaan, voor je logboek en analyse |
+| `i` | ADIF van N1MM inlezen: vult gemiste QSO's aan |
+| `s` | Eigen locator en vermogen, als er geen Not1MM-plus meedoet |
 | `R` | Database leegmaken; de volgnummers beginnen dan ook weer vooraan |
 | `q` | Stoppen |
 
