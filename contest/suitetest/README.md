@@ -38,7 +38,8 @@ echte apps. Je echte log blijft dus onaangeroerd, ook als Not1MM of Renfield op 
   deel van de QSO's drukt de operator F2 al in voor het nummer er is, of gaat de eerste aanvraag
   verloren. Het rapport noemt hoe lang het wachten op het nummer duurde.
 - **Score:** na elk QSO in Not1MM en na elke dienst in Renfield, tegen het reglement in
-  `../simulator/rules/pacc.toml`. Ook de Cabrillo van Renfield en de operator in de ADIF.
+  `../simulator/rules/pacc.toml`. Ook de Cabrillo en de ADIF van
+  Renfield, en de operator in de ADIF van Not1MM.
 
 ## Op GitHub
 

@@ -47,6 +47,8 @@ def serve(app, client: Client) -> None:
             result = None
             if do == "cabrillo":
                 app.call_from_thread(app.action_save_cabrillo)
+            elif do == "adif":
+                app.call_from_thread(app.action_save_adif)
             elif do == "picture":
                 result = app.call_from_thread(app.save_screenshot, command["path"])
             elif do == "stop":

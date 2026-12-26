@@ -510,6 +510,14 @@ class SafeDataBase(DataBase):
             f"select * from dxlog where {_C} order by TS ASC;", (self.current_contest,)  # noqa: S608
         )
 
+    def fetch_all_contacts_scored(self) -> list:
+        """Alle QSO's op volgorde van tijd, met in ``Scored`` de punten zoals de score ze telt."""
+        return self._many(
+            f"select *, {self._scoring_points()} as Scored from dxlog "  # noqa: S608
+            f"where {_C} order by TS, rowid;",
+            (self.current_contest,),
+        )
+
     def fetch_all_contacts_desc(self) -> list:
         return self._many(
             f"select * from dxlog where {_C} order by TS desc;", (self.current_contest,)  # noqa: S608

@@ -19,6 +19,7 @@ from time import gmtime, monotonic, strftime
 from renfield.__main__ import Application, doimp
 from renfield.lib import fsutils
 
+from renfield_plus import adif
 from renfield_plus.db import SafeDataBase
 from renfield_plus.dispatch import Outcome, PacketHandler
 from renfield_plus.scoring import load_contest
@@ -86,7 +87,9 @@ _REFRESH = {
 class PlusApplication(Application):
     """Renfield met geparametriseerde SQL, ACK-na-succes en een eigen ontvanger."""
 
-    BINDINGS = [*Application.BINDINGS, ("m", "toggle_monitor", "Monitor aan/uit")]
+    BINDINGS = [
+        *Application.BINDINGS, ("a", "save_adif", "Save ADIF"), ("m", "toggle_monitor", "Monitor aan/uit"),
+    ]
 
     def __init__(self):
         super().__init__()
@@ -138,6 +141,10 @@ class PlusApplication(Application):
 
         count = Demo(feed, self._plus_stop).start(self.database)
         self.log_info(f"DEMO: {count} QSO's van een nagespeelde PACC (CW en SSB); er komen live QSO's bij.")
+
+    def action_save_adif(self) -> None:
+        """Toets a: het log van alle werkplekken als ADIF, voor analyse en andere logprogramma's."""
+        adif.save(self)
 
     def action_toggle_monitor(self) -> None:
         """Toets m (of klik in de voetregel): contest-monitor aan of uit."""
