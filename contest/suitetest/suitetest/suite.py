@@ -95,7 +95,7 @@ class Place:
         self.started: list[float] = []
         self.engine_port = 0
 
-    def configure(self, group_port: int) -> None:
+    def configure(self, group_port: int, vpn_port: int = 0) -> None:
         """Mappen, spraakbestanden, macro's en instellingen zoals op een echte pc."""
         self.recordings.write(self.dvk, audio.SHARED, (*audio.FKEYS, *audio.LETTERS, "space"))
         for call, has in self.team.items():
@@ -108,6 +108,8 @@ class Place:
             "useserver": True, "im_the_master": self.number == 0,
             "multicast_group": GROUP, "multicast_port": group_port,
         }
+        if vpn_port:  # zoals een station op afstand: het adres van de server, dus TCP
+            settings |= {"multicast_group": "127.0.0.1", "multicast_port": vpn_port}
         (self.home / "not1mm.json").write_text(json.dumps(settings), encoding="utf-8")
 
     def voice_owner(self, operator: str) -> str | None:
@@ -127,6 +129,9 @@ class Suite:
                        for n in range(plan.stations)]
         self.renfield = Server("Renfield-plus")
         self.monitor_port, self.group_port = free_port(), free_port(socket.SOCK_DGRAM)
+        self.vpn_port = free_port()
+        # De laatste twee werkplekken bellen in met TCP; de rest zit op de multicast.
+        self.remote = self.places[1:][-2:]
         self.cluster_ports = {"web": free_port(), "telnet": free_port()}
         self.feed = ClusterFeed(free_port())
         self.loop = Loop()
@@ -169,10 +174,10 @@ class Suite:
             "renfield", [sys.executable, HERE / "server.py", self.renfield.port, GROUP,
                          self.group_port],
             RENFIELD_HOME=home, HOME=home, USERPROFILE=home,
-            RENFIELD_MONITOR=f"127.0.0.1:{self.monitor_port}",
+            RENFIELD_MONITOR=f"127.0.0.1:{self.monitor_port}", RENFIELD_VPN=self.vpn_port,
         )
         for place in self.places:
-            place.configure(self.group_port)
+            place.configure(self.group_port, self.vpn_port if place in self.remote else 0)
             self.loop.run(place.radio.start())
         self.loop.run(self.feed.start())
         self.start_cluster()
@@ -219,6 +224,8 @@ class Suite:
         checks.add(group, "Renfield: neemt PACC over van de hoofdwerkplek", found, "niet geladen")
         checks.same(group, "Renfield: kent het station", self.score()["station"]["call"],
                     self.me.call)
+        checks.same(group, "Renfield: de VPN-stations zijn ingebeld",
+                    self.renfield.ask("stations"), sorted(place.name for place in self.remote))
         self.check_cluster(group)
         if self.engine:
             self.check_engine_tci(group)

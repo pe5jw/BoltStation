@@ -1,0 +1,480 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index e50cddb..f68a2ce 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -117,6 +117,7 @@ from not1mm.lib.n1mm import N1MM
+ from not1mm.lib.new_contest import NewContest
+ from not1mm.lib.preferences import Preferences
+ from not1mm.lib.select_contest import SelectContest
++from not1mm.lib.server_link import ServerLink, open_channel
+ from not1mm.lib.server_serial import ServerSerial
+ from not1mm.lib.settings import Settings
+ from not1mm.lib.spots import Spots
+@@ -1267,6 +1268,26 @@ class MainWindow(QtWidgets.QMainWindow):
+                 self.udp_fifo.put(msg)
+         self.server_message_timer.start()
+ 
++    def server_connected(self) -> None:
++        """BoltStation N23: the TCP server answers (again): send what it did not get.
++
++        Over multicast an unconfirmed contact goes again after 30 seconds. After an
++        interruption there is no reason to wait for that.
++        """
++        self.server_seen = datetime.datetime.now(tz=datetime.UTC) + datetime.timedelta(
++            seconds=15
++        )
++        waiting = {item.get("ID") for item in self.server_commands}
++        count = len(self.server_commands)
++        self.resolve_dirty_records()
++        self.server_commands[count:] = [
++            item for item in self.server_commands[count:] if item.get("ID") not in waiting
++        ]
++        past = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(seconds=1)
++        for item in self.server_commands:
++            item["expire"] = past.isoformat()
++        self.check_for_stale_commands()
++
+     def send_to_server(self, cmd: dict) -> None:
+         """Send a command to the server; without a network only a line in the log."""
+         try:
+@@ -4944,12 +4965,15 @@ class MainWindow(QtWidgets.QMainWindow):
+             self.n1mm.radio_info["StationName"] = self.pref.get("n1mm_station_name", "")
+ 
+         if self.pref.get("useserver", False):
+-            self.server_channel = Multicast(
+-                multicast_group=self.pref.get("multicast_group", "239.1.1.1"),
+-                multicast_port=self.pref.get("multicast_port", 2239),
+-                interface_ip=self.pref.get("interface_ip", "0.0.0.0"),
++            # BoltStation N23: multicast, or TCP to the address of the server
++            channel = open_channel(
++                self.server_channel, self.pref, self.server_connected
+             )
+-            self.server_channel.ready_read_connect(self.server_message)
++            if channel is not self.server_channel:
++                self.server_channel = channel
++                self.server_channel.ready_read_connect(self.server_message)
++        elif isinstance(self.server_channel, ServerLink):
++            self.server_channel.close()
+ 
+         self.show_command_buttons()
+         self.show_CW_macros()
+diff --git a/not1mm/lib/multicast.py b/not1mm/lib/multicast.py
+index a547a4a..8b56781 100644
+--- a/not1mm/lib/multicast.py
++++ b/not1mm/lib/multicast.py
+@@ -37,11 +37,29 @@ class Multicast:
+             QtNetwork.QAbstractSocket.SocketOption.ReceiveBufferSizeSocketOption,
+             1024 * 1024,
+         )
+-        join_result = self.server_udp.joinMulticastGroup(
+-            QtNetwork.QHostAddress(self.multicast_group)
+-        )
++        # BoltStation N23: use the network card of the setting "interface IP".
++        interface = self.find_interface(interface_ip)
++        group = QtNetwork.QHostAddress(self.multicast_group)
++        if interface is None:
++            join_result = self.server_udp.joinMulticastGroup(group)
++        else:
++            join_result = self.server_udp.joinMulticastGroup(group, interface)
++            self.server_udp.setMulticastInterface(interface)
+         logger.warning(f"joinMulticastGroup result {join_result}")
+ 
++    @staticmethod
++    def find_interface(address: str) -> QtNetwork.QNetworkInterface | None:
++        """The network card with this address; None leaves the choice to the system."""
++        wanted = str(address or "").strip()
++        if wanted in ("", "0.0.0.0"):
++            return None
++        for interface in QtNetwork.QNetworkInterface.allInterfaces():
++            for entry in interface.addressEntries():
++                if entry.ip().toString() == wanted:
++                    return interface
++        logger.warning("no network card has address %s", wanted)
++        return None
++
+     def has_pending_datagrams(self) -> bool:
+         """Check if there is a pending datagram"""
+         return self.server_udp.hasPendingDatagrams()
+diff --git a/not1mm/lib/server_link.py b/not1mm/lib/server_link.py
+new file mode 100644
+index 0000000..88ccbd5
+--- /dev/null
++++ b/not1mm/lib/server_link.py
+@@ -0,0 +1,188 @@
++"""BoltStation N23: reach a multi-op server (Renfield-plus) that multicast can't reach.
++
++Multicast stays on the local network. With an ordinary address (or a host name) in the
++"Multicast Group" setting, Not1MM calls the server at that address over TCP instead. That
++works over a VPN and through a tunnel program. The packets are the same JSON, one per line.
++"""
++
++import ipaddress
++import json
++import logging
++import socket
++import uuid
++from collections import deque
++from collections.abc import Callable
++
++from PyQt6 import QtCore, QtNetwork
++
++from not1mm.lib.multicast import Multicast
++
++logger = logging.getLogger(__name__)
++
++DEFAULT_GROUP = "239.1.1.1"
++CHECK_MS = 2000
++ALIVE_MS = 10_000
++CONNECT_MS = 10_000
++# The server sends a PING every 10 seconds.
++SILENCE_MS = 25_000
++MAX_WAITING = 8 * 1024 * 1024
++MAX_LINE = 1024 * 1024
++
++State = QtNetwork.QAbstractSocket.SocketState
++
++
++def is_direct(address: str) -> bool:
++    """Is this the address of a server, and not a multicast group?"""
++    try:
++        return not ipaddress.ip_address(address).is_multicast
++    except ValueError:
++        return bool(address)
++
++
++def open_channel(current, pref: dict, connected: Callable[[], None]):
++    """The channel the settings ask for; ``current`` if it is that one already."""
++    address = str(pref.get("multicast_group", "") or "").strip() or DEFAULT_GROUP
++    port = int(pref.get("multicast_port", 2239) or 2239)
++    if is_direct(address):
++        if isinstance(current, ServerLink) and current.reaches(address, port):
++            return current
++        close(current)
++        link = ServerLink(address, port, lambda: pref.get("current_op", ""))
++        link.connected.connect(connected)
++        return link
++    close(current)
++    return Multicast(address, port, pref.get("interface_ip", "0.0.0.0"))
++
++
++def close(channel) -> None:
++    if channel is not None:
++        channel.close()
++
++
++class ServerLink(QtCore.QObject):
++    """The same calls as Multicast, over a TCP connection that restores itself."""
++
++    connected = QtCore.pyqtSignal()  # the server answers, also after an interruption
++    arrived = QtCore.pyqtSignal()
++
++    def __init__(self, address: str, port: int, operator: Callable[[], str]) -> None:
++        super().__init__()
++        self.address, self.port, self.operator = address, port, operator
++        self.instance = uuid.uuid4().hex
++        self.packets: deque[bytes] = deque()
++        self.buffer = b""
++        self.answered = False
++        self.open = True
++        self.heard = QtCore.QElapsedTimer()
++        self.said = QtCore.QElapsedTimer()
++        self.socket = QtNetwork.QTcpSocket(self)
++        # A VPN or local tunnel: never through the proxy of the system.
++        self.socket.setProxy(QtNetwork.QNetworkProxy(QtNetwork.QNetworkProxy.ProxyType.NoProxy))
++        self.socket.connected.connect(self._hello)
++        self.socket.readyRead.connect(self._read)
++        self.timer = QtCore.QTimer(self, interval=CHECK_MS)
++        self.timer.timeout.connect(self.check)
++        self.timer.start()
++        self._call()
++
++    # The interface of Multicast
++
++    def ready_read_connect(self, watcher) -> None:
++        self.arrived.connect(watcher)
++
++    def has_pending_datagrams(self) -> bool:
++        return bool(self.packets)
++
++    def getpacket(self) -> bytes:
++        return self.packets.popleft() if self.packets else b""
++
++    def send_as_json(self, dict_object: dict) -> None:
++        """Send; without a connection it is lost, as with multicast, and asked again later."""
++        if not self.answered:
++            return
++        if self.socket.bytesToWrite() > MAX_WAITING:
++            self._drop("the server takes nothing anymore")
++            return
++        self.socket.write(json.dumps(dict_object).encode("ascii") + b"\n")
++        self.said.start()
++
++    def close(self) -> None:
++        self.open = self.answered = False
++        self.timer.stop()
++        self.packets.clear()
++        self.socket.abort()
++
++    # The connection
++
++    def reaches(self, address: str, port: int) -> bool:
++        return self.open and (self.address, self.port) == (address, port)
++
++    def _call(self) -> None:
++        self.buffer = b""
++        self.answered = False
++        self.heard.start()
++        self.socket.connectToHost(self.address, self.port)
++
++    def _hello(self) -> None:
++        self.socket.setSocketOption(QtNetwork.QAbstractSocket.SocketOption.LowDelayOption, 1)
++        hello = {
++            "cmd": "HELLO",
++            "NetBiosName": socket.gethostname(),
++            "Operator": self.operator(),
++            "ip": self._own_address(),
++            "instance": self.instance,
++        }
++        self.socket.write(json.dumps(hello).encode("ascii") + b"\n")
++        self.said.start()
++        self.heard.start()
++
++    def _own_address(self) -> str:
++        """The address of this computer; behind a tunnel the connection only shows 127.0.0.1."""
++        local = self.socket.localAddress()
++        if not local.isLoopback():
++            return local.toString().removeprefix("::ffff:")
++        for address in QtNetwork.QNetworkInterface.allAddresses():
++            if (
++                address.protocol() == QtNetwork.QAbstractSocket.NetworkLayerProtocol.IPv4Protocol
++                and not address.isLoopback()
++                and not address.isLinkLocal()
++            ):
++                return address.toString()
++        return ""
++
++    def _read(self) -> None:
++        self.buffer += bytes(self.socket.readAll())
++        *lines, self.buffer = self.buffer.split(b"\n")
++        if len(self.buffer) > MAX_LINE:
++            self._drop("this is not Renfield-plus")
++            return
++        lines = [line for line in lines if line.strip()]
++        if not lines:
++            return
++        self.heard.start()
++        self.packets.extend(lines)
++        # A tunnel program accepts the connection also when the server is not there,
++        # so only an answer counts.
++        first, self.answered = not self.answered, True
++        self.arrived.emit()
++        if first:
++            logger.info("server at %s:%s answers", self.address, self.port)
++            self.connected.emit()
++
++    def check(self) -> None:
++        """Every two seconds: call again, notice a dead line, and tell we are here."""
++        state = self.socket.state()
++        if state == State.UnconnectedState:
++            self._call()
++        elif state != State.ConnectedState:
++            if self.heard.hasExpired(CONNECT_MS):
++                self._drop("no connection")
++        elif self.heard.hasExpired(SILENCE_MS if self.answered else CONNECT_MS):
++            self._drop("no answer")
++        elif self.answered and self.said.hasExpired(ALIVE_MS):
++            self.send_as_json({"cmd": "ALIVE"})
++
++    def _drop(self, why: str) -> None:
++        logger.warning("server at %s:%s: %s", self.address, self.port, why)
++        self.answered = False
++        self.socket.abort()
+diff --git a/not1mm/lib/settings.py b/not1mm/lib/settings.py
+index e292621..908bbff 100644
+--- a/not1mm/lib/settings.py
++++ b/not1mm/lib/settings.py
+@@ -183,6 +183,10 @@ class Settings(QtWidgets.QDialog):
+         self.connect_to_server.setChecked(bool(self.preference.get("useserver", False)))
+         self.be_the_master.setChecked(bool(self.preference.get("im_the_master", False)))
+         self.multicast_group.setText(str(self.preference.get("multicast_group", "")))
++        self.multicast_group.setToolTip(
++            "239.1.1.1 on the local network. Over a VPN: the IP address of the "
++            "Renfield-plus computer (press v there first)."
++        )
+         self.multicast_port.setText(str(self.preference.get("multicast_port", "")))
+         self.interface_ip.setText(str(self.preference.get("interface_ip", "")))
+ 
+diff --git a/test/server_link_tests.py b/test/server_link_tests.py
+new file mode 100644
+index 0000000..bda0a06
+--- /dev/null
++++ b/test/server_link_tests.py
+@@ -0,0 +1,168 @@
++"""BoltStation N23: Renfield-plus over TCP, for a station on a VPN."""
++
++import json
++import os
++
++os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
++
++import datetime
++from types import SimpleNamespace
++
++import pytest
++from PyQt6 import QtNetwork
++from PyQt6.QtTest import QTest
++from PyQt6.QtWidgets import QApplication
++
++from not1mm.__main__ import MainWindow
++from not1mm.lib import server_link
++from not1mm.lib.multicast import Multicast
++from not1mm.lib.server_link import ServerLink, is_direct, open_channel
++
++
++@pytest.fixture(scope="module")
++def app():
++    return QApplication.instance() or QApplication([])
++
++
++class Server:
++    """Renfield-plus as far as this station can tell."""
++
++    def __init__(self, port=0):
++        self.tcp = QtNetwork.QTcpServer()
++        assert self.tcp.listen(QtNetwork.QHostAddress.SpecialAddress.LocalHost, port)
++        self.tcp.newConnection.connect(self.accept)
++        self.port = self.tcp.serverPort()
++        self.got, self.client, self.calls, self.answers = [], None, 0, True
++
++    def accept(self):
++        self.client = self.tcp.nextPendingConnection()
++        self.calls += 1
++        self.client.readyRead.connect(self.read)
++        if self.answers:
++            self.send({"cmd": "PING", "host": "server"})
++
++    def read(self):
++        self.got += [json.loads(x) for x in bytes(self.client.readAll()).splitlines()]
++
++    def send(self, packet):
++        self.client.write(json.dumps(packet).encode() + b"\n")
++
++    def commands(self):
++        return [packet["cmd"] for packet in self.got]
++
++
++def until(condition, timeout=3000):
++    for _ in range(timeout // 10):
++        if condition():
++            return True
++        QTest.qWait(10)
++    return bool(condition())
++
++
++@pytest.fixture
++def server(app, monkeypatch):
++    monkeypatch.setattr(server_link, "CHECK_MS", 30)
++    server = Server()
++    yield server
++    server.tcp.close()
++
++
++@pytest.fixture
++def link(server):
++    link = ServerLink("127.0.0.1", server.port, lambda: "PE5JW")
++    yield link
++    link.close()
++
++
++def test_which_addresses_are_direct():
++    assert is_direct("192.168.8.10") and is_direct("127.0.0.1") and is_direct("renfield-pc")
++    assert not is_direct("239.1.1.1") and not is_direct("224.1.1.1") and not is_direct("")
++
++
++def test_signs_in_and_exchanges_packets(link, server):
++    seen = []
++    link.ready_read_connect(lambda: seen.append(link.getpacket()))
++    link.send_as_json({"cmd": "TOO_EARLY"})
++    assert until(lambda: link.answered and server.got)
++    hello = server.got[0]
++    assert hello["cmd"] == "HELLO" and hello["Operator"] == "PE5JW"
++    assert hello["NetBiosName"] and not hello["ip"].startswith("127.")
++    assert json.loads(seen[0])["cmd"] == "PING"
++    link.send_as_json({"cmd": "POST", "Name": "Zoë"})
++    assert until(lambda: len(server.got) == 2)
++    assert server.got[1] == {"cmd": "POST", "Name": "Zoë"}
++
++
++def test_packets_that_arrive_in_pieces(link, server):
++    assert until(lambda: link.answered)
++    link.packets.clear()
++    server.client.write(b'{"cmd": "RESP')
++    QTest.qWait(50)
++    assert not link.has_pending_datagrams()
++    server.client.write(b'ONSE"}\n{"cmd": "PING"}\n')
++    assert until(lambda: len(link.packets) == 2)
++    assert json.loads(link.getpacket()) == {"cmd": "RESPONSE"}
++
++
++def test_calls_again_after_an_interruption(link, server):
++    answers = []
++    link.connected.connect(lambda: answers.append(1))
++    assert until(lambda: answers)
++    server.client.abort()
++    assert until(lambda: len(answers) == 2)
++    assert len({p["instance"] for p in server.got if p["cmd"] == "HELLO"}) == 1
++
++
++def test_a_tunnel_without_a_server_is_no_connection(link, server, monkeypatch):
++    monkeypatch.setattr(server_link, "CONNECT_MS", 100)
++    server.answers = False
++    server.client = None
++    link._drop("test")
++    link.connected.connect(lambda: pytest.fail("nobody answered"))
++    assert until(lambda: server.calls >= 3)
++    assert not link.answered
++
++
++def test_a_dead_line_is_noticed_and_an_idle_one_kept(link, server, monkeypatch):
++    monkeypatch.setattr(server_link, "ALIVE_MS", 60)
++    assert until(lambda: "ALIVE" in server.commands())
++    monkeypatch.setattr(server_link, "SILENCE_MS", 100)
++    calls = server.calls
++    assert until(lambda: server.calls > calls)
++
++
++def test_settings_choose_the_channel(server):
++    pref = {"multicast_group": " 127.0.0.1 ", "multicast_port": str(server.port)}
++    first = open_channel(None, pref, lambda: None)
++    assert isinstance(first, ServerLink)
++    assert open_channel(first, pref, lambda: None) is first  # stays connected
++    pref["multicast_group"] = "239.1.1.79"
++    second = open_channel(first, pref, lambda: None)
++    assert isinstance(second, Multicast) and not first.open
++    pref["multicast_group"] = "localhost"
++    third = open_channel(second, pref, lambda: None)
++    assert isinstance(third, ServerLink)
++    third.close()
++
++
++def test_waiting_contacts_go_at_once_after_the_connection_is_back():
++    later = (datetime.datetime.now(tz=datetime.UTC) + datetime.timedelta(seconds=30)).isoformat()
++    sent = []
++    window = SimpleNamespace(
++        pref={"useserver": True},
++        server_commands=[{"cmd": "POST", "ID": "a", "expire": later}],
++        server_channel=SimpleNamespace(send_as_json=lambda cmd: sent.append(cmd["ID"])),
++        database=SimpleNamespace(
++            fetch_all_dirty_contacts=lambda: [{"ID": "a"}, {"ID": "b"}]
++        ),
++    )
++    for name in ("resolve_dirty_records", "check_for_stale_commands"):
++        setattr(window, name, lambda name=name: getattr(MainWindow, name)(window))
++    MainWindow.server_connected(window)
++    assert sent == ["a", "b"]  # b was logged before a restart; a not twice
++
++
++def test_network_card_of_the_settings(app):
++    assert Multicast.find_interface("0.0.0.0") is None
++    assert Multicast.find_interface("192.0.2.1") is None
++    assert Multicast.find_interface("127.0.0.1").isValid()

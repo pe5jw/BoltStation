@@ -44,9 +44,10 @@ def main(argv: list[str] | None = None) -> int:
         print("\n" + checks.markdown())
         for path in sorted(folder.glob("*-app.txt")):
             text = path.read_text(encoding="utf-8", errors="replace")
-            start = text.lower().find("fatal")  # van faulthandler
-            if start >= 0:
-                print(f"\n== {path.name} ==\n{text[start:][:12000]}")
+            # van faulthandler: een harde crash, of een venster dat stilstaat
+            found = [text.find(word) for word in ("Fatal", "fatal", "Timeout (0:")]
+            if start := [place for place in found if place >= 0]:
+                print(f"\n== {path.name} ==\n{text[min(start):][:12000]}")
         if args.rapport:
             args.rapport.mkdir(parents=True, exist_ok=True)
             checks.write(args.rapport)

@@ -3,6 +3,7 @@
     "Application.__init__": "9fd714889f0fcb96",
     "Application.log_info": "cf2c05ab6ffc074d",
     "Application.on_mount": "58954315a6624d0b",
+    "Application.send_contest_request": "1f22e40214f3462a",
     "Application.send_pulse": "3e1fa9ca02285afe",
     "Application.server_message": "551c720a0925bfbc",
     "Application.update_contacts_window": "d79d0dcfd88faf6d",

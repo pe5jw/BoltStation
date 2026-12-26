@@ -32,6 +32,8 @@ echte apps. Je echte log blijft dus onaangeroerd, ook als Not1MM of Renfield op 
 - **Macro's:** elke toets in Run en S&P. In CW moet de tekst kloppen. In SSB is elk spraakbestand
   herkenbaar, dus de test hoort van wie de opname is. Een operator zonder (alle) eigen opnames moet
   de gezamenlijke krijgen.
+- **VPN-stations:** de laatste twee werkplekken bellen met TCP in bij Renfield-plus, de andere gebruiken
+  multicast. Alle controles gelden voor allebei.
 - **QSO's:** wat er in Not1MM en in Renfield staat, met operator, band, mode en werkplek, en de
   Dupe-melding, ook als een andere werkplek het station al had. In de laatste dienst ruilen de
   werkplekken van 160 en 10 m daarvoor van band.

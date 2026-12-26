@@ -21,7 +21,7 @@ import renfield.__main__ as original
 from renfield.__main__ import Application, doimp
 from renfield.lib import fsutils
 
-from renfield_plus import adif, adif_import, own_station
+from renfield_plus import adif, adif_import, own_station, stations
 from renfield_plus.db import SafeDataBase
 from renfield_plus.dispatch import Outcome, PacketHandler
 from renfield_plus.network import interface_ip, tolerant_socket
@@ -95,6 +95,7 @@ class PlusApplication(Application):
     BINDINGS = [
         *Application.BINDINGS, ("a", "save_adif", "Save ADIF"), ("i", "import_adif", "ADIF inlezen"),
         ("s", "own_station", "Eigen station"), ("m", "toggle_monitor", "Monitor aan/uit"),
+        ("v", "toggle_stations", "VPN-stations aan/uit"),
     ]
 
     def __init__(self):
@@ -131,6 +132,10 @@ class PlusApplication(Application):
         self.resume: Resume | None = None
         self.own = {"grid": "", "power": ""}
         self._network_told = True
+        self._version_title = ""
+        self._shown_stations: list[str] = []
+        self.stations: stations.StationServer | None = None  # Not1MM-plus op afstand, via TCP
+        self._lines: queue.SimpleQueue = queue.SimpleQueue()  # meldingen uit andere threads
         self.n1mm = None  # ontvanger voor de UDP-broadcast van N1MM Logger+
 
     def on_mount(self) -> None:
@@ -143,9 +148,12 @@ class PlusApplication(Application):
         if os.environ.get("RENFIELD_DEMO"):
             self.start_demo()
         self.start_n1mm()
+        self.start_stations()
 
     def on_unmount(self) -> None:
         self._plus_stop.set()
+        if self.stations is not None:
+            self.stations.stop()
         if self.n1mm is not None:
             self.n1mm.stop()
         if self.monitor is not None:
@@ -206,6 +214,75 @@ class PlusApplication(Application):
             return
         self.n1mm = listener
         self.log_info(f"N1MM: luistert op UDP {host}:{port_nr} naar de broadcast van N1MM Logger+ (contacten en radio).")
+
+    # -------------------------------------------------- stations op afstand
+
+    def start_stations(self, port: int | None = None) -> None:
+        """Stations via een VPN toelaten: met RENFIELD_VPN=<poort>, of als het de vorige keer aan stond."""
+        if port is None:
+            value = os.environ.get("RENFIELD_VPN", "")
+            if value.isdigit():
+                port = int(value)
+            elif not os.environ.get("RENFIELD_DEMO"):
+                port = stations.saved(str(fsutils.HOME_PATH))
+        if not port or self.stations is not None:
+            return
+        server = stations.StationServer(
+            port, feed=self._feed_remote, to_lan=self._send_lan, tell=self._lines.put
+        ).start()
+        if server.error:
+            self.log_info(f"VPN-stations: poort {port} lukt niet: {server.error}")
+            return
+        self.stations = server
+        self.log_info(
+            f"VPN-stations kunnen verbinden op TCP-poort {server.port}. "
+            "Vul in Not1MM-plus bij Multicast Group het IP-adres van deze pc in."
+        )
+
+    def action_toggle_stations(self) -> None:
+        """Toets v: stations via een VPN toelaten of niet. Blijft zo na een herstart."""
+        if self.stations is not None:
+            self.stations.stop()
+            self.stations = None
+            self.log_info("VPN-stations kunnen niet meer verbinden.")
+        else:
+            self.start_stations(stations.DEFAULT_PORT)
+        try:
+            stations.save(str(fsutils.HOME_PATH), self.stations.port if self.stations else 0)
+        except OSError as error:
+            self.log_info(f"Keuze voor VPN-stations niet bewaard: {error}")
+
+    def _feed_remote(self, payload: bytes) -> None:
+        try:
+            self.inbox.put_nowait(payload)
+        except queue.Full:
+            self.dropped += 1
+
+    def _send_lan(self, payload: bytes) -> None:
+        """Alleen naar de multicastgroep."""
+        try:
+            self.network_socket.sendto(payload, (self.MULTICAST_GROUP, self.MULTICAST_PORT))
+        except OSError as error:
+            log.warning("multicast: %s", error)
+
+    def send_pulse(self) -> None:
+        super().send_pulse()
+        if self.stations is not None:
+            self.stations.send({"cmd": "PING", "host": "server"})
+
+    def send_contest_request(self) -> None:
+        super().send_contest_request()
+        if self.stations is not None:
+            self.stations.send({"cmd": "CONTEST_REQUEST", "host": "server"})
+
+    def _tell_stations(self) -> None:
+        """Meldingen van de TCP-thread, en in de titel wie er verbonden is."""
+        while not self._lines.empty():
+            self.log_info(self._lines.get_nowait())
+        names = sorted(self.stations.names()) if self.stations is not None else []
+        if names != self._shown_stations:
+            self._shown_stations = names
+            self.sub_title = f"via VPN: {', '.join(names)}" if names else self._version_title
 
     def action_save_adif(self) -> None:
         """Toets a: het log van alle werkplekken als ADIF, voor analyse en andere logprogramma's."""
@@ -289,6 +366,7 @@ class PlusApplication(Application):
 
     def _plus_title(self) -> None:
         self.title = "Renfield-plus"
+        self._version_title = self.sub_title
         # Alles wat er na het opstarten is (Textual, plug-ins) hoeft de garbage
         # collector niet steeds opnieuw te doorlopen: scheelt pauzes van ~50 ms.
         gc.collect()
@@ -322,6 +400,8 @@ class PlusApplication(Application):
                 continue
             if not payload:
                 continue
+            if self.stations is not None:
+                self.stations.from_lan(payload)
             try:
                 self.inbox.put_nowait(payload)
             except queue.Full:
@@ -410,6 +490,8 @@ class PlusApplication(Application):
     # ------------------------------------------------------------ verwerking
 
     def _send(self, packet: dict) -> None:
+        if self.stations is not None:
+            self.stations.send(packet)
         try:
             self.network_socket.sendto(
                 bytes(dumps(packet), encoding="ascii"),
@@ -479,6 +561,7 @@ class PlusApplication(Application):
                 self.log_info(f"Wachtrij vol: {self.dropped} pakketten weggegooid (clients sturen opnieuw)")
                 self.dropped = 0
             self._check_network()
+            self._tell_stations()
             if self.resume is not None:
                 for line in self.resume.check():
                     self.log_info(line)

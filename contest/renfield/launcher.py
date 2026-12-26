@@ -22,6 +22,9 @@
   renfield-plus --interface <ip>
                       gebruik voor Not1MM-plus de netwerkkaart met dit IP-adres (pc met
                       meer netwerken, bv. LAN en VPN). Mag bij alle opties hierboven.
+  renfield-plus --vpn [poort]
+                      laat ook Not1MM-plus-stations via een VPN toe, met TCP (standaard
+                      poort 2239). Hetzelfde als de toets v. Mag bij alle opties hierboven.
 """
 
 import os
@@ -86,6 +89,16 @@ def _take_interface(args: list[str]) -> list[str]:
     return args[:i] + args[i + 2 :]
 
 
+def _take_vpn(args: list[str]) -> list[str]:
+    """Haal ``--vpn [poort]`` uit de argumenten en zet RENFIELD_VPN."""
+    if "--vpn" not in args:
+        return args
+    i = args.index("--vpn")
+    rest = args[i + 1 :]
+    os.environ["RENFIELD_VPN"] = rest.pop(0) if rest and rest[0].isdigit() else "2239"
+    return args[:i] + rest
+
+
 def main() -> None:
     frozen = getattr(sys, "frozen", False)
     if "--n1mm-test" in sys.argv:
@@ -93,7 +106,7 @@ def main() -> None:
 
         simulate(sys.argv[sys.argv.index("--n1mm-test") + 1 :])
         return
-    sys.argv[1:] = _take_n1mm(_take_interface(sys.argv[1:]))
+    sys.argv[1:] = _take_n1mm(_take_vpn(_take_interface(sys.argv[1:])))
     if "--demo" in sys.argv:
         sys.argv.remove("--demo")
         base = Path(sys.executable).resolve().parent if frozen else Path.home() / ".renfield-plus"
