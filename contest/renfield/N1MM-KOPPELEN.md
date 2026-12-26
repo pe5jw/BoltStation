@@ -69,7 +69,7 @@ keer.
 - **Operator.** De operator komt uit N1MM: wissel met **Ctrl+O** of typ `OPON` in het callveld. De
   monitor toont per werkplek wie er zit en sinds wanneer, en per operator het aantal QSO's en de rate.
 - **Contest.** Renfield-plus volgt de contest die in N1MM openstaat. `CQWWCW` wordt bijvoorbeeld
-  `cq_ww_cw` en `CQWPXSSB` wordt `cq_wpx_ssb`. In het Renfield-scherm zie je welke contest gekozen
+  `cq_ww_cw`, `CQWPXSSB` wordt `cq_wpx_ssb` en `ALLASIACW` wordt `aadx_cw`. In het Renfield-scherm zie je welke contest gekozen
   is. Kent Renfield-plus de N1MM-naam niet, dan meldt het *geen Renfield-contest voor …*. Kaart,
   rates en operators werken dan wel, maar de score niet. Geef de contest dan zelf op voordat je start:
 

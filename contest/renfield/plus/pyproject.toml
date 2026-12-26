@@ -1,6 +1,6 @@
 [project]
 name = "renfield-plus"
-version = "0.7.0"
+version = "0.7.1"
 description = "Veiliger, sneller renfield met live contest-monitoring, als laag bovenop het originele renfield."
 readme = "README.md"
 requires-python = ">=3.11"

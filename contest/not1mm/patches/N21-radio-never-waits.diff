@@ -1,0 +1,787 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index e699dec..8ddf125 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -213,6 +213,7 @@ class MainWindow(QtWidgets.QMainWindow):
+         return field.label if field is not None else None
+ 
+     radio_thread = QThread()
++    old_radios = []  # noqa: RUF012  # BoltStation N21
+     voice_thread = QThread()
+     rtc_thread = QThread()
+ 
+@@ -1010,6 +1011,7 @@ class MainWindow(QtWidgets.QMainWindow):
+         self.rotator_window.rotatorwindow_closed.connect(self.launch_rotator_window)
+ 
+         self.vfo_window = VfoWindow(self.actionVFO)
++        self.vfo_window.main_radio = lambda: self.rig_control
+         self.vfo_window.setObjectName("vfo-window")
+         if os.environ.get("WAYLAND_DISPLAY") and old_Qt is True:
+             self.vfo_window.setFeatures(dockfeatures)
+@@ -1859,7 +1861,9 @@ class MainWindow(QtWidgets.QMainWindow):
+             if self.radio_thread.isRunning():
+                 self.rig_control.time_to_quit = True
+                 self.radio_thread.quit()
+-                self.radio_thread.wait(1000)
++            # BoltStation N21: a radio that does not answer takes a little longer
++            for thread in (self.radio_thread, *(old[0] for old in self.old_radios)):
++                thread.wait(2500)
+         except (RuntimeError, AttributeError):
+             ...
+ 
+@@ -4504,12 +4508,7 @@ class MainWindow(QtWidgets.QMainWindow):
+         if "{TX/RX}" in macro:
+             macro = macro.replace("{TX/RX}", "")
+             if self.rig_control:
+-                ptt_state = self.rig_control.get_ptt()
+-                logger.debug(f"PTT State: {ptt_state} (type={type(ptt_state)})")
+-                if str(ptt_state) == "0":
+-                    self.ptt_on()
+-                else:
+-                    self.ptt_off()
++                self.rig_control.toggle_ptt()
+         if "{LOGIT}" in macro:
+             macro = macro.replace("{LOGIT}", "")
+             self.save_contact()
+@@ -4816,14 +4815,7 @@ class MainWindow(QtWidgets.QMainWindow):
+             self.rtc_thread.start()
+             self.rtc_service.rtc_callback.connect(self.rtc_response)
+ 
+-        try:
+-            if self.radio_thread.isRunning():
+-                self.rig_control.time_to_quit = True
+-                self.radio_thread.quit()
+-                self.radio_thread.wait(1000)
+-
+-        except (RuntimeError, AttributeError):
+-            ...
++        self.release_radio()
+ 
+         self.rig_control = None
+         self.fldigi_util = FlDigi_Comm()
+@@ -4993,6 +4985,24 @@ class MainWindow(QtWidgets.QMainWindow):
+         if self.rig_control is not None:
+             self.rig_control.cat.set_sync_vfos(sync_vfos)
+ 
++    def release_radio(self) -> None:
++        """
++        BoltStation N21: let go of the current radio, before connecting another.
++        With flrig and rigctld it may be waiting for an answer. Then it finishes on
++        its own thread and the new radio gets a new one.
++        """
++        self.old_radios = [old for old in self.old_radios if old[0].isRunning()]
++        try:
++            if self.radio_thread.isRunning():
++                self.rig_control.poll_callback.disconnect(self.poll_radio)
++                self.rig_control.time_to_quit = True
++                self.radio_thread.quit()
++                if not self.radio_thread.wait(50 if self.rig_control.queued else 1000):
++                    self.old_radios.append((self.radio_thread, self.rig_control))
++        except (RuntimeError, AttributeError, TypeError):
++            ...
++        self.radio_thread = QThread()
++
+     def rtc_response(self, response: dict) -> None:
+         print(f"{response=}")
+ 
+@@ -5297,13 +5307,14 @@ class MainWindow(QtWidgets.QMainWindow):
+         -------
+         None
+         """
++        # BoltStation N21: also without a connection to the radio, so the mode can
++        # be chosen by hand. Radio keeps it and reports it back through poll_radio().
+         if mode in ("CW", "CW-U", "CW-L", "CWR"):
+             if self.rig_control:
+-                if self.rig_control.online:
+-                    self.rig_control.set_mode(self.rig_control.last_cw_mode)
+-                    if self.pref.get("cwtype") == 3 and self.rig_control is not None:
+-                        self.cwspeed_spinbox_changed()
+-                        self.rig_control.set_cw_send(True)
++                self.rig_control.set_mode(self.rig_control.last_cw_mode)
++                if self.pref.get("cwtype") == 3 and self.rig_control is not None:
++                    self.cwspeed_spinbox_changed()
++                    self.rig_control.set_cw_send(True)
+             else:
+                 self.setmode("CW")
+                 self.radio_state["mode"] = "CW"
+@@ -5324,8 +5335,7 @@ class MainWindow(QtWidgets.QMainWindow):
+             "FM-D",
+         ):
+             if self.rig_control:
+-                if self.rig_control.online:
+-                    self.rig_control.set_mode(self.rig_control.last_data_mode)
++                self.rig_control.set_mode(self.rig_control.last_data_mode)
+             else:
+                 self.radio_state["mode"] = "RTTY"
+             self.setmode("RTTY")
+@@ -5337,7 +5347,7 @@ class MainWindow(QtWidgets.QMainWindow):
+             return
+         if mode in ("FM", "NFM"):
+             self.radio_state["mode"] = "FM"
+-            if self.rig_control and self.rig_control.online:
++            if self.rig_control:
+                 self.rig_control.set_mode("FM")
+             self.setmode("FM")
+             band = getband(str(self.radio_state.get("vfoa", "0.0")))
+@@ -5358,8 +5368,7 @@ class MainWindow(QtWidgets.QMainWindow):
+                 self.radio_state["mode"] = "LSB"
+ 
+             if self.rig_control:
+-                if self.rig_control.online:
+-                    self.rig_control.set_mode(self.radio_state.get("mode"))
++                self.rig_control.set_mode(self.radio_state.get("mode"))
+             else:
+                 self.setmode("SSB")
+                 band = getband(str(self.radio_state.get("vfoa", "0.0")))
+@@ -5370,8 +5379,7 @@ class MainWindow(QtWidgets.QMainWindow):
+             return
+         if mode in ["AM", "FM", "LSB", "USB"]:
+             if self.rig_control:
+-                if self.rig_control.online:
+-                    self.rig_control.set_mode(mode)
++                self.rig_control.set_mode(mode)
+             else:
+                 self.setmode(mode)
+                 band = getband(str(self.radio_state.get("vfoa", "0.0")))
+diff --git a/not1mm/lib/cat_flrig.py b/not1mm/lib/cat_flrig.py
+index 9e86f40..fa89631 100644
+--- a/not1mm/lib/cat_flrig.py
++++ b/not1mm/lib/cat_flrig.py
+@@ -31,6 +31,15 @@ if __name__ == "__main__":
+ logger = logging.getLogger(__name__)
+ 
+ 
++class TimeoutTransport(xmlrpc.client.Transport):
++    """BoltStation N21: do not wait forever for a flrig that hangs"""
++
++    def make_connection(self, host):
++        connection = super().make_connection(host)
++        connection.timeout = 2
++        return connection
++
++
+ class FlrigCAT(CAT):
+     """CAT control via flrig"""
+ 
+@@ -55,7 +64,7 @@ class FlrigCAT(CAT):
+ 
+         target = f"http://{self.host}:{self.port}"
+         logger.debug("%s", target)
+-        self.server = xmlrpc.client.ServerProxy(target)
++        self.server = xmlrpc.client.ServerProxy(target, transport=TimeoutTransport())
+         self.online = True
+         try:
+             _ = self.server.main.get_version()
+diff --git a/not1mm/lib/cat_queued.py b/not1mm/lib/cat_queued.py
+new file mode 100644
+index 0000000..f5ac8e8
+--- /dev/null
++++ b/not1mm/lib/cat_queued.py
+@@ -0,0 +1,182 @@
++"""BoltStation N21: flrig and rigctld without the main window waiting for them.
++
++Both answer over the network. A radio program that is not running costs a full
++second per attempt on Windows, and a slow radio costs time per command. The main
++window therefore only puts commands in a queue; the radio thread (Radio.run)
++connects, sends them in order and does the polling.
++
++TCI does not need this: TCIClient already has its own thread.
++"""
++
++import logging
++import threading
++import time
++from collections import deque
++
++from not1mm.lib.cat_interface import CAT
++
++if __name__ == "__main__":
++    print("I'm not the program you are looking for.")
++
++logger = logging.getLogger(__name__)
++
++# Of these only the newest matters, so a waiting one is replaced.
++LAST_COUNTS = ("set_vfo", "set_mode", "set_cw_speed")
++# These stop a transmission: never too late.
++ALWAYS = ("stopcw", "ptt_off")
++
++
++class QueuedCAT(CAT):
++    """A CAT backend that is only touched by the radio thread"""
++
++    # Seconds. A radio that comes back must not start sending an old macro.
++    MAX_AGE = 3.0
++
++    def __init__(self, backend: type[CAT], interface: str, host: str, port: int):
++        super().__init__(host, port)
++        self.interface = interface
++        # True until a connection failed, so what the window asks during startup
++        # waits for the radio instead of being skipped.
++        self.online = True
++        self.changes = 0  # counts set_vfo and set_mode: older readings are stale
++        self._backend_class = backend
++        self._backend: CAT | None = None
++        self._wake = threading.Condition()
++        self._queue: deque = deque()
++        self._sync_vfos: bool | None = None
++
++    # ---- called from the main window: never blocks ----
++
++    def _put(self, name: str, *args) -> None:
++        with self._wake:
++            if name in ("set_vfo", "set_mode"):
++                self.changes += 1
++            if self._queue and name in LAST_COUNTS and self._queue[-1][1] == name:
++                self._queue.pop()
++            self._queue.append((time.monotonic(), name, args))
++            self._wake.notify()
++
++    def sendvoicememory(self, memoryspot=1):
++        self._put("sendvoicememory", memoryspot)
++
++    def sendcw(self, texttosend):
++        self._put("sendcw", texttosend)
++
++    def stopcw(self):
++        """Stop at once: ahead of the queue, and without the text still in it."""
++        with self._wake:
++            waiting = [item for item in self._queue if item[1] != "sendcw"]
++            self._queue = deque([(time.monotonic(), "stopcw", ()), *waiting])
++            self._wake.notify()
++
++    def set_cw_speed(self, speed: int) -> None:
++        self._put("set_cw_speed", speed)
++
++    def set_cw_send(self, send: bool) -> None:
++        self._put("set_cw_send", send)
++
++    def set_vfo(self, freq: str) -> bool:
++        self._put("set_vfo", freq)
++        return True
++
++    def set_mode(self, mode: str) -> bool:
++        self._put("set_mode", mode)
++        return True
++
++    def set_power(self, power):
++        self._put("set_power", power)
++        return True
++
++    def set_sync_vfos(self, sync_vfos: bool):
++        """A setting: kept until there is a radio to give it to."""
++        with self._wake:
++            self._sync_vfos = sync_vfos
++            self._wake.notify()
++
++    def ptt_on(self):
++        self._put("ptt_on")
++        return True
++
++    def ptt_off(self):
++        self._put("ptt_off")
++        return True
++
++    def toggle_ptt(self):
++        """The {TX/RX} macro: the radio thread asks for the state and flips it."""
++        self._put("toggle_ptt")
++
++    def send_cat_string(self, cmdstr=""):
++        self._put("send_cat_string", cmdstr)
++        return True
++
++    # ---- called from the radio thread ----
++
++    def connect(self) -> bool:
++        """Make sure there is a connection; one attempt if there is none."""
++        if self._backend is None:
++            self._backend = self._backend_class(self.host, self.port)
++        elif not self._backend.online:
++            if self.interface == "flrig":  # no connection to set up, just ask
++                self._backend.get_vfo()
++            else:
++                self._backend.reinit()
++        self.online = self._backend.online
++        return self.online
++
++    def _take(self):
++        with self._wake:
++            return self._queue.popleft() if self._queue else None
++
++    def work(self) -> None:
++        """Send everything that is waiting."""
++        if not self._queue and self._sync_vfos is None:
++            return
++        if not self.connect():
++            with self._wake:
++                if self._queue:
++                    logger.info("No radio, dropped: %s", [i[1] for i in self._queue])
++                self._queue.clear()
++            return
++        with self._wake:
++            sync, self._sync_vfos = self._sync_vfos, None
++        if sync is not None:
++            self._backend.set_sync_vfos(sync)
++        while (item := self._take()) is not None:
++            queued_at, name, args = item
++            if name not in ALWAYS and time.monotonic() - queued_at > self.MAX_AGE:
++                logger.info("Too late for the radio, dropped: %s", name)
++                continue
++            if name == "toggle_ptt":
++                on = str(self._backend.get_ptt()) != "0"
++                name = "ptt_off" if on else "ptt_on"
++            getattr(self._backend, name)(*args)
++        self.online = self._backend.online
++
++    def wait(self, seconds: float) -> None:
++        """Sleep until there is work, at most this long."""
++        with self._wake:
++            if not self._queue:
++                self._wake.wait(seconds)
++
++    def _ask(self, name: str, nothing):
++        answer = getattr(self._backend, name)() if self._backend else nothing
++        self.online = bool(self._backend and self._backend.online)
++        return answer
++
++    def get_vfo(self) -> str:
++        return self._ask("get_vfo", "")
++
++    def get_mode(self) -> str:
++        return self._ask("get_mode", "")
++
++    def get_bw(self):
++        return self._ask("get_bw", "")
++
++    def get_power(self):
++        return self._ask("get_power", "")
++
++    def get_ptt(self):
++        return self._ask("get_ptt", "0")
++
++    def get_mode_list(self):
++        return self._ask("get_mode_list", [])
+diff --git a/not1mm/radio.py b/not1mm/radio.py
+index 066813d..feeddaa 100644
+--- a/not1mm/radio.py
++++ b/not1mm/radio.py
+@@ -11,6 +11,7 @@ from PyQt6.QtCore import QEventLoop, QObject, QThread, pyqtSignal
+ 
+ from not1mm.lib.cat_fake import FakeCAT
+ from not1mm.lib.cat_flrig import FlrigCAT
++from not1mm.lib.cat_queued import QueuedCAT
+ from not1mm.lib.cat_rigctld import RigctldCAT
+ from not1mm.lib.cat_tci import TciCAT
+ 
+@@ -30,6 +31,7 @@ class Radio(QObject):
+     )
+     time_to_quit = False
+     online = False
++    polled = False  # BoltStation N21: the radio has told its frequency
+     interface = None
+     host = None
+     port = None
+@@ -55,27 +57,83 @@ class Radio(QObject):
+ 
+         try:
+             if self.interface == "flrig":
+-                self.cat = FlrigCAT(self.host, self.port)
++                self.cat = QueuedCAT(FlrigCAT, "flrig", self.host, self.port)
+             elif self.interface == "rigctld":
+-                self.cat = RigctldCAT(self.host, self.port)
++                self.cat = QueuedCAT(RigctldCAT, "rigctld", self.host, self.port)
+             elif self.interface == "tci":
+                 self.cat = TciCAT(self.host, self.port)
+             else:
+                 self.cat = FakeCAT(self.host, self.port)
+             self.online = self.cat.online
+-            self.modes = self.cat.get_mode_list()
+-            for pos_cw in self.cw_list:
+-                if pos_cw in self.modes:
+-                    self.last_cw_mode = pos_cw
+-                    break
+-            for pos_rtty in self.rtty_list:
+-                if pos_rtty in self.modes:
+-                    self.last_data_mode = pos_rtty
+-                    break
++            # BoltStation N21: with flrig and rigctld, run() connects and asks
++            if not self.queued:
++                self.learn_modes()
+         except ConnectionResetError:
+             ...
+ 
++    @property
++    def queued(self) -> bool:
++        """BoltStation N21: does run() do the talking to the radio?"""
++        return isinstance(self.cat, QueuedCAT)
++
++    def learn_modes(self) -> None:
++        """Ask what modes the radio has, and what it calls CW and RTTY."""
++        self.modes = self.cat.get_mode_list()
++        for pos_cw in self.cw_list:
++            if pos_cw in self.modes:
++                self.last_cw_mode = pos_cw
++                break
++        for pos_rtty in self.rtty_list:
++            if pos_rtty in self.modes:
++                self.last_data_mode = pos_rtty
++                break
++
++    def poll_queued(self) -> None:
++        """BoltStation N21: poll flrig or rigctld, on the radio thread."""
++        changes = self.cat.changes
++        if self.cat.connect():
++            if not self.modes:
++                self.learn_modes()
++            for name in ("vfoa", "mode", "bw"):
++                self.cat.work()  # a command does not wait for the whole poll
++                value = getattr(self.cat, "get_" + name.removesuffix("a"))()
++                if self.cat.changes != changes:
++                    # The window changed something meanwhile: this is old news.
++                    self.poll_time = datetime.datetime.now(datetime.UTC)
++                    return
++                if not value or (name == "vfoa" and not str(value).isnumeric()):
++                    continue
++                setattr(self, name, value)
++                if name == "vfoa":
++                    self.polled = True
++                if name == "mode":
++                    self.store_last_data_mode(value)
++        self.online = self.cat.online
++        self.poll_callback.emit(
++            {
++                "vfoa": str(self.vfoa),
++                "mode": self.mode,
++                "bw": self.bw,
++                "online": self.online,
++            }
++        )
++
++    def run_queued(self) -> None:
++        """BoltStation N21: the loop for flrig and rigctld."""
++        while not self.time_to_quit:
++            self.cat.work()
++            now = datetime.datetime.now(datetime.UTC)
++            if now > self.poll_time:
++                self.poll_time = now + datetime.timedelta(milliseconds=self.delta)
++                self.poll_queued()
++            self.cat.wait(0.1)
++        if self.cat.online:
++            self.cat.work()  # such as the PTT off of the last macro
++
+     def run(self):
++        if self.queued:
++            self.run_queued()
++            return
+         while not self.time_to_quit:
+             if datetime.datetime.now(datetime.UTC) > self.poll_time:
+                 self.poll_time = datetime.datetime.now(
+@@ -212,6 +270,15 @@ class Radio(QObject):
+         if self.cat:
+             self.cat.ptt_off()
+ 
++    def toggle_ptt(self):
++        """BoltStation N21: the {TX/RX} macro"""
++        if self.queued:
++            self.cat.toggle_ptt()
++        elif str(self.get_ptt()) == "0":
++            self.ptt_on()
++        else:
++            self.ptt_off()
++
+     def get_ptt(self):
+         """Get PTT state from radio"""
+         if self.cat:
+diff --git a/not1mm/vfo.py b/not1mm/vfo.py
+index 5475a77..c19e6cb 100644
+--- a/not1mm/vfo.py
++++ b/not1mm/vfo.py
+@@ -22,8 +22,6 @@ from PyQt6.QtGui import QPalette
+ from PyQt6.QtWidgets import QDockWidget
+ 
+ from not1mm import fsutils
+-from not1mm.lib.cat_flrig import FlrigCAT
+-from not1mm.lib.cat_rigctld import RigctldCAT
+ from not1mm.lib.cat_tci import TciCAT
+ from not1mm.lib.i18n import load_ui
+ from not1mm.lib.preferences import Preferences
+@@ -48,7 +46,10 @@ class VfoWindow(QDockWidget):
+         self.action = action
+         load_ui(self, fsutils.APP_DATA_PATH / "vfo.ui")
+         self.setWindowTitle("VFO Window")
+-        self.rig_control: FlrigCAT | RigctldCAT | TciCAT | None = None
++        self.rig_control: TciCAT | None = None
++        # BoltStation N21: with flrig and rigctld this window uses the connection of
++        # the main window, which never waits. Set by the main window.
++        self.main_radio = None
+         self.timer: QTimer = QTimer()
+         self.timer.timeout.connect(self.getwaiting)
+         self.load_pref()
+@@ -73,20 +74,14 @@ class VfoWindow(QDockWidget):
+                 "Using flrig: %s",
+                 f"{self.pref.get('CAT_ip')} {self.pref.get('CAT_port')}",
+             )
+-            self.rig_control: FlrigCAT | None = FlrigCAT(
+-                self.pref.get("CAT_ip", "127.0.0.1"),
+-                int(self.pref.get("CAT_port", 12345)),
+-            )
++            self.rig_control = None
+             self.timer.start(100)
+         if self.pref.get("userigctld", False):
+             logger.debug(
+                 "Using rigctld: %s",
+                 f"{self.pref.get('CAT_ip')} {self.pref.get('CAT_port')}",
+             )
+-            self.rig_control: RigctldCAT | None = RigctldCAT(
+-                self.pref.get("CAT_ip", "127.0.0.1"),
+-                int(self.pref.get("CAT_port", 4532)),
+-            )
++            self.rig_control = None
+             self.timer.start(100)
+         if self.pref.get("usetci", False):
+             logger.debug(
+@@ -99,6 +94,11 @@ class VfoWindow(QDockWidget):
+             )
+             self.timer.start(100)
+ 
++    def shared_radio(self):
++        """BoltStation N21: the main window's Radio with flrig or rigctld, or None."""
++        radio = self.main_radio() if self.main_radio else None
++        return radio if radio is not None and radio.queued else None
++
+     def discover_device(self) -> str | None:
+         """
+         Poll all serial devices looking for correct one.
+@@ -221,12 +221,15 @@ class VfoWindow(QDockWidget):
+             return
+         if datetime.datetime.now(datetime.UTC) < self.stale:
+             return
+-        if self.rig_control is not None:
+-            if self.rig_control.online is False:
++        shared = self.shared_radio()
++        if shared is not None and not shared.polled:
++            return
++        if shared is not None or self.rig_control is not None:
++            if shared is None and self.rig_control.online is False:
+                 self.rig_control.reinit()
+-            if self.rig_control.online is True:
++            if shared is not None or self.rig_control.online is True:
+                 try:
+-                    vfo: int = int(self.rig_control.get_vfo())
++                    vfo: int = int(shared.vfoa if shared else self.rig_control.get_vfo())
+                 except ValueError:
+                     return
+                 if vfo != self.old_vfo or self.device_reconnect is True:
+@@ -258,8 +261,9 @@ class VfoWindow(QDockWidget):
+                         self.stale: datetime.datetime = datetime.datetime.now(
+                             datetime.UTC
+                         ) + datetime.timedelta(seconds=1)
+-                        if self.rig_control is not None:
+-                            self.rig_control.set_vfo(result)
++                        radio = self.shared_radio() or self.rig_control
++                        if radio is not None:
++                            radio.set_vfo(result)
+                             self.showNumber(result)
+             else:
+                 self.setup_serial(supress_msg=True)
+diff --git a/test/radio_queue_tests.py b/test/radio_queue_tests.py
+new file mode 100644
+index 0000000..a81addd
+--- /dev/null
++++ b/test/radio_queue_tests.py
+@@ -0,0 +1,196 @@
++"""BoltStation N21: the window never waits for flrig or rigctld."""
++
++from __future__ import annotations
++
++import socket
++import threading
++import time
++
++import pytest
++from PyQt6 import QtWidgets
++from PyQt6.QtCore import QThread
++
++from not1mm.lib import cat_rigctld
++from not1mm.lib.cat_queued import QueuedCAT
++from not1mm.radio import Radio
++
++FAST = 0.1  # seconds; an attempt to connect takes 1 s below
++
++
++@pytest.fixture(scope="module")
++def app():
++    return QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
++
++
++def wait_for(condition, timeout=6.0) -> bool:
++    end = time.monotonic() + timeout
++    while not condition():
++        if time.monotonic() > end:
++            return False
++        QtWidgets.QApplication.processEvents()
++        time.sleep(0.01)
++    return True
++
++
++class Rigctld:
++    """A rigctld with a radio that remembers what it was told."""
++
++    def __init__(self):
++        self.commands, self.vfo, self.mode, self.ptt = [], "14025000", "CW", "0"
++        self.server = socket.create_server(("127.0.0.1", 0))
++        self.port = self.server.getsockname()[1]
++        threading.Thread(target=self.serve, daemon=True).start()
++
++    def serve(self):
++        while True:
++            client, _ = self.server.accept()
++            threading.Thread(target=self.talk, args=(client,), daemon=True).start()
++
++    def talk(self, client):
++        with client, client.makefile() as lines:
++            for line in lines:
++                client.sendall(f"{self.answer(line.strip())}RPRT 0\n".encode())
++
++    def answer(self, line):
++        self.commands.append(line)
++        word, *rest = line.split()
++        if word == "+M" and "?" in rest:
++            return "AM CW-U USB LSB PKTLSB\n"
++        if word == "+F":
++            self.vfo = rest[-1]
++        if word == "+M":
++            self.mode = rest[1]
++        if word == "+T":
++            self.ptt = rest[-1]
++        return {
++            "+v": "VFO: VFOA\n",
++            "+f": f"Frequency: {self.vfo}\n",
++            "+m": f"Mode: {self.mode}\nPassband: 500\n",
++            "+t": f"PTT: {self.ptt}\n",
++        }.get(word, "")
++
++    def sent(self, start):
++        return [line for line in self.commands if line.startswith(start) and "?" not in line]
++
++
++@pytest.fixture
++def start(app):
++    running = []
++
++    def begin(port):
++        radio, thread, seen = Radio("rigctld", "127.0.0.1", port), QThread(), []
++        radio.delta = 100
++        radio.moveToThread(thread)
++        thread.started.connect(radio.run)
++        radio.poll_callback.connect(seen.append)
++        thread.start()
++        running.append((radio, thread))
++        return radio, seen
++
++    yield begin
++    for radio, thread in running:
++        radio.time_to_quit = True
++        thread.quit()
++        assert thread.wait(5000)
++
++
++@pytest.fixture
++def slow_refusal(monkeypatch):
++    """A port nobody listens on, as on Windows: a full second per attempt."""
++
++    class Slow(socket.socket):
++        refuse = True
++
++        def connect(self, address):
++            assert threading.current_thread() is not threading.main_thread()
++            if Slow.refuse:
++                time.sleep(1)
++                raise ConnectionRefusedError
++            super().connect(address)
++
++    monkeypatch.setattr(cat_rigctld.socket, "socket", Slow)
++    return Slow
++
++
++def test_commands_arrive_in_order(start):
++    rig = Rigctld()
++    radio, seen = start(rig.port)
++    radio.set_mode("CW-U")
++    radio.set_cw_speed(28)
++    radio.sendcw("TEST PA6D")
++    assert wait_for(lambda: rig.sent("+b"))
++    assert rig.sent("+M VFOA CW-U") and rig.sent("+L VFOA KEYSPD 28")
++    order = [line[:2] for line in rig.commands if line[:2] in ("+L", "+b")]
++    assert order == ["+L", "+b"]
++    assert wait_for(lambda: seen and seen[-1]["vfoa"] == "14025000")
++    assert seen[-1]["online"] is True and seen[-1]["mode"] == "CW-U"
++    assert radio.last_cw_mode == "CW-U" and radio.last_data_mode == "PKTLSB"
++
++
++def test_no_jump_back_after_tuning(start):
++    rig = Rigctld()
++    radio, seen = start(rig.port)
++    assert wait_for(lambda: seen)
++    for khz in range(7000, 7050):
++        count = len(seen)
++        radio.set_vfo(khz * 1000)
++        time.sleep(0.01)
++        QtWidgets.QApplication.processEvents()
++        del seen[:count]
++    seen.clear()
++    assert wait_for(lambda: len(seen) > 3)
++    assert {state["vfoa"] for state in seen} == {"7049000"}
++
++
++def test_ptt_toggle(start):
++    rig = Rigctld()
++    radio, _ = start(rig.port)
++    radio.toggle_ptt()
++    assert wait_for(lambda: rig.sent("+T") == ["+T VFOA 1"])
++    radio.toggle_ptt()
++    assert wait_for(lambda: rig.sent("+T") == ["+T VFOA 1", "+T VFOA 0"])
++
++
++def test_without_radio(start, slow_refusal):
++    begin = time.monotonic()
++    radio, seen = start(4532)
++    radio.sendcw("TEST")
++    radio.stopcw()
++    radio.set_cw_speed(30)
++    radio.set_vfo(7012000)
++    radio.set_mode("LSB")
++    radio.toggle_ptt()
++    assert time.monotonic() - begin < FAST
++    assert wait_for(lambda: seen)
++    # not connected, and what the operator chose by hand is kept
++    assert seen[-1]["online"] is False and radio.online is False
++    assert seen[-1]["vfoa"] == "7012000" and seen[-1]["mode"] == "LSB"
++
++
++def test_radio_that_comes_back_does_not_send_old_macros(start, slow_refusal):
++    rig = Rigctld()
++    radio, seen = start(rig.port)
++    radio.cat.set_sync_vfos(True)
++    radio.sendcw("OLD")
++    assert wait_for(lambda: seen and seen[-1]["online"] is False)
++    slow_refusal.refuse = False
++    assert wait_for(lambda: seen[-1]["online"] is True)
++    radio.sendcw("NEW")
++    assert wait_for(lambda: rig.sent("+b"))
++    assert rig.sent("+b") == ["+b NEW"]
++    assert rig.sent("+\\set_func VFOA SYNC 1")  # the setting did arrive
++
++
++def test_queue_rules():
++    cat = QueuedCAT(None, "rigctld", "", 0)
++    for freq in (1, 2, 3):
++        cat.set_vfo(freq)
++    cat.sendcw("A")
++    cat.ptt_off()
++    cat.sendcw("B")
++    cat.stopcw()
++    assert [item[1:] for item in cat._queue] == [
++        ("stopcw", ()),
++        ("set_vfo", (3,)),
++        ("ptt_off", ()),
++    ]
