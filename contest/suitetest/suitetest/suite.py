@@ -13,6 +13,7 @@ import sys
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 
 from aiohttp import ClientSession
@@ -142,7 +143,7 @@ class Suite:
     # ---- starten ----
 
     def start(self, name: str, command: list, cwd: Path | None = None, **environment) -> None:
-        output = open(self.folder / f"{name}-app.txt", "wb")  # noqa: SIM115 - van het proces
+        output = open(self.folder / f"{name}-app.txt", "ab")  # noqa: SIM115 - van het proces
         self.processes[name] = subprocess.Popen(  # noqa: S603
             [str(part) for part in command], cwd=cwd or self.folder, stdout=output, stderr=output,
             stdin=subprocess.DEVNULL,
@@ -159,6 +160,8 @@ class Suite:
             print(f"Alle apps draaien na {time.monotonic() - begin:.0f} s; de contest begint.")
             self.play()
             self.finish()
+            self.correct_call()
+            self.outage()
         except AppError as err:
             self.checks.add("Verloop", "Alle apps blijven werken", False, str(err))
         finally:
@@ -168,14 +171,8 @@ class Suite:
 
     def start_all(self) -> None:
         checks, group = self.checks, "Starten en instellen"
-        home = self.folder / "renfield"
-        home.mkdir()
-        self.start(
-            "renfield", [sys.executable, HERE / "server.py", self.renfield.port, GROUP,
-                         self.group_port],
-            RENFIELD_HOME=home, HOME=home, USERPROFILE=home,
-            RENFIELD_MONITOR=f"127.0.0.1:{self.monitor_port}", RENFIELD_VPN=self.vpn_port,
-        )
+        (self.folder / "renfield").mkdir()
+        self.start_renfield()
         for place in self.places:
             place.configure(self.group_port, self.vpn_port if place in self.remote else 0)
             self.loop.run(place.radio.start())
@@ -186,13 +183,7 @@ class Suite:
         self.renfield.accept(60)
 
         def start_place(place: Place) -> dict:
-            environment = {} if self.windows else {"QT_QPA_PLATFORM": "offscreen"}
-            self.start(
-                place.name, [sys.executable, HERE / "station.py", place.app.port, place.name],
-                NOT1MM_HOME=place.home, BOLTSTATION_HOME=place.bolt, HOME=self.folder,
-                BOLTCLUSTER_HOME=self.folder / "boltcluster", **environment,
-            )
-            place.app.accept(90)
+            self.start_not1mm(place)
             place.app.ask(
                 "setup",
                 station={"Call": self.me.call, "Operator": self.me.call, "Name": "Suite Test",
@@ -229,6 +220,31 @@ class Suite:
         self.check_cluster(group)
         if self.engine:
             self.check_engine_tci(group)
+
+    def start_renfield(self) -> None:
+        home = self.folder / "renfield"
+        self.start(
+            "renfield", [sys.executable, HERE / "server.py", self.renfield.port, GROUP,
+                         self.group_port],
+            RENFIELD_HOME=home, HOME=home, USERPROFILE=home,
+            RENFIELD_MONITOR=f"127.0.0.1:{self.monitor_port}", RENFIELD_VPN=self.vpn_port,
+        )
+
+    def start_not1mm(self, place: Place) -> None:
+        environment = {} if self.windows else {"QT_QPA_PLATFORM": "offscreen"}
+        self.start(
+            place.name, [sys.executable, HERE / "station.py", place.app.port, place.name],
+            NOT1MM_HOME=place.home, BOLTSTATION_HOME=place.bolt, HOME=self.folder,
+            BOLTCLUSTER_HOME=self.folder / "boltcluster", **environment,
+        )
+        place.app.accept(90)
+
+    def close(self, name: str, app: Server) -> None:
+        """Sluit één app tijdens de contest, zoals een operator dat doet."""
+        app.ask("stop")
+        code = until(lambda: str(self.processes[name].poll() or 0)
+                     if self.processes[name].poll() is not None else None, 15)
+        self.checks.same("Verloop", "Apps sluiten netjes af", code, "0", name)
 
     def start_cluster(self) -> None:
         home = self.folder / "boltcluster"
@@ -435,6 +451,115 @@ class Suite:
                     (len(place.log), own.mults, own.score), where)
 
     # ---- controleren ----
+
+    # ---- wat er mis kan gaan ----
+
+    def one_more(self, place: Place, call: str, dxcc: str = "PA") -> Qso:
+        """Nog een QSO op de band en in de mode waar deze werkplek staat.
+
+        Een buitenlands station werkt Nederlanders: die geven hun provincie.
+        """
+        last = place.log[-1]
+        he, received = replace(last.he, call=call, dxcc=dxcc), "1"
+        if self.plan.serial:
+            dutch = next(q for p in self.places for q in p.log if q.he.dxcc == "PA")
+            he, received = replace(dutch.he, call=call), dutch.received
+        return replace(last, he=he, received=received, note="")
+
+    def keep(self, place: Place, qso: Qso, row: dict) -> None:
+        place.log.append(qso)
+        place.rows.append(row)
+        place.operators.append(place.operators[-1])
+
+    def in_renfield(self) -> dict[str, tuple]:
+        """Roepnaam, land, punten en gegeven nummer per QSO-kenmerk."""
+        with contextlib.closing(sqlite3.connect(self.database())) as database:
+            rows = database.execute(
+                "select ID, Call, CountryPrefix, Points, SentNr from DXLOG").fetchall()
+        return {row[0]: row[1:] for row in rows}
+
+    def correct_call(self) -> None:
+        """Een verkeerd gehoorde roepnaam: het land en de multiplier moeten mee veranderen."""
+        checks, group, place = self.checks, "Roepnaam wijzigen in het log", self.places[0]
+        right, dxcc = ("PA3SUI", "PA") if self.plan.serial else ("3B8SUI", "3B8")
+        qso = self.one_more(place, right, dxcc)
+        place.app.ask("call", call="G4SUI", serial=self.plan.serial)
+        row = place.app.ask("log", received=qso.received)["row"]
+        self.keep(place, qso, row)
+        now = place.app.ask("correct", unique_id=row["ID"], call=right)
+        found = (now["Call"], now["CountryPrefix"], int(now["Points"]))
+        checks.same(group, "Not1MM: land en punten van de nieuwe roepnaam", found, (right, dxcc, 1))
+        until(lambda: self.in_renfield()[row["ID"]][:3] == found, 10)
+        checks.same(group, "Renfield: neemt de wijziging over", self.in_renfield()[row["ID"]][:3],
+                    found)
+        own, state = self.plan.rules.judge(place.log, self.me), place.app.ask("state")
+        checks.same(group, "Not1MM: score telt de nieuwe multiplier",
+                    (state["mults"], state["score"]), (own.mults, own.score))
+        self.compare("na het wijzigen van de roepnaam")
+
+    def outage(self) -> None:
+        """Renfield valt weg, er wordt gelogd en Not1MM wordt herstart. Niets mag wegraken."""
+        checks, group = self.checks, "Renfield valt weg"
+        self.close("renfield", self.renfield)
+        places = [self.places[i] for i in sorted({0, 1 % len(self.places), len(self.places) - 1})]
+        for number, place in enumerate(places, 1):
+            self.log_alone(group, place, number)
+        # De eerste zit op de multicast, de laatste belt in met TCP; wat ertussen zit blijft open.
+        again = [place for place in places if place in (self.places[0], self.places[-1])]
+        for place in again:
+            self.close(place.name, place.app)
+            place.app = Server(f"Not1MM {place.name}")
+
+        def restart(place: Place) -> None:
+            self.start_not1mm(place)
+            place.app.ask("ready", timeout=120)
+
+        with ThreadPoolExecutor(len(again)) as pool:
+            list(pool.map(restart, again))
+        self.renfield = Server("Renfield-plus")
+        self.start_renfield()
+        self.renfield.accept(60)
+        begin = time.monotonic()
+        due = {place.rows[-1]["ID"]: place for place in places}
+        until(lambda: due.keys() <= self.in_renfield().keys(), 60)
+        checks.fact("Gemiste QSO's nagestuurd",
+                    f"{time.monotonic() - begin:.0f} s nadat Renfield weer draaide")
+        found = self.in_renfield()
+        for unique_id, place in due.items():
+            how = "na herstart van Not1MM" if place in again else "Not1MM bleef open"
+            checks.add(group, "Renfield: krijgt de gemiste QSO's vanzelf", unique_id in found,
+                       f"{place.name}, {how}: niet aangekomen")
+            if self.plan.serial and unique_id in found:
+                checks.same(group, "Renfield: krijgt het zelf ingevulde nummer",
+                            str(found[unique_id][3]), str(place.rows[-1]["SentNr"]), place.name)
+        checks.same(group, "Renfield: aantal QSO's, niets dubbel", len(found),
+                    len(self.everything()))
+        for place in places:
+            checks.same(group, "Not1MM: alles bevestigd", place.app.ask("waiting"), 0, place.name)
+        self.compare("na de storing")
+
+    def log_alone(self, group: str, place: Place, number: int) -> None:
+        """Eén QSO zonder Renfield; het volgnummer vult de operator dan zelf in."""
+        checks = self.checks
+        call, dxcc = (f"PA{number}OFF", "PA") if self.plan.serial else (f"DL{number}OFF", "DL")
+        qso = self.one_more(place, call, dxcc)
+        place.app.ask("call", call=call)
+        if self.plan.serial:
+            answer = place.app.ask("refused", received=qso.received)
+            checks.same(group, "Not1MM: logt niet zonder volgnummer", answer["logged"], False,
+                        place.name)
+            checks.add(group, "Not1MM: vraagt om zelf een nummer in te vullen",
+                       "type your own number" in answer["message"] and answer["focus"],
+                       f"{place.name}: {answer}")
+            own = str(1001 + 1000 * number)
+            place.app.ask("number", number=own)
+            place.app.ask("run", run=True)
+            self.press(place, place.operators[-1], qso.mode, True, "F3", group, call, own)
+        row = place.app.ask("log", received=qso.received)["row"]
+        if self.plan.serial:
+            checks.same(group, "Not1MM: het eigen nummer staat in het log", str(row["SentNr"]), own,
+                        place.name)
+        self.keep(place, qso, row)
 
     def score(self) -> dict:
         return get_json(f"http://127.0.0.1:{self.monitor_port}/api/state")

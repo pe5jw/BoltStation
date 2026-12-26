@@ -39,6 +39,9 @@ echten Apps. Dein echtes Log bleibt also unberührt, auch wenn Not1MM oder Renfi
   gegeben oder gesprochen wurde, muss im Log stehen, und keine Nummer darf zweimal vorkommen. Bei einem
   Teil der QSOs drückt der Operator F2 schon, bevor die Nummer da ist, oder die erste Anfrage
   geht verloren. Der Bericht nennt, wie lange das Warten auf die Nummer dauerte.
+- **Was schiefgehen kann:** Nach dem Contest ändert sich ein Rufzeichen im Log in das eines anderen Landes. Danach
+  stoppt Renfield, es wird weitergeloggt (mit einer selbst eingetragenen laufenden Nummer), und zwei der drei
+  Not1MM werden geschlossen und wieder geöffnet. Alles muss von selbst und genau einmal in Renfield ankommen.
 - **Punktestand:** nach jedem QSO in Not1MM und nach jeder Schicht in Renfield, gegen die Regeln in
   `../simulator/rules/pacc.toml`. Auch die Cabrillo- und die ADIF-Datei von
   Renfield, und der Operator in der ADIF-Datei von Not1MM.

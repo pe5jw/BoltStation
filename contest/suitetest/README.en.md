@@ -39,6 +39,9 @@ real apps. So your real log is not touched, even if Not1MM or Renfield runs on y
   sent or spoken must be in the log, and no number may occur twice. In
   some of the QSOs the operator already presses F2 before the number is there, or the first request
   gets lost. The report says how long the wait for the number was.
+- **What can go wrong:** after the contest a callsign in the log changes into one of another country. Then
+  Renfield stops, logging goes on (with a serial number typed by hand), and two of the three Not1MMs are closed
+  and opened again. Everything must arrive in Renfield automatically and exactly once.
 - **Score:** after every QSO in Not1MM and after every shift in Renfield, against the rules in
   `../simulator/rules/pacc.toml`. Also the Cabrillo and the ADIF of
   Renfield, and the operator in the ADIF of Not1MM.

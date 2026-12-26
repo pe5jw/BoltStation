@@ -90,9 +90,14 @@ nicht über ein VPN oder ein Gastnetzwerk.
   Sprachaufnahmen mit. Hat der neue Operator keine eigenen Aufnahmen, meldet Not1MM-plus das und es werden
   die gemeinsamen Aufnahmen gespielt.
 - **Laufende Nummern** kommen vom Server, meist innerhalb von 0,2 Sekunden. Ein Makro mit einer laufenden Nummer wartet darauf.
-  Ist nach 3 Sekunden keine Nummer da, sendet Not1MM-plus nichts und zeigt das im Fenster an.
+  Ist nach 3 Sekunden keine Nummer da, sendet und loggt Not1MM-plus nichts und zeigt das im Fenster an. Trage dann
+  selbst eine Nummer in das Feld für die gegebene Nummer ein; sie wird gesendet und geloggt. Renfield-plus kennt
+  diese Nummern nicht, also vereinbart je Arbeitsplatz eine eigene Reihe, zum Beispiel ab 2001 und ab 3001.
 - **Server weg?** Einfach weiterloggen. Not1MM-plus führt auch selbst alles mit und schickt unbestätigte QSOs
-  noch einmal.
+  von selbst nach, sobald der Server wieder da ist, auch wenn du Not1MM-plus inzwischen neu gestartet hast. Nur ein
+  QSO, das du während der Störung löschst, musst du nach so einem Neustart auch in Renfield-plus löschen.
+- **Falsches Rufzeichen geloggt?** Ändere es im Logfenster. Land, Multiplikator und Punkte ziehen mit, auch in
+  Renfield-plus.
 
 ### Tasten in Renfield-plus
 
