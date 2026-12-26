@@ -206,7 +206,10 @@
     sizeMap();
     if (!map.w || !map.h) return; // ingeklapt
     if (!map.base) drawBase();
-    if (!grayAt || Math.abs(nowMs - grayAt) > 60000) drawGrayline(nowMs);
+    // De grayline volgt altijd de echte klok, ook bij terugkijken van een oud log.
+    const sunMs = Date.now();
+    if (!grayAt || Math.abs(sunMs - grayAt) > 30000) drawGrayline(sunMs);
+    $("gray-time").textContent = hhmm(sunMs);
     const ctx = map.canvas.getContext("2d");
     ctx.setTransform(map.dpr, 0, 0, map.dpr, 0, 0);
     ctx.clearRect(0, 0, map.w, map.h);
@@ -642,6 +645,8 @@
     if (!arranged && store.activity) { arranged = true; arrange(); drawMap(nowMs()); drawRate(); drawBands(); }
   }
 
+  // Elke 30 seconden de kaart opnieuw tekenen, ook als er geen nieuwe QSO's binnenkomen.
+  setInterval(() => drawMap(nowMs()), 30000);
   window.addEventListener("resize", () => { if (sizeMap()) render(); });
   fetch("/static/world.json").then((r) => r.json()).then((w) => { map.rings = w.rings; map.base = null; drawMap(nowMs()); })
     .catch((e) => console.warn("wereldkaart", e));
