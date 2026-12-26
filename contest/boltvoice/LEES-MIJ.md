@@ -27,6 +27,11 @@ BoltStation en de Piper-stemmen blijven zoals ze zijn; BoltVoice schrijft alleen
 De BoltStation-map wordt vanzelf gevonden (map `data` naast `boltvoice`). Anders: `BOLTSTATION_DATA_DIR`
 of `"boltstation_data"` in `boltvoice.json`.
 
+**Zonder BoltStation** maar met Not1MM-plus ernaast gaan de bestanden naar de map waarin Not1MM-plus de opnames
+van een operator zoekt: `C:\BoltStation\not1mm-plus\data\<ROEPNAAM>\` (F1 … F8 en de letters in dezelfde map).
+Vul daarvoor in BoltVoice de roepnaam in waarmee je in Not1MM-plus als operator werkt, en start Not1MM-plus eerst één
+keer, zodat zijn map `data` bestaat.
+
 ## Gebruik
 
 1. **Laden** (eerste keer: download).

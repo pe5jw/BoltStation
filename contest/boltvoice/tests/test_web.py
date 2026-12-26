@@ -184,3 +184,30 @@ def test_quit(server, monkeypatch):
     call(base, "/api/quit", {})
     threading.Event().wait(0.5)
     assert exits == [0]
+
+
+def test_without_boltstation_into_not1mm(tmp_path, monkeypatch):
+    monkeypatch.delenv("BOLTSTATION_DATA_DIR", raising=False)
+    monkeypatch.setenv("BOLTVOICE_APP", str(tmp_path / "boltvoice"))
+    store = Store(tmp_path / "boltvoice" / "data")
+    assert not store.dvk_state()["not1mm"] and store.dvk_dir() == store.dir / "uitvoer" / "dvk"
+
+    data = tmp_path / "not1mm-plus" / "data"
+    data.mkdir(parents=True)
+    state = store.dvk_state()  # nog geen roepnaam: niet gokken
+    assert state["not1mm"] and not state["operator"] and store.dvk_dir() == store.dir / "uitvoer" / "dvk"
+    for wrong in ("..", "../../x1", "TEST", "A" * 16 + "1"):
+        store.update({"call": wrong})
+        assert store.operator_dir() is None
+
+    store.update({"call": "pa/dl1abc"})
+    wav = b"RIFF" + bytes(40)
+    store.save_slot(1, wav, "CQ")
+    store.save_letter("a", wav)
+    # zoals Not1MM-plus zoekt: <data>/<operator met - in plaats van />/f1.wav en a.wav
+    assert (data / "PA-DL1ABC" / "F1.wav").is_file() and (data / "PA-DL1ABC" / "a.wav").is_file()
+    state = store.dvk_state()
+    assert state["operator"] and not state["found"] and state["letters"] == 1
+
+    (tmp_path / "data").mkdir()  # met BoltStation ernaast wint BoltStation
+    assert store.dvk_dir() == tmp_path / "data" / "dvk" and not store.dvk_state()["not1mm"]

@@ -16,6 +16,9 @@ Op de pc die de monitor draait, in de map `C:\BoltStation\renfield-plus`:
 renfield-plus.exe --n1mm --monitor 0.0.0.0 8100
 ```
 
+Makkelijker: het script `snelkoppelingen` in die map maakt in het Startmenu **Renfield-plus (N1MM)**, met
+precies deze opties.
+
 - `--n1mm` luistert op UDP-poort **12060**, op alle netwerkkaarten. Een andere poort geef je op met
   `--n1mm 12070`.
 - `--monitor 0.0.0.0 8100` maakt de monitor bereikbaar voor het hele LAN op
@@ -82,6 +85,14 @@ keer.
 
 - **Start Renfield-plus vóór de contest.** N1MM stuurt een contact één keer, op het moment dat het
   gelogd wordt. QSO's van vóór de start van Renfield-plus komen niet vanzelf binnen.
+- **QSO's gemist?** Maak in N1MM een ADIF-bestand van de contest (menu **File**, bij **Export**), zet het op de Renfield-pc en druk
+  in Renfield-plus op `i`. Plak het pad van het bestand en druk op Enter. Alleen de QSO's die ontbreken komen erbij, dus je
+  kunt dit ook tijdens de contest doen, en vaker. Staat het bestand in de map `data` van Renfield-plus, dan is het pad al ingevuld.
+- **Locator en vermogen.** N1MM stuurt die niet mee. Druk één keer op `s` en vul ze in: dan sta je op de juiste plek op de
+  kaart, en klopt de score in contests waar het vermogen meetelt (zoals Stew Perry).
+- **Herstart?** Renfield-plus gaat verder met de contest die liep; kaart en score staan er meteen weer.
+- **Zelfde contest als vorig jaar?** De oude QSO's tellen dan mee. Renfield-plus waarschuwt daarvoor: bewaar het
+  oude log (`c` en `a`) en maak de database leeg met `R`.
 - Een gewijzigd contact (call verbeterd, band aangepast) en een gewist contact neemt Renfield-plus
   direct over.
 - Renfield-plus bewaart alles in zijn eigen database (`data\server_database.db`). Daardoor werkt de
@@ -100,10 +111,12 @@ een verbeterd of gewist contact, radio-informatie, en contacten die door een twe
 worden doorgestuurd. Op dezelfde pc als Renfield-plus is het gewoon `renfield-plus.exe --n1mm-test`.
 Stoppen doe je met Ctrl+C.
 
+De proef-QSO's gaan vanzelf weg: zodra de echte N1MM iets stuurt, of als je Renfield-plus opnieuw start.
+
 ## Komt er niets binnen?
 
 1. Zie je in het Renfield-scherm *N1MM: luistert op UDP …*? Zo niet, dan staat er waarom niet. Vaak
-   gebruikt een ander programma de poort al.
+   gebruikt een ander programma de poort al; er staat dan bij welke poort je kunt nemen.
 2. Draai `renfield-plus.exe --n1mm-test <ip>` vanaf een N1MM-pc. Komt er dan wel iets binnen, kijk
    dan nog eens naar de instelling in N1MM (stap 2). Komt er niets binnen, controleer dan de firewall
    op de Renfield-pc en het IP-adres.

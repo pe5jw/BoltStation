@@ -84,6 +84,14 @@ in eigen velden de computernaam, het zendernummer, Run of S&P en de punten. In w
 uitwisseling zet, verschilt per contest; dat staat in `RECEIVED`. Voeg een nieuwe contest daar toe als hij niet
 gewoon `NR` gebruikt. De punten zijn die per QSO, zonder de bonussen die een contest over het hele log telt.
 
+## Zonder Not1MM: ADIF inlezen en eigen station (0.9.0)
+
+Toets `i` (`adif_import.py`) leest de ADIF-export van N1MM Logger+ in en voegt alleen toe wat ontbreekt: een QSO is er al
+bij hetzelfde N1MM-ID, of bij dezelfde call, band en mode binnen 60 seconden. Een bestand van een andere contest dan
+de lopende wordt geweigerd. Toets `s` (`own_station.py`) bewaart de eigen locator en het vermogen in `station.json`; die gelden
+zolang geen Not1MM-master ze meldt. De N1MM-poort wordt nooit gedeeld met een ander programma: is hij bezet, dan staat dat
+in het scherm.
+
 ## Contest-monitor (0.4.0)
 
 `renfield-plus --monitor` start naast het scherm een webpagina op `http://localhost:8100`
@@ -118,7 +126,14 @@ door dezelfde verwerking: de QSO's komen in de Renfield-database (ontdubbeld op 
 monitor, score en ADIF-export werken zoals bij Not1MM. De contest volgt de `contestname` van N1MM
 (`CQWWCW` -> `cq_ww_cw`); anders `RENFIELD_N1MM_CONTEST=<plug-in>`. `renfield-plus --n1mm-test [host] [poort]`
 speelt een N1MM-netwerk na. Code in `n1mm.py` en `n1mm_sim.py`; instellen in N1MM:
-[`../N1MM-KOPPELEN.md`](../N1MM-KOPPELEN.md).
+[`../N1MM-KOPPELEN.md`](../N1MM-KOPPELEN.md). Contacten van `--n1mm-test` zijn herkenbaar aan hun ID en worden
+gewist zodra de echte N1MM iets stuurt, en bij elke start.
+
+### Herstart en netwerk
+
+`resume.py` bewaart de lopende contest in `last_contest.json` en zet hem bij de volgende start terug (laatste QSO
+hooguit vier dagen oud), en waarschuwt voor QSO's van een vorige keer. `network.py` opent de multicast-socket ook
+zonder netwerk en probeert het elke 5 seconden opnieuw; `--interface <ip>` (of `RENFIELD_INTERFACE`) kiest de netwerkkaart.
 
 De pagina leest alleen (eigen databaseverbinding, alleen GET) en komt helemaal uit het pakket: geen
 internet nodig. Land en positie komen uit de locator of anders uit cty.dat (AD1C, via Not1MM);
@@ -157,6 +172,7 @@ ruff check contest/renfield/plus
 | `test_cabrillo.py` | Cabrillo van die drie contests gelijk aan het origineel en aan `tests/golden/*.log` |
 | `test_analysis.py` | Analysepagina: cijfers per groep, pauzes, filters, multipliers gelijk aan de score per contest |
 | `test_n1mm.py` | N1MM-koppeling: pakketten omzetten, ontdubbelen, wijzigen en wissen |
+| `test_resume_network.py` | Contest terug na een herstart, waarschuwing voor oude QSO's, proef-QSO's, starten zonder netwerk |
 | `test_monitor.py` | Contest-monitor: gegevens, pagina's, kaart en operators |
 | `test_adif.py` | ADIF-export: velden, uitwisseling per contest, zendernummer, punten bij een dupe |
 | `test_integration.py` | De echte app zonder scherm, via multicast: NEWDB, POST, ISDUPE, CONTACTCHANGED, GET_SN, DELETE (overgeslagen zonder multicast) |

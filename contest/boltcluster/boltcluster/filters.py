@@ -10,7 +10,7 @@ from .spots import Spot
 
 DEFAULT_FILTERS: dict = {
     "bands": [],               # leeg = alle banden
-    "radioBandOnly": False,    # alleen de band waar de radio op staat
+    "radioBandOnly": False,    # alleen de band waar de radio op staat (alleen met TCI: anders is die onbekend)
     "modes": [],               # leeg = alle modes (CW, SSB, RTTY, FT8, FT4, PSK, DIGI, AM, FM, SSTV)
     "dxContinents": [],        # EU, NA, SA, AF, AS, OC, AN; leeg = alle
     "dxEntities": [],          # alleen deze landen (prefix of naam), leeg = alle

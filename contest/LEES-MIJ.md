@@ -28,14 +28,16 @@ Pak alle zips uit in dezelfde map, waar je maar wilt (bv. `D:\Radio\` geeft `D:\
 `D:\Radio\not1mm-plus\`, …), of de contest-programma's ín de BoltStation-map. Eén script in de
 BoltStation-map maakt dan de snelkoppelingen, met de paden van waar alles staat:
 
-- **Windows:** dubbelklik `snelkoppelingen.cmd` in de BoltStation-map (een installatie met `install.ps1`
+- **Windows:** dubbelklik `snelkoppelingen.cmd` in de BoltStation-map, of zonder BoltStation in de map van
+  Not1MM-plus of Renfield-plus (een installatie met `install.ps1`
   krijgt ze vanzelf).
   Startmenu-map *BoltContestSuite* en het bureaublad.
-- **Linux:** `./snelkoppelingen.sh` in de BoltStation-map (of `--dir MAP`). Menu-items en het bureaublad,
+- **Linux:** `./snelkoppelingen.sh` in een van die mappen (of `--dir MAP`). Menu-items en het bureaublad,
   alleen in je eigen profiel. Renfield-plus opent in een terminalvenster.
 
 Je krijgt BoltStation, Not1MM-plus, Renfield-plus, BoltCluster en **Contest starten**: dat start BoltStation,
 wacht tot de engine luistert, en start dan BoltCluster en Not1MM-plus. Wat al draait wordt overgeslagen.
+In het menu staat ook **Renfield-plus (N1MM)**: de contest-monitor voor een N1MM Logger+-netwerk.
 `-GeenBureaublad` / `--geen-bureaublad`: alleen het menu. `-Verwijder` / `--verwijder`: alles weer weg.
 
 ## Not1MM met BoltStation
@@ -96,11 +98,13 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N19 | Volgnummers bij multi-op met Renfield komen sneller en gaan niet meer verloren. Not1MM keek maar één keer per seconde of er antwoord was, en vroeg niet opnieuw als een bericht op het netwerk verdween; wie snel F2 drukte zond dan het woord `REQUESTED` uit. Nu is het nummer er meestal binnen 0,2 seconde, wordt een aanvraag elke seconde herhaald (samen met Renfield-plus 0.5.2 kost dat geen nummers), en wacht een macro met het volgnummer tot het er is. Komt het na 3 seconden nog niet, dan zendt Not1MM niets uit en staat dat in het venster. Esc vergeet een wachtende macro. |
 | N20 | De N1MM-pakketten (XML) maakt Not1MM met eigen code in plaats van met het pakket dicttoxml. De inhoud is hetzelfde. Reden: dicttoxml valt onder GPL versie 2 en mag niet samen met PyQt6 (GPL versie 3) in één programma. |
 | N21 | Met flrig of rigctld wacht het venster niet meer op de radio. Stond het radioprogramma uit, dan stond Not1MM op Windows seconden stil bij het starten, bij F1, bij Esc en bij het veranderen van de CW-snelheid. Verbinden en opdrachten geven gebeurt nu op de achtergrond, in volgorde; Esc gaat voor. Een macro die de radio na 3 seconden nog niet heeft, wordt niet alsnog uitgezonden. Zonder verbinding klopt het radiolampje nu, en kun je frequentie en mode met de hand intypen. Het VFO-venster gebruikt dezelfde verbinding als het hoofdvenster. |
+| N22 | Not1MM zoekt een draaiende BoltStation op de achtergrond. Op Windows kon dat het venster bij het starten en bij elke operatorwissel seconden ophouden. Wie geen BoltStation heeft, krijgt bij de eerste start ook geen vraag meer over spraakbestanden; komt BoltStation of BoltVoice er later bij, dan vindt Not1MM het vanzelf. Zelf een map kiezen, of de spraakbestanden uitzetten, kan met *File → BoltStation voice folder…*. |
 
 ## Renfield (multi-op)
 
 Renfield-plus hoeft maar op één pc: de master of een server. `install.ps1` installeert hem daarom alleen
 met `-Renfield` (bv. `.\scripts\install.ps1 -ContestOnly -Renfield`); ook bijwerken gaat alleen met `-Renfield`.
+Wil je op een pc alleen Renfield-plus, bv. als monitor bij N1MM: `.\scripts\install.ps1 -RenfieldOnly`.
 De andere operator-pc's hebben alleen Not1MM-plus nodig.
 
 - `renfield-plus.exe` — het scherm in een terminalvenster.
@@ -109,6 +113,12 @@ De andere operator-pc's hebben alleen Not1MM-plus nodig.
 - `renfield-plus.exe --monitor 0.0.0.0 8100` — de contest-monitor: wereldkaart met gewerkte stations en
   grayline, score, rate per werkplek, operators (wie zit waar, sinds wanneer), banden per uur en de laatste QSO's: `http://<pc>:8100`. Kan samen
   met `--web` (bv. `--web 0.0.0.0 8000 --monitor 0.0.0.0 8100`).
+- `--interface 192.168.1.50` — gebruik de netwerkkaart met dit adres, als Not1MM-plus de server niet vindt op
+  een pc met meer netwerken (LAN, wifi, VPN).
+
+Na een herstart gaat Renfield-plus verder met de contest die liep, als het laatste QSO hooguit vier dagen oud is.
+Staan er in dezelfde contest nog QSO's van een vorig jaar, dan meldt hij dat ze meetellen. Zonder netwerk start hij
+gewoon en verbindt zodra het er is.
   Met de knoppen bij *Tonen* (bovenin) zet je elk venster aan of uit. `http://<pc>:8100/kaart` toont alleen de
   kaart, schermvullend (handig voor een tweede scherm).
 - `renfield-plus.exe --n1mm --monitor 0.0.0.0 8100` — luistert mee op een **N1MM Logger+**-netwerk (UDP-broadcast
@@ -171,6 +181,10 @@ zendernummer (zoals in de Cabrillo), Run of S&P en punten staan in eigen velden 
 `_TRANSMITTER`, `_RUN` en `_POINTS`); andere programma's kunnen die overslaan. Een station dat op twee werkplekken dubbel
 is gewerkt heeft de tweede keer 0 punten. De operator klopt alleen als iedereen bij een wissel Ctrl+O of `OPON` gebruikt.
 De Cabrillo blijft het bestand om in te sturen; de ADIF is voor analyse en andere logprogramma's.
+
+Alleen N1MM en geen Not1MM (Renfield-plus 0.9.0): met `i` lees je de ADIF-export van N1MM in om gemiste QSO's aan te
+vullen, met `s` geef je je locator en vermogen op. Zie
+[N1MM-KOPPELEN.md](https://github.com/pe5jw/BoltStation/blob/main/contest/renfield/N1MM-KOPPELEN.md).
 
 ## Broncode en licentie
 

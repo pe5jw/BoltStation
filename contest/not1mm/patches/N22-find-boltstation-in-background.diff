@@ -1,0 +1,259 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index 8ddf125..053ec03 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -14,6 +14,7 @@ import queue
+ import signal
+ import socket
+ import sys
++import threading
+ import time
+ import typing
+ import uuid
+@@ -214,6 +215,10 @@ class MainWindow(QtWidgets.QMainWindow):
+ 
+     radio_thread = QThread()
+     old_radios = []  # noqa: RUF012  # BoltStation N21
++    # BoltStation N22: folders of a running BoltStation, found in the background
++    boltstation_searched = QtCore.pyqtSignal(list)
++    boltstation_running: list = []  # noqa: RUF012
++    boltstation_searching = False
+     voice_thread = QThread()
+     rtc_thread = QThread()
+ 
+@@ -866,6 +871,9 @@ class MainWindow(QtWidgets.QMainWindow):
+         self.actionBoltStationSetup = QtGui.QAction("Setup BoltStation (local)", self)
+         self.actionBoltStationSetup.triggered.connect(self.setup_boltstation_local)
+         self.menuFile.addAction(self.actionBoltStationSetup)
++        # BoltStation N22: looking for a running BoltStation can take seconds
++        self.boltstation_searched.connect(self.boltstation_search_done)
++        self.search_boltstation()
+         QtCore.QTimer.singleShot(1500, self.setup_boltstation_voice)
+         # BoltStation build: BoltCluster running on this pc -> use it as DX cluster
+         QtCore.QTimer.singleShot(2500, self.use_boltcluster_if_running)
+@@ -3086,8 +3094,9 @@ class MainWindow(QtWidgets.QMainWindow):
+ 
+     def setup_boltstation_voice(self, ask: bool = False) -> None:
+         """Use BoltStation's voice files: <BoltStation>/data/dvk (F1.wav … F8.wav,
+-        played with [f1] … [f8]) and data/dvk/letters (a–z, 0–9). Found by itself
+-        where possible; otherwise Not1MM asks once (File → BoltStation voice folder…)."""
++        played with [f1] … [f8]) and data/dvk/letters (a–z, 0–9). Found by itself.
++        BoltStation N22: no question at start for who does not have BoltStation; the
++        folder can always be chosen with File → BoltStation voice folder…"""
+         saved = self.pref.get("boltstation_dvk", "")
+         found = None if ask else self.boltstation_dvk_dir(saved)
+         if found is None and not ask and saved != "none":
+@@ -3101,7 +3110,10 @@ class MainWindow(QtWidgets.QMainWindow):
+                 found = self.boltstation_dvk_dir(cand)
+                 if found is not None:
+                     break
+-        if found is None and (ask or saved == ""):
++            if found is None:
++                self.use_boltstation_operator_voice()
++                return
++        if found is None and ask:
+             answer = QtWidgets.QMessageBox.question(
+                 self,
+                 "BoltStation voice files",
+@@ -3203,6 +3215,30 @@ class MainWindow(QtWidgets.QMainWindow):
+                 except OSError:
+                     pass
+ 
++    def search_boltstation(self) -> None:
++        """BoltStation N22: look for a running BoltStation without the window waiting.
++        On Windows this asks PowerShell, which can take seconds."""
++        if self.boltstation_searching:
++            return
++        self.boltstation_searching = True
++
++        def search():
++            found = self.running_boltstation_dirs()
++            try:
++                self.boltstation_searched.emit(found)
++            except RuntimeError:  # the program was closed meanwhile
++                pass
++
++        threading.Thread(target=search, name="find-boltstation", daemon=True).start()
++
++    def boltstation_search_done(self, found: list) -> None:
++        """BoltStation N22: a running BoltStation was found, or not."""
++        self.boltstation_searching = False
++        news = found and found != self.boltstation_running
++        self.boltstation_running = found
++        if news and self.pref.get("boltstation_dvk", "") != "none":
++            self.setup_boltstation_voice()
++
+     def use_boltstation_operator_voice(self, found=None) -> None:
+         """BoltStation build: voice files per operator. Search order:
+         data/dvk/<OP>, data/dvk/<OP>/letters, then data/dvk and data/dvk/letters.
+@@ -3303,9 +3339,11 @@ class MainWindow(QtWidgets.QMainWindow):
+                     break
+         return found
+ 
+-    def find_boltstation_root(self):
++    def find_boltstation_root(self, search: bool = False):
+         """BoltStation folder on this pc (the one with data/), or None.
+-        Order: remembered folder, BOLTSTATION_HOME, running BoltStation, usual places."""
++        Order: remembered folder, BOLTSTATION_HOME, running BoltStation, usual places.
++        BoltStation N22: the running one comes from the search in the background;
++        with search=True it looks now, for when the user asked for it."""
+         saved = self.pref.get("boltstation_home", "")
+         if self.boltstation_dir_ok(saved):
+             return Path(saved)
+@@ -3313,7 +3351,9 @@ class MainWindow(QtWidgets.QMainWindow):
+         if dvk is not None and dvk.parent.name.lower() == "data":
+             return dvk.parent.parent
+         candidates = [os.environ.get("BOLTSTATION_HOME", "")]
+-        candidates += self.running_boltstation_dirs()
++        if search:
++            self.boltstation_running = self.running_boltstation_dirs()
++        candidates += self.boltstation_running
+         candidates.append(Path(sys.executable).resolve().parent.parent)
+         if sys.platform == "win32":
+             candidates.append(Path("C:/BoltStation"))
+@@ -3459,7 +3499,8 @@ class MainWindow(QtWidgets.QMainWindow):
+         Off with "boltcluster_auto": false in the settings file."""
+         if self.pref.get("boltcluster_auto", True) is False:
+             return
+-        if self.cluster_window is None:  # windows are built once the contest is loaded
++        # windows are built once the contest is loaded; N22: and wait for the search
++        if self.cluster_window is None or self.boltstation_searching:
+             self._boltcluster_tries = getattr(self, "_boltcluster_tries", 0) + 1
+             if self._boltcluster_tries < 30:
+                 QtCore.QTimer.singleShot(1000, self.use_boltcluster_if_running)
+@@ -3474,7 +3515,7 @@ class MainWindow(QtWidgets.QMainWindow):
+         title = "Setup BoltStation (local)"
+         status, engine_port, direct_tci = None, None, None
+         while True:
+-            root = self.find_boltstation_root()
++            root = self.find_boltstation_root(search=True)
+             ports = self.boltstation_engine_ports(root, self.pref.get("boltstation_engine_port"))
+             for port in ports:
+                 status = self.boltstation_api(port, "/api/tci/status")
+@@ -4386,6 +4427,9 @@ class MainWindow(QtWidgets.QMainWindow):
+         Preferences.save()
+         self.make_op_dir()
+         self.use_boltstation_operator_voice()  # BoltStation build (N14)
++        if not voice_keying.extra_voice_dirs:
++            # N22: perhaps BoltStation was started later; see boltstation_search_done()
++            self.search_boltstation()
+ 
+         contest_count = self.database.fetch_all_contests()
+         if len(contest_count) == 0:
+diff --git a/test/boltstation_search_tests.py b/test/boltstation_search_tests.py
+new file mode 100644
+index 0000000..85b1266
+--- /dev/null
++++ b/test/boltstation_search_tests.py
+@@ -0,0 +1,111 @@
++"""BoltStation N22: looking for BoltStation does not stop the window or ask."""
++
++from __future__ import annotations
++
++import time
++from types import SimpleNamespace
++
++import pytest
++from PyQt6 import QtWidgets
++
++from not1mm import voice_keying
++from not1mm.__main__ import MainWindow
++
++
++class Window(QtWidgets.QMainWindow):
++    """The part of the main window that deals with the BoltStation folder"""
++
++    for name in (
++        "boltstation_searched",
++        "boltstation_running",
++        "boltstation_searching",
++        "boltstation_dvk_dir",
++        "boltstation_dir_ok",
++        "boltstation_dvk_operator",
++        "boltstation_known_operators",
++        "find_boltstation_root",
++        "search_boltstation",
++        "boltstation_search_done",
++        "setup_boltstation_voice",
++        "use_boltstation_operator_voice",
++    ):
++        locals()[name] = MainWindow.__dict__[name]
++
++    def __init__(self):
++        super().__init__()
++        self.pref = {"current_op": "PA1AA"}
++        self.station = {"Call": "PA6D"}
++        self.database = SimpleNamespace(get_ops=list)
++        self.boltstation_searched.connect(self.boltstation_search_done)
++
++
++@pytest.fixture
++def window(monkeypatch, tmp_path):
++    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
++    monkeypatch.delenv("BOLTSTATION_HOME", raising=False)
++    monkeypatch.setenv("HOME", str(tmp_path / "home"))
++    monkeypatch.setattr("sys.executable", str(tmp_path / "x" / "not1mm-plus" / "not1mm-plus"))
++    monkeypatch.setattr("not1mm.__main__.fsutils.USER_DATA_PATH", tmp_path / "none")
++    monkeypatch.setattr("not1mm.__main__.Preferences.save", lambda: None)
++
++    def asked(*_args):
++        raise AssertionError("no question at start")
++
++    monkeypatch.setattr(QtWidgets.QMessageBox, "question", asked)
++    voice_keying.extra_voice_dirs = []
++    win = Window()
++    win.app = app
++    yield win
++    voice_keying.extra_voice_dirs = []
++
++
++def finish(window):
++    end = time.monotonic() + 5
++    while window.boltstation_searching and time.monotonic() < end:
++        window.app.processEvents()
++        time.sleep(0.01)
++    assert not window.boltstation_searching
++
++
++@pytest.mark.skipif("sys.platform == 'win32'", reason="C:/BoltStation may exist")
++def test_without_boltstation_no_question_and_no_waiting(window):
++    calls = []
++
++    def slow():
++        calls.append(1)
++        time.sleep(0.5)
++        return []
++
++    window.running_boltstation_dirs = slow
++    begin = time.monotonic()
++    window.search_boltstation()
++    window.search_boltstation()  # one search at a time
++    window.setup_boltstation_voice()
++    window.use_boltstation_operator_voice()
++    assert time.monotonic() - begin < 0.2
++    finish(window)
++    assert calls == [1]
++    assert voice_keying.extra_voice_dirs == []
++    assert "boltstation_dvk" not in window.pref  # it may be installed later
++
++
++@pytest.mark.skipif("sys.platform == 'win32'", reason="C:/BoltStation may exist")
++def test_running_boltstation_is_used_when_found(window, tmp_path):
++    root = tmp_path / "Radio" / "BoltStation"
++    (root / "data").mkdir(parents=True)
++    window.running_boltstation_dirs = lambda: [root]
++    window.search_boltstation()
++    window.setup_boltstation_voice()
++    finish(window)
++    dvk = root / "data" / "dvk"
++    assert voice_keying.extra_voice_dirs[0] == dvk / "PA1AA"
++    assert (dvk / "operator.txt").read_text() == "PA1AA"
++
++
++def test_chosen_none_stays_none(window, tmp_path):
++    (tmp_path / "BoltStation" / "data").mkdir(parents=True)
++    window.pref["boltstation_dvk"] = "none"
++    window.running_boltstation_dirs = lambda: [tmp_path / "BoltStation"]
++    window.search_boltstation()
++    finish(window)
++    assert voice_keying.extra_voice_dirs == []

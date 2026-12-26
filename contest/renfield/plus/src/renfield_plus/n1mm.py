@@ -17,6 +17,7 @@ Renfield-plug-in opgeven met ``RENFIELD_N1MM_CONTEST`` (bijvoorbeeld ``cq_ww_cw`
 from __future__ import annotations
 
 import contextlib
+import errno
 import json
 import logging
 import os
@@ -27,9 +28,13 @@ import threading
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
 
+from renfield_plus.db import TEST_ID
+from renfield_plus.own_station import from_master
+
 log = logging.getLogger(__name__)
 
 DEFAULT_PORT = 12060
+TEST_APP = "N1MM-TEST"  # afzender van --n1mm-test
 
 # XML-veld van N1MM -> kolom in DXLOG (de overige velden heten hetzelfde, op hoofdletters na).
 _RENAME = {
@@ -205,6 +210,7 @@ class N1MMTranslator:
         self.plugin: str | None = None
         self.contest_name = ""  # ContestName in DXLOG
         self.mycall = ""
+        self.testing = False  # er zijn proefpakketten van --n1mm-test binnen
         self.messages: list[str] = []
 
     def _contest(self, fields: dict) -> list[dict]:
@@ -229,6 +235,15 @@ class N1MMTranslator:
     def translate(self, kind: str, fields: dict, contest_name: str) -> list[dict]:
         """Renfield-pakketten voor één N1MM-pakket (soms een lege lijst)."""
         lower = {k.lower(): v for k, v in fields.items()}
+        test = lower.get("app") == TEST_APP
+        if test:
+            self.testing = True
+            if lower.get("id"):  # herkenbaar in de database, zodat ze weer weg kunnen
+                fields = {k: TEST_ID + v if k.lower() == "id" else v for k, v in fields.items()}
+                lower["id"] = TEST_ID + lower["id"]
+        elif self.testing:
+            self.testing = False
+            return [{"cmd": "CLEAR_TEST"}, *self.translate(kind, fields, contest_name)]
         if kind in ("contactinfo", "contactreplace"):
             packets = self._contest(fields)
             if lower.get("mycall"):
@@ -275,17 +290,33 @@ class N1MMListener:
     def start(self) -> N1MMListener:
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            # Nooit een poort delen: dan krijgt maar één van de twee programma's de pakketten,
+            # zonder foutmelding. Windows deelt hem ook met een programma dat dat toestaat.
+            exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+            if exclusive is not None:
+                sock.setsockopt(socket.SOL_SOCKET, exclusive, 1)
             sock.bind((self.host, self.port))
             sock.settimeout(0.5)
             self.port = sock.getsockname()[1]
         except OSError as error:
-            self.error = f"N1MM-poort {self.host}:{self.port} niet te openen: {error}"
+            sock.close()
+            self.error = self._cannot_open(error)
             return self
         self.sock = sock
         self.thread = threading.Thread(target=self._loop, name="n1mm-udp", daemon=True)
         self.thread.start()
         return self
+
+    def _cannot_open(self, error: OSError) -> str:
+        # Windows geeft WSAEACCES als het andere programma de poort voor zichzelf houdt
+        if error.errno in (errno.EADDRINUSE, errno.EACCES, 10048, 10013):
+            other = DEFAULT_PORT + 10 if self.port == DEFAULT_PORT else self.port + 1
+            return (
+                f"N1MM: poort {self.port} is al in gebruik door een ander programma op deze pc, dus er komt niets "
+                f"binnen. Start Renfield-plus met --n1mm {other} en zet in N1MM (Broadcast Data) :{other} "
+                "achter het adres van deze pc."
+            )
+        return f"N1MM-poort {self.host}:{self.port} niet te openen: {error}"
 
     def stop(self) -> None:
         self.stop_event.set()
@@ -325,8 +356,10 @@ class N1MMListener:
         if t.plugin is None and t.contest_name and self.app is not None:
             # Geen plug-in: de QSO's staan onder de N1MM-naam, laat de monitor die tonen.
             self.app.database.current_contest = t.contest_name
-        if t.mycall and self.app is not None and not (getattr(self.app, "station", None) or {}).get("Call"):
-            self.app.station = {"Call": t.mycall}
+        if t.mycall and self.app is not None:
+            station = getattr(self.app, "station", None) or {}
+            if station.get("Call") != t.mycall and not from_master(self.app):
+                self.app.station = {**station, "Call": t.mycall}
         for message in t.messages:
             self._note(message)
         t.messages.clear()

@@ -18,6 +18,10 @@
                       Instellen in N1MM: zie contest/renfield/N1MM-KOPPELEN.md.
   renfield-plus --n1mm-test [host] [poort]
                       stuurt nagespeelde N1MM-pakketten (standaard naar 127.0.0.1 12060).
+                      Die proef-QSO's verdwijnen zodra de echte N1MM iets stuurt.
+  renfield-plus --interface <ip>
+                      gebruik voor Not1MM-plus de netwerkkaart met dit IP-adres (pc met
+                      meer netwerken, bv. LAN en VPN). Mag bij alle opties hierboven.
 """
 
 import os
@@ -71,6 +75,17 @@ def _take_n1mm(args: list[str]) -> list[str]:
     return rest
 
 
+def _take_interface(args: list[str]) -> list[str]:
+    """Haal ``--interface <ip>`` uit de argumenten en zet RENFIELD_INTERFACE."""
+    if "--interface" not in args:
+        return args
+    i = args.index("--interface")
+    if i + 1 >= len(args):
+        sys.exit("--interface: geef het IPv4-adres van de netwerkkaart, bv. --interface 192.168.1.50")
+    os.environ["RENFIELD_INTERFACE"] = args[i + 1]
+    return args[:i] + args[i + 2 :]
+
+
 def main() -> None:
     frozen = getattr(sys, "frozen", False)
     if "--n1mm-test" in sys.argv:
@@ -78,7 +93,7 @@ def main() -> None:
 
         simulate(sys.argv[sys.argv.index("--n1mm-test") + 1 :])
         return
-    sys.argv[1:] = _take_n1mm(sys.argv[1:])
+    sys.argv[1:] = _take_n1mm(_take_interface(sys.argv[1:]))
     if "--demo" in sys.argv:
         sys.argv.remove("--demo")
         base = Path(sys.executable).resolve().parent if frozen else Path.home() / ".renfield-plus"

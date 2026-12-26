@@ -47,6 +47,9 @@ class TciLink:
                 self.last_error = str(e) or e.__class__.__name__
             self.connected = False
             self.ws = None
+            self.radio_khz = None  # de band van de radio is nu onbekend
+            if self.on_vfo:
+                self.on_vfo(None)
             if self._stop:
                 break
             await asyncio.sleep(delay)

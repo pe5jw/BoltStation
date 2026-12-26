@@ -46,7 +46,7 @@ Het webscherm, TCI en de telnet-cluster blijven op deze pc (de telnet-cluster al
 
 ## Filters
 
-- **Band en mode:** bijvoorbeeld alleen 20 en 40 m, of alleen CW. Met "alleen de band van de radio" zie je alleen spots op de band waar BoltStation op staat.
+- **Band en mode:** bijvoorbeeld alleen 20 en 40 m, of alleen CW. Met "alleen de band van de radio" zie je alleen spots op de band waar BoltStation op staat. Dat werkt alleen met een radio op TCI; anders is het vakje grijs en kies je zelf de banden.
 - **DX:** continent, DXCC-land (toestaan of blokkeren) en CQ-zone.
 - **Spotter in de buurt:** spotter-continent, zelfde land, zelfde CQ-zone, of binnen een afstand in km van je eigen locator. De locatie van de spotter komt uit de locator in de spotregel als die er is, anders uit het midden van zijn land. Zo zie je wat er bij jou in de buurt te horen is.
 - **Calls en woorden:** calls toestaan of blokkeren (met `*` als joker), spotters blokkeren, woorden verplicht of verboden in het commentaar (bijvoorbeeld `POTA`, `IOTA`, `QRT`).

@@ -11,7 +11,7 @@ staat in [LEES-MIJ.md](https://github.com/pe5jw/BoltStation/blob/main/contest/LE
 Pak de zips uit in één map, naast of in de BoltStation-map. Alles wat een programma opslaat komt in de map
 `data` ernaast. Bijwerken is de nieuwe versie eroverheen uitpakken; `data` blijft staan.
 
-Het script `snelkoppelingen` in de BoltStation-map maakt snelkoppelingen. **Contest starten** opent BoltStation,
+Het script `snelkoppelingen` maakt snelkoppelingen. Het zit in het pakket van BoltStation, Not1MM-plus en Renfield-plus. **Contest starten** opent BoltStation,
 BoltCluster en Not1MM-plus in één keer.
 
 ## 2. Not1MM-plus instellen
@@ -36,10 +36,13 @@ controleer dat het de radio bestuurt. Daarna in *File → Configuration Settings
 | CW | *CAT* laat de radio zelf seinen; *PyWinkeyer* is voor een WinKeyer |
 | Sound | De geluidskaart waarmee spraakmacro's naar de radio gaan |
 
-RTTY zenden en ontvangen gaat dan met fldigi. De vraag om spraakbestanden van BoltStation beantwoord je met nee.
+RTTY zenden en ontvangen gaat dan met fldigi.
 
 Valt de verbinding met de radio weg, dan wordt het radiolampje rood en kun je gewoon doorloggen: typ de frequentie in kHz
 of de mode in het callveld. Not1MM-plus verbindt vanzelf opnieuw.
+
+BoltVoice zet zijn opnames zonder BoltStation in de map van de operator in Not1MM-plus; vul in BoltVoice je roepnaam in.
+In BoltCluster werkt *alleen de band van de radio* niet zonder TCI; kies daar zelf de banden.
 
 ## 3. Werken
 
@@ -97,6 +100,8 @@ niet over een VPN of een gastnetwerk.
 | `m` | Contest-monitor aan of uit |
 | `c` | Cabrillo opslaan, om in te sturen |
 | `a` | ADIF opslaan, voor je logboek en analyse |
+| `i` | ADIF van N1MM inlezen: vult gemiste QSO's aan |
+| `s` | Eigen locator en vermogen, als er geen Not1MM-plus meedoet |
 | `R` | Database leegmaken; de volgnummers beginnen dan ook weer vooraan |
 | `q` | Stoppen |
 

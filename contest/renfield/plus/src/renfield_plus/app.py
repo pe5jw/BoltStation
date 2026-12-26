@@ -14,15 +14,20 @@ import queue
 import socket
 import threading
 from json import dumps
+from pathlib import Path
 from time import gmtime, monotonic, strftime
 
+import renfield.__main__ as original
 from renfield.__main__ import Application, doimp
 from renfield.lib import fsutils
 
-from renfield_plus import adif
+from renfield_plus import adif, adif_import, own_station
 from renfield_plus.db import SafeDataBase
 from renfield_plus.dispatch import Outcome, PacketHandler
+from renfield_plus.network import interface_ip, tolerant_socket
+from renfield_plus.resume import Resume
 from renfield_plus.scoring import load_contest
+from renfield_plus.screens import ImportScreen, StationScreen
 
 log = logging.getLogger("renfield_plus.app")
 
@@ -88,14 +93,21 @@ class PlusApplication(Application):
     """Renfield met geparametriseerde SQL, ACK-na-succes en een eigen ontvanger."""
 
     BINDINGS = [
-        *Application.BINDINGS, ("a", "save_adif", "Save ADIF"), ("m", "toggle_monitor", "Monitor aan/uit"),
+        *Application.BINDINGS, ("a", "save_adif", "Save ADIF"), ("i", "import_adif", "ADIF inlezen"),
+        ("s", "own_station", "Eigen station"), ("m", "toggle_monitor", "Monitor aan/uit"),
     ]
 
     def __init__(self):
-        super().__init__()
+        interface = interface_ip()
+        with tolerant_socket(original, interface):
+            super().__init__()
+        self.INTERFACE_IP = interface
         self.database = SafeDataBase("server_database.db", fsutils.HOME_PATH)
         self.handler = PacketHandler(self, load_plugin=lambda name: load_contest(name, doimp))
         self._setup_plus()
+        if not os.environ.get("RENFIELD_DEMO"):
+            self.resume = Resume(self, str(fsutils.HOME_PATH))
+            self.own = own_station.load(str(fsutils.HOME_PATH))
         try:
             self.network_socket.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, RECV_BUFFER)
         except OSError as error:
@@ -116,6 +128,9 @@ class PlusApplication(Application):
         self._scores_again = False
         self.monitor_scores: tuple | None = None  # (punten, mults, score) voor de contest-monitor
         self.monitor = None
+        self.resume: Resume | None = None
+        self.own = {"grid": "", "power": ""}
+        self._network_told = True
         self.n1mm = None  # ontvanger voor de UDP-broadcast van N1MM Logger+
 
     def on_mount(self) -> None:
@@ -123,6 +138,7 @@ class PlusApplication(Application):
         die "renfield" zet; daarom pas na de eerste verversing) en de ontvanger starten."""
         self.call_after_refresh(self._plus_title)
         self.start_receiver()
+        self.start_resume()
         self.start_monitor()
         if os.environ.get("RENFIELD_DEMO"):
             self.start_demo()
@@ -134,6 +150,24 @@ class PlusApplication(Application):
             self.n1mm.stop()
         if self.monitor is not None:
             self.monitor.stop()
+
+    def start_resume(self) -> None:
+        """Na een herstart meteen weer de contest tonen die liep."""
+        self.database.delete_test_contacts()
+        own_station.apply(self, self.own)
+        saved = self.resume.load() if self.resume is not None else None
+        if saved is None:
+            return
+        if saved["plugin"]:
+            self._apply(self.handler.handle(dumps({"cmd": "CURRENT_CONTEST", "ContestName": saved["plugin"]}).encode()))
+        self.database.current_contest = saved["contest"]
+        self.station = saved.get("station") or {}
+        self.contest_settings = saved.get("settings") or {}
+        own_station.apply(self, self.own)
+        # Nog geen antwoord van een client: het origineel blijft vragen welke contest het is.
+        self.active_contest = None
+        self._pending_refresh |= {"contest", "contacts", "scoring"}
+        self.log_info(f"Verder met {saved['contest']}, tot een logger een andere contest meldt.")
 
     def start_demo(self) -> None:
         """``--demo``: een nagespeelde PACC (CW en SSB), als pakketten van drie Not1MM-werkplekken."""
@@ -176,6 +210,52 @@ class PlusApplication(Application):
     def action_save_adif(self) -> None:
         """Toets a: het log van alle werkplekken als ADIF, voor analyse en andere logprogramma's."""
         adif.save(self)
+
+    def action_import_adif(self) -> None:
+        """Toets i: gemiste QSO's aanvullen uit de ADIF-export van N1MM."""
+
+        def done(values: dict | None) -> None:
+            if values is not None:
+                self.import_adif(values["pad"])
+
+        self.push_screen(ImportScreen(adif_import.newest(Path.home())), done)
+
+    def import_adif(self, filename: str) -> None:
+        try:
+            text = adif_import.load(self, filename)
+        except adif_import.AdifError as error:
+            self.log_info(f"ADIF niet ingelezen: {error}.")
+            return
+        except Exception as error:  # pylint: disable=broad-exception-caught
+            log.exception("ADIF inlezen")
+            self.log_info(f"ADIF niet ingelezen: {error!r}")
+            return
+        self.log_info(text)
+        if self.resume is not None:
+            self.resume.recheck()  # misschien zit er een vorige keer bij
+        self._pending_refresh |= {"contest", "contacts", "scoring"}
+
+    def action_own_station(self) -> None:
+        """Toets s: eigen locator en vermogen, voor gebruik zonder Not1MM-plus."""
+
+        def done(values: dict | None) -> None:
+            if values is not None:
+                self.set_own_station(values["grid"], values["power"])
+
+        self.push_screen(StationScreen(self.own), done)
+
+    def set_own_station(self, grid: str, power: str) -> None:
+        self.own = {"grid": grid, "power": power}
+        try:
+            own_station.save(str(fsutils.HOME_PATH), grid, power)
+        except OSError as error:
+            self.log_info(f"Eigen station niet bewaard: {error}")
+        own_station.apply(self, self.own, clear=True)
+        text = f"Eigen station: locator {grid or 'leeg'}, vermogen {power or 'leeg'}."
+        if own_station.from_master(self):
+            text += " Nu gelden de gegevens uit Not1MM-plus."
+        self.log_info(text)
+        self._pending_refresh |= {"contest", "scoring"}
 
     def action_toggle_monitor(self) -> None:
         """Toets m (of klik in de voetregel): contest-monitor aan of uit."""
@@ -225,7 +305,11 @@ class PlusApplication(Application):
 
     def _receive_loop(self) -> None:
         """Lees de socket zo snel als pakketten binnenkomen; verwerkt niets zelf."""
+        retry_at = 0.0
         while not self._plus_stop.is_set():
+            if not getattr(self.network_socket, "online", True) and monotonic() >= retry_at:
+                self.network_socket.join()  # misschien is het netwerk er inmiddels
+                retry_at = monotonic() + 5
             try:
                 payload = self.network_socket.recv(65535)
             except (TimeoutError, BlockingIOError):
@@ -394,11 +478,30 @@ class PlusApplication(Application):
             if self.dropped:
                 self.log_info(f"Wachtrij vol: {self.dropped} pakketten weggegooid (clients sturen opnieuw)")
                 self.dropped = 0
+            self._check_network()
+            if self.resume is not None:
+                for line in self.resume.check():
+                    self.log_info(line)
             refreshed = self._refresh_if_due()
         finally:
             self._in_tick = False
         if not refreshed and monotonic() - self._last_log >= LOG_INTERVAL:
             self._flush_log()
+
+    def _check_network(self) -> None:
+        """Meld het als er geen netwerk is, en als het er weer is."""
+        online = getattr(self.network_socket, "online", True)
+        if online == self._network_told:
+            return
+        self._network_told = online
+        if online:
+            self.log_info("Netwerk gevonden: Not1MM-plus kan verbinden.")
+            return
+        where = "" if self.INTERFACE_IP == "0.0.0.0" else f" op {self.INTERFACE_IP}"
+        self.log_info(
+            f"Geen netwerk{where}: Not1MM-plus op andere pc's kan niet verbinden. "
+            "Ik probeer het elke 5 seconden opnieuw."
+        )
 
     def _refresh_if_due(self, force: bool = False) -> bool:
         """Ververs de widgets als het tijd is; True als er iets getekend is."""

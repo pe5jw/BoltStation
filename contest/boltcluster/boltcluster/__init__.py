@@ -1,3 +1,3 @@
 """BoltCluster: DX-spots uit telnet-clusters en RBN, gefilterd, als TCI-spots naar de radio."""
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
