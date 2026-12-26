@@ -77,6 +77,13 @@ voor CQWS, ES Field Day, ES Manual Key, John Moyle, NAC, RSGB Commonwealth, TA V
 en WIA Remembrance. Gebruik op de werkplekken Not1MM-plus met patch N18: die zet de deelstaat (CQWS)
 en de bonus per vak (NAC) in het log.
 
+## ADIF-export (0.6.0)
+
+Toets `a` schrijft het log van alle werkplekken als ADIF 3.1.6 naar de thuismap (`adif.py`), met `OPERATOR` en
+in eigen velden de computernaam, het zendernummer, Run of S&P en de punten. In welke kolommen Not1MM de ontvangen
+uitwisseling zet, verschilt per contest; dat staat in `RECEIVED`. Voeg een nieuwe contest daar toe als hij niet
+gewoon `NR` gebruikt. De punten zijn die per QSO, zonder de bonussen die een contest over het hele log telt.
+
 ## Contest-monitor (0.4.0)
 
 `renfield-plus --monitor` start naast het scherm een webpagina op `http://localhost:8100`
@@ -131,6 +138,7 @@ ruff check contest/renfield/plus
 | `test_app.py` | Ontvanger-thread, batches, ACK na commit, vertraagd verversen, score op de achtergrond |
 | `test_plugins.py` | Elke contest-plug-in rekent met onze database precies zoals met het origineel; vaste scores voor CWT, CQ WW CW en ARRL Field Day |
 | `test_cabrillo.py` | Cabrillo van die drie contests gelijk aan het origineel en aan `tests/golden/*.log` |
+| `test_adif.py` | ADIF-export: velden, uitwisseling per contest, zendernummer, punten bij een dupe |
 | `test_integration.py` | De echte app zonder scherm, via multicast: NEWDB, POST, ISDUPE, CONTACTCHANGED, GET_SN, DELETE (overgeslagen zonder multicast) |
 | `test_upstream_drift.py` | Waarschuwt als upstream iets verandert waar we op steunen |
 | `scripts/bench_fase2.py` | Meting: 1.000 QSO's in 10 s op een log van 50.000 |

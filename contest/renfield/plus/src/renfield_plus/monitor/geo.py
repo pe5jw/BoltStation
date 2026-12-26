@@ -67,6 +67,17 @@ def lookup(call: str | None) -> dict | None:
     return {"country": name, "continent": continent, "cq": cq, "lat": lat, "lon": lon, "prefix": primary}
 
 
+# Landen van cty.dat die niet op de DXCC-lijst staan, met het DXCC-land waar ze bij horen.
+_DXCC_OF = {"IG9": "I", "IT9": "I", "JW/b": "JW", "TA1": "TA", "GM/s": "GM", "4U1V": "OE"}
+
+
+@lru_cache(maxsize=1000)
+def country_name(prefix: str | None) -> str:
+    """De naam van het DXCC-land bij een ``CountryPrefix`` uit het log; leeg als die er niet is."""
+    wanted = _DXCC_OF.get(prefix or "", prefix)
+    return next((e[0] for e in _cty()[0] if e[5] == wanted), "")
+
+
 def position(call: str | None, grid: str | None = None) -> tuple[float, float] | None:
     """(lat, lon): de locator als die er is, anders het midden van het land."""
     pos = grid_to_latlon(grid)

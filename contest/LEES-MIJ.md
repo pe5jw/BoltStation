@@ -148,6 +148,14 @@ multiplier-station: Renfield-plus neemt de pc met de meeste QSO's in Run als run
 volgorde van de computernaam. Bij het opslaan staat in het venster van Renfield welke pc welk nummer kreeg.
 Volgnummers staan bij de PACC als `001` in het log. Vul in Not1MM je adres in, want de PACC vraagt dat in de kop.
 
+ADIF (Renfield-plus 0.6.0): druk in het Renfield-scherm op `a` voor één `.adi`-bestand met de QSO's van alle
+werkplekken. Het komt in je thuismap, net als de Cabrillo (toets `c`). Per QSO staan erin: tijd, station, eigen call,
+operator, band, frequentie, mode, rapporten, uitwisseling, contest, land, zone en de locator als die er is. Computernaam,
+zendernummer (zoals in de Cabrillo), Run of S&P en punten staan in eigen velden (`APP_RENFIELD_COMPUTER`,
+`_TRANSMITTER`, `_RUN` en `_POINTS`); andere programma's kunnen die overslaan. Een station dat op twee werkplekken dubbel
+is gewerkt heeft de tweede keer 0 punten. De operator klopt alleen als iedereen bij een wissel Ctrl+O of `OPON` gebruikt.
+De Cabrillo blijft het bestand om in te sturen; de ADIF is voor analyse en andere logprogramma's.
+
 ## Broncode en licentie
 
 Not1MM en Renfield: GNU GPL v3, © Michael Bridak (K6GTE) en bijdragers. Bron: de commit in `BRON.txt`

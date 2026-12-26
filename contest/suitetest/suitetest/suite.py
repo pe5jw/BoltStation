@@ -510,6 +510,7 @@ class Suite:
             found = [part.split(">", 1)[1].strip() for part in found]
             self.checks.same(group, "ADIF van Not1MM: operator bij elk QSO", sorted(found),
                              sorted(place.operators), place.name)
+        self.check_adif(group, everything)
         self.renfield.ask("cabrillo")
         path = until(lambda: next((self.folder / "renfield").glob("*PACC*.log"), None), 5)
         if not self.checks.add(group, "Cabrillo van Renfield: gemaakt", path, "geen bestand"):
@@ -521,6 +522,36 @@ class Suite:
         self.check_standard(group, lines, everything)
         claimed = [line.split(":")[1].strip() for line in lines if line.startswith("CLAIMED-SCORE")]
         self.checks.same(group, "Cabrillo van Renfield: score", claimed, [str(due.score)])
+
+    def check_adif(self, group: str, everything) -> None:
+        """De ADIF van Renfield: het log van alle werkplekken, met operator, computer en zender."""
+        checks, name = self.checks, "ADIF van Renfield"
+        self.renfield.ask("adif")
+        path = until(lambda: next((self.folder / "renfield").glob("*PACC*.adi"), None), 5)
+        if not checks.add(group, f"{name}: gemaakt", path, "geen bestand"):
+            return
+        found = read_adif(path.read_text(encoding="ascii"))
+        checks.same(group, f"{name}: aantal QSO's", len(found), len(everything))
+        expected = []
+        for qso, row, operator in everything:
+            rst = "599" if qso.mode == "CW" else "59"
+            expected.append({
+                "QSO_DATE": row["TS"][:10].replace("-", ""),
+                "TIME_ON": row["TS"][11:].replace(":", ""),
+                "CALL": qso.he.call, "STATION_CALLSIGN": self.me.call, "OPERATOR": operator,
+                "FREQ": f"{KHZ[qso.band][qso.mode] / 1000:g}",
+                "MODE": "CW" if qso.mode == "CW" else "SSB", "RST_SENT": rst, "RST_RCVD": rst,
+                "STX_STRING": plain(row["SentNr"]), "SRX_STRING": plain(qso.received),
+                "CONTEST_ID": "PACC", "APP_RENFIELD_COMPUTER": self.places[qso.station].name,
+                "APP_RENFIELD_TRANSMITTER": str(qso.station),
+            })
+        # QSO's in dezelfde seconde hebben geen vaste volgorde.
+        def order(record):
+            return [record.get(tag, "") for tag in ("QSO_DATE", "TIME_ON", "CALL", "FREQ")]
+        for record, due in zip(sorted(found, key=order), sorted(expected, key=order), strict=False):
+            checks.same(group, f"{name}: elk QSO klopt", {tag: record.get(tag) for tag in due}, due)
+        points = sum(int(record.get("APP_RENFIELD_POINTS", 0)) for record in found)
+        checks.same(group, f"{name}: punten samen", points, self.score()["score"]["points"])
 
     def check_standard(self, group: str, lines: list[str], everything) -> None:
         """De Cabrillo-standaard (wwrof.org/cabrillo) en reglement 6.1 en 11 van de PACC."""
@@ -588,6 +619,21 @@ class Suite:
                 code = "liep vast"
             if name not in ("boltcluster", "engine"):
                 self.checks.same("Verloop", "Apps sluiten netjes af", code, 0, name)
+
+
+def read_adif(text: str) -> list[dict[str, str]]:
+    """De records uit een ADIF-bestand, gelezen met de lengtes die erin staan."""
+    records, record, position = [], {}, text.upper().index("<EOH>") + 5
+    while (start := text.find("<", position)) >= 0:
+        end = text.index(">", start)
+        tag, _, length = text[start + 1:end].partition(":")
+        if tag.upper() == "EOR":
+            records.append(record)
+            record = {}
+        position = end + 1 + int(length or 0)
+        if length:
+            record[tag.upper()] = text[end + 1:position]
+    return records
 
 
 def plain(received) -> str:
