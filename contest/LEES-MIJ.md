@@ -87,6 +87,7 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N14 | Operator wisselen (Ctrl+O / OPON) bij multi-op: spraakbestanden eerst uit BoltStation `data\dvk\<CALL>\` (en `letters`), daarna de gewone `data\dvk`. Not1MM zet de operator ook in `data\dvk\operator.txt`, zodat BoltStation's spraakgeheugen meewisselt. Is de operator de stationscall, dan gelden de gewone opnames. De ADIF-export bevat nu ook `OPERATOR`. |
 | N15 | CW via TCI met BoltStation: BoltStation noemt CW `CWU` of `CWL`. Not1MM herkende dat niet: `CW` typen veranderde de radio niet, en stond de radio al in CW, dan koos Not1MM de SSB-macro's en rapport 59. Nu zijn beide gewoon CW, en zet `CW` typen de radio in de zijband die hij het laatst gebruikte. |
 | N16 | Volgnummers bij multi-op met Renfield: wie een spot aanklikte of snel een roepnaam typte, kreeg het woord `REQUESTED` als gegeven nummer in het log, omdat Renfield het nummer net iets later stuurt. Nu komt het nummer alsnog in het veld zodra het er is. |
+| N17 | Het venster wacht nergens meer op het netwerk. Zonder rotorprogramma stond Not1MM op Windows bij elke druk op Esc een seconde stil ("reageert niet"), ook met het rotorvenster dicht. Rotor en online opzoeken (QRZ, HamQTH) draaien nu op de achtergrond, een stapel clusterspots wordt in kleine stukjes verwerkt, en multipliers herberekenen schrijft het log in één keer weg. |
 
 ## Renfield (multi-op)
 

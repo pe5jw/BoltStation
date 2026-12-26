@@ -1,0 +1,680 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index f01350d..15be0ba 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -1574,6 +1574,8 @@ class MainWindow(QtWidgets.QMainWindow):
+             if (
+                 msg.get("cmd", "") == "LOOKUP_RESPONSE"
+                 and msg.get("result", None) is not None
++                # BoltStation N17: the answer can come after the next call was typed
++                and msg.get("call", "") == self.callsign.text().upper().strip()
+             ):
+                 fname = msg.get("result", {}).get("fname", "")
+                 name = msg.get("result", {}).get("name", "")
+@@ -2983,11 +2985,11 @@ class MainWindow(QtWidgets.QMainWindow):
+         callsign = callsign.upper()
+         for count in reversed(range(len(callsign))):
+             searchitem = callsign[: count + 1]
+-            result = {
+-                key: val for key, val in self.ctyfile.items() if key == searchitem
+-            }
+-            if not result:
++            # BoltStation N17: ask the dict; walking all 28,000 entries for every
++            # prefix length cost milliseconds per spot
++            if searchitem not in self.ctyfile:
+                 continue
++            result = {searchitem: self.ctyfile[searchitem]}
+             if result.get(searchitem).get("exact_match"):
+                 if searchitem == callsign:
+                     return result
+diff --git a/not1mm/clusterwindow.py b/not1mm/clusterwindow.py
+index 48f162b..5576c05 100644
+--- a/not1mm/clusterwindow.py
++++ b/not1mm/clusterwindow.py
+@@ -9,11 +9,12 @@ Purpose: Standalone dock widget for DX cluster traffic.
+ import html
+ import logging
+ import re
++import time
+ from datetime import UTC, datetime
+ from typing import Any
+ 
+ from PyQt6 import QtGui, QtNetwork
+-from PyQt6.QtCore import Qt, QUrl, pyqtSignal
++from PyQt6.QtCore import Qt, QTimer, QUrl, pyqtSignal
+ from PyQt6.QtWidgets import QDockWidget, QMenu
+ 
+ from not1mm import fsutils
+@@ -29,6 +30,10 @@ from not1mm.lib.spots import (
+ 
+ logger = logging.getLogger(__name__)
+ 
++# BoltStation N17: work this long on waiting cluster lines, then let the window
++# handle keys and painting before going on with the rest.
++RECEIVE_SLICE = 0.03
++
+ 
+ def parse_cluster_spot(data: str) -> dict | None:
+     """Split a ``DX de ...`` cluster line into a spot dict, or None."""
+@@ -82,6 +87,9 @@ class ClusterWindow(QDockWidget):
+ 
+         # wire up the socket
+         self.connected = False
++        self.receive_timer = QTimer(self)
++        self.receive_timer.setSingleShot(True)
++        self.receive_timer.timeout.connect(self.cluster_receive)
+         self.socket = QtNetwork.QTcpSocket()
+         self.test_for_data = self.socket.bytesAvailable
+         self.socket.readyRead.connect(self.cluster_receive)
+@@ -231,7 +239,11 @@ class ClusterWindow(QDockWidget):
+ 
+     def cluster_receive(self) -> None:
+         """Process waiting bytes"""
++        until = time.monotonic() + RECEIVE_SLICE
+         while self.test_for_data():
++            if time.monotonic() > until:
++                self.receive_timer.start(5)
++                return
+             data = self.socket.readLine()
+ 
+             try:  # strip BEL chars from messages, no one wants these
+diff --git a/not1mm/lib/contest.py b/not1mm/lib/contest.py
+index 88492a2..aa04c91 100644
+--- a/not1mm/lib/contest.py
++++ b/not1mm/lib/contest.py
+@@ -1332,7 +1332,9 @@ class ContestBase:
+                     continue
+                 seen[slot].add(key)
+                 contact[f"IsMultiplier{slot}"] = 1
+-            self.parent.database.change_contact(contact)
++            # BoltStation N17: one disk write for the whole log, not one per contact
++            self.parent.database.change_contact(contact, commit=False)
++        self.parent.database.commit_it()
+         self.after_recalculate_mults()
+ 
+     def after_recalculate_mults(self):
+diff --git a/not1mm/lib/database.py b/not1mm/lib/database.py
+index f2cd759..57c003d 100644
+--- a/not1mm/lib/database.py
++++ b/not1mm/lib/database.py
+@@ -169,7 +169,9 @@ class DataBase:
+             commit=commit,
+         )
+ 
+-    def exec_sql_update(self, table: str, row: dict, key: str) -> None:
++    def exec_sql_update(
++        self, table: str, row: dict, key: str, commit: bool = True
++    ) -> None:
+         """Update a row with dict values (identified by key, part of the dict)"""
+         if len(row) <= 1 or key not in row:
+             return
+@@ -184,6 +186,7 @@ class DataBase:
+         self.exec_sql_commit(
+             f"update {table} set {', '.join(fields)} where {key} = ?;",
+             values + [row[key]],
++            commit=commit,
+         )
+ 
+     def create_dxlog_table(self) -> None:
+@@ -433,10 +436,10 @@ class DataBase:
+         logger.info("%s", contact)
+         self.exec_sql_insert("DXLOG", contact)
+ 
+-    def change_contact(self, qso: dict) -> None:
+-        """Update an existing contact."""
++    def change_contact(self, qso: dict, commit: bool = True) -> None:
++        """Update an existing contact. With commit=False the caller commits."""
+         qso["Mode"] = normalize_mode(qso.get("Mode", ""))
+-        self.exec_sql_update("DXLOG", qso, "ID")
++        self.exec_sql_update("DXLOG", qso, "ID", commit=commit)
+ 
+     def delete_contact(self, unique_id: str) -> None:
+         """Deletes a contact from the db."""
+diff --git a/not1mm/lib/rot_interface.py b/not1mm/lib/rot_interface.py
+index 3bab228..efa793e 100644
+--- a/not1mm/lib/rot_interface.py
++++ b/not1mm/lib/rot_interface.py
+@@ -1,5 +1,6 @@
+ import logging
+ import socket
++import threading
+ 
+ if __name__ == "__main__":
+     print("I'm not the program you are looking for.")
+@@ -10,99 +11,162 @@ logger = logging.getLogger(__name__)
+ class RotatorInterface:
+     """
+     A class to interface with a rotator control program (like rotctld).
++
++    BoltStation N17: all network traffic runs on its own thread. The methods
++    below only queue work and return at once, so the main window never waits for
++    rotctld. That matters on Windows, where connecting to a port nobody listens
++    on takes the full timeout instead of failing at once.
+     """
+ 
++    TIMEOUT = 1
++
+     def __init__(self, host: str = "127.0.0.1", port: int = 4533):
+         self.host: str = host
+         self.port: int = port
+         self.socket: socket.socket | None = None
+         self.connected: bool = False
++        self.position: tuple = (None, None)
++        self._wake = threading.Condition()
++        self._commands: list[str] = []
++        self._want_connect = False
++        self._want_reset = False
++        self._thread: threading.Thread | None = None
+         self.connect()
+ 
++    # ---- called from the main window: never blocks ----
++
+     def set_host_port(self, host: str, port: int) -> None:
+         """Set the host and port of the rotator control program."""
+-        self.host = host
+-        self.port = port
+-        self.disconnect()
+-        self.connect()
++        with self._wake:
++            self.host = host
++            self.port = port
++            self._want_reset = True
++            self._want_connect = True
++            self._start()
+ 
+     def connect(self) -> None:
+-        """Connect to the rotator control program."""
+-        try:
+-            self.socket = socket.create_connection((self.host, self.port), timeout=1)
+-            self.connected = True
+-            logger.info(f"Connected to rotator at {self.host}:{self.port}")
+-        except (TimeoutError, ConnectionRefusedError, OSError) as e:
+-            self.connected = False
+-            logger.warning(
+-                f"Failed to connect to rotator at {self.host}:{self.port}: {e}"
+-            )
+-            self.socket = None
+-
+-    def disconnect(self) -> None:
+-        """Disconnect from the rotator control program."""
+-        if isinstance(self.socket, socket.socket):
+-            try:
+-                self.socket.close()
+-                logger.info("Disconnected from rotator")
+-            except OSError as e:
+-                logger.warning(f"Error closing rotator socket: {e}")
+-            self.socket = None
+-            self.connected = False
+-
+-    def send_command(self, command) -> str | None:
+-        """Send a command to the rotator control program and return the response."""
+-        if self.connected is False or self.socket is None:
+-            self.connect()
+-            if self.connected is False or self.socket is None:
+-                logger.warning("Not connected to rotator. Command not sent.")
+-                return None
+-
+-        try:
+-            self.socket.sendall((command + "\n").encode())
+-            response = self.socket.recv(1024).decode().strip()
+-            logger.debug(f"Sent: {command}, Received: {response}")
+-            return response
+-        except OSError as e:
+-            logger.warning(f"Error sending command to rotator: {e}")
+-            self.disconnect()
+-            return None
+-
+-    def get_position(self) -> tuple[float, float] | None:
+-        """Get the current azimuth and elevation from the rotator."""
+-        response = self.send_command("p")
+-        logger.debug(f"get_position response: {response}")
+-        if response is not None:
+-            if response == "RPRT -1":
+-                return None, None
+-            try:
+-                azimuth, elevation = map(float, response.split("\n"))
+-                return azimuth, elevation
+-            except ValueError:
+-                logger.warning(f"Invalid response from rotator: {response}")
+-        return None, None
++        """Ask for a connection to the rotator control program."""
++        with self._wake:
++            self._want_connect = True
++            self._start()
++
++    def send_command(self, command: str) -> bool:
++        """Queue a command. Only the newest of each kind waits; a stop cancels
++        the movements that have not been sent yet."""
++        kind = command.split(" ", 1)[0]
++        with self._wake:
++            drop = {"S": ("S", "P", "M", "K"), "P": ("P", "M", "K")}.get(kind, (kind,))
++            self._commands = [
++                waiting
++                for waiting in self._commands
++                if waiting.split(" ", 1)[0] not in drop
++            ]
++            if kind == "S":
++                self._commands.insert(0, command)
++            else:
++                self._commands.append(command)
++            self._start()
++        return True
++
++    def get_position(self) -> tuple[float | None, float | None]:
++        """The last known azimuth and elevation; asks for a fresh one."""
++        if self.connected:
++            self.send_command("p")
++        return self.position
+ 
+     def set_position(self, azimuth, elevation=0.0) -> bool:
+         """Set the azimuth and elevation on the rotator."""
+-        response = self.send_command(f"P {azimuth} {elevation}")
+-        return response is not None
++        return self.send_command(f"P {azimuth} {elevation}")
+ 
+     def park_rotator(self) -> bool:
+         """Park the rotator."""
+-        response = self.send_command("K")
+-        return response is not None
++        return self.send_command("K")
+ 
+     def reset_rotator(self) -> bool:
+         """Reset the rotator."""
+-        response = self.send_command("R")
+-        return response is not None
++        return self.send_command("R")
+ 
+     def move_rotator(self, direction, speed) -> bool:
+         """Move the rotator in the specified direction at the specified speed."""
+-        response = self.send_command(f"M {direction} {speed}")
+-        return response is not None
++        return self.send_command(f"M {direction} {speed}")
+ 
+     def stop_rotator(self) -> bool:
+         """Stop the rotator."""
+-        response = self.send_command("S")
+-        return response is not None
++        return self.send_command("S")
++
++    def _start(self) -> None:
++        """Wake the thread, starting it on first use. Call with the lock held."""
++        if self._thread is None:
++            self._thread = threading.Thread(
++                target=self._run, name="rotator", daemon=True
++            )
++            self._thread.start()
++        self._wake.notify()
++
++    # ---- everything below runs on the rotator thread ----
++
++    def _run(self) -> None:
++        while True:
++            with self._wake:
++                while not (self._commands or self._want_connect or self._want_reset):
++                    self._wake.wait()
++                reset, self._want_reset = self._want_reset, False
++                command = self._commands.pop(0) if self._commands else None
++                self._want_connect = False
++            if reset:
++                self._close()
++            if self.socket is None and not self._open():
++                if command is not None:
++                    logger.debug("No rotator. Command %s not sent.", command)
++                with self._wake:
++                    # nobody there: old movements must not run when it comes back
++                    self._commands.clear()
++                continue
++            if command is not None:
++                self._exchange(command)
++
++    def _open(self) -> bool:
++        host, port = self.host, self.port
++        try:
++            self.socket = socket.create_connection((host, port), timeout=self.TIMEOUT)
++        except OSError as e:
++            logger.warning(f"Failed to connect to rotator at {host}:{port}: {e}")
++            return False
++        self.connected = True
++        logger.info(f"Connected to rotator at {host}:{port}")
++        return True
++
++    def _close(self) -> None:
++        self.connected = False
++        self.position = (None, None)
++        if self.socket is not None:
++            try:
++                self.socket.close()
++            except OSError as e:
++                logger.warning(f"Error closing rotator socket: {e}")
++            self.socket = None
++
++    def _exchange(self, command: str) -> None:
++        """Send one command and read the answer."""
++        try:
++            self.socket.sendall((command + "\n").encode())
++            answer = self.socket.recv(1024)
++        except OSError as e:
++            logger.warning(f"Error sending command to rotator: {e}")
++            self._close()
++            return
++        if not answer:  # rotctld went away
++            self._close()
++            return
++        response = answer.decode(errors="replace").strip()
++        logger.debug(f"Sent: {command}, Received: {response}")
++        if command != "p":
++            return
++        self.position = (None, None)
++        if response == "RPRT -1":
++            return
++        try:
++            azimuth, elevation = map(float, response.split("\n"))
++            self.position = (azimuth, elevation)
++        except ValueError:
++            logger.warning(f"Invalid response from rotator: {response}")
+diff --git a/not1mm/lookupservice.py b/not1mm/lookupservice.py
+index 262283d..56df279 100755
+--- a/not1mm/lookupservice.py
++++ b/not1mm/lookupservice.py
+@@ -8,6 +8,7 @@ Purpose: Lookup callsigns with online services.
+ """
+ 
+ import logging
++import threading
+ 
+ from PyQt6.QtCore import pyqtSignal
+ from PyQt6.QtWidgets import QDockWidget
+@@ -19,7 +20,12 @@ logger = logging.getLogger(__name__)
+ 
+ 
+ class LookupService(QDockWidget):
+-    """The Lookup Service class."""
++    """The Lookup Service class.
++
++    BoltStation N17: the online services are asked on a separate thread, so a
++    slow or missing internet connection does not stop the main window. The
++    answer comes back through the ``message`` signal.
++    """
+ 
+     message = pyqtSignal(dict)
+ 
+@@ -28,33 +34,69 @@ class LookupService(QDockWidget):
+         self._udpwatch = None
+         self.look_up = None
+         self.settings = Preferences.data()
++        self._wake = threading.Condition()
++        self._setup_wanted = False
++        self._call = ""
++        self._thread = None
+         self.setup()
+ 
+-    def setup(self):
+-        self.look_up = None
+-        if self.settings.get("useqrz"):
+-            self.look_up = QRZlookup(
+-                self.settings.get("lookupusername", ""),
+-                self.settings.get("lookuppassword", ""),
+-            )
+-        elif self.settings.get("usehamqth"):
+-            self.look_up = HamQTH(
+-                self.settings.get("lookupusername", ""),
+-                self.settings.get("lookuppassword", ""),
+-            )
++    def setup(self) -> None:
++        """(Re)connect to the service from the settings, on the lookup thread."""
++        with self._wake:
++            self._setup_wanted = True
++            self._call = ""
++            if self._thread is None:
++                if not (self.settings.get("useqrz") or self.settings.get("usehamqth")):
++                    return
++                self._thread = threading.Thread(
++                    target=self._run, name="lookup", daemon=True
++                )
++                self._thread.start()
++            self._wake.notify()
+ 
+     def msg_from_main(self, packet):
+         """Process messages from the main window."""
+         if packet.get("cmd", "") == "LOOKUP_CALL":
+-            if self.look_up:
+-                call = packet.get("call", "")
+-                if call:
+-                    result = self.look_up.lookup(call)
+-                    cmd = {}
+-                    cmd["cmd"] = "LOOKUP_RESPONSE"
+-                    cmd["result"] = result
+-                    self.message.emit(cmd)
++            call = packet.get("call", "")
++            if call and self._thread is not None:
++                with self._wake:
++                    self._call = call  # only the newest call matters
++                    self._wake.notify()
+             return
+ 
+         if packet.get("cmd", "") == "REFRESH_LOOKUP":
+             self.setup()
++
++    # ---- everything below runs on the lookup thread ----
++
++    def _run(self) -> None:
++        while True:
++            with self._wake:
++                while not (self._setup_wanted or self._call):
++                    self._wake.wait()
++                setup, self._setup_wanted = self._setup_wanted, False
++                call, self._call = self._call, ""
++            try:
++                if setup:
++                    self.look_up = self._service()
++                if call and self.look_up:
++                    result = self.look_up.lookup(call)
++                    self.message.emit(
++                        {"cmd": "LOOKUP_RESPONSE", "call": call, "result": result}
++                    )
++            except RuntimeError:  # the window is gone: the program is closing
++                return
++            except Exception:  # noqa: BLE001 - a bad answer must not end the lookups
++                logger.exception("Lookup of %s failed", call)
++
++    def _service(self):
++        """The service chosen in the settings, or None."""
++        login = (
++            self.settings.get("lookupusername", ""),
++            self.settings.get("lookuppassword", ""),
++        )
++        if self.settings.get("useqrz"):
++            return QRZlookup(*login)
++        if self.settings.get("usehamqth"):
++            return HamQTH(*login)
++        return None
+diff --git a/test/responsive_tests.py b/test/responsive_tests.py
+new file mode 100644
+index 0000000..796252e
+--- /dev/null
++++ b/test/responsive_tests.py
+@@ -0,0 +1,184 @@
++"""BoltStation N17: nothing the network does may stop the main window."""
++
++from __future__ import annotations
++
++import socket
++import threading
++import time
++from types import SimpleNamespace
++
++import pytest
++from PyQt6 import QtWidgets
++from PyQt6.QtTest import QTest
++
++from not1mm import clusterwindow, fsutils, lookupservice
++from not1mm.lib import rot_interface
++from not1mm.lib.database import DataBase
++from not1mm.lib.rot_interface import RotatorInterface
++from not1mm.lib.spots import Spots
++
++FAST = 0.1  # seconds; the network calls below take 1 s
++
++
++@pytest.fixture(scope="module")
++def app():
++    return QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
++
++
++def wait_for(condition, timeout=5.0) -> bool:
++    end = time.monotonic() + timeout
++    while not condition():
++        if time.monotonic() > end:
++            return False
++        time.sleep(0.01)
++    return True
++
++
++def free_port() -> int:
++    with socket.socket() as sock:
++        sock.bind(("127.0.0.1", 0))
++        return sock.getsockname()[1]
++
++
++class Rotctld:
++    """A rotctld that remembers what it was told."""
++
++    def __init__(self):
++        self.commands = []
++        self.server = socket.create_server(("127.0.0.1", 0))
++        self.port = self.server.getsockname()[1]
++        threading.Thread(target=self.serve, daemon=True).start()
++
++    def serve(self):
++        while True:
++            client, _ = self.server.accept()
++            with client:
++                while data := client.recv(1024):
++                    for line in data.decode().splitlines():
++                        self.commands.append(line)
++                        client.sendall(b"90.0\n0.0\n" if line == "p" else b"RPRT 0\n")
++
++
++def test_a_real_refused_connection_does_not_block():
++    """On Windows a refused connection to 127.0.0.1 takes the full timeout."""
++    port = free_port()
++    start = time.monotonic()
++    try:
++        socket.create_connection(("127.0.0.1", port), timeout=1)
++    except OSError:
++        pass
++    print(f"refused connection: {time.monotonic() - start:.2f} s")
++
++    start = time.monotonic()
++    rotator = RotatorInterface("127.0.0.1", port)
++    for _ in range(5):
++        rotator.send_command("S")
++        rotator.get_position()
++    rotator.set_host_port("127.0.0.1", port)
++    assert time.monotonic() - start < FAST
++    assert rotator.connected is False
++
++
++def test_stop_does_not_wait_for_a_silent_rotator_host(monkeypatch):
++    def slow(*_args, **_kwargs):
++        time.sleep(1)
++        raise TimeoutError
++
++    monkeypatch.setattr(rot_interface.socket, "create_connection", slow)
++    start = time.monotonic()
++    rotator = RotatorInterface()
++    for _ in range(5):
++        rotator.stop_rotator()
++    assert time.monotonic() - start < FAST
++
++
++def test_the_rotator_still_works():
++    rotctld = Rotctld()
++    rotator = RotatorInterface("127.0.0.1", rotctld.port)
++    assert wait_for(lambda: rotator.connected)
++    rotator.get_position()
++    assert wait_for(lambda: rotator.position == (90.0, 0.0))
++    rotator.set_position(180.0)
++    assert wait_for(lambda: "P 180.0 0.0" in rotctld.commands)
++    rotator.stop_rotator()
++    assert wait_for(lambda: "S" in rotctld.commands)
++
++
++def test_stop_cancels_a_waiting_movement():
++    rotator = RotatorInterface.__new__(RotatorInterface)
++    rotator._wake = threading.Condition()
++    rotator._commands = []
++    rotator._thread = threading.current_thread()  # nothing runs the queue
++    rotator.set_position(10.0)
++    rotator.set_position(20.0)
++    assert rotator._commands == ["P 20.0 0.0"]
++    rotator.send_command("p")
++    rotator.stop_rotator()
++    assert rotator._commands == ["S", "p"]
++
++
++def test_many_cluster_lines_leave_room_for_the_window(app, monkeypatch):
++    window = clusterwindow.ClusterWindow(None, Spots())
++    lines = [b"DX de K1ABC: 14020.0 DL2XYZ CW 599 1234Z\r\n"] * 40
++    window.socket = SimpleNamespace(readLine=lambda: lines.pop(0))
++    window.test_for_data = lambda: len(lines)
++    ingest = window.spots.ingest
++
++    def slow(spot):
++        time.sleep(0.01)
++        return ingest(spot)
++
++    monkeypatch.setattr(window.spots, "ingest", slow)
++    start = time.monotonic()
++    window.cluster_receive()
++    assert time.monotonic() - start < 0.2
++    assert lines
++    for _ in range(100):
++        QTest.qWait(20)
++        if not lines:
++            break
++    assert not lines
++
++
++def test_online_lookup_answers_later(app, monkeypatch):
++    class Slow:
++        def __init__(self, *_login):
++            time.sleep(0.3)
++
++        def lookup(self, call):
++            time.sleep(0.3)
++            return {"grid": "JO22", "call": call}
++
++    monkeypatch.setattr(lookupservice, "QRZlookup", Slow)
++    monkeypatch.setattr(
++        lookupservice.Preferences, "data", staticmethod(lambda: {"useqrz": True})
++    )
++    answers = []
++    start = time.monotonic()
++    service = lookupservice.LookupService()
++    service.message.connect(answers.append)
++    service.msg_from_main({"cmd": "LOOKUP_CALL", "call": "PA0SIM"})
++    assert time.monotonic() - start < 0.25
++    for _ in range(100):
++        QTest.qWait(20)
++        if answers:
++            break
++    assert answers == [
++        {
++            "cmd": "LOOKUP_RESPONSE",
++            "call": "PA0SIM",
++            "result": {"grid": "JO22", "call": "PA0SIM"},
++        }
++    ]
++
++
++def test_a_contact_can_be_changed_without_a_commit(tmp_path):
++    database = DataBase(tmp_path / "ham.db", fsutils.APP_DATA_PATH, current_contest=1)
++    contact = {**database.empty_contact, "ID": "a", "ContestNR": 1, "Call": "PA0SIM"}
++    database.log_contact(contact)
++    contact["IsMultiplier1"] = 1
++    database.change_contact(contact, commit=False)
++    assert database.conn.in_transaction
++    database.commit_it()
++    other = DataBase(tmp_path / "ham.db", fsutils.APP_DATA_PATH, current_contest=1)
++    assert other.fetch_contact_by_uuid("a")["IsMultiplier1"] == 1
