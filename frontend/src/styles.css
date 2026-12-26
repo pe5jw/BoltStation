@@ -100,6 +100,7 @@ input[type="range"] { padding: 0; width: 8em; }
 
 .pan { flex: 1; min-height: 8em; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 0.3em; overflow: hidden; }
 .pan-tools { display: flex; align-items: center; gap: 0.5em; padding: 0.25em 0.5em; background: var(--panel); font-size: 0.85em; }
+.pan-range { display: flex; gap: 0.5em; }
 .pan-area { flex: 1; min-height: 0; display: flex; flex-direction: column; cursor: crosshair; }
 .pan-spec, .pan-wf { display: block; width: 100%; min-height: 0; flex-basis: 0; }
 .pan-wf { background: #000; }
@@ -452,7 +453,13 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .pan-gear { position: absolute; top: 0.3em; right: 0.4em; z-index: 6; font-size: 0.8em; padding: 0.1em 0.5em; opacity: 0.75; }
 .pan-gear:hover, .pan-gear.on { opacity: 1; }
 .pan-hidden { display: none; }
-.pan-pop { position: absolute; top: 2em; right: 0.4em; z-index: 6; flex-wrap: wrap; max-width: 44em; border: 1px solid var(--line); border-radius: 0.3em; }
+.pan-pop { position: absolute; top: 2em; right: 0.4em; z-index: 6; flex-wrap: wrap; max-width: 50em; border: 1px solid var(--line); border-radius: 0.3em; }
+/* vloer en top: naast elkaar in de balk, recht onder elkaar in het uitklapmenu */
+.pan-pop { align-items: flex-start; }
+.pan-pop > label, .pan-pop > .dim { line-height: 1.6em; }
+.pan-pop .pan-range { flex-direction: column; margin-left: auto; }
+.pan-pop .pan-range .slider { min-height: 1.6em; }
+.pan-pop .pan-range .slider-label { min-width: 3.4em; }
 /* compact: split en keuzeregel linksboven in het spectrum */
 .pan-overlay { position: absolute; top: 0.3em; left: 0.4em; z-index: 7; display: flex; flex-direction: column; gap: 0.3em; max-width: calc(100% - 6em); pointer-events: none; }
 .pan-overlay > * { pointer-events: auto; }

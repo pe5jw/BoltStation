@@ -655,27 +655,29 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
           <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
           {T("volg")}
         </label>
-        <Slider
-          label={T("vloer")}
-          min={-170}
-          max={-40}
-          value={range.floor}
-          format={(v) => `${v}`}
-          title={T("Onderkant van spectrum en waterval (dB). Muiswiel = 1 dB, Shift = 10 dB.")}
-          onChange={(v) => {
-            setFollow(false); // handmatig = niet meer automatisch volgen
-            setRange((r) => ({ ...r, floor: Math.min(v, r.ceil - 10) }));
-          }}
-        />
-        <Slider
-          label={T("top")}
-          min={-130}
-          max={0}
-          value={range.ceil}
-          format={(v) => `${v}`}
-          title={T("Bovenkant van spectrum en waterval (dB). Muiswiel = 1 dB, Shift = 10 dB.")}
-          onChange={(v) => setRange((r) => ({ ...r, ceil: Math.max(v, r.floor + 10) }))}
-        />
+        <div className="pan-range">
+          <Slider
+            label={T("vloer")}
+            min={-170}
+            max={-40}
+            value={range.floor}
+            format={(v) => `${v}`}
+            title={T("Onderkant van spectrum en waterval (dB). Muiswiel = 1 dB, Shift = 10 dB.")}
+            onChange={(v) => {
+              setFollow(false); // handmatig = niet meer automatisch volgen
+              setRange((r) => ({ ...r, floor: Math.min(v, r.ceil - 10) }));
+            }}
+          />
+          <Slider
+            label={T("top")}
+            min={-130}
+            max={0}
+            value={range.ceil}
+            format={(v) => `${v}`}
+            title={T("Bovenkant van spectrum en waterval (dB). Muiswiel = 1 dB, Shift = 10 dB.")}
+            onChange={(v) => setRange((r) => ({ ...r, ceil: Math.max(v, r.floor + 10) }))}
+          />
+        </div>
       </div>
       <div
         ref={wrapRef}
