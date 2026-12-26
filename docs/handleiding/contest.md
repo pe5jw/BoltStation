@@ -124,9 +124,14 @@ Welk adres je invult, hangt af van de VPN:
   spraakopnames van de nieuwe operator mee. Heeft die geen eigen opnames, dan meldt Not1MM-plus dat en klinken
   de gewone opnames.
 - **Volgnummers** komen van de server, meestal binnen 0,2 seconde. Een macro met een volgnummer wacht daarop.
-  Is er na 3 seconden geen nummer, dan zendt Not1MM-plus niets uit en staat dat in het venster.
+  Is er na 3 seconden geen nummer, dan zendt en logt Not1MM-plus niets en staat dat in het venster. Typ dan zelf
+  een nummer in het vak voor het gegeven nummer; dat wordt uitgezonden en gelogd. Renfield-plus kent die nummers
+  niet, dus spreek per werkplek een eigen reeks af, bijvoorbeeld vanaf 2001 en vanaf 3001.
 - **Valt de server weg?** Log gewoon door. Not1MM-plus houdt alles ook zelf bij en stuurt onbevestigde QSO's
-  opnieuw.
+  vanzelf na zodra de server er weer is, ook als je Not1MM-plus intussen opnieuw hebt gestart. Alleen een QSO dat
+  je tijdens de storing wist, moet je na zo'n herstart ook in Renfield-plus wissen.
+- **Verkeerde roepnaam gelogd?** Wijzig hem in het logvenster. Land, multiplier en punten gaan mee, ook in
+  Renfield-plus.
 
 ### Toetsen in Renfield-plus
 

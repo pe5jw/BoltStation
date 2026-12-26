@@ -90,9 +90,14 @@ pass through a VPN or a guest network.
   recordings of the new operator used. If they have no recordings of their own, Not1MM-plus says so and the
   shared recordings are played.
 - **Serial numbers** come from the server, usually within 0.2 seconds. A macro with a serial number waits for it.
-  If there is no number after 3 seconds, Not1MM-plus transmits nothing and says so in the window.
+  If there is no number after 3 seconds, Not1MM-plus transmits and logs nothing and says so in the window. Then type
+  a number yourself in the box for the sent number; that one is transmitted and logged. Renfield-plus does not know
+  those numbers, so agree on a range per station, for example from 2001 and from 3001.
 - **Server gone?** Just keep logging. Not1MM-plus also keeps everything itself and sends unconfirmed QSOs
-  again.
+  automatically once the server is back, even if you started Not1MM-plus again in the meantime. Only a QSO that you
+  deleted during the outage must, after such a restart, be deleted in Renfield-plus too.
+- **Logged a wrong callsign?** Change it in the log window. Country, multiplier and points follow, also in
+  Renfield-plus.
 
 ### Keys in Renfield-plus
 

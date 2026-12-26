@@ -1,0 +1,719 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index f68a2ce..cceb4cf 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -79,7 +79,7 @@ from not1mm.checkwindow import CheckWindow
+ from not1mm.clusterwindow import ClusterWindow
+ from not1mm.multiplierwindow import MultiplierWindow
+ from not1mm.spotlistwindow import SpotListWindow
+-from not1mm.lib import catppuccin, contact_info, plugin_common, theme
++from not1mm.lib import catppuccin, contact_edit, contact_info, plugin_common, theme
+ from not1mm.lib.about import About
+ from not1mm.lib.contest import (
+     FALLBACK_BASENAME,
+@@ -1239,7 +1239,13 @@ class MainWindow(QtWidgets.QMainWindow):
+                 "subject"
+             ):
+                 self.server_commands.pop(index)
+-                self.clear_dirty_flag(data.get("unique_id"))
++                # N24: a change that is still on its way keeps the contact dirty
++                if all(
++                    item.get("ID") != data.get("unique_id")
++                    for item in self.server_commands
++                ):
++                    self.clear_dirty_flag(data.get("unique_id"))
++                break
+ 
+     def check_for_stale_commands(self) -> None:
+         """
+@@ -1277,11 +1283,25 @@ class MainWindow(QtWidgets.QMainWindow):
+         self.server_seen = datetime.datetime.now(tz=datetime.UTC) + datetime.timedelta(
+             seconds=15
+         )
++        self.send_unconfirmed()
++
++    def send_unconfirmed(self) -> None:
++        """BoltStation N24: also what was logged before not1mm was started again.
++
++        Not contacts of days ago: those are of a log that was never meant for this
++        server. Mark Contacts Dirty in the menu still sends the whole log.
++        """
++        now = datetime.datetime.now(tz=datetime.UTC)
++        if self.pref.get("useserver", False) is not True or now >= self.server_seen:
++            return
+         waiting = {item.get("ID") for item in self.server_commands}
+         count = len(self.server_commands)
+         self.resolve_dirty_records()
++        oldest = (now - RESEND_DAYS).isoformat(" ")[:19]
+         self.server_commands[count:] = [
+-            item for item in self.server_commands[count:] if item.get("ID") not in waiting
++            item
++            for item in self.server_commands[count:]
++            if item.get("ID") not in waiting and str(item.get("TS") or oldest) >= oldest
+         ]
+         past = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(seconds=1)
+         for item in self.server_commands:
+@@ -1299,6 +1319,9 @@ class MainWindow(QtWidgets.QMainWindow):
+         """Show the UTC time. Start the timer again at the next full second."""
+         now = datetime.datetime.now(tz=datetime.UTC)
+         self.utc_clock.setText(now.strftime("%H:%M:%SZ"))
++        # N24: this was only looked at during auto CQ
++        if self.pref.get("useserver", False) is True and now > self.server_seen:
++            self.server_icon.setPixmap(self.redserver)
+         self.utc_clock_timer.start(1000 - now.microsecond // 1000)
+ 
+     def check_udp_queue(self) -> None:
+@@ -1326,9 +1349,10 @@ class MainWindow(QtWidgets.QMainWindow):
+ 
+             if json_data.get("cmd") == "PING":
+                 if json_data.get("host"):
+-                    self.server_seen = datetime.datetime.now(
+-                        tz=datetime.UTC
+-                    ) + datetime.timedelta(seconds=15)
++                    now = datetime.datetime.now(tz=datetime.UTC)
++                    if now >= self.server_seen:
++                        self.server_connected()
++                    self.server_seen = now + datetime.timedelta(seconds=15)
+                     # im_the_master
+                     if self.pref.get("im_the_master", False) is True:
+                         self.server_icon.setPixmap(self.blueserver)
+@@ -1523,6 +1547,26 @@ class MainWindow(QtWidgets.QMainWindow):
+         if self.use_esm and getattr(self.contest, "UsesESM", False):
+             self.contest.process_esm()
+ 
++    def contact_changed(self, msg: dict) -> None:
++        """BoltStation N24: the operator changed a contact in the log window."""
++        changes = contact_edit.after_new_call(self, msg.pop("before", None) or {})
++        if changes:
++            msg.update(changes)
++            QtCore.QTimer.singleShot(0, self.refresh_log_window)
++        if self.pref.get("useserver", False) is True:
++            # Not confirmed until the server has the change too, also after a restart.
++            self.database.change_contact(
++                {"ID": msg.get("ID"), "Mode": msg.get("Mode", ""), "dirty": 1}
++            )
++            # A contact that still has to go is sent (again) as it is now.
++            for item in self.server_commands:
++                if item.get("ID") == msg.get("ID") and item.get("cmd") == "POST":
++                    item.update({k: v for k, v in msg.items() if k != "cmd"})
++
++    def refresh_log_window(self) -> None:
++        if self.log_window:
++            self.log_window.msg_from_main({"cmd": "UPDATELOG"})
++
+     def dockwidget_message(self, msg: dict) -> None:
+         """incomming signals from widgets"""
+         if msg:
+@@ -1544,6 +1588,9 @@ class MainWindow(QtWidgets.QMainWindow):
+                 except OSError as err:
+                     logger.warning("%s", err)
+ 
++            if msg.get("cmd", "") == "CONTACTCHANGED":
++                self.contact_changed(msg)
++
+             if (
+                 msg.get("cmd", "") == "CONTACTCHANGED"
+                 and self.pref.get("useserver", False) is True
+@@ -2593,6 +2640,7 @@ class MainWindow(QtWidgets.QMainWindow):
+                     self.ft8.set_callback(None)
+ 
+                 self.clearinputs()
++                self.send_unconfirmed()
+                 cmd = {}
+                 cmd["cmd"] = "NEWDB"
+                 if self.log_window:
+@@ -3714,6 +3762,48 @@ class MainWindow(QtWidgets.QMainWindow):
+             if cmd:
+                 self.cluster_window.msg_from_main(cmd)
+ 
++    def server_gives_serial(self) -> bool:
++        """Do the stations share one series of numbers, kept by the server?"""
++        return (
++            self.pref.get("useserver", False) is True
++            and self.contest_settings.get("OperatorCategory", "") in ("MULTI-OP")
++            and self.contest_settings.get("TransmitterCategory", "")
++            not in ("ONE", "SWL")
++        )
++
++    def typed_sent_nr(self) -> str:
++        """BoltStation N24: what the operator typed in the SentNr box, not a prefill."""
++        field = self.fields.by_column("SentNr")
++        return field.edit.text() if field is not None and field.user_filled else ""
++
++    def focus_sent_nr(self) -> None:
++        field = self.fields.by_column("SentNr")
++        if field is not None:
++            field.edit.setFocus()
++            field.edit.selectAll()
++
++    def wait_for_serial(self) -> bool:
++        """BoltStation N24: True when a contact has to wait for its serial number.
++
++        It is logged when the server answers. Without an answer the operator is
++        asked to type a number: counting on here could give a number twice.
++        """
++        exchange = str(self.contest_settings.get("SentExchange", "") or "")
++        if (
++            not self.server_gives_serial()
++            or self.fields.by_column("SentNr") is None
++            or not self.needs_serial(exchange or self.contest.DefaultContestExchange)
++            or self.typed_sent_nr().strip()
++        ):
++            return False
++        if self.current_sn is None:
++            self.get_sn()
++        if not self.server_serial.missing():
++            return False
++        if self.save_contact not in self.server_serial.waiting:
++            self.server_serial.when_known(self.save_contact)
++        return True
++
+     def get_sn(self) -> None:
+         """Generate a serial number."""
+         # {
+@@ -3721,12 +3811,7 @@ class MainWindow(QtWidgets.QMainWindow):
+         #     "Operator": "K6GTE",
+         #     "NetBiosName": "fredo",
+         # }
+-        if (
+-            self.pref.get("useserver", False) is True
+-            and self.contest_settings.get("OperatorCategory", "") in ("MULTI-OP")
+-            and self.contest_settings.get("TransmitterCategory", "")
+-            not in ("ONE", "SWL")
+-        ):
++        if self.server_gives_serial():
+             if self.current_sn is None:
+                 self.server_serial.request(
+                     self.pref.get("current_op", ""), socket.gethostname()
+@@ -4111,6 +4196,8 @@ class MainWindow(QtWidgets.QMainWindow):
+             return
+         if not any(char.isalpha() for char in self.callsign.text()):
+             return
++        if self.wait_for_serial():
++            return
+         self.contact["TS"] = datetime.datetime.now(datetime.UTC).isoformat(" ")[:19]
+         self.contact["Call"] = self.callsign.text()
+         mode = normalize_mode(self.contact.get("Mode", ""))
+@@ -5820,8 +5907,6 @@ class MainWindow(QtWidgets.QMainWindow):
+                     milliseconds=self.auto_cq_delay
+                 )
+                 self.process_function_key(self.F1)
+-            if now > self.server_seen:
+-                self.server_icon.setPixmap(self.redserver)
+ 
+         # The following pertains to radio polling.
+         logger.debug(f"{the_dict=}")
+@@ -6185,6 +6270,8 @@ def run() -> None:
+     sys.exit(app.exec())
+ 
+ 
++RESEND_DAYS = datetime.timedelta(days=4)  # as old as Renfield-plus resumes a contest
++
+ DEBUG_ENABLED = False
+ if Path("./debug").exists() or os.environ.get("DEBUG", False):
+     DEBUG_ENABLED = True
+diff --git a/not1mm/lib/contact_edit.py b/not1mm/lib/contact_edit.py
+new file mode 100644
+index 0000000..39fba77
+--- /dev/null
++++ b/not1mm/lib/contact_edit.py
+@@ -0,0 +1,71 @@
++"""BoltStation N24: a contact whose callsign was corrected in the log window.
++
++The country, the continent, the WPX prefix, the zone and the points were worked
++out from the old call. Whatever the operator did not change by hand is worked
++out again.
++"""
++
++from not1mm.lib import contact_info
++from not1mm.lib.ham_utility import calculate_wpx_prefix
++
++RECEIVED = ("NR", "Exchange1", "Sect")
++
++
++def _text(contact: dict, column: str) -> str:
++    value = contact.get(column)
++    return "" if value is None else str(value).strip().upper()
++
++
++def _facts(window, call: str, zone_type: str) -> dict:
++    facts = {}
++    contact_info.fill_country_facts(window, call, facts, zone_type)
++    facts["WPXPrefix"] = calculate_wpx_prefix(call)
++    return facts
++
++
++def after_new_call(window, before: dict) -> dict:
++    """Correct the stored contact *before* was; return the columns that changed."""
++    database, contest = window.database, window.contest
++    contact = database.fetch_contact_by_uuid(before.get("ID", ""))
++    if not contact or contest is None or _text(contact, "Call") == _text(before, "Call"):
++        return {}
++
++    def untouched(column: str) -> bool:
++        return _text(contact, column) == _text(before, column)
++
++    old = _facts(window, _text(before, "Call"), contest.ZoneType)
++    new = _facts(window, _text(contact, "Call"), contest.ZoneType)
++    changes = {
++        column: new[column]
++        for column in ("CountryPrefix", "Continent", "WPXPrefix")
++        if new.get(column) and untouched(column)
++    }
++    # A zone that was received stays: it is what the other station sent.
++    zone = _text(before, "ZN")
++    if (
++        new.get("ZN")
++        and untouched("ZN")
++        and zone in ("", "0", _text(old, "ZN"))
++        and zone not in [_text(before, column) for column in RECEIVED]
++    ):
++        changes["ZN"] = new["ZN"]
++
++    if untouched("Points"):
++        # The contact is in the log under its new call already, and is not a dupe
++        # of itself. So put the old call back while the contest looks.
++        row = {"ID": contact["ID"], "Mode": contact.get("Mode", "")}
++        database.change_contact({**row, "Call": before.get("Call", "")}, commit=False)
++        try:
++            info = contact_info.build(
++                window, contest, contact["Call"], contact={**contact, **changes}
++            )
++        finally:
++            database.change_contact({**row, "Call": contact["Call"]})
++        changes["Points"] = info.points
++
++    changes = {key: value for key, value in changes.items() if contact.get(key) != value}
++    if changes:
++        database.change_contact(
++            {"ID": contact["ID"], "Mode": contact.get("Mode", ""), **changes}
++        )
++    return changes
+diff --git a/not1mm/lib/server_serial.py b/not1mm/lib/server_serial.py
+index 2929625..e494b61 100644
+--- a/not1mm/lib/server_serial.py
++++ b/not1mm/lib/server_serial.py
+@@ -3,9 +3,13 @@
+ The number travels over multicast, which may lose a packet, and it takes a
+ moment. So the request is repeated until it is answered, and whatever has to
+ send the number waits for it.
++
++BoltStation N24: without a server the operator types a number in the SentNr box,
++and that one is sent and logged.
+ """
+ 
+ import logging
++import re
+ import uuid
+ from collections.abc import Callable
+ 
+@@ -27,6 +31,7 @@ class ServerSerial(QtCore.QObject):
+         self.send = send
+         self.command: dict | None = None
+         self.waiting: list[Callable[[], None]] = []
++        self.by_hand = False  # current_sn was typed by the operator
+         self.repeat = QtCore.QTimer(self, interval=REPEAT_MS)
+         self.repeat.timeout.connect(self.send_request)
+         self.give_up = QtCore.QTimer(self, interval=GIVE_UP_MS, singleShot=True)
+@@ -35,6 +40,7 @@ class ServerSerial(QtCore.QObject):
+     def request(self, operator: str, computer: str) -> None:
+         """Ask for the next number. An unanswered request is asked again as it was."""
+         self.window.current_sn = REQUESTED
++        self.by_hand = False
+         if self.command is None:
+             self.command = {
+                 "cmd": "GET_SN",
+@@ -65,9 +71,22 @@ class ServerSerial(QtCore.QObject):
+         return True
+ 
+     def missing(self) -> bool:
+-        """The number was asked for and is not there yet."""
++        """The number was asked for and is not there yet, nor typed by the operator."""
++        if self.by_hand or self.window.current_sn == REQUESTED:
++            self.take_typed()
+         return self.window.current_sn == REQUESTED
+ 
++    def take_typed(self) -> None:
++        """Use the number in the SentNr box, if the operator typed one."""
++        number = re.search(r"\d+", self.window.typed_sent_nr())
++        if number is None:
++            return
++        self.window.current_sn = str(int(number.group()))
++        self.by_hand = True
++        # An answer that still arrives is for nobody.
++        self.command = None
++        self.repeat.stop()
++
+     def when_known(self, action: Callable[[], None]) -> None:
+         """Do this as soon as the number is there, in the order of the keys."""
+         self.waiting.append(action)
+@@ -86,10 +105,18 @@ class ServerSerial(QtCore.QObject):
+         """Esc, or the entry was cleared: what was held is no longer wanted."""
+         self.waiting.clear()
+         self.give_up.stop()
++        if self.by_hand:  # the next contact asks the server again
++            self.by_hand = False
++            self.window.current_sn = None
+ 
+     def no_number(self) -> None:
+         logger.warning("No serial number from the server")
++        logging_it = self.window.save_contact in self.waiting
+         self.waiting.clear()
+         self.window.system_message.setText(
+-            "No serial number from Renfield yet. Nothing was sent."
++            "No serial number from Renfield. "
++            + ("Not logged" if logging_it else "Nothing was sent")
++            + ": type your own number in the sent box, then try again."
+         )
++        if logging_it:
++            self.window.focus_sent_nr()
+diff --git a/not1mm/logwindow.py b/not1mm/logwindow.py
+index e176ea4..d93bb27 100755
+--- a/not1mm/logwindow.py
++++ b/not1mm/logwindow.py
+@@ -374,6 +374,7 @@ class LogWindow(QDockWidget):
+         self.database.change_contact(db_record)
+ 
+         db_record["cmd"] = "CONTACTCHANGED"
++        db_record["before"] = self.contact
+         self.message.emit(db_record)
+ 
+         if self.n1mm.send_contact_packets:
+@@ -488,6 +489,7 @@ class LogWindow(QDockWidget):
+         self.database.change_contact(db_record)
+ 
+         db_record["cmd"] = "CONTACTCHANGED"
++        db_record["before"] = self.contact
+         self.message.emit(db_record)
+ 
+         if self.n1mm.send_contact_packets:
+@@ -665,6 +667,7 @@ class LogWindow(QDockWidget):
+         -------
+         None
+         """
++        before = dict(self.contact)
+         self.contact["Call"] = self.edit_contact_dialog.call.text()
+         self.contact["TS"] = self.edit_contact_dialog.time_stamp.text()
+         self.contact["Freq"] = self.edit_contact_dialog.rx_freq.text()
+@@ -699,6 +702,7 @@ class LogWindow(QDockWidget):
+         self.get_log()
+         cmd = self.contact.copy()
+         cmd["cmd"] = "CONTACTCHANGED"
++        cmd["before"] = before
+         self.message.emit(cmd)
+         self.show_like_calls(self.contact.get("Call", ""))
+ 
+diff --git a/test/server_link_tests.py b/test/server_link_tests.py
+index bda0a06..ef30568 100644
+--- a/test/server_link_tests.py
++++ b/test/server_link_tests.py
+@@ -156,7 +156,7 @@ def test_waiting_contacts_go_at_once_after_the_connection_is_back():
+             fetch_all_dirty_contacts=lambda: [{"ID": "a"}, {"ID": "b"}]
+         ),
+     )
+-    for name in ("resolve_dirty_records", "check_for_stale_commands"):
++    for name in ("send_unconfirmed", "resolve_dirty_records", "check_for_stale_commands"):
+         setattr(window, name, lambda name=name: getattr(MainWindow, name)(window))
+     MainWindow.server_connected(window)
+     assert sent == ["a", "b"]  # b was logged before a restart; a not twice
+diff --git a/test/server_outage_tests.py b/test/server_outage_tests.py
+new file mode 100644
+index 0000000..1c515df
+--- /dev/null
++++ b/test/server_outage_tests.py
+@@ -0,0 +1,282 @@
++"""BoltStation N24: contacts, numbers and corrections while the server is away."""
++
++import datetime
++import json
++import os
++import queue
++from pathlib import Path
++from types import SimpleNamespace
++
++os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
++
++import pytest
++from PyQt6 import QtWidgets
++from PyQt6.QtTest import QTest
++
++import not1mm
++from not1mm.__main__ import MainWindow
++from not1mm.lib import contact_edit, server_serial
++from not1mm.lib.contest import load_contest
++from not1mm.lib.database import DataBase
++from not1mm.lib.server_serial import REQUESTED, ServerSerial
++
++DATA = Path(not1mm.__file__).parent / "data"
++CTY = json.loads((DATA / "cty.json").read_text(encoding="utf-8"))
++
++
++def ago(**time):
++    return datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(**time)
++
++
++def bind(window, *names):
++    for name in names:
++        method = getattr(MainWindow, name)
++        setattr(window, name, method.__get__(window))
++
++
++@pytest.fixture(scope="module")
++def app():
++    return QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
++
++
++@pytest.fixture
++def window(tmp_path):
++    """A main window as far as the server and the log need one."""
++    window = SimpleNamespace(
++        pref={"useserver": True, "contest": 1}, sent=[], server_commands=[],
++        server_seen=ago(minutes=5), udp_fifo=queue.Queue(),
++        database=DataBase(str(tmp_path / "log.db"), DATA, current_contest=1),
++        contest_settings={"SentExchange": "#"}, radio_state={}, is_dupe=0,
++        station={"Call": "PA9M", "GridSquare": "JO22AB"},
++        station_info={"Call": "PA9M", "CountryPrefix": "PA", "Continent": "EU"},
++        server_icon=SimpleNamespace(setPixmap=lambda _: None),
++        greenserver=None, blueserver=None,
++    )
++    window.server_channel = SimpleNamespace(
++        send_as_json=lambda cmd: window.sent.append(dict(cmd))
++    )
++    window.cty_lookup = lambda call: next(
++        ({call[:n]: CTY[call[:n]]} for n in range(len(call), 0, -1)
++         if call[:n] in CTY and not (CTY[call[:n]].get("exact_match") and n < len(call))),
++        None,
++    )
++    bind(window, "resolve_dirty_records", "send_unconfirmed", "server_connected",
++         "check_for_stale_commands", "read_udp_queue", "contact_changed",
++         "remove_confirmed_commands", "clear_dirty_flag")
++    window.log_window = None
++    window.refresh_log_window = lambda: None
++    window.contest = load_contest("pacc", window)
++    yield window
++    window.database.conn.close()
++
++
++def log(window, call, prefix="G", when=None, **more):
++    contact = {
++        **window.database.empty_contact, "ID": f"id-{call}-{more.get('Band', 14.0)}",
++        "Call": call, "TS": (when or ago(minutes=9)).isoformat(" ")[:19], "Band": 14.0,
++        "Freq": 14025.0, "Mode": "CW", "ContestNR": 1, "CountryPrefix": prefix,
++        "Continent": "EU", "Points": 1, "SentNr": "001", "NR": "7", **more,
++    }
++    window.database.log_contact(contact)
++    return window.database.fetch_contact_by_uuid(contact["ID"])
++
++
++def ping(window):
++    window.udp_fifo.put(b'{"cmd": "PING", "host": "server"}')
++    window.read_udp_queue()
++
++
++# -- contacts the server did not get ----------------------------------------
++
++
++def test_after_a_restart_the_contacts_go_when_the_server_answers(window):
++    log(window, "G4ABC")
++    log(window, "G4OLD", when=ago(days=6))
++    log(window, "G4GOT")
++    window.database.clear_dirty_flag("id-G4GOT-14.0")
++    ping(window)
++    assert [(c["cmd"], c["Call"]) for c in window.sent] == [("POST", "G4ABC")]
++    ping(window)
++    assert len(window.sent) == 1  # once is enough
++    window.server_seen = ago(seconds=1)
++    ping(window)
++    assert [c["Call"] for c in window.sent] == ["G4ABC"] * 2  # still not confirmed
++    window.remove_confirmed_commands({"unique_id": "id-G4ABC-14.0", "subject": "POST"})
++    assert window.server_commands == []
++    assert not window.database.fetch_contact_by_uuid("id-G4ABC-14.0")["Dirty"]
++
++
++def test_nothing_goes_without_a_server(window):
++    log(window, "G4ABC")
++    window.send_unconfirmed()
++    window.pref["useserver"] = False
++    ping(window)
++    assert window.sent == [] and window.server_commands == []
++
++
++def test_a_change_during_an_outage_survives_a_restart(window):
++    before = log(window, "G4ABC")
++    window.database.clear_dirty_flag(before["ID"])
++    window.database.change_contact({"ID": before["ID"], "Mode": "CW", "NR": "8"})
++    window.contact_changed({"ID": before["ID"], "Mode": "CW", "NR": "8", "before": before})
++    window.server_commands.clear()  # started again
++    ping(window)
++    assert [(c["cmd"], str(c["NR"])) for c in window.sent] == [("POST", "8")]
++
++
++def test_an_old_copy_does_not_undo_a_change(window):
++    before = log(window, "G4ABC")
++    window.server_commands.append({**before, "cmd": "POST"})
++    msg = {"cmd": "CONTACTCHANGED", "ID": before["ID"], "Mode": "CW", "NR": "8"}
++    window.contact_changed(msg)
++    window.server_commands.append(msg)
++    assert window.server_commands[0]["cmd"] == "POST"
++    assert window.server_commands[0]["NR"] == "8"
++    window.remove_confirmed_commands({"unique_id": before["ID"], "subject": "POST"})
++    assert window.database.fetch_contact_by_uuid(before["ID"])["Dirty"]
++    window.remove_confirmed_commands(
++        {"unique_id": before["ID"], "subject": "CONTACTCHANGED"}
++    )
++    assert not window.database.fetch_contact_by_uuid(before["ID"])["Dirty"]
++
++
++# -- a corrected callsign ----------------------------------------------------
++
++
++def correct(window, before, **changes):
++    window.database.change_contact({"ID": before["ID"], "Mode": before["Mode"], **changes})
++    return contact_edit.after_new_call(window, before)
++
++
++def test_another_country_is_another_multiplier(window, app):
++    log(window, "G3XYZ", when=ago(minutes=20))
++    before = log(window, "G4ABC", WPXPrefix="G4", ZN=14)
++    window.contest.recalculate_mults()
++    assert window.contest.show_mults() == 1
++    changes = correct(window, before, Call="GM4ABC")
++    assert changes["CountryPrefix"] == "GM" and changes["WPXPrefix"] == "GM4"
++    assert "Points" not in changes  # not a dupe of itself
++    window.contest.recalculate_mults()
++    stored = window.database.fetch_contact_by_uuid(before["ID"])
++    assert stored["Call"] == "GM4ABC" and stored["CountryPrefix"] == "GM"
++    assert window.contest.show_mults() == 2
++
++
++def test_what_the_operator_changed_stays(window, app):
++    before = log(window, "G4ABC", WPXPrefix="G4", ZN=14)
++    changes = correct(window, before, Call="VE3ABC", CountryPrefix="W", Points="3")
++    assert changes == {"Continent": "NA", "WPXPrefix": "VE3", "ZN": 4}
++    assert window.database.fetch_contact_by_uuid(before["ID"])["CountryPrefix"] == "W"
++
++
++def test_a_received_zone_stays(window, app):
++    before = log(window, "G4ABC", ZN=14, NR="14")
++    assert "ZN" not in correct(window, before, Call="VE3ABC")
++
++
++def test_corrected_to_a_call_that_is_in_the_log(window, app):
++    log(window, "GM4ABC", prefix="GM", when=ago(minutes=20))
++    before = log(window, "G4ABC")
++    assert correct(window, before, Call="GM4ABC")["Points"] == 0
++    back = window.database.fetch_contact_by_uuid(before["ID"])
++    assert correct(window, back, Call="G4ABC")["Points"] == 1
++
++
++def test_another_change_leaves_the_rest_alone(window, app):
++    before = log(window, "G4ABC", prefix="XX")
++    assert correct(window, before, NR="9") == {}
++
++
++def test_the_server_gets_the_new_country_too(window, app):
++    before = log(window, "G4ABC")
++    window.database.change_contact({"ID": before["ID"], "Mode": "CW", "Call": "GM4ABC"})
++    msg = {"ID": before["ID"], "Mode": "CW", "Call": "GM4ABC", "before": before}
++    window.contact_changed(msg)
++    assert msg["CountryPrefix"] == "GM" and "before" not in msg
++    QTest.qWait(10)
++
++
++# -- the serial number without a server ---------------------------------------
++
++
++@pytest.fixture
++def entry(app, monkeypatch):
++    """A main window as far as the serial number needs one."""
++    monkeypatch.setattr(server_serial, "REPEAT_MS", 40)
++    monkeypatch.setattr(server_serial, "GIVE_UP_MS", 100)
++    box = SimpleNamespace(edit=QtWidgets.QLineEdit(), user_filled=False)
++    entry = SimpleNamespace(
++        pref={"useserver": True}, current_sn=None, sent=[], messages=[], logged=[], box=box,
++        contest_settings={"SentExchange": "#", "OperatorCategory": "MULTI-OP",
++                          "TransmitterCategory": "UNLIMITED"},
++        contest=SimpleNamespace(DefaultContestExchange=""),
++        fields=SimpleNamespace(by_column=lambda _: entry.box),
++        focused=[],
++    )
++    entry.system_message = SimpleNamespace(setText=entry.messages.append)
++    entry.server_serial = ServerSerial(entry, entry.sent.append)
++    bind(entry, "server_gives_serial", "typed_sent_nr", "wait_for_serial", "needs_serial",
++         "get_sn")
++    entry.focus_sent_nr = lambda: entry.focused.append(1)
++
++    def save_contact():
++        if not entry.wait_for_serial():
++            entry.logged.append(box.edit.text() or entry.current_sn)
++            entry.current_sn = None
++            entry.server_serial.forget_waiting()
++
++    def type_number(text):
++        box.edit.setText(text)
++        box.user_filled = True
++
++    entry.save_contact, entry.type_number = save_contact, type_number
++    yield entry
++    entry.server_serial.command = None
++    entry.server_serial.repeat.stop()
++    entry.server_serial.give_up.stop()
++
++
++def test_a_contact_without_a_number_is_not_logged(entry):
++    entry.save_contact()
++    entry.save_contact()  # Enter twice
++    assert entry.logged == [] and entry.messages == []
++    QTest.qWait(200)
++    assert entry.logged == [] and entry.focused == [1]
++    assert len(entry.messages) == 1 and "type your own number" in entry.messages[0]
++    entry.type_number("2001")
++    entry.save_contact()
++    assert entry.logged == ["2001"] and entry.current_sn is None
++
++
++def test_a_late_number_still_logs_the_contact(entry):
++    entry.save_contact()
++    entry.save_contact()
++    entry.server_serial.answer({"sn": 12})
++    entry.server_serial.run_waiting()
++    assert entry.logged == [12]
++
++
++def test_the_typed_number_goes_on_the_air_too(entry):
++    entry.get_sn()
++    assert entry.server_serial.missing()
++    entry.type_number("2001")
++    assert not entry.server_serial.missing() and entry.current_sn == "2001"
++    assert not entry.server_serial.answer({"sn": 12})  # too late
++    entry.type_number("2002")  # a typing error corrected
++    assert not entry.server_serial.missing() and entry.current_sn == "2002"
++    entry.server_serial.forget_waiting()  # Esc: the next one asks the server again
++    assert entry.current_sn is None
++    entry.get_sn()
++    assert entry.current_sn == REQUESTED
++
++
++def test_only_a_shared_serial_is_waited_for(entry):
++    entry.contest_settings["SentExchange"] = "UT"
++    assert not entry.wait_for_serial()
++    entry.contest_settings["SentExchange"] = ""
++    entry.contest.DefaultContestExchange = "#"
++    assert entry.wait_for_serial()
++    entry.box = None  # a contest without a box to type the number in
++    assert not entry.wait_for_serial()
++    entry.contest_settings["TransmitterCategory"] = "ONE"
++    assert not entry.wait_for_serial()
+diff --git a/test/server_serial_wait_tests.py b/test/server_serial_wait_tests.py
+index 4f55ad9..982f386 100644
+--- a/test/server_serial_wait_tests.py
++++ b/test/server_serial_wait_tests.py
+@@ -30,6 +30,8 @@ def window(app, monkeypatch):
+         system_message=SimpleNamespace(setText=messages.append),
+         contest_settings={"SentExchange": "#"},
+     )
++    window.typed_sent_nr = lambda: ""
++    window.save_contact = lambda: None
+     window.server_serial = ServerSerial(window, window.sent.append)
+     window.needs_serial = lambda macro: MainWindow.needs_serial(window, macro)
+     window.server_serial.request("PE5JW", "shack1")

@@ -297,6 +297,34 @@ class Operator:
             raise RuntimeError(f"QSO met {call} is niet gelogd")
         return {"row": dict(window.previous_contact), **self.score()}
 
+    def do_refused(self, received: str) -> dict:
+        """Enter zonder volgnummer. Geeft of er gelogd is, wat Not1MM meldt en waar je dan typt."""
+        window = self.window
+        before, told = int(window.contest.show_qso()), window.system_message.text()
+        type_in(window.fields.RcvNrText, received)
+        QTest.keyClick(window.fields.RcvNrText, Key.Key_Return)
+        self.wait(lambda: window.system_message.text() != told, 6)
+        return {"logged": int(window.contest.show_qso()) > before,
+                "message": window.system_message.text(),
+                "focus": window.focusWidget() is window.fields.SntNrText}
+
+    def do_number(self, number: str) -> None:
+        """Typ zelf het volgnummer dat je geeft."""
+        type_in(self.window.fields.SntNrText, number)
+
+    def do_correct(self, unique_id: str, call: str) -> dict:
+        """Wijzig een roepnaam in het venster dat bij een QSO in het log hoort."""
+        log = self.window.log_window
+
+        def change() -> None:
+            type_in(log.edit_contact_dialog.call, call)
+            log.edit_contact_dialog.accept()
+
+        QtCore.QTimer.singleShot(200, change)
+        log.edit_contact(unique_id)
+        QTest.qWait(100)
+        return self.window.database.fetch_contact_by_uuid(unique_id)
+
     def do_rows(self) -> list[dict]:
         return self.window.database.fetch_all_contacts_asc()
 
