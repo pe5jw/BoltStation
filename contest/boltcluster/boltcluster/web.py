@@ -55,6 +55,9 @@ class WebServer:
         if method == "GET" and path in ("/", "/index.html"):
             html = resources.files(__package__).joinpath("index.html").read_bytes()
             return await self._raw(w, 200, "text/html; charset=utf-8", html)
+        if method == "GET" and path == "/icon.svg":
+            svg = resources.files(__package__).joinpath("icon.svg").read_bytes()
+            return await self._raw(w, 200, "image/svg+xml", svg)
         if method == "GET" and path == "/api/state":
             return await self._send(w, 200, a.state())
         if method == "POST" and path == "/api/config":

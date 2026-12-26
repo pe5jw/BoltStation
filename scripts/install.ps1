@@ -301,9 +301,9 @@ if ($NoContest -or $EngineOnly) {
 
         $apps = @(
             # name = map en exe onder <Dir>; up = de bron (fork/upstream, contest\<up>)
-            @{ name = "not1mm-plus";   exe = "not1mm-plus";   up = "not1mm";      src = @("contest\not1mm", "contest\migrate_data.py") },
-            @{ name = "renfield-plus"; exe = "renfield-plus"; up = "renfield";    src = @("contest\renfield", "contest\migrate_data.py") },
-            @{ name = "boltcluster";   exe = "boltcluster";   up = "boltcluster"; src = @("contest\boltcluster") }
+            @{ name = "not1mm-plus";   exe = "not1mm-plus";   up = "not1mm";      src = @("contest\not1mm", "contest\migrate_data.py", "contest\iconen\not1mm-plus.ico") },
+            @{ name = "renfield-plus"; exe = "renfield-plus"; up = "renfield";    src = @("contest\renfield", "contest\migrate_data.py", "contest\iconen\renfield-plus.ico") },
+            @{ name = "boltcluster";   exe = "boltcluster";   up = "boltcluster"; src = @("contest\boltcluster", "contest\iconen\boltcluster.ico") }
         )
         if ($RenfieldOnly) { $apps = @($apps | Where-Object { $_.name -eq "renfield-plus" }) }
         foreach ($a in $apps) {
@@ -327,7 +327,8 @@ if ($NoContest -or $EngineOnly) {
             if (Test-Path $work) { Remove-Item -Recurse -Force $work }
             $dist = Join-Path $Build "dist"
             if (Test-Path (Join-Path $dist $app)) { Remove-Item -Recurse -Force (Join-Path $dist $app) }
-            $pyi = @("-m", "PyInstaller", "--noconfirm", "--clean", "--log-level", "WARN", "--distpath", $dist, "--workpath", $work, "--specpath", $work)
+            $pyi = @("-m", "PyInstaller", "--noconfirm", "--clean", "--log-level", "WARN", "--distpath", $dist, "--workpath", $work, "--specpath", $work,
+                "--icon", (Join-Path $Contest "iconen\$app.ico"))
             if ($app -eq "boltcluster") {
                 Run $VPy @("-m", "pip", "install", "-q", "websockets", "certifi")
                 $cl = Join-Path $Contest "boltcluster"
@@ -353,6 +354,7 @@ if ($NoContest -or $EngineOnly) {
                         "--collect-submodules", "not1mm", "--collect-data", "not1mm",
                         # De contestlijst komt uit plugins\*.py op schijf; --collect-data neemt geen .py mee
                         "--add-data", "$(Join-Path $src 'not1mm\plugins');not1mm\plugins",
+                        "--add-data", "$(Join-Path $Contest 'iconen\not1mm-plus.ico');.",
                         "--collect-all", "notctyparser", "--collect-all", "sounddevice", "--collect-all", "soundfile", "--collect-all", "adif_io",
                         (Join-Path $Contest "not1mm\launcher.py")))
                     $n = @(Get-ChildItem (Join-Path $dist "$app\_internal\not1mm\plugins") -Filter *.py -ErrorAction SilentlyContinue).Count

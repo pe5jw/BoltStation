@@ -59,7 +59,8 @@ jobs:
             NOT1MM_HOME="$RUNNER_TEMP/not1mm-test" QT_QPA_PLATFORM=offscreen python -m pytest -q -s -p no:cacheprovider src/test/responsive_tests.py src/test/server_serial_wait_tests.py src/test/xml_packet_tests.py src/test/radio_queue_tests.py src/test/boltstation_search_tests.py src/test/server_link_tests.py
             # De contestlijst komt uit plugins/*.py op schijf (glob); --collect-data neemt geen .py mee.
             sep=":"; [ "$RUNNER_OS" = Windows ] && sep=";"
-            python -m PyInstaller --noconfirm --clean --log-level WARN --name "$PKG" --windowed --paths contest \
+            python -m PyInstaller --noconfirm --clean --log-level WARN --name "$PKG" --windowed --icon "contest/iconen/$PKG.ico" --paths contest \
+              --add-data "contest/iconen/not1mm-plus.ico${sep}." \
               --collect-submodules not1mm --collect-data not1mm --add-data "src/not1mm/plugins${sep}not1mm/plugins" \
               --collect-all notctyparser --collect-all sounddevice --collect-all soundfile --collect-all adif_io \
               --exclude-module dicttoxml \
@@ -75,7 +76,7 @@ jobs:
               # fase 2: 1.000 QSO's via echte multicast op een database met 50.000 QSO's
               RENFIELD_HOME="$RUNNER_TEMP/renfield-bench" python contest/renfield/plus/scripts/bench_fase2.py --max-stilstand 250
             fi
-            python -m PyInstaller --noconfirm --clean --log-level WARN --name "$PKG" --paths contest \
+            python -m PyInstaller --noconfirm --clean --log-level WARN --name "$PKG" --icon "contest/iconen/$PKG.ico" --paths contest \
               --collect-submodules renfield --collect-data renfield --collect-submodules renfield_plus --collect-data renfield_plus \
               --collect-all textual --collect-all textual_serve --collect-all rich \
               --exclude-module dicttoxml \
@@ -106,7 +107,7 @@ jobs:
           fi
           if find "dist/$PKG" -iname "*dicttoxml*" | grep .; then echo "FOUT: dicttoxml zit in het pakket"; exit 1; fi
           # icoon voor de Linux-snelkoppeling (scripts/linux/snelkoppelingen.sh)
-          if [ "$APP" = renfield ] && [ -f src/renfield.svg ]; then cp src/renfield.svg "dist/$PKG/"; fi
+          cp "contest/iconen/$PKG.png" "dist/$PKG/"
           {
             echo "$PKG ($APP $ver met BoltStation-patches), gebouwd voor gebruik met BoltStation"
             echo "Bron: https://github.com/pe5jw/$APP (fork van mbridak/$APP) commit $(awk '{print $1; exit}' contest/$APP/lock)"
@@ -182,7 +183,7 @@ jobs:
           mkdir -p "bron/$name/contest"
           bash contest/fetch.sh "$APP" "bron/$name/$APP"
           rm -rf "bron/$name/$APP/.git"
-          cp -r "contest/$APP" contest/licenses contest/LICENSE contest/README*.md contest/LEES-MIJ*.md contest/fetch.sh contest/migrate_data.py "bron/$name/contest/"
+          cp -r "contest/$APP" contest/iconen contest/licenses contest/LICENSE contest/README*.md contest/LEES-MIJ*.md contest/fetch.sh contest/migrate_data.py "bron/$name/contest/"
           mkdir -p "bron/$name/scripts/ci" "bron/$name/.github/workflows" "bron/$name/docs/handleiding"
           cp scripts/ci/third-party.py "bron/$name/scripts/ci/"
           cp -r scripts/linux scripts/snelkoppelingen.ps1 scripts/snelkoppelingen.cmd "bron/$name/scripts/"

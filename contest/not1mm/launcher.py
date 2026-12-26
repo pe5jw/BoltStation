@@ -23,5 +23,20 @@ def _plus_title(self, title):
 
 n1.MainWindow.setWindowTitle = _plus_title
 
+# Eigen icoon voor venster, taakbalk en systeemvak: in de build naast de modules, anders uit contest/iconen
+_here = Path(__file__).resolve().parent
+_icon = next((p for p in (Path(getattr(sys, "_MEIPASS", _here)) / "not1mm-plus.ico",
+                          _here.parent / "iconen" / "not1mm-plus.ico") if p.is_file()), None)
+if _icon:
+    _qicon = n1.QIcon
+
+    def _plus_icon(*args):
+        if args and isinstance(args[0], str) and Path(args[0]).name.startswith(("k6gte.not1mm", "macosicon")):
+            return _qicon(str(_icon))
+        return _qicon(*args)
+
+    n1.QIcon = _plus_icon
+    n1.app.setWindowIcon(_qicon(str(_icon)))   # app is al gemaakt bij het importeren
+
 if __name__ == "__main__":
     n1.run()
