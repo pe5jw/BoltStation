@@ -141,15 +141,17 @@ class PacketHandler:
         out.refresh.add("operators")
 
     def _get_sn(self, data: dict, out: Outcome) -> None:
-        next_sn = self.app.database.get_next_sn(data.get("Operator"))
-        out.responses.append(
-            {
-                "cmd": "RESPONSE",
-                "recipient": data.get("NetBiosName"),
-                "subject": "GET_SN",
-                "sn": next_sn,
-            }
-        )
+        request = data.get("ID")
+        request = request if isinstance(request, str) else None
+        response = {
+            "cmd": "RESPONSE",
+            "recipient": data.get("NetBiosName"),
+            "subject": "GET_SN",
+            "sn": self.app.database.get_next_sn(data.get("Operator"), request),
+        }
+        if request:  # Not1MM-plus herhaalt een aanvraag en herkent zo zijn antwoord
+            response["unique_id"] = request
+        out.responses.append(response)
 
     def _log(self, data: dict, out: Outcome) -> None:
         out.messages.append(f"Got LOG from {data.get('station', '')}")

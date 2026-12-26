@@ -219,12 +219,27 @@ class Operator:
     def do_key(self, key: str) -> None:
         QTest.keyClick(self.window.callsign, getattr(Key, f"Key_{key}"))
 
-    def do_call(self, call: str, dupe: bool = False, serial: bool = False) -> dict:
-        """Typ een roepnaam. Geeft de melding (Dupe, New Mult) en het volgnummer om te geven."""
+    def do_call(self, call: str, dupe: bool = False, serial: bool = False, key: str = "",
+                lose: bool = False) -> dict:
+        """Typ een roepnaam. Geeft de melding (Dupe, New Mult) en het volgnummer om te geven.
+
+        ``key``: druk die toets meteen, zonder op het volgnummer te wachten. ``lose``: de eerste
+        aanvraag van het volgnummer gaat verloren, zoals op een netwerk kan gebeuren.
+        """
         # Na een QSO weet Not1MM de band pas weer bij de volgende peiling (0,5 s). Een operator
         # is nooit zo snel, deze test wel.
         self.wait(lambda: float(self.window.contact.get("Band") or 0) > 0)
+        lose = lose and self.window.current_sn is None  # anders is het nummer er al
+        if lose:
+            self.lose_next_request()
+        begin = time.monotonic()
         type_in(self.window.callsign, call)
+        if key:
+            self.do_key(key)
+        waited = None
+        if serial:
+            self.wait(lambda: str(self.window.current_sn).isdigit(), 5.0)
+            waited = time.monotonic() - begin
         if dupe:
             QTest.qWait(100)  # Renfield antwoordt op elke letter; het laatste antwoord telt
         self.wait(  # samen, zodat er tussen controleren en aflezen niets meer verandert
@@ -232,7 +247,21 @@ class Operator:
             and (not serial or str(self.window.current_sn).isdigit()),
             2.0,
         )
-        return {"shown": self.window.dupe_indicator.text(), "serial": self.window.current_sn}
+        return {"shown": self.window.dupe_indicator.text(), "serial": self.window.current_sn,
+                "waited": waited, "lost": lose}
+
+    def lose_next_request(self) -> None:
+        """Verstuur de eerstvolgende aanvraag van een volgnummer niet echt."""
+        channel = self.window.server_channel
+        send = channel.send_as_json
+
+        def lossy(command: dict) -> None:
+            if command.get("cmd") == "GET_SN":
+                channel.send_as_json = send
+            else:
+                send(command)
+
+        channel.send_as_json = lossy
 
     def do_log(self, received: str) -> dict:
         """Spatie, uitwisseling, Enter. Geeft de opgeslagen regel en de score in beeld."""

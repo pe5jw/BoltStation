@@ -34,7 +34,9 @@ echte apps. Je echte log blijft dus onaangeroerd, ook als Not1MM of Renfield op 
   Dupe-melding, ook als een andere werkplek het station al had. In de laatste dienst ruilen de
   werkplekken van 160 en 10 m daarvoor van band.
 - **Volgnummers** (`--land DL` of een ander land): Renfield deelt ze uit over alle werkplekken. Wat er
-  geseind of gesproken is moet in het log staan, en geen nummer mag twee keer voorkomen.
+  geseind of gesproken is moet in het log staan, en geen nummer mag twee keer voorkomen. Bij een
+  deel van de QSO's drukt de operator F2 al in voor het nummer er is, of gaat de eerste aanvraag
+  verloren. Het rapport noemt hoe lang het wachten op het nummer duurde.
 - **Score:** na elk QSO in Not1MM en na elke dienst in Renfield, tegen het reglement in
   `../simulator/rules/pacc.toml`. Ook de Cabrillo van Renfield en de operator in de ADIF.
 

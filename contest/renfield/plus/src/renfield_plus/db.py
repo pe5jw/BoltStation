@@ -96,6 +96,12 @@ DXLOG_SCHEMA = (
     ");"
 )
 
+# Welk nummer op welke aanvraag is gegeven, voor als een werkplek dezelfde aanvraag herhaalt.
+SN_REQUEST_SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS SN_REQUEST ("
+    "ID TEXT NOT NULL PRIMARY KEY, SerialNumber INTEGER NOT NULL);"
+)
+
 DXLOG_INDEXES = (
     "CREATE INDEX IF NOT EXISTS idx_dxlog_contest_call "
     "ON DXLOG(ContestName COLLATE NOCASE, Call, Band);",
@@ -259,6 +265,7 @@ class SafeDataBase(DataBase):
             conn.isolation_level = None
             conn.execute("DROP TABLE IF EXISTS DXLOG")
             conn.execute("DROP TABLE IF EXISTS SN")
+            conn.execute("DROP TABLE IF EXISTS SN_REQUEST")
             conn.execute("VACUUM")
         self.create_dxlog_table()
         self.create_sn_table()
@@ -452,13 +459,24 @@ class SafeDataBase(DataBase):
             log.error("delete_contact: %s", exception)
             return False
 
-    def get_next_sn(self, call: str) -> int | None:
-        """Geef het volgende serienummer (atomair)."""
+    def get_next_sn(self, call: str, request: str | None = None) -> int | None:
+        """Geef het volgende serienummer (atomair).
+
+        Not1MM-plus herhaalt een aanvraag (``request``) tot er antwoord is. Dezelfde aanvraag
+        krijgt hetzelfde nummer, ook na een herstart; anders zouden er nummers verdwijnen.
+        """
         if not isinstance(call, str) or len(call) == 0:
             return None
         call = call.upper()
         try:
             with self._write() as conn:
+                if request:
+                    conn.execute(SN_REQUEST_SCHEMA)
+                    given = conn.execute(
+                        "select SerialNumber from SN_REQUEST where ID = ?", (request,)
+                    ).fetchone()
+                    if given:
+                        return given["SerialNumber"]
                 known = conn.execute(
                     "select count(*) as n from SN where Call = ?", (call,)
                 ).fetchone()["n"]
@@ -472,6 +490,11 @@ class SafeDataBase(DataBase):
                 else:
                     conn.execute(
                         "update SN set SerialNumber = ? where Call = ?", (highest, call)
+                    )
+                if request:
+                    conn.execute(
+                        "insert into SN_REQUEST (ID, SerialNumber) values (?, ?)",
+                        (request, highest),
                     )
             return highest
         except BatchAborted:

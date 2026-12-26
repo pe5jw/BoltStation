@@ -146,6 +146,16 @@ def test_get_sn(handler):
     assert out.responses[0]["sn"] is None
 
 
+def test_get_sn_repeated_request_gets_the_same_number(handler):
+    def ask(request):
+        [answer] = handler.handle(
+            packet(cmd="GET_SN", Operator="PE5JW", NetBiosName="shack1", ID=request)).responses
+        assert answer["unique_id"] == request
+        return answer["sn"]
+
+    assert [ask("a"), ask("a"), ask("b"), ask("a"), ask("c")] == [1, 1, 2, 1, 3]
+
+
 def test_newdb_known_plugin(handler, app):
     out = handler.handle(packet(cmd="NEWDB", ContestName="bekend", ID="n1", NetBiosName="shack1",
                                 Station={"Call": "PE5JW"}))

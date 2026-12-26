@@ -54,9 +54,9 @@ jobs:
           c=""; [ "$APP" = renfield ] && c="-c contest/renfield/constraints.txt"  # vaste versies
           python -m pip install -q $c ./src pyinstaller
           if [ "$APP" = not1mm ]; then
-            # N17: het venster mag niet op rotor, opzoekdienst of cluster wachten (vooral op Windows)
+            # N17: het venster mag niet op rotor, opzoekdienst of cluster wachten (vooral op Windows); N19: volgnummers
             python -m pip install -q pytest
-            NOT1MM_HOME="$RUNNER_TEMP/not1mm-test" QT_QPA_PLATFORM=offscreen python -m pytest -q -s -p no:cacheprovider src/test/responsive_tests.py
+            NOT1MM_HOME="$RUNNER_TEMP/not1mm-test" QT_QPA_PLATFORM=offscreen python -m pytest -q -s -p no:cacheprovider src/test/responsive_tests.py src/test/server_serial_wait_tests.py
             # De contestlijst komt uit plugins/*.py op schijf (glob); --collect-data neemt geen .py mee.
             sep=":"; [ "$RUNNER_OS" = Windows ] && sep=";"
             python -m PyInstaller --noconfirm --clean --log-level WARN --name "$PKG" --windowed --paths contest \
