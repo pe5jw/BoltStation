@@ -24,23 +24,23 @@ Opties:
 
 ## Internet
 
-Alle bronnen staan standaard **uit**. BoltCluster maakt alleen verbinding met de servers die je zelf invult en aanzet:
+Alle bronnen staan standaard **uit**. BoltCluster maakt alleen verbinding met de servers die je zelf invult en aanzet, en met dxcluster.info en clusters in de buurt als je op **Lijst bijwerken** klikt:
 
 - **DX-cluster:** telnet naar een cluster naar keuze (DXSpider, AR-Cluster, CC-Cluster).
 - **RBN CW/RTTY** (`telnet.reversebeacon.net:7000`) en **RBN FT8/FT4** (poort 7001): de Reverse Beacon Network-skimmers. Inloggen gaat met je roepnaam.
 - **Skimmer (LAN):** een CW Skimmer Server, een eigen cluster of een andere bron op je eigen netwerk. Daarvoor is geen internet nodig.
 
-Bij elke bron kies je een cluster uit de **clusterlijst**. Die staat op afstand van jouw locator (Station en radio). Zonder locator rekent BoltCluster vanaf het midden van het land van je roepnaam, en zonder roepnaam per continent. Bovenaan staan onder **★ aanbevolen** de dichtstbijzijnde nodes die nu antwoorden en bij minstens 80% van de laatste 12 controles antwoordden. Binnen 150 km gaat de stabielste voor.
+Bij elke bron kies je een cluster uit de **clusterlijst**. **Klik de eerste keer op Lijst bijwerken**: de lijst zit niet in het programma, alleen het RBN staat er al in. Vul eerst je roepnaam en locator in en klik op Opslaan. De lijst staat op afstand van jouw locator (Station en radio). Zonder locator rekent BoltCluster vanaf het midden van het land van je roepnaam, en zonder roepnaam per continent. Bovenaan staan onder **★ aanbevolen** de dichtstbijzijnde nodes die nu antwoorden en bij minstens 80% van hun laatste controles (hooguit 12) antwoordden. Binnen 150 km gaat de stabielste voor.
 
-Bij elke node zie je plaats, afstand, stabiliteit (het percentage van de controles waarbij hij antwoordde), software en of er een skimmer op zit. De tekens betekenen:
+Bij elke node zie je plaats, afstand, stabiliteit (het percentage van de controles vanaf jouw pc waarbij hij antwoordde), software en of er een skimmer op zit. De tekens betekenen:
 
 - ✓ = antwoordde bij de laatste controle;
 - ✗ = antwoordde niet;
 - · = nog niet gecontroleerd.
 
-Met "alleen werkende" verberg je de clusters die niet antwoordden. **Test nu** controleert host en poort vanaf jouw eigen verbinding: BoltCluster maakt verbinding, wacht op de eerste tekst (meestal de login-vraag) en stuurt zelf niets.
+Met "alleen werkende" verberg je de clusters die niet antwoordden. **Test nu** controleert host en poort vanaf jouw eigen verbinding: BoltCluster maakt verbinding, wacht op de eerste tekst (meestal de login-vraag) en stuurt zelf niets. Staat het cluster in de lijst, dan telt de uitslag mee voor de stabiliteit.
 
-De lijst zit in het programma. Elke maandag haalt GitHub Actions in de BoltStation-repo de actieve nodes op uit de DX Cluster Node Directory van AD1C (dxcluster.info), en test daarna zelf welke nog antwoorden. Van AD1C nemen we alleen node, adres, poort, locator, plaats, software en skimmer over; namen en e-mailadressen niet. **Lijst bijwerken** haalt die nieuwste lijst op uit de repo (`raw.githubusercontent.com/pe5jw/BoltStation`). Dat gebeurt alleen als je op de knop drukt, en er gaat niets terug. De opgehaalde lijst komt in `data/clusters.json`.
+**Lijst bijwerken** haalt de actieve nodes rechtstreeks op uit de DX Cluster Node Directory van AD1C (dxcluster.info). Daarna test BoltCluster vanaf jouw verbinding het RBN en de 40 dichtstbijzijnde nodes; dat duurt hooguit een minuut of twee. Zonder roepnaam en locator test hij alleen het RBN. Dit gebeurt alleen als je op de knop drukt, en je roepnaam gaat niet mee. De lijst en de uitslagen komen in `data/clusters.json`; namen en e-mailadressen bewaart BoltCluster niet. Hoe vaker je de lijst bijwerkt, hoe meer het stabiliteitscijfer zegt.
 
 Het webscherm, TCI en de telnet-cluster blijven op deze pc (de telnet-cluster alleen op het LAN als je dat zelf aanzet). Er is geen login, geen account en geen telemetrie.
 
@@ -83,7 +83,7 @@ BoltCluster is zelf ook een eenvoudig DX-cluster. Loggers zoals **Not1MM**, N1MM
 
 ## Clusterlijst
 
-De nodes komen uit de DX Cluster Node Directory van Jim Reisert AD1C (https://dxcluster.info/telnet/), aangevuld met het RBN.
+De nodes komen uit de DX Cluster Node Directory van Jim Reisert AD1C (https://dxcluster.info/telnet/), aangevuld met het RBN. BoltCluster levert die lijst niet mee: je pc haalt hem daar zelf op.
 
 ## Licentie
 
