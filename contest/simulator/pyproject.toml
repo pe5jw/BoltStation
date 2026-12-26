@@ -3,7 +3,8 @@ name = "contestsim"
 version = "0.1.0"
 description = "Controleert de scores van Not1MM-plus en Renfield-plus tegen het contestreglement"
 requires-python = ">=3.12"
-dependencies = ["pypdf"]
+# tzdata: Windows heeft zelf geen tijdzones voor Python
+dependencies = ["pypdf", "tzdata; sys_platform == 'win32'"]
 
 [tool.ruff]
 line-length = 100

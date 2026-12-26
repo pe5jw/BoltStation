@@ -3,7 +3,8 @@ name = "suitetest"
 version = "0.1.0"
 description = "Start alle apps van de BoltContestSuite en speelt een PACC multi-multi na"
 requires-python = ">=3.12"
-dependencies = ["aiohttp", "numpy", "websockets"]
+# tzdata: voor contestsim, Windows heeft zelf geen tijdzones voor Python
+dependencies = ["aiohttp", "numpy", "websockets", "tzdata; sys_platform == 'win32'"]
 
 [tool.ruff]
 line-length = 100
