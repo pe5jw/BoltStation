@@ -15,7 +15,8 @@
 # 6. bouwt de BoltContestSuite (Python 3.11+ nodig; overslaan met -NoContest):
 #    Not1MM-plus en BoltCluster in <Dir>\not1mm-plus en \boltcluster.
 #    Renfield-plus (<Dir>\renfield-plus) is een optie: alleen met -Renfield, want die hoeft maar op
-#    één pc (de master of een server). Ook bijwerken alleen met -Renfield.
+#    één pc (de master of een server). Ook bijwerken alleen met -Renfield. Dan ook de Windows-firewall:
+#    controleren, en als het nodig is een regel toevoegen (TCP 2239 voor stations via een VPN, multicast, monitor).
 #    -ContestOnly: alleen stap 6 (engine en app blijven zoals ze zijn en blijven draaien).
 #    -RenfieldOnly: alleen Renfield-plus, bv. op een pc die alleen een N1MM Logger+-netwerk volgt.
 #    Alleen opnieuw gebouwd als hun bron in de repo veranderd is (of met -ForceContest).
@@ -378,6 +379,17 @@ if ($NoContest -or $EngineOnly) {
                 Write-Host "   oude map ${old}: data wordt bij de eerste start van $($a.exe) overgenomen; daarna mag de oude map weg" -ForegroundColor Yellow
             }
         }
+    }
+}
+
+# Firewall voor Renfield-plus: ook als er niets gebouwd is, want hij kan sindsdien geblokkeerd zijn.
+$RenfieldExe = Join-Path $Dir "renfield-plus\renfield-plus.exe"
+if ($Renfield -and -not $NoContest -and -not $EngineOnly -and (Test-Path $RenfieldExe)) {
+    Copy-Item (Join-Path $PSScriptRoot "firewall-renfield.ps1"), (Join-Path $PSScriptRoot "firewall-renfield.cmd") (Split-Path $RenfieldExe) -Force
+    try {
+        & (Join-Path $PSScriptRoot "firewall-renfield.ps1") -Exe $RenfieldExe
+    } catch {
+        Write-Warning "Firewall voor Renfield-plus niet gecontroleerd: $($_.Exception.Message)"
     }
 }
 

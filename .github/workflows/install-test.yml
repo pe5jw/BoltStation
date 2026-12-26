@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [scripts/install.ps1, scripts/snelkoppelingen.ps1, .github/workflows/install-test.yml]
+    paths: [scripts/install.ps1, scripts/snelkoppelingen.ps1, scripts/firewall-renfield.ps1, .github/workflows/install-test.yml]
 
 jobs:
   contest:
@@ -63,6 +63,24 @@ jobs:
           Remove-Item -Recurse -Force "$d\frontend"
           if (-not (Test-Path "$d\renfield-plus\renfield-plus.exe")) { throw "geen renfield-plus" }
           foreach ($n in "not1mm-plus", "boltcluster", "engine") { if (Test-Path "$d\$n") { throw "$n hoort er niet te zijn" } }
+      - name: Firewall voor Renfield-plus
+        shell: powershell
+        run: |
+          $exe = "$env:RUNNER_TEMP\Radio\renfield-plus\renfield-plus.exe"
+          $fw = "$env:RUNNER_TEMP\Radio\renfield-plus\firewall-renfield.ps1"
+          & $fw -Controle; if ($LASTEXITCODE -ne 0) { throw "install.ps1 heeft de firewall niet geregeld" }
+          $rule = @(Get-NetFirewallRule -DisplayName "Renfield-plus (stations en monitor)")
+          if ($rule.Count -ne 1 -or $rule[0].Action -ne "Allow") { throw "regel klopt niet" }
+          $from = ($rule[0] | Get-NetFirewallAddressFilter).RemoteAddress
+          Write-Host "vanaf: $from"
+          if ($from -contains "Any" -or -not ($from -match "^100\.64\.")) { throw "bereik klopt niet" }
+          # wie de vraag van Windows wegklikte, heeft een blokkeerregel
+          New-NetFirewallRule -DisplayName "renfield-plus.exe" -Direction Inbound -Action Block -Program $exe | Out-Null
+          & $fw -Controle; if ($LASTEXITCODE -ne 1) { throw "blokkade niet gezien" }
+          & $fw; if ($LASTEXITCODE -ne 0) { throw "blokkade niet opgeheven" }
+          & $fw -Verwijder
+          & $fw -Controle; if ($LASTEXITCODE -ne 1) { throw "regel is niet verwijderd" }
+          exit 0
       - name: Snelkoppelingen vanuit de map van Renfield-plus
         shell: powershell
         run: |

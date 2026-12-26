@@ -88,8 +88,11 @@ niet over een VPN of een gastnetwerk. Voor een station op afstand is er de volge
 Een station op afstand belt met TCP in bij Renfield-plus. De stations op het eigen netwerk blijven op multicast; dat
 kan door elkaar.
 
-1. **Op de Renfield-pc:** druk op `v` (of start met `--vpn`). Renfield-plus onthoudt dit. Vraagt Windows of het
-   programma door de firewall mag, sta dat dan toe. Er is geen lijst met IP-adressen nodig.
+1. **Op de Renfield-pc:** druk op `v` (of start met `--vpn`). Renfield-plus onthoudt dit. Er is geen lijst met
+   IP-adressen nodig. De firewall moet TCP-poort 2239 doorlaten:
+   - `install.ps1 -Renfield` controleert dat op Windows en voegt de regel zelf toe.
+   - Heb je de zip uitgepakt, dubbelklik dan op `firewall-renfield.cmd` in de map van Renfield-plus.
+   - Op Linux met ufw: `sudo ufw allow 2239/tcp`. Zonder firewall hoef je niets te doen.
 2. **Op het station:** vul bij *File → Configuration Settings → Group* bij **Multicast Group** het IP-adres van de
    Renfield-pc in, laat de poort op 2239 staan en zet **Connect to server** aan.
 3. Het servericoon wordt groen. Renfield-plus meldt welk station er verbonden is en zet de namen bovenin.
