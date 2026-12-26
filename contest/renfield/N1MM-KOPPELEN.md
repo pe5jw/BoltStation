@@ -1,5 +1,7 @@
 # Renfield-plus koppelen aan een N1MM Logger+-netwerk
 
+**Nederlands** · [English](https://github.com/pe5jw/BoltStation/blob/main/contest/renfield/N1MM-KOPPELEN.en.md) · [Deutsch](https://github.com/pe5jw/BoltStation/blob/main/contest/renfield/N1MM-KOPPELEN.de.md)
+
 Met deze koppeling luistert Renfield-plus mee op een multi-op-netwerk van N1MM Logger+. Je hebt er
 één extra pc voor nodig, of één van de N1MM-pc's zelf. Op die pc krijg je de contest-monitor
 (kaart, grayline, rates per werkplek, operators, banden per uur), realtime en voor het hele team.

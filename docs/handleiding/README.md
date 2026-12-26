@@ -1,5 +1,7 @@
 # Handleidingen
 
+**Nederlands** · [English](README.en.md) · [Deutsch](README.de.md)
+
 | Handleiding | Voor |
 |---|---|
 | [BoltStation](boltstation.md) | De radio bedienen: eerste start, TRX-scherm, geluid, decoders, log, koppelingen, webtoegang |

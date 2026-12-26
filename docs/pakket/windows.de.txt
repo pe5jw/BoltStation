@@ -1,0 +1,13 @@
+BoltStation @TAG@ (Windows x64)
+
+Z. B. nach C:\BoltStation entpacken und start.cmd (oder frontend\BoltStation.exe) starten.
+Anleitung: HANDBUCH.de.md. Das Programm startet auf Niederländisch; Deutsch wählst du unter Instellingen, Weergave.
+Verknüpfungen (Startmenü und Desktop, auch für Not1MM-plus, Renfield-plus und BoltCluster, wenn du sie in oder neben diesen Ordner entpackst): Doppelklick auf snelkoppelingen.cmd.
+Alle Einstellungen und Daten kommen in den Ordner data\ neben diesen Dateien.
+Windows warnt beim ersten Mal eventuell (unbekannter Herausgeber): Weitere Informationen, Trotzdem ausführen.
+
+Lizenzen
+- BoltStation (App und Oberfläche): MIT, siehe LICENSE. Komponenten Dritter: THIRD-PARTY-NOTICES.txt, LICENSE-DeepCW.txt und LICENSE-DeepRTTY.txt.
+- Die Engine (engine\publish) ist aus station-engine mit den BoltStation-Patches gebaut. Dieses Windows-Paket enthält die ASIO-Brücke und wird deshalb unter der GNU GPL Version 3 (GPL-3.0-only) verbreitet; siehe engine\licenses.
+- Der vollständige zugehörige Quellcode der Engine steht auf derselben Release-Seite: BoltStation-@TAG@-engine-source.tar.gz.
+- BoltStation ist weder mit dem Zeus-Projekt verbunden noch von ihm gebilligt; Zeus und ZeusSDR sind Marken ihrer Eigentümer.

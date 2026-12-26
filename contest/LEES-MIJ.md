@@ -1,5 +1,7 @@
 # BoltContestSuite: Not1MM-plus, Renfield-plus en BoltCluster voor BoltStation
 
+**Nederlands** · [English](https://github.com/pe5jw/BoltStation/blob/main/contest/LEES-MIJ.en.md) · [Deutsch](https://github.com/pe5jw/BoltStation/blob/main/contest/LEES-MIJ.de.md)
+
 Losse builds van de contest-logger **Not1MM** en de multi-op-server **Renfield** (beide van K6GTE,
 GPL-3), om samen met BoltStation te gebruiken. Om het verschil met de originelen duidelijk te maken
 heten onze builds **Not1MM-plus** (Not1MM met de BoltStation-patches hieronder) en **Renfield-plus**
@@ -68,8 +70,8 @@ Not1MM gebruikt de spraakbestanden van BoltStation (`<BoltStation>\data\dvk`):
   `cq.wav` voor `[cq]`).
 
 Not1MM zoekt de BoltStation-map zelf (naast de Not1MM-map, `C:\BoltStation`, of op Linux
-`~/BoltStation`). Vindt hij hem niet, dan vraagt hij bij het starten één keer of je hem wilt kiezen.
-Later wijzigen: **File → BoltStation voice folder…**.
+`~/BoltStation`). Komt BoltStation of BoltVoice er later bij, dan vindt Not1MM het vanzelf.
+Zelf kiezen of wijzigen: **File → BoltStation voice folder…**.
 
 Voorbeeld-macro's: CQ = `[f1]`, uitwisseling = `{HISCALL} [f2] {SNT}`.
 
@@ -80,7 +82,7 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N1 | Alle data in `data\` naast het programma (of in `NOT1MM_HOME`), ook de vensterindeling (`not1mm.ini`). |
 | N2 | Spraakmacro's als TCI-zendaudio (`trx:0,true,tci;` + audio op de TX_CHRONO-verzoeken van de radio) zodra de radio via TCI verbonden is. |
 | N3 | Geen automatische versiecontrole bij PyPI bij het starten; op Linux geen menu-item of iconen in je profiel. Callsign-opzoeken, cty/SCP-updates en DX-cluster werken alleen als je ze zelf instelt of start. |
-| N4 | Spraakbestanden uit BoltStation (`data\dvk` en `data\dvk\letters`), vóór de eigen map; hoofdletters maken niet uit. Map zelf gevonden of één keer gevraagd; menu File → BoltStation voice folder…. |
+| N4 | Spraakbestanden uit BoltStation (`data\dvk` en `data\dvk\letters`), vóór de eigen map; hoofdletters maken niet uit. Map zelf gevonden of gekozen met het menu File → BoltStation voice folder…. |
 | N5 | Menu File → Setup BoltStation (local): leest de TCI-poort bij de BoltStation-engine op `127.0.0.1` en zet radio, CW en spraak goed. |
 | N6 | RTTY via TCI: met TCI maakt de radio (BoltStation-engine of deskHPSDR) de RTTY zelf; fldigi is niet meer nodig om te zenden (ontvangen: fldigi of het RTTY-venster van BoltStation). Esc stopt. RTTY-mode wordt DIGL als de radio geen eigen rtty-mode heeft. Uit met `"rtty_via_tci": false` in de instellingen. |
 | N7 | BoltStation vinden: zoeken zonder proxy, eerst de map van een draaiende BoltStation en daarna de bekende plekken. Lukt het niet, dan vraagt een venster om de BoltStation-map, een poort, of alleen TCI. |
@@ -113,14 +115,10 @@ De andere operator-pc's hebben alleen Not1MM-plus nodig.
 - `renfield-plus.exe --monitor 0.0.0.0 8100` — de contest-monitor: wereldkaart met gewerkte stations en
   grayline, score, rate per werkplek, operators (wie zit waar, sinds wanneer), banden per uur en de laatste QSO's: `http://<pc>:8100`. Kan samen
   met `--web` (bv. `--web 0.0.0.0 8000 --monitor 0.0.0.0 8100`).
-- `--interface 192.168.1.50` — gebruik de netwerkkaart met dit adres, als Not1MM-plus de server niet vindt op
-  een pc met meer netwerken (LAN, wifi, VPN).
-
-Na een herstart gaat Renfield-plus verder met de contest die liep, als het laatste QSO hooguit vier dagen oud is.
-Staan er in dezelfde contest nog QSO's van een vorig jaar, dan meldt hij dat ze meetellen. Zonder netwerk start hij
-gewoon en verbindt zodra het er is.
   Met de knoppen bij *Tonen* (bovenin) zet je elk venster aan of uit. `http://<pc>:8100/kaart` toont alleen de
   kaart, schermvullend (handig voor een tweede scherm).
+- `--interface 192.168.1.50` — gebruik de netwerkkaart met dit adres, als Not1MM-plus de server niet vindt op
+  een pc met meer netwerken (LAN, wifi, VPN).
 - `renfield-plus.exe --n1mm --monitor 0.0.0.0 8100` — luistert mee op een **N1MM Logger+**-netwerk (UDP-broadcast
   van N1MM) en toont dat in de monitor. Instellen in N1MM en testen:
   [N1MM-KOPPELEN.md](https://github.com/pe5jw/BoltStation/blob/main/contest/renfield/N1MM-KOPPELEN.md) (ook in de zip van Renfield-plus).
@@ -130,6 +128,10 @@ gewoon en verbindt zodra het er is.
   op `http://localhost:8100`. Gebruikt een eigen map `data-demo`; je echte log blijft onaangeroerd.
 - De Not1MM-stations en Renfield moeten op hetzelfde LAN zitten (multicast 239.1.1.1). Het webscherm
   kan wel via het tailnet.
+
+Na een herstart gaat Renfield-plus verder met de contest die liep, als het laatste QSO hooguit vier dagen oud is.
+Staan er in dezelfde contest nog QSO's van een vorig jaar, dan meldt hij dat ze meetellen. Zonder netwerk start hij
+gewoon en verbindt zodra het er is.
 
 Dit is **renfield-plus**: het originele Renfield met een veiligere verwerking erbovenop.
 - Een QSO wordt pas bevestigd als het echt is opgeslagen; anders stuurt Not1MM het vanzelf opnieuw.
@@ -156,6 +158,8 @@ Aanpassing (R4): ARRL Field Day rekent volgens de regels (7 en 7.2): QSO-punten 
 voor zendvermogen, uit de vermogenscategorie: HIGH (meer dan 100 W) × 1, LOW en QRP × 2. De × 5 voor
 QRP op batterij of zonne-energie en de bonuspunten vul je zelf in op het ARRL-formulier. Het origineel
 vermenigvuldigde met het aantal band-mode-combinaties.
+
+Aanpassing (R5): PACC: de call-gebieden van VO en VY apart en alleen DXCC-landen, zelfde als N12.
 
 Dupe-melding tussen werkplekken: Renfield-plus antwoordt nu ook in SSB goed als een andere werkplek het station al
 heeft. Not1MM vraagt met `LSB` of `USB`, maar in het log staat `SSB`. Alleen de melding was fout, de score niet.

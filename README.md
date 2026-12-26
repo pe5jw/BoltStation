@@ -6,6 +6,8 @@
 
 Windows x64 · Linux x64 · geen account · geen cloud · geen telemetrie
 
+**Nederlands** · [English](README.en.md) · [Deutsch](README.de.md)
+
 [![Trakteer me op een kop koffie](https://img.shields.io/badge/Ko--fi-trakteer%20op%20koffie-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/pe5jw)
 
 </div>
@@ -23,7 +25,7 @@ BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. 
 - **Eén TRX-scherm** — VFO, band, mode, filter, panadapter, waterval en meters bij elkaar
 - **Aparte schermen per functie** — TRX, Decoder (CW, RTTY, PSK, Hell, SSTV, WSPR, FT8/FT4, analyse), Log, Instellingen
 - **Ook in de browser** — optionele webtoegang op je LAN of via Tailscale: luisteren, zenden, MIDI
-- **Werkt met je eigen logger** — BoltStation gedraagt zich als een radio: CAT (Kenwood), TCI, Winkeyer. Voor contesten zijn er Not1MM-plus en Renfield-plus (multi-op): versies van Not1MM en Renfield, aangepast voor gebruik met BoltStation, die via TCI werken, ook spraakmacro's (zie [Contest-loggers](#contest-loggers-not1mm-en-renfield))
+- **Werkt met je eigen logger** — BoltStation gedraagt zich als een radio: CAT (Kenwood), TCI, Winkeyer. Voor contesten zijn er Not1MM-plus en Renfield-plus (multi-op): versies van Not1MM en Renfield, aangepast voor gebruik met BoltStation, die via TCI werken, ook spraakmacro's (zie [Contest-loggers](#contest-loggers-not1mm-plus-en-renfield-plus))
 - **Klein en zuinig** — native venster via Tauri, geen meegeleverde browser
 
 ## Handleidingen
@@ -80,7 +82,7 @@ BoltStation maakt standaard **geen enkele internetverbinding**. Onderstaande fun
 | NTP-controle | Klokcontrole voor FT8-timing | uit |
 | Webtoegang | HTTPS-poort op je LAN (en Tailscale) voor de browser; niets naar internet | uit |
 | BoltCluster (los programma) | Telnet naar de DX-cluster/RBN-servers die jij invult; spots via TCI naar BoltStation | uit |
-| BoltCluster: Lijst bijwerken | Haalt de clusterlijst op uit deze GitHub-repo, alleen als je op de knop drukt | uit |
+| BoltCluster: Lijst bijwerken | Haalt de clusterlijst op bij dxcluster.info en test de clusters in de buurt, alleen als je op de knop drukt | uit |
 | Tekst → spraak | Eenmalig Piper (GitHub) en stemmen (Hugging Face) downloaden, alleen als je op de knop drukt; daarna offline | uit |
 
 ## Installatie
@@ -189,7 +191,7 @@ cluster/skimmer op je LAN en filtert op:
 BoltCluster is zelf ook een telnet-cluster (poort 7373), zodat Not1MM en andere loggers dezelfde gefilterde spots krijgen.
 
 Instellen doe je in de browser (http://127.0.0.1:8075). Alle bronnen staan standaard uit: BoltCluster
-maakt alleen verbinding met de servers die je zelf invult. Clusters kies je uit een lijst op afstand van je locator, met de stabielste nodes in de buurt als aanbevolen. De lijst komt uit de node-directory van AD1C en wordt elke week automatisch op bereikbaarheid gecontroleerd, en met **Lijst bijwerken** haal je de nieuwste op.
+maakt alleen verbinding met de servers die je zelf invult. Clusters kies je uit een lijst op afstand van je locator, met de stabielste nodes in de buurt als aanbevolen. Die lijst haal je met **Lijst bijwerken** op bij AD1C (dxcluster.info); BoltCluster test daarna vanaf je eigen pc welke clusters in de buurt antwoorden.
 
 ## Bediening
 

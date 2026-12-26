@@ -1,5 +1,7 @@
 # Handleiding contesten met Not1MM-plus en Renfield-plus
 
+**Nederlands** · [English](https://github.com/pe5jw/BoltStation/blob/main/docs/handleiding/contest.en.md) · [Deutsch](https://github.com/pe5jw/BoltStation/blob/main/docs/handleiding/contest.de.md)
+
 **Not1MM-plus** is de logger: elke operator heeft er een. **Renfield-plus** is de server voor een team; je hebt
 hem niet nodig als je alleen werkt. Beide zijn aangepaste versies van programma's van K6GTE.
 De nieuwste versie van deze handleiding staat op

@@ -1,0 +1,13 @@
+BoltStation @TAG@ (Windows x64)
+
+Unpack to e.g. C:\BoltStation and start start.cmd (or frontend\BoltStation.exe).
+Manual: MANUAL.en.md. The program starts in Dutch; choose English at Instellingen, Weergave.
+Shortcuts (Start menu and desktop, also for Not1MM-plus, Renfield-plus and BoltCluster if you unpack them in or next to this folder): double-click snelkoppelingen.cmd.
+All settings and data go into the folder data\ next to these files.
+Windows may warn the first time (unknown publisher): More info, Run anyway.
+
+Licences
+- BoltStation (app and interface): MIT, see LICENSE. Third-party components: THIRD-PARTY-NOTICES.txt, LICENSE-DeepCW.txt and LICENSE-DeepRTTY.txt.
+- The engine (engine\publish) is built from station-engine with the BoltStation patches. This Windows package contains the ASIO bridge and is therefore distributed under the GNU GPL version 3 (GPL-3.0-only); see engine\licenses.
+- The full corresponding source code of the engine is on the same release page: BoltStation-@TAG@-engine-source.tar.gz.
+- BoltStation is not affiliated with or endorsed by the Zeus project; Zeus and ZeusSDR are trademarks of their owners.

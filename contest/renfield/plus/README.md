@@ -1,5 +1,7 @@
 # renfield-plus
 
+**Nederlands** · [English](README.en.md) · [Deutsch](README.de.md)
+
 Een veiligere en snellere variant van [renfield](https://github.com/mbridak/renfield), de contest-aggregatieserver voor Not1MM, met een live contest-monitor (webpagina).
 
 renfield-plus is **een laag bovenop het originele renfield**, geen kopie van de broncode. Het pakket heeft `renfield` als dependency, erft alles daarvan (scherm, plug-ins, Cabrillo) en vervangt alleen wat nodig is. Zo kun je mee blijven gaan met updates van het origineel.

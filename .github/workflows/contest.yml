@@ -86,8 +86,11 @@ jobs:
           cp src/LICENSE "dist/$PKG/LICENSE-$APP.txt" 2>/dev/null || cp src/LICENSE* "dist/$PKG/"
           cp contest/$APP/patches/*.diff "dist/$PKG/"
           cp contest/LEES-MIJ.md "dist/$PKG/LEES-MIJ.md"
+          for t in en de; do cp "contest/LEES-MIJ.$t.md" "dist/$PKG/README.$t.md"; done
           cp docs/handleiding/contest.md "dist/$PKG/HANDLEIDING.md"
-          if [ "$APP" = renfield ]; then cp contest/renfield/N1MM-KOPPELEN.md "dist/$PKG/"; fi
+          cp docs/handleiding/contest.en.md "dist/$PKG/MANUAL.en.md"
+          cp docs/handleiding/contest.de.md "dist/$PKG/HANDBUCH.de.md"
+          if [ "$APP" = renfield ]; then cp contest/renfield/N1MM-KOPPELEN*.md "dist/$PKG/"; fi
           # snelkoppelingen ook zonder BoltStation-pakket
           if [ "$RUNNER_OS" = Windows ]; then cp scripts/snelkoppelingen.ps1 scripts/snelkoppelingen.cmd "dist/$PKG/"
           else install -m 755 scripts/linux/snelkoppelingen.sh "dist/$PKG/"; fi
@@ -178,12 +181,12 @@ jobs:
           mkdir -p "bron/$name/contest"
           bash contest/fetch.sh "$APP" "bron/$name/$APP"
           rm -rf "bron/$name/$APP/.git"
-          cp -r "contest/$APP" contest/licenses contest/LICENSE contest/README.md contest/LEES-MIJ.md contest/fetch.sh contest/migrate_data.py "bron/$name/contest/"
+          cp -r "contest/$APP" contest/licenses contest/LICENSE contest/README*.md contest/LEES-MIJ*.md contest/fetch.sh contest/migrate_data.py "bron/$name/contest/"
           mkdir -p "bron/$name/scripts/ci" "bron/$name/.github/workflows" "bron/$name/docs/handleiding"
           cp scripts/ci/third-party.py "bron/$name/scripts/ci/"
           cp -r scripts/linux scripts/snelkoppelingen.ps1 scripts/snelkoppelingen.cmd "bron/$name/scripts/"
           cp .github/workflows/contest.yml "bron/$name/.github/workflows/"
-          cp docs/handleiding/contest.md "bron/$name/docs/handleiding/"
+          cp docs/handleiding/contest*.md "bron/$name/docs/handleiding/"
           cp "dist/$PKG/BRON.txt" "bron/$name/"
           if [ "$APP" = not1mm ]; then
             # PyQt6 is ook GPL v3: de broncode van precies de meegeleverde versie

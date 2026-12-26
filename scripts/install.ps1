@@ -342,6 +342,7 @@ if ($NoContest -or $EngineOnly) {
                     if (-not (Test-Path (Join-Path $dist "boltcluster\_internal\boltcluster\$f"))) { throw "BoltCluster-build mist $f" }
                 }
                 Copy-Item (Join-Path $cl "LEES-MIJ.md"), (Join-Path $RepoDir "LICENSE") (Join-Path $dist "boltcluster")
+                foreach ($t in "en", "de") { Copy-Item (Join-Path $cl "LEES-MIJ.$t.md") (Join-Path $dist "boltcluster\README.$t.md") }
             } else {
                 $src = Join-Path $Build "src-$up"
                 FetchApp $up $src
@@ -369,6 +370,9 @@ if ($NoContest -or $EngineOnly) {
                 Get-ChildItem $src -Filter "LICENSE*" | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName (Join-Path $dist "$app\LICENSE-$up.txt") }
                 Copy-Item (Join-Path $Contest "$up\patches\*.diff"), (Join-Path $Contest "LEES-MIJ.md") (Join-Path $dist $app)
                 Copy-Item (Join-Path $RepoDir "docs\handleiding\contest.md") (Join-Path $dist "$app\HANDLEIDING.md")
+                Copy-Item (Join-Path $RepoDir "docs\handleiding\contest.en.md") (Join-Path $dist "$app\MANUAL.en.md")
+                Copy-Item (Join-Path $RepoDir "docs\handleiding\contest.de.md") (Join-Path $dist "$app\HANDBUCH.de.md")
+                foreach ($t in "en", "de") { Copy-Item (Join-Path $Contest "LEES-MIJ.$t.md") (Join-Path $dist "$app\README.$t.md") }
             }
             Deploy $app $a.exe
             Set-Content -Encoding ASCII $stampFile $stamp
@@ -458,6 +462,7 @@ if ($Voice -and -not $EngineOnly) {
             "start """" ""%~dp0venv\Scripts\pythonw.exe"" -m boltvoice %*"
         )
         Copy-Item (Join-Path $VSrc "LEES-MIJ.md") $VoiceDir -Force
+        foreach ($t in "en", "de") { Copy-Item (Join-Path $VSrc "LEES-MIJ.$t.md") (Join-Path $VoiceDir "README.$t.md") -Force }
         # In de Startmenu-map BoltContestSuite, naast de andere programma's
         $lnkDir = Join-Path ([Environment]::GetFolderPath("Programs")) "BoltContestSuite"
         New-Item -ItemType Directory -Force -Path $lnkDir | Out-Null

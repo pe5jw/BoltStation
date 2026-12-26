@@ -1,5 +1,7 @@
 # Contestsimulator
 
+**Nederlands** · [English](README.en.md) · [Deutsch](README.de.md)
+
 Speelt een contest met meerdere werkplekken na en controleert of Not1MM-plus en Renfield-plus de
 score uitrekenen die het contestreglement voorschrijft.
 
