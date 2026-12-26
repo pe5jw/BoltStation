@@ -100,6 +100,12 @@ gewoon `NR` gebruikt. De punten zijn die per QSO, zonder de bonussen die een con
   QSO's en rate per operator, en wie pauze heeft;
 - rate per werkplek in de tijd, QSO's per band per uur en de laatste QSO's.
 
+`/analyse` (0.7.0) analyseert het lopende log en ververst elke 5 seconden (`monitor/analysis.py`): per uur,
+operator, werkplek, band en mode de QSO's, punten en nieuwe multipliers, actieve tijd, beste 60 minuten, Run of S&P,
+landen, dubbele QSO's en bandwissels; wie wanneer werkte, en de pauzes van 30 minuten of langer per werkplek. Bovenaan
+filter je op werkplek, operator, band en mode. De telling is die van de score: een multiplier hoort bij het QSO dat
+hem als eerste gaf. Voor contests waarvan de plug-in zelf telt, staan de regels daarvoor in `scoring.PLUGIN_MULTS`.
+
 Met de knoppen bij *Tonen* zet je elk venster aan of uit; de rest verdeelt zich vanzelf over de kolommen (de browser onthoudt het). `/kaart` is een pagina met
 alleen de kaart en de band- en modeknoppen, schermvullend.
 
@@ -138,6 +144,7 @@ ruff check contest/renfield/plus
 | `test_app.py` | Ontvanger-thread, batches, ACK na commit, vertraagd verversen, score op de achtergrond |
 | `test_plugins.py` | Elke contest-plug-in rekent met onze database precies zoals met het origineel; vaste scores voor CWT, CQ WW CW en ARRL Field Day |
 | `test_cabrillo.py` | Cabrillo van die drie contests gelijk aan het origineel en aan `tests/golden/*.log` |
+| `test_analysis.py` | Analysepagina: cijfers per groep, pauzes, filters, multipliers gelijk aan de score per contest |
 | `test_adif.py` | ADIF-export: velden, uitwisseling per contest, zendernummer, punten bij een dupe |
 | `test_integration.py` | De echte app zonder scherm, via multicast: NEWDB, POST, ISDUPE, CONTACTCHANGED, GET_SN, DELETE (overgeslagen zonder multicast) |
 | `test_upstream_drift.py` | Waarschuwt als upstream iets verandert waar we op steunen |
