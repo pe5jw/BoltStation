@@ -102,6 +102,17 @@ def test_serial_numbers_count_up_per_call(db):
     assert db.get_next_sn(None) is None
 
 
+def test_repeated_serial_request_survives_rollback_and_reset(db):
+    with pytest.raises(RuntimeError), db.batch():
+        assert db.get_next_sn("PE5JW", "a") == 1
+        raise RuntimeError
+    assert db.get_next_sn("PA1AAA", "b") == 1  # nummer 1 was niet echt gegeven
+    assert db.get_next_sn("PE5JW", "a") == 2
+    assert db.get_next_sn("PE5JW", "a") == 2
+    db.reset_database()
+    assert db.get_next_sn("PE5JW", "a") == 1
+
+
 def test_reset_database(db):
     db.log_contact(make_qso())
     db.reset_database()

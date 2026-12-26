@@ -131,6 +131,8 @@ class Suite:
         self.feed = ClusterFeed(free_port())
         self.loop = Loop()
         self.processes: dict[str, subprocess.Popen] = {}
+        self.waits: list[float] = []  # s tot het volgnummer er was
+        self.waits_lost: list[float] = []  # idem, als de eerste aanvraag verloren ging
 
     # ---- starten ----
 
@@ -350,9 +352,13 @@ class Suite:
 
     def press(self, place, operator, mode, run, key, group, he="", exch="") -> None:
         """Druk op een functietoets en controleer wat de radio uitzendt."""
-        radio = place.radio
-        before = len(radio.sent)
+        before = len(place.radio.sent)
         place.app.ask("key", key=key)
+        self.check_sent(before, place, operator, mode, run, key, group, he, exch)
+
+    def check_sent(self, before, place, operator, mode, run, key, group, he="", exch="") -> None:
+        """Controleer wat de radio uitzond na ``before`` eerdere uitzendingen."""
+        radio = place.radio
         text = on_air(self.me.call, mode, run, key, he, exch)
         name = f"{mode}: juiste {'tekst' if mode == 'CW' else 'spraakbestanden'}"
         where = f"{place.name}, {operator}, {'Run' if run else 'S&P'} {key}"
@@ -376,18 +382,29 @@ class Suite:
         checks, group, app = self.checks, "QSO's", place.app
         elsewhere = qso.note == "dubbel, andere werkplek"
         where = f"{place.name} {qso.he.call} {METERS[qso.band]} m {qso.mode}"
-        answer = app.ask("call", call=qso.he.call, dupe=bool(qso.note), serial=self.plan.serial)
+        # Af en toe een operator die F2 al indrukt voor het volgnummer er is, en af en toe een
+        # aanvraag die onderweg verloren gaat. Ook dan moet het goede nummer de lucht in.
+        number = len(place.log)
+        hasty = self.plan.serial and number % 4 == 1
+        before = len(place.radio.sent)
+        answer = app.ask("call", call=qso.he.call, dupe=bool(qso.note), serial=self.plan.serial,
+                         key="F2" if hasty else "",
+                         lose=self.plan.serial and number % 8 in (1, 6))
         shown = answer["shown"]
         exch = self.plan.exchange
         if self.plan.serial:
             exch = str(answer["serial"]).zfill(3)
             checks.add(group, "Not1MM: krijgt een volgnummer van Renfield", exch.isdigit(),
                        f"{where}: {exch}")
+            (self.waits_lost if answer["lost"] else self.waits).append(answer["waited"])
         if qso.note:
             kind = "andere werkplek (via Renfield)" if elsewhere else "deze werkplek"
             checks.add(group, f"Dupe-melding, eerder gewerkt op {kind}", shown == "Dupe",
                        f"{where}: melding is {shown!r}")
-        for key in ("F2", "F3"):
+        if hasty:
+            self.check_sent(before, place, operator, qso.mode, True, "F2",
+                            "Macro's tijdens QSO's, voor het volgnummer er is", qso.he.call, exch)
+        for key in ("F3",) if hasty else ("F2", "F3"):
             self.press(place, operator, qso.mode, True, key, "Macro's tijdens QSO's", qso.he.call,
                        exch)
         answer = app.ask("log", received=qso.received)
@@ -470,6 +487,11 @@ class Suite:
         checks.fact("Score volgens het reglement",
                     f"{due.points} punten x {due.mults} multipliers = {due.score}")
         checks.fact("Score in Renfield", self.score()["score"]["score"])
+        for name, waits in (("Wachten op het volgnummer", self.waits),
+                            ("Idem, na een verloren aanvraag", self.waits_lost)):
+            if waits:
+                checks.fact(name, f"{sorted(waits)[len(waits) // 2]:.2f} s (mediaan), "
+                                  f"langst {max(waits):.2f} s, {len(waits)} keer")
         checks.note("De score in het venster van een Not1MM-werkplek gaat alleen over de eigen "
                     "QSO's. Het totaal van alle werkplekken staat in Renfield en de monitor.")
         checks.note("CW-macro's horen in Not1MM bij de contest, niet bij de operator: na een "

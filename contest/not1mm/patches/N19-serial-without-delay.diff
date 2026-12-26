@@ -1,0 +1,395 @@
+diff --git a/not1mm/__main__.py b/not1mm/__main__.py
+index 15be0ba..e699dec 100644
+--- a/not1mm/__main__.py
++++ b/not1mm/__main__.py
+@@ -116,6 +116,7 @@ from not1mm.lib.n1mm import N1MM
+ from not1mm.lib.new_contest import NewContest
+ from not1mm.lib.preferences import Preferences
+ from not1mm.lib.select_contest import SelectContest
++from not1mm.lib.server_serial import ServerSerial
+ from not1mm.lib.settings import Settings
+ from not1mm.lib.spots import Spots
+ from not1mm.lib.super_check_partial import SCP
+@@ -351,6 +352,10 @@ class MainWindow(QtWidgets.QMainWindow):
+         self.server_message_watch_timer = QtCore.QTimer()
+         self.server_message_watch_timer.timeout.connect(self.check_udp_queue)
+         self.server_message_watch_timer.start(1000)
++        # BoltStation N19: read what the server sends when it arrives, not once a second.
++        self.server_message_timer = QtCore.QTimer(self, interval=0, singleShot=True)
++        self.server_message_timer.timeout.connect(self.read_udp_queue)
++        self.server_serial = ServerSerial(self, self.send_to_server)
+         self.utc_clock = QtWidgets.QLabel()
+         self.utc_clock.setFont(QFont(self.fontfamily, 11))
+         self.utc_clock.setContentsMargins(0, 0, 6, 0)
+@@ -1246,9 +1251,18 @@ class MainWindow(QtWidgets.QMainWindow):
+                         logger.warning("%s", err)
+ 
+     def server_message(self) -> None:
+-        msg = self.server_channel.getpacket()
+-        if msg:
+-            self.udp_fifo.put(msg)
++        while self.server_channel.has_pending_datagrams():
++            msg = self.server_channel.getpacket()
++            if msg:
++                self.udp_fifo.put(msg)
++        self.server_message_timer.start()
++
++    def send_to_server(self, cmd: dict) -> None:
++        """Send a command to the server; without a network only a line in the log."""
++        try:
++            self.server_channel.send_as_json(cmd)
++        except OSError as err:
++            logger.warning("%s", err)
+ 
+     def update_utc_clock(self) -> None:
+         """Show the UTC time. Start the timer again at the next full second."""
+@@ -1260,6 +1274,11 @@ class MainWindow(QtWidgets.QMainWindow):
+         """checks the UDP datagram queue."""
+ 
+         self.check_for_stale_commands()
++        self.read_udp_queue()
++
++    def read_udp_queue(self) -> None:
++        """Handle the datagrams that have arrived."""
++
+         while not self.udp_fifo.empty():
+             datagram = self.udp_fifo.get()
+             try:
+@@ -1316,8 +1335,9 @@ class MainWindow(QtWidgets.QMainWindow):
+                         #     "subject": "GET_SN",
+                         #     "sn": int or None,
+                         # }
+-                        self.current_sn = json_data.get("sn")
+-                        self.refresh_prefill()
++                        if self.server_serial.answer(json_data):
++                            self.refresh_prefill()
++                            self.server_serial.run_waiting()
+                         continue
+ 
+                     if json_data.get("subject") == "HOSTINFO":
+@@ -1460,6 +1480,9 @@ class MainWindow(QtWidgets.QMainWindow):
+     def check_esm_with_enter(self) -> None:
+         """Check for ESM, otherwise save contact."""
+         if self.use_esm and getattr(self.contest, "UsesESM", False):
++            if self.server_serial.missing():
++                self.server_serial.when_known(self.check_esm_with_enter)
++                return
+             self.contest.process_esm(with_enter=True)
+         else:
+             self.save_contact()
+@@ -3577,6 +3600,7 @@ class MainWindow(QtWidgets.QMainWindow):
+ 
+     def stop_all(self) -> None:
+         """Stop CW and rotator."""
++        self.server_serial.forget_waiting()
+         self.stop_cw()
+         if self.rotator_window is not None:
+             self.rotator_window.stop()
+@@ -3638,15 +3662,9 @@ class MainWindow(QtWidgets.QMainWindow):
+             not in ("ONE", "SWL")
+         ):
+             if self.current_sn is None:
+-                self.current_sn = "REQUESTED"
+-                cmd = {}
+-                cmd["cmd"] = "GET_SN"
+-                cmd["Operator"] = self.pref.get("current_op", "")
+-                cmd["NetBiosName"] = socket.gethostname()
+-                try:
+-                    self.server_channel.send_as_json(cmd)
+-                except OSError as err:
+-                    logger.warning("%s", err)
++                self.server_serial.request(
++                    self.pref.get("current_op", ""), socket.gethostname()
++                )
+         else:
+             result = self.database.get_serial()
+             self.current_sn = str(result.get("serial_nr", "1"))
+@@ -3927,6 +3945,7 @@ class MainWindow(QtWidgets.QMainWindow):
+         None
+         """
+ 
++        self.server_serial.forget_waiting()
+         self.contact = self.database.empty_contact.copy()
+         self._contact_info = None
+         self._entry_prefill = ({}, frozenset())
+@@ -4595,6 +4614,17 @@ class MainWindow(QtWidgets.QMainWindow):
+             self.rig_control.ptt_off()
+ 
+     @pyqtSlot()
++    def needs_serial(self, macro: str) -> bool:
++        """Does this macro send the serial number?"""
++        macro = macro.upper().replace(
++            "{EXCH}", self.contest_settings.get("SentExchange", "")
++        )
++        return (
++            "#" in macro
++            or "{SENTNR}" in macro
++            or macro.split(" ", 1)[0] == "001"
++        )
++
+     def process_function_key(
+         self, function_key: QPushButton = None, rttysendrx: bool = True
+     ) -> None:
+@@ -4621,6 +4651,14 @@ class MainWindow(QtWidgets.QMainWindow):
+         if function_key is None:
+             function_key = self.sender()
+ 
++        if self.server_serial.missing() and (
++            self.server_serial.waiting or self.needs_serial(function_key.toolTip())
++        ):
++            self.server_serial.when_known(
++                lambda: self.process_function_key(function_key, rttysendrx)
++            )
++            return
++
+         logger.debug("Function Key: %s", function_key.text())
+         if function_key is self.F1 and self.pref["run_state"]:
+             self.mark_cq()
+diff --git a/not1mm/lib/multicast.py b/not1mm/lib/multicast.py
+index 4aa0444..178ff31 100644
+--- a/not1mm/lib/multicast.py
++++ b/not1mm/lib/multicast.py
+@@ -31,6 +31,11 @@ class Multicast:
+             QtNetwork.QAbstractSocket.BindFlag.ReuseAddressHint,
+         )
+         logger.warning(f"multicast bind {b_result}")
++        # BoltStation N19: Windows keeps only 64 KB by default, a few dozen contacts.
++        self.server_udp.setSocketOption(
++            QtNetwork.QAbstractSocket.SocketOption.ReceiveBufferSizeSocketOption,
++            1024 * 1024,
++        )
+         join_result = self.server_udp.joinMulticastGroup(
+             QtNetwork.QHostAddress(self.multicast_group)
+         )
+diff --git a/not1mm/lib/server_serial.py b/not1mm/lib/server_serial.py
+new file mode 100644
+index 0000000..2929625
+--- /dev/null
++++ b/not1mm/lib/server_serial.py
+@@ -0,0 +1,95 @@
++"""BoltStation N19: the serial number a multi-op server (Renfield) hands out.
++
++The number travels over multicast, which may lose a packet, and it takes a
++moment. So the request is repeated until it is answered, and whatever has to
++send the number waits for it.
++"""
++
++import logging
++import uuid
++from collections.abc import Callable
++
++from PyQt6 import QtCore
++
++logger = logging.getLogger(__name__)
++
++REQUESTED = "REQUESTED"
++REPEAT_MS = 1000
++GIVE_UP_MS = 3000
++
++
++class ServerSerial(QtCore.QObject):
++    """One request at a time, and the keys that wait for its answer."""
++
++    def __init__(self, window, send: Callable[[dict], None]) -> None:
++        super().__init__()
++        self.window = window
++        self.send = send
++        self.command: dict | None = None
++        self.waiting: list[Callable[[], None]] = []
++        self.repeat = QtCore.QTimer(self, interval=REPEAT_MS)
++        self.repeat.timeout.connect(self.send_request)
++        self.give_up = QtCore.QTimer(self, interval=GIVE_UP_MS, singleShot=True)
++        self.give_up.timeout.connect(self.no_number)
++
++    def request(self, operator: str, computer: str) -> None:
++        """Ask for the next number. An unanswered request is asked again as it was."""
++        self.window.current_sn = REQUESTED
++        if self.command is None:
++            self.command = {
++                "cmd": "GET_SN",
++                "Operator": operator,
++                "NetBiosName": computer,
++                # Renfield-plus gives the same number when it sees the same ID again.
++                "ID": uuid.uuid4().hex,
++            }
++        self.send_request()
++        self.repeat.start()
++
++    def send_request(self) -> None:
++        if self.command is None:
++            self.repeat.stop()
++            return
++        self.send(self.command)
++
++    def answer(self, response: dict) -> bool:
++        """Take the number; False for an answer to something else, or a second one."""
++        if self.command is None:
++            return False
++        # The original Renfield does not return the ID.
++        if response.get("unique_id", self.command["ID"]) != self.command["ID"]:
++            return False
++        self.command = None
++        self.repeat.stop()
++        self.window.current_sn = response.get("sn")
++        return True
++
++    def missing(self) -> bool:
++        """The number was asked for and is not there yet."""
++        return self.window.current_sn == REQUESTED
++
++    def when_known(self, action: Callable[[], None]) -> None:
++        """Do this as soon as the number is there, in the order of the keys."""
++        self.waiting.append(action)
++        if not self.give_up.isActive():
++            self.give_up.start()
++
++    def run_waiting(self) -> None:
++        if self.window.current_sn is None:
++            return  # the server had no number to give; no_number() tells
++        self.give_up.stop()
++        actions, self.waiting = self.waiting, []
++        for action in actions:
++            action()
++
++    def forget_waiting(self) -> None:
++        """Esc, or the entry was cleared: what was held is no longer wanted."""
++        self.waiting.clear()
++        self.give_up.stop()
++
++    def no_number(self) -> None:
++        logger.warning("No serial number from the server")
++        self.waiting.clear()
++        self.window.system_message.setText(
++            "No serial number from Renfield yet. Nothing was sent."
++        )
+diff --git a/test/server_serial_wait_tests.py b/test/server_serial_wait_tests.py
+new file mode 100644
+index 0000000..4f55ad9
+--- /dev/null
++++ b/test/server_serial_wait_tests.py
+@@ -0,0 +1,125 @@
++"""BoltStation N19: a late or lost serial number never goes on the air as a word."""
++
++import os
++from types import SimpleNamespace
++
++os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
++
++import pytest
++from PyQt6.QtTest import QTest
++from PyQt6.QtWidgets import QApplication
++
++from not1mm.__main__ import MainWindow
++from not1mm.lib import server_serial
++from not1mm.lib.multicast import Multicast
++from not1mm.lib.server_serial import REQUESTED, ServerSerial
++
++
++@pytest.fixture(scope="module")
++def app():
++    return QApplication.instance() or QApplication([])
++
++
++@pytest.fixture
++def window(app, monkeypatch):
++    monkeypatch.setattr(server_serial, "REPEAT_MS", 40)
++    monkeypatch.setattr(server_serial, "GIVE_UP_MS", 150)
++    messages = []
++    window = SimpleNamespace(
++        current_sn=None, sent=[], messages=messages,
++        system_message=SimpleNamespace(setText=messages.append),
++        contest_settings={"SentExchange": "#"},
++    )
++    window.server_serial = ServerSerial(window, window.sent.append)
++    window.needs_serial = lambda macro: MainWindow.needs_serial(window, macro)
++    window.server_serial.request("PE5JW", "shack1")
++    yield window
++    window.server_serial.command = None
++    window.server_serial.repeat.stop()
++    window.server_serial.give_up.stop()
++
++
++def test_a_lost_request_is_repeated_with_the_same_id(window):
++    QTest.qWait(130)
++    assert len(window.sent) >= 3
++    assert len({cmd["ID"] for cmd in window.sent}) == 1
++    assert window.server_serial.answer({"sn": 7, "unique_id": window.sent[0]["ID"]})
++    count = len(window.sent)
++    QTest.qWait(100)
++    assert window.current_sn == 7 and len(window.sent) == count
++
++
++def test_a_second_or_foreign_answer_changes_nothing(window):
++    serial = window.server_serial
++    assert not serial.answer({"sn": 6, "unique_id": "other"})
++    assert window.current_sn == REQUESTED
++    assert serial.answer({"sn": 7})  # the original Renfield gives no ID
++    assert not serial.answer({"sn": 8})
++    assert window.current_sn == 7
++
++
++def test_an_unanswered_request_serves_the_next_contact(window):
++    window.current_sn = None  # logged without a number
++    window.server_serial.request("PE5JW", "shack1")
++    assert len({cmd["ID"] for cmd in window.sent}) == 1
++
++
++def key(window, macro, sent):
++    """MainWindow.process_function_key up to the point where it sends."""
++    button = SimpleNamespace(toolTip=lambda: macro, text=lambda: macro)
++    window.process_function_key = lambda k, r: MainWindow.process_function_key(window, k, r)
++    window.F1, window.pref, window.n1mm = None, {"run_state": False}, None
++    window._is_phone_mode = lambda: False
++    window.radio_state = {"mode": "CW"}
++    window.rig_control = None
++    window.cw = SimpleNamespace(sendcw=sent.append)
++    window.process_macro = lambda text: text.replace("{EXCH}", str(window.current_sn))
++    MainWindow.process_function_key(window, button)
++
++
++def test_keys_wait_for_the_number_in_order(window):
++    sent = []
++    key(window, "{HISCALL}", sent)
++    key(window, "5NN {EXCH}", sent)
++    key(window, "TU", sent)
++    assert sent == ["{HISCALL} "]
++    window.server_serial.answer({"sn": 12})
++    window.server_serial.run_waiting()
++    assert sent == ["{HISCALL} ", "5NN 12 ", "TU "]
++
++
++def test_escape_forgets_the_key(window):
++    sent = []
++    key(window, "5NN {EXCH}", sent)
++    window.server_serial.forget_waiting()
++    window.server_serial.answer({"sn": 12})
++    window.server_serial.run_waiting()
++    assert sent == [] and window.messages == []
++
++
++def test_without_an_answer_nothing_is_sent_and_the_operator_is_told(window):
++    sent = []
++    key(window, "5NN {EXCH}", sent)
++    QTest.qWait(250)
++    assert sent == [] and len(window.messages) == 1
++    assert window.server_serial.repeat.isActive()  # still trying
++
++
++def test_all_datagrams_are_read_at_once(app):
++    channel = Multicast("239.1.1.78", 22978, "0.0.0.0")
++    got = []
++
++    class Queue:
++        put = staticmethod(got.append)
++
++    window = SimpleNamespace(
++        server_channel=channel, udp_fifo=Queue,
++        server_message_timer=SimpleNamespace(start=lambda: None),
++    )
++    for number in range(5):
++        channel.send_as_json({"n": number})
++    QTest.qWait(50)
++    if not channel.has_pending_datagrams():
++        pytest.skip("no multicast here")
++    MainWindow.server_message(window)
++    assert len(got) == 5
