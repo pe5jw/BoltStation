@@ -229,9 +229,9 @@ class StationServer:
                     "Geef elke pc een eigen computernaam."
                 )
         self._stations.append(station)
-        station.writer.write(_PING)  # het servericoon wordt meteen groen
         operator = f" ({station.operator})" if station.operator else ""
         self.tell(f"Station {station.name}{operator} {'opnieuw ' if again else ''}verbonden: {station.where()}.")
+        station.writer.write(_PING)  # het servericoon wordt meteen groen
 
     async def _listen(self, reader: asyncio.StreamReader, station: Station) -> None:
         while line := await asyncio.wait_for(reader.readline(), SILENCE):
