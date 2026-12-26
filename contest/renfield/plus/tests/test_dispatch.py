@@ -116,6 +116,18 @@ def test_isdupe_on_band(handler, app):
     assert other_band.responses[0]["isdupe"] is False
 
 
+@pytest.mark.parametrize(
+    ("logged", "radio", "dupe"),
+    [("SSB", "LSB", True), ("SSB", "USB", True), ("CW", "CW-U", True), ("CW", "USB", False)],
+)
+def test_isdupe_uses_the_logged_mode(handler, app, logged, radio, dupe):
+    """Not1MM logt SSB, maar vraagt met de stand van de radio."""
+    app.contest = SimpleNamespace(cabrillo_name="CQ-WW-CW", dupe_type=3)
+    handler.handle(packet(cmd="POST", **make_qso("PA1A", Band="14", Mode=logged)))
+    out = handler.handle(packet(cmd="ISDUPE", Call="PA1A", Band="14", Mode=radio, NetBiosName="s"))
+    assert out.responses[0]["isdupe"] is dupe
+
+
 def test_isdupe_type_5_uses_specific_check(handler, app):
     app.contest = SimpleNamespace(
         cabrillo_name="TEST", dupe_type=5,

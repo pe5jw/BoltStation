@@ -85,6 +85,8 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N12 | PACC: VO1, VO2, VY0, VY1 en VY2 zijn eigen multipliers naast VE1, VE2 enz. (regel 9.2, noot 1), en IT9, IG9 en TA1 tellen als Italië en Turkije, want ze staan niet op de DXCC-lijst (zelfde als Renfield-plus R5). |
 | N13 | Telling volgens de reglementen, nagerekend met de contestsimulator. WAG telt ook tijdens de contest per band en mode. JIDX telt vanuit Japan ook landen. EUHFC en SAC tellen geen multiplier uit een QSO zonder punten. REF telt Corsica mee, HA-DX geeft 2 punten voor /MM en /AM, LZ DX gebruikt de ontvangen zone en Stew Perry meet vanaf het midden van het vak. `lib/country_lists.py` kiest per contest de DXCC- of WAE-lijst (IT9, IG9, TA1, 4U1V). |
 | N14 | Operator wisselen (Ctrl+O / OPON) bij multi-op: spraakbestanden eerst uit BoltStation `data\dvk\<CALL>\` (en `letters`), daarna de gewone `data\dvk`. Not1MM zet de operator ook in `data\dvk\operator.txt`, zodat BoltStation's spraakgeheugen meewisselt. Is de operator de stationscall, dan gelden de gewone opnames. De ADIF-export bevat nu ook `OPERATOR`. |
+| N15 | CW via TCI met BoltStation: BoltStation noemt CW `CWU` of `CWL`. Not1MM herkende dat niet: `CW` typen veranderde de radio niet, en stond de radio al in CW, dan koos Not1MM de SSB-macro's en rapport 59. Nu zijn beide gewoon CW, en zet `CW` typen de radio in de zijband die hij het laatst gebruikte. |
+| N16 | Volgnummers bij multi-op met Renfield: wie een spot aanklikte of snel een roepnaam typte, kreeg het woord `REQUESTED` als gegeven nummer in het log, omdat Renfield het nummer net iets later stuurt. Nu komt het nummer alsnog in het veld zodra het er is. |
 
 ## Renfield (multi-op)
 
@@ -132,6 +134,16 @@ Aanpassing (R4): ARRL Field Day rekent volgens de regels (7 en 7.2): QSO-punten 
 voor zendvermogen, uit de vermogenscategorie: HIGH (meer dan 100 W) × 1, LOW en QRP × 2. De × 5 voor
 QRP op batterij of zonne-energie en de bonuspunten vul je zelf in op het ARRL-formulier. Het origineel
 vermenigvuldigde met het aantal band-mode-combinaties.
+
+Dupe-melding tussen werkplekken: Renfield-plus antwoordt nu ook in SSB goed als een andere werkplek het station al
+heeft. Not1MM vraagt met `LSB` of `USB`, maar in het log staat `SSB`. Alleen de melding was fout, de score niet.
+
+Cabrillo: spraak staat er als `PH` in, een lange lijst operators komt op meer `OPERATORS`-regels. Bij de PACC staat
+bij meer werkplekken achter elk QSO het zendernummer (reglement 11.10): 0, 1, 2, ... op volgorde van de computernaam.
+CQ WW CW, SSB en RTTY krijgen het zendernummer bij multi-one en multi-two. Bij multi-one is 0 het run-station en 1 het
+multiplier-station: Renfield-plus neemt de pc met de meeste QSO's in Run als run-station. Bij multi-two gaat het op
+volgorde van de computernaam. Bij het opslaan staat in het venster van Renfield welke pc welk nummer kreeg.
+Volgnummers staan bij de PACC als `001` in het log. Vul in Not1MM je adres in, want de PACC vraagt dat in de kop.
 
 ## Broncode en licentie
 

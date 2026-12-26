@@ -1,0 +1,14 @@
+[project]
+name = "suitetest"
+version = "0.1.0"
+description = "Start alle apps van de BoltContestSuite en speelt een PACC multi-multi na"
+requires-python = ">=3.12"
+dependencies = ["aiohttp", "numpy", "websockets"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "BLE", "SIM", "N"]
+ignore = ["S311", "S310"]  # verzonnen logs; alleen adressen op deze pc

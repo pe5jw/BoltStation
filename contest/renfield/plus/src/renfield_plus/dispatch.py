@@ -33,6 +33,14 @@ class Outcome:
     refresh: set[str] = field(default_factory=set)
 
 
+def _log_mode(mode) -> object:
+    """De mode zoals hij in het log staat. ISDUPE geeft de stand van de radio (LSB, USB, CW-U)."""
+    text = str(mode or "").strip().upper()
+    if text in ("LSB", "USB"):
+        return "SSB"
+    return "CW" if text.startswith("CW") else mode
+
+
 def _mhz_to_band(value) -> object:
     try:
         from renfield.lib.ham_utility import mhz_to_band  # pylint: disable=import-outside-toplevel
@@ -147,6 +155,7 @@ class PacketHandler:
         out.messages.append(f"Got LOG from {data.get('station', '')}")
 
     def _isdupe(self, data: dict, out: Outcome) -> None:
+        data = {**data, "Mode": _log_mode(data.get("Mode"))}
         contest = self.app.contest
         call, band, mode = data.get("Call"), data.get("Band"), data.get("Mode")
         isdupe = False
