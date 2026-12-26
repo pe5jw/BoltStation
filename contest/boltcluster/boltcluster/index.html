@@ -11,8 +11,8 @@
   header { display:flex; flex-wrap:wrap; align-items:center; gap:.8em 1.2em; padding:.7em 1em; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:2; }
   header h1 { font-size:1.1em; margin:0; letter-spacing:.04em; }
   header h1 b { color:var(--acc); }
-  main { display:grid; grid-template-columns: minmax(340px, 520px) 1fr; gap:1em; padding:1em; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  main { display:grid; grid-template-columns: clamp(340px, 38vw, 520px) minmax(0, 1fr); gap:1em; padding:1em; }
+  @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
   section, details.fold { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.8em 1em; margin-bottom:1em; }
   h2 { font-size:.85em; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 .6em; }
   .fold > summary { display:flex; align-items:center; gap:.6em; cursor:pointer; list-style:none; user-select:none; }
@@ -42,12 +42,17 @@
   .dot.on { background:var(--ok); }
   table { width:100%; border-collapse:collapse; font-size:.9em; }
   th, td { text-align:left; padding:.2em .4em; border-bottom:1px solid var(--line); white-space:nowrap; }
-  td.c { white-space:normal; color:var(--dim); }
+  td.c { color:var(--dim); }
+  /* Spotlijsten: vaste kolommen en een vaste hoogte, zodat er niets verspringt als er een spot bij komt */
+  .scroll table { table-layout:fixed; font-variant-numeric:tabular-nums; }
+  .scroll td, .scroll th { overflow:hidden; text-overflow:ellipsis; }
+  .scroll th { position:sticky; top:0; background:var(--panel); z-index:1; }
+  #counts { font-variant-numeric:tabular-nums; }
   tr.no td { opacity:.5; }
   .src { border:1px solid var(--line); border-radius:6px; padding:.5em .7em; margin:.5em 0; }
   .src .row { display:flex; gap:.5em; flex-wrap:wrap; align-items:center; }
   .row { display:flex; gap:.5em; flex-wrap:wrap; align-items:center; }
-  .scroll { max-height: 42vh; overflow:auto; }
+  .scroll { height: 36vh; min-height: 12em; overflow:auto; overflow-anchor:none; scrollbar-gutter:stable; }
   .hint { font-size:.85em; color:var(--dim); margin:.3em 0; }
   input[type=color] { width:2.4em; height:1.6em; border:none; background:none; padding:0; }
 </style>
@@ -131,12 +136,12 @@
 <div>
   <section>
     <h2><span data-t="Op de radio">Op de radio</span> <span class="dim" id="livecount"></span></h2>
-    <div class="scroll"><table><thead><tr><th>kHz</th><th>DX</th><th>Mode</th><th data-t="Spotter">Spotter</th><th data-t="Leeftijd">Leeftijd</th><th data-t="Commentaar">Commentaar</th></tr></thead><tbody id="live"></tbody></table></div>
+    <div class="scroll"><table style="min-width:40em"><colgroup><col style="width:6em"><col style="width:10em"><col style="width:4em"><col style="width:8em"><col style="width:5em"><col></colgroup><thead><tr><th>kHz</th><th>DX</th><th>Mode</th><th data-t="Spotter">Spotter</th><th data-t="Leeftijd">Leeftijd</th><th data-t="Commentaar">Commentaar</th></tr></thead><tbody id="live"></tbody></table></div>
   </section>
   <section>
     <h2 data-t="Binnengekomen">Binnengekomen</h2>
     <div class="row" style="margin-bottom:.4em"><input type="text" id="testline" placeholder="DX de PA1ABC: 14025.0 DL1XYZ CW 1234Z" style="flex:1"><button id="testbtn" data-t="testspot">testspot</button></div>
-    <div class="scroll"><table><thead><tr><th data-t="Tijd">Tijd</th><th>kHz</th><th>DX</th><th data-t="Land">Land</th><th>Mode</th><th data-t="Spotter">Spotter</th><th data-t="Bron">Bron</th><th></th><th data-t="Commentaar">Commentaar</th></tr></thead><tbody id="recent"></tbody></table></div>
+    <div class="scroll"><table style="min-width:58em"><colgroup><col style="width:5.8em"><col style="width:5.5em"><col style="width:9em"><col style="width:8.5em"><col style="width:3.8em"><col style="width:7em"><col style="width:5em"><col style="width:6.5em"><col></colgroup><thead><tr><th data-t="Tijd">Tijd</th><th>kHz</th><th>DX</th><th data-t="Land">Land</th><th>Mode</th><th data-t="Spotter">Spotter</th><th data-t="Bron">Bron</th><th></th><th data-t="Commentaar">Commentaar</th></tr></thead><tbody id="recent"></tbody></table></div>
   </section>
 </div>
 </main>
@@ -337,6 +342,20 @@ async function post(path, body) {
   const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) });
   return r.json();
 }
+// Lijst bijwerken zonder te springen: wie omlaag gescrold is, blijft op dezelfde regel staan.
+function fillRows(id, items, key, html) {
+  const body = $(id), box = body.closest(".scroll"), top = box.scrollTop;
+  const rows = [...body.rows];
+  const anchor = top > 0 ? rows.find((r) => r.offsetTop + r.offsetHeight > top + box.querySelector("thead").offsetHeight) : null;
+  const offset = anchor ? anchor.offsetTop - top : 0;
+  body.innerHTML = items.map(html).join("");
+  [...body.rows].forEach((r, i) => {
+    r.dataset.key = key(items[i]);
+    for (const td of r.cells) td.title = td.textContent; // de hele tekst van een afgekapte cel
+  });
+  const same = anchor && [...body.rows].find((r) => r.dataset.key === anchor.dataset.key);
+  if (same) box.scrollTop = same.offsetTop - offset;
+}
 async function refresh(first) {
   let s;
   try { s = await (await fetch("/api/state")).json(); } catch { $("tcistate").innerHTML = '<span class="bad">BoltCluster?</span>'; return; }
@@ -364,8 +383,8 @@ async function refresh(first) {
     if (el) el.innerHTML = `<span class="dot ${src.state === "verbonden" ? "on" : ""}"></span>${esc(src.state)} · ${src.lines} ${t("regels")} · ${src.spots} ${t("spots")}` + (src.error ? ` · <span class="warn">${esc(src.error)}</span>` : "");
   });
   $("livecount").textContent = s.live.length;
-  $("live").innerHTML = s.live.map((x) => `<tr><td>${x.khz.toFixed(1)}</td><td><b>${esc(x.dx)}</b></td><td>${x.mode}</td><td>${esc(x.spotter)}</td><td>${Math.floor(x.age / 60)}m</td><td class="c">${esc(x.comment)}</td></tr>`).join("");
-  $("recent").innerHTML = s.recent.map((x) => `<tr class="${x.ok ? "" : "no"}"><td>${x.t}</td><td>${x.khz.toFixed(1)}</td><td><b>${esc(x.dx)}</b></td><td>${esc(x.country)}</td><td>${x.mode}</td><td>${esc(x.spotter)}</td><td>${esc(x.source)}</td><td class="${x.ok ? "ok" : "bad"}">${x.ok ? "✓" : esc(x.reason)}</td><td class="c">${esc(x.comment)}</td></tr>`).join("");
+  fillRows("live", s.live, (x) => x.dx, (x) => `<tr><td>${x.khz.toFixed(1)}</td><td><b>${esc(x.dx)}</b></td><td>${x.mode}</td><td>${esc(x.spotter)}</td><td>${Math.floor(x.age / 60)}m</td><td class="c">${esc(x.comment)}</td></tr>`);
+  fillRows("recent", s.recent, (x) => [x.t, x.khz, x.dx, x.spotter].join("|"), (x) => `<tr class="${x.ok ? "" : "no"}"><td>${x.t}</td><td>${x.khz.toFixed(1)}</td><td><b>${esc(x.dx)}</b></td><td>${esc(x.country)}</td><td>${x.mode}</td><td>${esc(x.spotter)}</td><td>${esc(x.source)}</td><td class="${x.ok ? "ok" : "bad"}">${x.ok ? "✓" : esc(x.reason)}</td><td class="c">${esc(x.comment)}</td></tr>`);
 }
 $("save").onclick = async () => { readForm(); await post("/api/config", cfg); $("saved").textContent = t("opgeslagen"); setTimeout(() => ($("saved").textContent = ""), 2000); setTimeout(() => refresh(), 600); loadClusters(); };
 $("clear").onclick = () => post("/api/clear");
