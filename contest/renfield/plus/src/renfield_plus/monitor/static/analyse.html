@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loganalyse · Renfield-plus</title>
+<link rel="stylesheet" href="/static/monitor.css">
+<link rel="stylesheet" href="/static/analyse.css">
+</head>
+<body class="viz-root">
+<header class="top">
+  <nav class="views" aria-label="Pagina">
+    <a href="/">Overzicht</a><a href="/kaart">Alleen kaart</a><a href="/analyse" aria-current="page">Analyse</a>
+  </nav>
+  <div class="title">
+    <h1 id="contest">Loganalyse</h1>
+    <div class="sub">Bijgewerkt <span id="clock">–</span> UTC <span id="replay" class="badge" hidden>terugkijken</span> <span id="offline" class="badge warn" hidden>geen verbinding</span></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <form class="filters" id="filters" aria-label="Filter">
+    <label>Werkplek <select name="station"></select></label>
+    <label>Operator <select name="operator"></select></label>
+    <label>Band <select name="band"></select></label>
+    <label>Mode <select name="mode"></select></label>
+    <button type="reset" class="chip">Alles tonen</button>
+  </form>
+</header>
+<main class="analyse">
+  <section class="panel wide">
+    <div class="panel-head"><h2>Per uur</h2>
+      <div class="chips" id="metric" role="group" aria-label="Wat de balken tonen">
+        <button type="button" class="chip" data-metric="qsos">QSO's</button>
+        <button type="button" class="chip" data-metric="points">Punten</button>
+        <button type="button" class="chip" data-metric="mults">Nieuwe multipliers</button>
+      </div>
+      <span class="hint">Per klokuur (UTC); wijs een uur aan voor de details</span></div>
+    <div class="chart-wrap"><svg id="hours" role="img" aria-label="Aantal per uur"></svg><div class="tip" id="tip" hidden></div></div>
+  </section>
+  <section class="panel wide">
+    <div class="panel-head"><h2>Operators</h2></div>
+    <div class="scroll"><table class="tbl" id="operators"></table></div>
+  </section>
+  <section class="panel wide">
+    <div class="panel-head"><h2>Wie werkte wanneer</h2><span class="hint">QSO's per operator per uur (UTC); hoe lichter, hoe meer</span></div>
+    <div class="scroll"><table class="heat" id="heat"></table></div>
+  </section>
+  <section class="panel wide">
+    <div class="panel-head"><h2>Werkplekken</h2></div>
+    <div class="scroll"><table class="tbl" id="stations"></table></div>
+  </section>
+  <div class="stack">
+  <section class="panel">
+    <div class="panel-head"><h2>Banden en modes</h2></div>
+    <div class="scroll"><table class="tbl" id="bandmodes"></table></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Continenten</h2></div>
+    <div class="scroll"><table class="tbl" id="continents"></table></div>
+  </section>
+  </div>
+  <div class="stack">
+  <section class="panel">
+    <div class="panel-head"><h2>Pauzes</h2><span class="hint">Werkplek 30 minuten of langer zonder QSO; filtert alleen op werkplek</span></div>
+    <div class="scroll tall"><table class="tbl" id="pauses"></table></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Meest gewerkte landen</h2></div>
+    <div class="scroll"><table class="tbl" id="countries"></table></div>
+  </section>
+  </div>
+  <p class="foot wide">Actieve tijd telt de tijd tussen QSO's, zonder stiltes van 30 minuten of langer. Een dubbel station geeft geen punten. <span id="mult-note"></span></p>
+</main>
+<script src="/static/analyse.js"></script>
+</body>
+</html>

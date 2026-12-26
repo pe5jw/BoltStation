@@ -15,6 +15,7 @@ from importlib import resources
 
 from aiohttp import web
 
+from .analysis import Analysis
 from .data import MonitorData
 
 log = logging.getLogger("renfield_plus.monitor")
@@ -35,6 +36,7 @@ def _static(name: str) -> tuple[bytes, str] | None:
 
 def make_app(app) -> web.Application:
     data = MonitorData(app)
+    analysis = Analysis(data)
 
     def as_json(payload) -> web.Response:
         return web.Response(text=json.dumps(payload, separators=(",", ":")), content_type="application/json",
@@ -45,6 +47,10 @@ def make_app(app) -> web.Application:
 
     async def index(_request):
         body, ctype = _static("index.html")
+        return web.Response(body=body, content_type=ctype)
+
+    async def analyse(_request):
+        body, ctype = _static("analyse.html")
         return web.Response(body=body, content_type=ctype)
 
     async def static(request):
@@ -67,6 +73,10 @@ def make_app(app) -> web.Application:
     async def activity(_request):
         return as_json(await run(data.activity))
 
+    async def analysis_json(request):
+        chosen = {name: request.query.get(name, "") for name in ("station", "operator", "band", "mode")}
+        return as_json(await run(analysis.report, chosen))
+
     @web.middleware
     async def read_only(request, handler):
         if request.method not in ("GET", "HEAD"):
@@ -78,10 +88,12 @@ def make_app(app) -> web.Application:
     web_app = web.Application(middlewares=[read_only])
     web_app.router.add_get("/", index)
     web_app.router.add_get("/kaart", index)
+    web_app.router.add_get("/analyse", analyse)
     web_app.router.add_get("/static/{name}", static)
     web_app.router.add_get("/api/state", state)
     web_app.router.add_get("/api/qsos", qsos)
     web_app.router.add_get("/api/activity", activity)
+    web_app.router.add_get("/api/analysis", analysis_json)
     return web_app
 
 

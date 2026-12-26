@@ -350,6 +350,79 @@ def count_mults(app, rule: Rule) -> int:
     return total
 
 
+def _pacc(app) -> str:
+    module = app.contest
+    return module.DUTCH_MULT_SQL if module.im_dutch(app) else module.FOREIGN_MULT_SQL
+
+
+_CALLS = (Mult("Call", "contest"),)
+_PREFIXES = (Mult("WPXPrefix", "contest"),)
+_SECTIONS = (Mult("Sect", "contest"),)
+_SECTIONS_PER_BAND = (Mult(_when("Sect <> 'DX'", "Sect")),)
+_GRIDS_PER_BAND = (Mult(_when("typeof(NR) = 'text'", "NR")),)
+# Contests waarvan de plug-in zelf goed telt. Alleen de analyse gebruikt deze regels, om te weten
+# welk QSO de multiplier gaf; test_analysis.py bewaakt dat het totaal gelijk is aan de score.
+PLUGIN_MULTS: dict[str, tuple[Mult, ...]] = {
+    "ari_40_80": (Mult("Exchange1", "band+mode"),),
+    "arrl_ss_cw": _SECTIONS,
+    "arrl_ss_phone": _SECTIONS,
+    "arrl_vhf_jan": _GRIDS_PER_BAND,
+    "arrl_vhf_jun": _GRIDS_PER_BAND,
+    "arrl_vhf_sep": _GRIDS_PER_BAND,
+    "cq_wpx_cw": _PREFIXES,
+    "cq_wpx_rtty": _PREFIXES,
+    "cq_wpx_ssb": _PREFIXES,
+    "cwo": _CALLS,
+    "cwt": _CALLS,
+    "icwc_mst": _CALLS,
+    "k1usn_sst": _SECTIONS_PER_BAND,
+    "labre_rs_digi": (Mult(_when("typeof(NR) = 'text'", "substr(NR, 1, 2)")),),
+    "naqp_cw": _SECTIONS_PER_BAND,
+    "naqp_rtty": _SECTIONS_PER_BAND,
+    "naqp_ssb": _SECTIONS_PER_BAND,
+    "pacc": (Mult(_pacc, "band+mode"),),
+    "phone_weekly_test": _SECTIONS_PER_BAND,
+    "vhf_sprint": _GRIDS_PER_BAND,
+    "weekly_rtty": _CALLS,
+}
+
+
+def mults_of(app) -> tuple[Mult, ...]:
+    """De multiplierregels van de gekozen contest; leeg als die er niet zijn."""
+    module, name = getattr(app, "contest", None), getattr(app, "active_contest", "") or ""
+    if module is None:
+        return ()
+    definition = getattr(module, "contest", None)  # zie not1mm_contests
+    if definition is not None:
+        return tuple(definition.mults)
+    rule = RULES.get(name)
+    return (rule.mults if rule else ()) or PLUGIN_MULTS.get(name, ())
+
+
+def new_mults(app) -> dict[int, int]:
+    """Per rowid hoeveel nieuwe multipliers dat QSO gaf, over alle werkplekken samen."""
+    mults = mults_of(app)
+    if not mults:
+        return {}
+    keys = ", ".join(
+        f"(({mult.key(app) if callable(mult.key) else mult.key}) || '|' || {_PER[mult.per]}) as k{i}"
+        for i, mult in enumerate(mults)
+    )
+    rows = app.database.exec_sql_mult(
+        f"select rowid as r, {keys} from dxlog "  # noqa: S608
+        f"where ContestName = '{app.database.current_contest}' COLLATE NOCASE order by TS, rowid"
+    )
+    seen: list[set] = [set() for _ in mults]
+    found: dict[int, int] = {}
+    for row in rows:
+        for i, known in enumerate(seen):
+            key = row[f"k{i}"]
+            if key is not None and key not in known:
+                known.add(key)
+                found[row["r"]] = found.get(row["r"], 0) + 1
+    return found
+
+
 def _points(app) -> int:
     return int((app.database.fetch_points() or {}).get("Points") or 0)
 
