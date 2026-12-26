@@ -27,9 +27,12 @@ import threading
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
 
+from renfield_plus.db import TEST_ID
+
 log = logging.getLogger(__name__)
 
 DEFAULT_PORT = 12060
+TEST_APP = "N1MM-TEST"  # afzender van --n1mm-test
 
 # XML-veld van N1MM -> kolom in DXLOG (de overige velden heten hetzelfde, op hoofdletters na).
 _RENAME = {
@@ -205,6 +208,7 @@ class N1MMTranslator:
         self.plugin: str | None = None
         self.contest_name = ""  # ContestName in DXLOG
         self.mycall = ""
+        self.testing = False  # er zijn proefpakketten van --n1mm-test binnen
         self.messages: list[str] = []
 
     def _contest(self, fields: dict) -> list[dict]:
@@ -229,6 +233,15 @@ class N1MMTranslator:
     def translate(self, kind: str, fields: dict, contest_name: str) -> list[dict]:
         """Renfield-pakketten voor één N1MM-pakket (soms een lege lijst)."""
         lower = {k.lower(): v for k, v in fields.items()}
+        test = lower.get("app") == TEST_APP
+        if test:
+            self.testing = True
+            if lower.get("id"):  # herkenbaar in de database, zodat ze weer weg kunnen
+                fields = {k: TEST_ID + v if k.lower() == "id" else v for k, v in fields.items()}
+                lower["id"] = TEST_ID + lower["id"]
+        elif self.testing:
+            self.testing = False
+            return [{"cmd": "CLEAR_TEST"}, *self.translate(kind, fields, contest_name)]
         if kind in ("contactinfo", "contactreplace"):
             packets = self._contest(fields)
             if lower.get("mycall"):
@@ -325,8 +338,10 @@ class N1MMListener:
         if t.plugin is None and t.contest_name and self.app is not None:
             # Geen plug-in: de QSO's staan onder de N1MM-naam, laat de monitor die tonen.
             self.app.database.current_contest = t.contest_name
-        if t.mycall and self.app is not None and not (getattr(self.app, "station", None) or {}).get("Call"):
-            self.app.station = {"Call": t.mycall}
+        if t.mycall and self.app is not None:
+            station = getattr(self.app, "station", None) or {}
+            if set(station) <= {"Call"} and station.get("Call") != t.mycall:  # niet van een Not1MM-master
+                self.app.station = {"Call": t.mycall}
         for message in t.messages:
             self._note(message)
         t.messages.clear()

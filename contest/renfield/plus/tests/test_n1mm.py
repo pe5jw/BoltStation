@@ -163,7 +163,7 @@ def test_end_to_end_into_database_dedupes_and_deletes(db):
     fixed, _ = n1mm_sim.contactinfo(rnd, "RUN", "PE5JW", datetime.now(UTC), root="contactreplace",
                                     qso_id=fields["ID"], call="PA0FIX")
     listener.handle(fixed)
-    listener.handle(n1mm_sim._xml("contactdelete", {"app": "N1MM", "StationName": "MULT", "ID": f2["ID"]}))
+    listener.handle(n1mm_sim._xml("contactdelete", {"app": n1mm.TEST_APP, "StationName": "MULT", "ID": f2["ID"]}))
     app.server_message()
     assert [r[0] for r in rows(db)] == ["PA0FIX"]
 

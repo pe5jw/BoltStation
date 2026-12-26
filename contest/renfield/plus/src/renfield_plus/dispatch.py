@@ -70,6 +70,7 @@ class PacketHandler:
             "CONTACTCHANGED": self._contact_changed,
             "NEWDB": self._newdb,
             "CURRENT_CONTEST": self._current_contest,
+            "CLEAR_TEST": self._clear_test,
         }
 
     # ------------------------------------------------------------- toegang
@@ -243,6 +244,13 @@ class PacketHandler:
         out.refresh |= {"contest", "contacts", "scoring"}
         out.messages.append(f"Active contest set to {name}")
         self._ack(out, "NEWDB", data.get("NetBiosName"), data.get("ID"))
+
+    def _clear_test(self, _data: dict, out: Outcome) -> None:
+        """De echte N1MM begint: weg met de proef-QSO's."""
+        self.app.database.delete_test_contacts()
+        self.app.operators_seen.clear()
+        out.refresh |= {"contacts", "scoring", "operators"}
+        out.messages.append("N1MM: de proef-QSO's zijn gewist.")
 
     def _current_contest(self, data: dict, out: Outcome) -> None:
         name = data.get("ContestName", "")

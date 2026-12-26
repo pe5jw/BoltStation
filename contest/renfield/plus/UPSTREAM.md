@@ -9,6 +9,7 @@ Gebaseerd op renfield **26.10.4** (vastgelegd in `tests/upstream_fingerprint.jso
 | `DataBase` | `SafeDataBase` erft ervan en overschrijft alle methoden met SQL en invoer | Injectie, ACK-na-succes, upsert |
 | `Application.server_message` | `PlusApplication` vervangt de methode | Alle pakketverwerking staat hierin |
 | `Application.database` | Na `super().__init__()` vervangen door `SafeDataBase` | Zodat alles (ook plug-ins) de veilige versie gebruikt |
+| De multicast-socket in `Application.__init__` | Via `network.tolerant_socket` een eigen socketklasse | Starten zonder netwerk, en een netwerkkaart kiezen |
 | `Application.log_info` | Regels bufferen, één keer per tik tekenen, max. 300 | CPU bij drukte |
 | `Application.update_contacts_window`, `update_scoring_window` | Rekenen in een achtergrond-thread met een eigen lezer (`SafeDataBase.reader()`), daarna `ContactsInfo.on_update` en `ScoringInfo.on_update` van upstream met de uitkomst | Bij 50.000 QSO's kostte dat 170 ms per verversing in de interface |
 | Plug-ins: `cabrillo_name`, `dupe_type`, `show_mults`, `calc_score` | `scoring.load_contest` zet eigen regels in een kopie van de plug-in; Cabrillo blijft van upstream | Tellen over alle werkplekken; namen gelijk aan Not1MM |

@@ -44,6 +44,9 @@ LEGACY_NULL_ID = "0" * 32
 CACHE_LIMIT = 4096
 
 
+TEST_ID = "n1mmtest-"
+
+
 class BatchAborted(sqlite3.Error):
     """SQLite heeft de lopende batch-transactie zelf afgebroken."""
 
@@ -458,6 +461,11 @@ class SafeDataBase(DataBase):
         except sqlite3.Error as exception:
             log.error("delete_contact: %s", exception)
             return False
+
+    def delete_test_contacts(self) -> None:
+        """Wis de proef-QSO's van ``--n1mm-test`` (te herkennen aan hun ID)."""
+        with self._write() as conn:
+            conn.execute("DELETE FROM DXLOG WHERE ID LIKE ?;", (TEST_ID + "%",))
 
     def get_next_sn(self, call: str, request: str | None = None) -> int | None:
         """Geef het volgende serienummer (atomair).

@@ -1,7 +1,7 @@
 ﻿# Snelkoppelingen voor BoltStation en de BoltContestSuite (Windows).
 #
 #   .\snelkoppelingen.ps1 [-Dir C:\BoltStation] [-GeenBureaublad] [-Verwijder]
-#   (of dubbelklik snelkoppelingen.cmd naast BoltStation)
+#   (of dubbelklik snelkoppelingen.cmd naast BoltStation, of in de map van Not1MM-plus of Renfield-plus)
 #
 # Zoekt in de BoltStation-map (standaard: de map van dit script, dus waar je de releasezip ook
 # uitpakt; anders C:\BoltStation) en in de map daarnaast naar:
@@ -23,7 +23,7 @@ $ErrorActionPreference = "Stop"
 $Programs = [Environment]::GetFolderPath("Programs")
 $Desktop  = [Environment]::GetFolderPath("Desktop")      # ook als die "Bureaublad" heet of in OneDrive staat
 $Folder   = Join-Path $Programs "BoltContestSuite"
-$Names    = "BoltStation", "Contest starten", "Not1MM-plus", "Renfield-plus", "BoltCluster", "Not1MM", "Renfield"   # laatste twee: oude namen
+$Names    = "BoltStation", "Contest starten", "Not1MM-plus", "Renfield-plus", "Renfield-plus (N1MM)", "BoltCluster", "Not1MM", "Renfield"   # laatste twee: oude namen
 
 if ($Verwijder) {
     if (Test-Path $Folder) { Remove-Item -Recurse -Force $Folder }
@@ -34,7 +34,13 @@ if ($Verwijder) {
 
 if (-not $Dir) {
     $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-    # in de repo staat dit script in scripts\; in het releasepakket naast start.cmd
+    # in de repo staat dit script in scripts\; in het releasepakket naast start.cmd, en in de zips van
+    # Not1MM-plus en Renfield-plus naast het programma: dan is de map erboven de gezamenlijke map
+    if ((Test-Path (Join-Path $here "not1mm-plus.exe")) -or (Test-Path (Join-Path $here "renfield-plus.exe"))) {
+        $here = Split-Path -Parent $here
+        $bolt = Join-Path $here "BoltStation"
+        if (-not (Test-Path (Join-Path $here "frontend\BoltStation.exe")) -and (Test-Path (Join-Path $bolt "frontend\BoltStation.exe"))) { $here = $bolt }
+    }
     foreach ($d in $here, "C:\BoltStation") {
         if ((Test-Path (Join-Path $d "frontend\BoltStation.exe")) -or (Test-Path (Join-Path $d "boltcluster\boltcluster.exe")) -or
             (Test-Path (Join-Path $d "not1mm*")) -or (Test-Path (Join-Path $d "renfield*"))) { $Dir = $d; break }
@@ -112,12 +118,14 @@ function Link($name, $target, $arguments, $workdir, $icon, $description, $minimi
 }
 
 if ($BS) { Link "BoltStation" $BS $null (Split-Path $BS) $BS "Hermes-Lite 2 bediening" $false }
-if ($BS -or $N1 -or $BC) {
+if (@($BS, $N1, $BC | Where-Object { $_ }).Count -ge 2) {   # met één programma valt er niets samen te starten
     $icon = if ($BS) { $BS } elseif ($N1) { $N1 } else { $BC }
     Link "Contest starten" $env:ComSpec "/c `"$StartCmd`"" $Dir $icon "BoltStation, BoltCluster en Not1MM-plus in één keer" $true
 }
 if ($N1) { Link "Not1MM-plus" $N1 $null (Split-Path $N1) $N1 "Contestlogger (BoltStation-build)" $false }
 if ($RF) { Link "Renfield-plus" $RF $null (Split-Path $RF) $RF "Multi-op logserver (Renfield met BoltStation-verbeteringen)" $false }
+# Alleen in het Startmenu: wie geen N1MM gebruikt heeft hem niet nodig op het bureaublad
+if ($RF) { Link "Renfield-plus (N1MM)" $RF "--n1mm --monitor 0.0.0.0 8100" (Split-Path $RF) $RF "Contest-monitor voor een N1MM Logger+-netwerk" $false }
 if ($BC) { Link "BoltCluster" $BC $null (Split-Path $BC) $BC "DX-spots naar BoltStation en Not1MM-plus" $false }
 
 # De oude losse snelkoppeling uit install.ps1 zit nu in de map; oude namen zonder -plus weg
@@ -128,7 +136,7 @@ foreach ($old in "Not1MM", "Renfield") {
 }
 
 if (-not $GeenBureaublad) {
-    foreach ($n in $made) { Copy-Item -Force (Join-Path $Folder "$n.lnk") (Join-Path $Desktop "$n.lnk") }
+    foreach ($n in $made | Where-Object { $_ -ne "Renfield-plus (N1MM)" }) { Copy-Item -Force (Join-Path $Folder "$n.lnk") (Join-Path $Desktop "$n.lnk") }
     Write-Host "   ook op het bureaublad"
 }
 

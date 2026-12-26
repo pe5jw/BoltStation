@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [scripts/install.ps1, .github/workflows/install-test.yml]
+    paths: [scripts/install.ps1, scripts/snelkoppelingen.ps1, .github/workflows/install-test.yml]
 
 jobs:
   contest:
@@ -41,3 +41,38 @@ jobs:
           .\scripts\install.ps1 -ContestOnly -Renfield -ForceContest -Dir "$env:RUNNER_TEMP\bs"
           if (-not (Test-Path "$env:RUNNER_TEMP\bs\boltcluster\data\blijft.txt")) { throw "data-map is weg" }
           & "$env:RUNNER_TEMP\bs\boltcluster\boltcluster.exe" --version
+
+  # Alleen de monitor voor N1MM: verder niets installeren, en een draaiende BoltStation met rust laten
+  renfield:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install.ps1 -RenfieldOnly
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\Radio"
+          New-Item -ItemType Directory -Force "$d\frontend" | Out-Null
+          Copy-Item "$env:WINDIR\System32\ping.exe" "$d\frontend\BoltStation.exe"
+          $p = Start-Process "$d\frontend\BoltStation.exe" -ArgumentList "-t", "127.0.0.1" -PassThru -WindowStyle Hidden
+          .\scripts\install.ps1 -RenfieldOnly -Dir $d
+          if ($p.HasExited) { throw "BoltStation is gestopt" }
+          Stop-Process $p -Force; Start-Sleep 1
+          Remove-Item -Recurse -Force "$d\frontend"
+          if (-not (Test-Path "$d\renfield-plus\renfield-plus.exe")) { throw "geen renfield-plus" }
+          foreach ($n in "not1mm-plus", "boltcluster", "engine") { if (Test-Path "$d\$n") { throw "$n hoort er niet te zijn" } }
+      - name: Snelkoppelingen vanuit de map van Renfield-plus
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\Radio"
+          Copy-Item scripts\snelkoppelingen.ps1 "$d\renfield-plus"
+          & "$d\renfield-plus\snelkoppelingen.ps1" -Verwijder
+          & "$d\renfield-plus\snelkoppelingen.ps1"
+          $menu = Join-Path ([Environment]::GetFolderPath("Programs")) "BoltContestSuite"
+          $s = (New-Object -ComObject WScript.Shell).CreateShortcut("$menu\Renfield-plus (N1MM).lnk")
+          Write-Host "$($s.TargetPath) $($s.Arguments)"
+          if ($s.Arguments -ne "--n1mm --monitor 0.0.0.0 8100" -or -not (Test-Path $s.TargetPath)) { throw "snelkoppeling klopt niet" }
+          if (Test-Path "$menu\Contest starten.lnk") { throw "Contest starten hoort er niet te zijn" }
+          if (Test-Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "Renfield-plus (N1MM).lnk")) { throw "hoort niet op het bureaublad" }

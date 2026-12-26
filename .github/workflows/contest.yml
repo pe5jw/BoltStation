@@ -54,9 +54,9 @@ jobs:
           c=""; [ "$APP" = renfield ] && c="-c contest/renfield/constraints.txt"  # vaste versies
           python -m pip install -q $c ./src pyinstaller
           if [ "$APP" = not1mm ]; then
-            # N17: het venster mag niet op rotor, opzoekdienst of cluster wachten (vooral op Windows); N19: volgnummers; N20: XML-pakketten; N21: flrig en rigctld
+            # N17: het venster mag niet op rotor, opzoekdienst of cluster wachten (vooral op Windows); N19: volgnummers; N20: XML-pakketten; N21: flrig en rigctld; N22: BoltStation zoeken
             python -m pip install -q pytest
-            NOT1MM_HOME="$RUNNER_TEMP/not1mm-test" QT_QPA_PLATFORM=offscreen python -m pytest -q -s -p no:cacheprovider src/test/responsive_tests.py src/test/server_serial_wait_tests.py src/test/xml_packet_tests.py src/test/radio_queue_tests.py
+            NOT1MM_HOME="$RUNNER_TEMP/not1mm-test" QT_QPA_PLATFORM=offscreen python -m pytest -q -s -p no:cacheprovider src/test/responsive_tests.py src/test/server_serial_wait_tests.py src/test/xml_packet_tests.py src/test/radio_queue_tests.py src/test/boltstation_search_tests.py
             # De contestlijst komt uit plugins/*.py op schijf (glob); --collect-data neemt geen .py mee.
             sep=":"; [ "$RUNNER_OS" = Windows ] && sep=";"
             python -m PyInstaller --noconfirm --clean --log-level WARN --name "$PKG" --windowed --paths contest \
@@ -88,6 +88,9 @@ jobs:
           cp contest/LEES-MIJ.md "dist/$PKG/LEES-MIJ.md"
           cp docs/handleiding/contest.md "dist/$PKG/HANDLEIDING.md"
           if [ "$APP" = renfield ]; then cp contest/renfield/N1MM-KOPPELEN.md "dist/$PKG/"; fi
+          # snelkoppelingen ook zonder BoltStation-pakket
+          if [ "$RUNNER_OS" = Windows ]; then cp scripts/snelkoppelingen.ps1 scripts/snelkoppelingen.cmd "dist/$PKG/"
+          else install -m 755 scripts/linux/snelkoppelingen.sh "dist/$PKG/"; fi
           # licenties van alles wat PyInstaller meeneemt. dicttoxml is GPL versie 2 en mag niet samen met
           # GPL versie 3 (PyQt6) in één programma: Not1MM gebruikt het niet meer (N20), Renfield nooit.
           if [ "$APP" = not1mm ]; then
@@ -178,6 +181,7 @@ jobs:
           cp -r "contest/$APP" contest/licenses contest/LICENSE contest/README.md contest/LEES-MIJ.md contest/fetch.sh contest/migrate_data.py "bron/$name/contest/"
           mkdir -p "bron/$name/scripts/ci" "bron/$name/.github/workflows" "bron/$name/docs/handleiding"
           cp scripts/ci/third-party.py "bron/$name/scripts/ci/"
+          cp -r scripts/linux scripts/snelkoppelingen.ps1 scripts/snelkoppelingen.cmd "bron/$name/scripts/"
           cp .github/workflows/contest.yml "bron/$name/.github/workflows/"
           cp docs/handleiding/contest.md "bron/$name/docs/handleiding/"
           cp "dist/$PKG/BRON.txt" "bron/$name/"

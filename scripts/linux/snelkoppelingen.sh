@@ -34,7 +34,7 @@ ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
 BIN_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/boltstation"
 DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || true)"
 [[ -n "$DESKTOP_DIR" && "$DESKTOP_DIR" != "$HOME" ]] || DESKTOP_DIR="$HOME/Desktop"
-IDS=(boltstation boltcontest-start boltcontest-not1mm boltcontest-renfield boltcontest-boltcluster)
+IDS=(boltstation boltcontest-start boltcontest-not1mm boltcontest-renfield boltcontest-renfield-n1mm boltcontest-boltcluster)
 
 if [[ $REMOVE -eq 1 ]]; then
   for id in "${IDS[@]}"; do rm -f "$APPS_DIR/$id.desktop" "$DESKTOP_DIR/$id.desktop"; done
@@ -48,6 +48,11 @@ fi
 # ── BoltStation-map zoeken ────────────────────────────────────────────────
 if [[ -z "$DIR" ]]; then
   here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+  # uit het pakket van Not1MM-plus of Renfield-plus: de map erboven is de gezamenlijke map
+  if [[ -f "$here/not1mm-plus" || -f "$here/renfield-plus" ]]; then
+    here="$(dirname "$here")"
+    [[ ! -x "$here/start.sh" && -x "$here/BoltStation/start.sh" ]] && here="$here/BoltStation"
+  fi
   for d in "$here" "$HOME/BoltStation" "$HOME/boltstation" /opt/boltstation /opt/BoltStation; do
     if [[ -x "$d/start.sh" || -d "$d/not1mm" || -d "$d/not1mm-plus" || -d "$d/renfield" || -d "$d/renfield-plus" || -d "$d/boltcluster" ]]; then DIR="$d"; break; fi
   done
@@ -149,14 +154,14 @@ chmod +x "$BIN_DIR/contest-start.sh"
 
 # ── .desktop-bestanden ────────────────────────────────────────────────────
 made=()
-write_desktop() {   # write_desktop <id> <naam> <omschrijving> <exec> <icoon> <werkmap>
+write_desktop() {   # write_desktop <id> <naam> <omschrijving> <exec> <icoon> <werkmap> [argumenten]
   local id="$1" f="$APPS_DIR/$1.desktop"
   cat > "$f" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$2
 Comment=$3
-Exec="$4"
+Exec="$4"${7:+ $7}
 Path=$6
 Icon=$5
 Categories=HamRadio;Network;
@@ -169,11 +174,13 @@ EOF
 }
 
 [[ -n "$BS" ]] && write_desktop boltstation "BoltStation" "Hermes-Lite 2 bediening" "$BS" "$ICON_BS" "$DIR"
-if [[ -n "$BS$BC$N1" ]]; then
+programs=0; for p in "$BS" "$BC" "$N1"; do [[ -n "$p" ]] && programs=$((programs + 1)); done
+if [[ $programs -ge 2 ]]; then   # met één programma valt er niets samen te starten
   write_desktop boltcontest-start "Contest starten" "BoltStation, BoltCluster en Not1MM-plus in één keer" "$BIN_DIR/contest-start.sh" "$ICON_BS" "$DIR"
 fi
 [[ -n "$N1" ]] && write_desktop boltcontest-not1mm "Not1MM-plus" "Contestlogger (BoltStation-build)" "$N1" "$ICON_N1" "$(dirname "$N1")"
 [[ -n "$RF" ]] && write_desktop boltcontest-renfield "Renfield-plus" "Multi-op logserver (Renfield met BoltStation-verbeteringen)" "$BIN_DIR/renfield-terminal.sh" "$ICON_RF" "$(dirname "$RF")"
+[[ -n "$RF" ]] && write_desktop boltcontest-renfield-n1mm "Renfield-plus (N1MM)" "Contest-monitor voor een N1MM Logger+-netwerk" "$BIN_DIR/renfield-terminal.sh" "$ICON_RF" "$(dirname "$RF")" "--n1mm --monitor 0.0.0.0 8100"
 [[ -n "$BC" ]] && write_desktop boltcontest-boltcluster "BoltCluster" "DX-spots naar BoltStation en Not1MM-plus" "$BC" "$ICON_BC" "$(dirname "$BC")"
 
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$APPS_DIR" || true
@@ -181,6 +188,7 @@ command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q
 if [[ $DESKTOP_TOO -eq 1 ]]; then
   if mkdir -p "$DESKTOP_DIR" 2>/dev/null; then
     for id in "${made[@]}"; do
+      [[ "$id" == boltcontest-renfield-n1mm ]] && continue   # alleen in het menu
       cp "$APPS_DIR/$id.desktop" "$DESKTOP_DIR/$id.desktop"
       chmod +x "$DESKTOP_DIR/$id.desktop"
       # GNOME/Nautilus en XFCE starten een bureaublad-snelkoppeling pas als hij "vertrouwd" is

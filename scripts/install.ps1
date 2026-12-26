@@ -2,6 +2,7 @@
 #
 #   .\scripts\install.ps1 [-Dir C:\BoltStation] [-Port 4040] [-EngineOnly] [-AppOnly] [-ForceEngine]
 #                         [-NoContest] [-ContestOnly] [-ForceContest] [-GeenBureaublad] [-Voice] [-NoVoice] [-Renfield]
+#                         [-RenfieldOnly]
 #
 # De engine wordt alleen opnieuw gebouwd als engine.lock of engine-patches\ veranderd
 # zijn sinds de vorige keer (of met -ForceEngine). -AppOnly slaat de engine altijd over.
@@ -15,7 +16,8 @@
 #    Not1MM-plus en BoltCluster in <Dir>\not1mm-plus en \boltcluster.
 #    Renfield-plus (<Dir>\renfield-plus) is een optie: alleen met -Renfield, want die hoeft maar op
 #    één pc (de master of een server). Ook bijwerken alleen met -Renfield.
-#    -ContestOnly: alleen stap 6 (engine en app blijven zoals ze zijn).
+#    -ContestOnly: alleen stap 6 (engine en app blijven zoals ze zijn en blijven draaien).
+#    -RenfieldOnly: alleen Renfield-plus, bv. op een pc die alleen een N1MM Logger+-netwerk volgt.
 #    Alleen opnieuw gebouwd als hun bron in de repo veranderd is (of met -ForceContest).
 #    De data-map van elk programma blijft staan.
 # 7. BoltVoice (Chatterbox-spraak voor de DVK-macro's), alleen op verzoek: -Voice.
@@ -35,7 +37,8 @@ param(
     [switch]$GeenBureaublad,
     [switch]$Voice,
     [switch]$NoVoice,
-    [switch]$Renfield
+    [switch]$Renfield,
+    [switch]$RenfieldOnly
 )
 $ErrorActionPreference = "Stop"
 
@@ -54,7 +57,11 @@ function Run($exe, [string[]]$argv) {
 }
 
 if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64") { throw "Alleen Windows x64 wordt ondersteund." }
-if ($ContestOnly -and ($NoContest -or $EngineOnly -or $AppOnly)) { throw "-ContestOnly gaat niet samen met -NoContest, -EngineOnly of -AppOnly." }
+if ($RenfieldOnly) {
+    if ($Voice) { throw "-RenfieldOnly gaat niet samen met -Voice." }
+    $ContestOnly = $true; $Renfield = $true; $NoVoice = $true
+}
+if ($ContestOnly -and ($NoContest -or $EngineOnly -or $AppOnly)) { throw "-ContestOnly (of -RenfieldOnly) gaat niet samen met -NoContest, -EngineOnly of -AppOnly." }
 if ($AppOnly -and ($EngineOnly -or $ForceEngine)) { throw "-AppOnly gaat niet samen met -EngineOnly of -ForceEngine." }
 
 $Publish  = Join-Path $Dir "engine\publish"
@@ -88,8 +95,11 @@ Write-Host "map: $Dir   poort: $Port   engine: $EngineRef"
 if (-not $ContestOnly) { "engine", "frontend", "config" | ForEach-Object { New-Item -ItemType Directory -Force -Path (Join-Path $Dir $_) | Out-Null } }
 
 # Draaiende BoltStation/engine houdt bestanden vast; eerst netjes stoppen.
-$running = Get-Process -Name "BoltStation", "StationEngine" -ErrorAction SilentlyContinue |
-    Where-Object { $_.Path -and $_.Path.StartsWith($Dir, [StringComparison]::OrdinalIgnoreCase) }
+# Met -ContestOnly blijven die bestanden zoals ze zijn, dus dan mag BoltStation doordraaien.
+$running = if ($ContestOnly) { $null } else {
+    Get-Process -Name "BoltStation", "StationEngine" -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -and $_.Path.StartsWith($Dir, [StringComparison]::OrdinalIgnoreCase) }
+}
 if ($running) {
     Write-Host "   BoltStation draait nog; wordt gestopt" -ForegroundColor Yellow
     $running | Stop-Process -Force
@@ -215,7 +225,7 @@ if exist "frontend\BoltStation.exe" (
 if ($NoContest -or $EngineOnly) {
     Write-Host "── 6/6 BoltContestSuite overgeslagen" -ForegroundColor Yellow
 } else {
-    Write-Host "── 6/6 BoltContestSuite (Not1MM-plus, BoltCluster$(if ($Renfield) { ', Renfield-plus' }))" -ForegroundColor Yellow
+    Write-Host "── 6/6 BoltContestSuite ($(if ($RenfieldOnly) { 'alleen Renfield-plus' } else { "Not1MM-plus, BoltCluster$(if ($Renfield) { ', Renfield-plus' })" }))" -ForegroundColor Yellow
     # Python 3.11 of nieuwer: liefst via de py-launcher
     $Py = $null
     $oldEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
@@ -294,6 +304,7 @@ if ($NoContest -or $EngineOnly) {
             @{ name = "renfield-plus"; exe = "renfield-plus"; up = "renfield";    src = @("contest\renfield", "contest\migrate_data.py") },
             @{ name = "boltcluster";   exe = "boltcluster";   up = "boltcluster"; src = @("contest\boltcluster") }
         )
+        if ($RenfieldOnly) { $apps = @($apps | Where-Object { $_.name -eq "renfield-plus" }) }
         foreach ($a in $apps) {
             $app = $a.name
             $up = $a.up
@@ -475,7 +486,7 @@ if (-not $EngineOnly) {
 
 if (-not $ContestOnly) { Write-Host "`nKlaar. Starten: $Dir\start.bat of via het Startmenu." -ForegroundColor Green } else { Write-Host "`nKlaar." -ForegroundColor Green }
 if (-not $NoContest -and -not $EngineOnly) {
-    Write-Host "Contest-programma's: $Dir\not1mm-plus\not1mm-plus.exe, $Dir\boltcluster\boltcluster.exe" -ForegroundColor Green
+    if (-not $RenfieldOnly) { Write-Host "Contest-programma's: $Dir\not1mm-plus\not1mm-plus.exe, $Dir\boltcluster\boltcluster.exe" -ForegroundColor Green }
     if (Test-Path (Join-Path $Dir "renfield-plus\renfield-plus.exe")) { Write-Host "Renfield-plus: $Dir\renfield-plus\renfield-plus.exe" -ForegroundColor Green }
 }
 if (Test-Path (Join-Path $Dir "boltvoice\boltvoice.bat")) { Write-Host "Spraak (Chatterbox): $Dir\boltvoice\boltvoice.bat" -ForegroundColor Green }

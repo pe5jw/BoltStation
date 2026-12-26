@@ -19,9 +19,11 @@ from datetime import UTC, datetime
 from xml.sax.saxutils import escape
 
 from renfield_plus.monitor import demo, geo
+from renfield_plus.n1mm import TEST_APP
 
 CONTEST = "CQWWCW"
 MYCALL = "PA6D"
+APP = TEST_APP  # Renfield-plus wist deze contacten als de echte N1MM begint
 # pc: (band in MHz, mode, operators in volgorde van wisselen, QSO's per uur)
 STATIONS = {
     "RUN": ("14", "CW", ["PE5JW", "PD1RUN"], 140),
@@ -42,7 +44,7 @@ def contactinfo(rnd: random.Random, station: str, operator: str, when: datetime,
     info = geo.lookup(call) or {}
     freq = int(float(band) * 100000 + rnd.randint(10, 60) * 100)  # 10 Hz-eenheden
     fields = {
-        "app": "N1MM", "contestname": CONTEST, "contestnr": 1, "timestamp": when.strftime("%Y-%m-%d %H:%M:%S"),
+        "app": APP, "contestname": CONTEST, "contestnr": 1, "timestamp": when.strftime("%Y-%m-%d %H:%M:%S"),
         "mycall": MYCALL, "band": band, "rxfreq": freq, "txfreq": freq, "operator": operator, "mode": mode,
         "call": call, "countryprefix": info.get("prefix", ""), "wpxprefix": demo.calculate_wpx_prefix(call),
         "stationprefix": MYCALL, "continent": info.get("continent", ""), "snt": "599", "sntnr": 14,
@@ -59,7 +61,7 @@ def contactinfo(rnd: random.Random, station: str, operator: str, when: datetime,
 def radioinfo(station: str, operator: str) -> bytes:
     band, mode, _, _ = STATIONS[station]
     return _xml("RadioInfo", {
-        "app": "N1MM", "StationName": station, "RadioNr": 1, "Freq": int(float(band) * 100000 + 2500),
+        "app": APP, "StationName": station, "RadioNr": 1, "Freq": int(float(band) * 100000 + 2500),
         "TXFreq": int(float(band) * 100000 + 2500), "Mode": mode, "OpCall": operator,
         "IsRunning": "True" if station == "RUN" else "False", "FocusEntry": 0, "Antenna": 1,
         "IsTransmitting": "False", "ActiveRadioNr": 1, "IsStereo": "False", "IsSplit": "False",
@@ -111,7 +113,7 @@ def run(host: str = "127.0.0.1", port: int = 12060, speed: float = 1.0, seed: in
                     out(f"  {st}: {old['call']} gewijzigd in {old['call']}X")
                 elif roll < 0.05 and sent:  # gewist contact
                     st, old = sent.pop(rnd.randrange(max(0, len(sent) - 20), len(sent)))
-                    sock.sendto(_xml("contactdelete", {"app": "N1MM", "timestamp": old["timestamp"],
+                    sock.sendto(_xml("contactdelete", {"app": APP, "timestamp": old["timestamp"],
                                                        "call": old["call"], "contestnr": 1, "StationName": st,
                                                        "ID": old["ID"]}), target)
                     out(f"  {st}: {old['call']} gewist")
