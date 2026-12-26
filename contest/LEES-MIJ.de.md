@@ -101,6 +101,7 @@ Was an Not1MM angepasst wurde (die `.diff`-Dateien liegen im Ordner):
 | N20 | Die N1MM-Pakete (XML) erzeugt Not1MM mit eigenem Code statt mit dem Paket dicttoxml. Der Inhalt ist derselbe. Grund: dicttoxml fällt unter GPL Version 2 und darf nicht mit PyQt6 (GPL Version 3) in einem Programm stecken. |
 | N21 | Mit flrig oder rigctld wartet das Fenster nicht mehr auf das Funkgerät. War das Funkgeräteprogramm aus, stand Not1MM unter Windows sekundenlang still: beim Start, bei F1, bei Esc und beim Ändern des CW-Tempos. Verbinden und Befehle geben geschieht jetzt im Hintergrund, der Reihe nach; Esc hat Vorrang. Ein Makro, das das Funkgerät nach 3 Sekunden noch nicht hat, wird nicht nachträglich gesendet. Ohne Verbindung stimmt die Funkgerätelampe jetzt, und du kannst Frequenz und Betriebsart von Hand eingeben. Das VFO-Fenster benutzt dieselbe Verbindung wie das Hauptfenster. |
 | N22 | Not1MM sucht eine laufende BoltStation im Hintergrund. Unter Windows konnte das das Fenster beim Start und bei jedem Operatorwechsel sekundenlang aufhalten. Wer kein BoltStation hat, bekommt beim ersten Start auch keine Frage mehr zu Sprachdateien; kommt BoltStation oder BoltVoice später dazu, findet Not1MM es von selbst. Selbst einen Ordner wählen oder die Sprachdateien abschalten geht mit *File → BoltStation voice folder…*. |
+| N23 | Verbinden mit Renfield-plus über ein VPN. Steht bei *Multicast Group* eine gewöhnliche IP-Adresse (oder ein Computername) statt 239.1.1.1, wählt sich Not1MM über TCP bei diesem PC ein. Fällt die Verbindung weg, loggt Not1MM weiter, wählt sich von selbst wieder ein und schickt sofort, was noch nicht bestätigt war. *Interface IP* funktioniert jetzt auch wirklich: Multicast geht über diese Netzwerkkarte. |
 | N24 | Störungen und Korrekturen bei Multi-OP. QSOs, die Renfield nicht bestätigt hat, werden von selbst nachgeschickt, sobald Renfield wieder da ist, auch wenn Not1MM inzwischen neu gestartet wurde; das gilt für die letzten vier Tage, für ein älteres Log bleibt *Misc → Debug → Mark Contacts Dirty*. Ohne laufende Nummer von Renfield loggt Not1MM nicht mehr mit einer leeren Nummer: Nach 3 Sekunden bittet es dich, selbst eine Nummer einzutragen, und diese Nummer wird auch gesendet. Änderst du ein Rufzeichen im Log, werden Land, Kontinent, WPX-Präfix, Zone und Punkte neu bestimmt, außer was du selbst änderst oder empfangen hast; Renfield bekommt es auch. Die Wolke wird jetzt immer rot, wenn Renfield weg ist, nicht nur während Auto-CQ. |
 
 ## Renfield (Multi-OP)
@@ -109,6 +110,8 @@ Renfield-plus braucht nur ein PC: der Master oder ein Server. `install.ps1` inst
 mit `-Renfield` (z. B. `.\scripts\install.ps1 -ContestOnly -Renfield`); auch das Aktualisieren geht nur mit `-Renfield`.
 Willst du auf einem PC nur Renfield-plus, z. B. als Monitor bei N1MM: `.\scripts\install.ps1 -RenfieldOnly`.
 Die anderen Operator-PCs brauchen nur Not1MM-plus.
+Unter Windows stellt `-Renfield` auch die Firewall ein. Aus dem Zip machst du das mit `firewall-renfield.cmd`; Windows fragt dann um
+Erlaubnis. Die Regel gilt nur für eigene Netzwerke und VPNs.
 
 - `renfield-plus.exe` — der Bildschirm in einem Terminalfenster.
 - `renfield-plus.exe --web 0.0.0.0 8000` — derselbe Bildschirm als Webseite, für alle im LAN (und über
@@ -127,8 +130,9 @@ Die anderen Operator-PCs brauchen nur Not1MM-plus.
   unten). Ohne `--monitor` startet er dann auf Port 8100, auch im LAN erreichbar.
 - `renfield-plus.exe --demo` — der Monitor mit einem nachgespielten PACC in CW und SSB (drei Arbeitsplätze, dazu Live-QSOs)
   auf `http://localhost:8100`. Benutzt einen eigenen Ordner `data-demo`; dein echtes Log bleibt unberührt.
-- Die Not1MM-Stationen und Renfield müssen im selben LAN sein (Multicast 239.1.1.1). Der Webbildschirm
-  geht auch über das Tailnet.
+- `renfield-plus.exe --vpn` (oder die Taste `v`) — lässt auch Not1MM-plus-Stationen über ein VPN zu, auf TCP-Port 2239.
+  Stationen im selben LAN benutzen einfach weiter Multicast (239.1.1.1). Einrichten: siehe *Stationen über ein VPN* in der
+  [Anleitung](https://github.com/pe5jw/BoltStation/blob/main/docs/handleiding/contest.de.md).
 
 Nach einem Neustart macht Renfield-plus mit dem laufenden Contest weiter, wenn das letzte QSO höchstens vier Tage alt ist.
 Stehen in demselben Contest noch QSOs aus einem früheren Jahr, meldet es, dass sie mitzählen. Ohne Netzwerk startet es

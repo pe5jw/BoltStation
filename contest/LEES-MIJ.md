@@ -110,6 +110,8 @@ Renfield-plus hoeft maar op één pc: de master of een server. `install.ps1` ins
 met `-Renfield` (bv. `.\scripts\install.ps1 -ContestOnly -Renfield`); ook bijwerken gaat alleen met `-Renfield`.
 Wil je op een pc alleen Renfield-plus, bv. als monitor bij N1MM: `.\scripts\install.ps1 -RenfieldOnly`.
 De andere operator-pc's hebben alleen Not1MM-plus nodig.
+Op Windows zet `-Renfield` ook de firewall goed. Uit de zip doe je dat met `firewall-renfield.cmd`; Windows vraagt dan om
+toestemming. De regel geldt alleen voor eigen netwerken en VPN's.
 
 - `renfield-plus.exe` — het scherm in een terminalvenster.
 - `renfield-plus.exe --web 0.0.0.0 8000` — hetzelfde scherm als webpagina, voor iedereen op het LAN (en via

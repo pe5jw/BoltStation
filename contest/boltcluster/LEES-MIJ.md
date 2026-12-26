@@ -14,6 +14,8 @@ Pak het bestand uit en start `boltcluster` (Windows: `boltcluster.exe`). De brow
 
 De vensters links (Station en radio, Telnet-cluster, Filters en Bronnen) klap je in en uit met een klik op de titel. Standaard staat alleen Filters open; zonder roepnaam ook Station en radio. BoltCluster onthoudt je keuze in de browser. Een ingeklapt venster toont kort de stand, bijvoorbeeld hoeveel bronnen verbonden zijn.
 
+De lijsten "Op de radio" en "Binnengekomen" hebben een vaste hoogte en vaste kolommen, zodat het scherm niet verspringt bij een nieuwe spot. Afgekapte tekst lees je helemaal door de muis erop te houden. Scrol je omlaag, dan blijf je op dezelfde regel staan.
+
 Alle instellingen en het logboek komen in de map `data` naast het programma.
 
 Opties:
@@ -78,6 +80,37 @@ BoltCluster is zelf ook een eenvoudig DX-cluster. Loggers zoals **Not1MM**, N1MM
 - In het webscherm zie je onder "Telnet-cluster voor loggers" welke loggers verbonden zijn.
 
 **Not1MM:** zet in de instellingen op het tabblad **Cluster** de server op `127.0.0.1` en de poort op `7373` (dat is ook de standaardpoort van Not1MM), en de mode op OPEN. Login mag leeg blijven, dan gebruikt Not1MM de operator. Open daarna het clustervenster en klik op Connect. De bandmap van Not1MM vult zich met dezelfde spots.
+
+## Meer stations: centraal en lokaal
+
+Met meer stations, bijvoorbeeld bij een contest met een team, hoeft maar één BoltCluster het internet op. De andere halen hun spots daar.
+
+```
+DX-cluster / RBN  →  centrale BoltCluster  →  poort 7373 op het LAN  →  BoltCluster per station  →  eigen radio en logger
+```
+
+**Op de centrale pc** (dat mag ook een van de stations zijn):
+
+1. Zet bij **Bronnen** het DX-cluster en het RBN aan.
+2. Zet bij **Telnet-cluster voor loggers** het vakje **ook voor andere pc's op het LAN** aan.
+3. Houd de filters ruim en laat *alleen de band van de radio* uit. Een spot die hier wordt tegengehouden, komt bij geen enkel station.
+4. Hangt er geen radio aan deze pc, zet dan bij **Station en radio** het vakje achter *TCI van de radio* uit.
+5. Klik op **Opslaan**. Laat de firewall BoltCluster toe op TCP-poort 7373; op Windows komt die vraag meestal vanzelf.
+
+**Op elk station:**
+
+1. Zet bij **Bronnen** alleen **Skimmer (LAN)** aan. Vul als host het IP-adres van de centrale pc in en als poort `7373` (er staat 7300). De andere bronnen blijven uit.
+2. Vul je roepnaam in bij **Station en radio**; zonder roepnaam of login maakt BoltCluster geen verbinding. Stel de filters in zoals deze operator ze wil en klik op **Opslaan**.
+3. BoltStation en Not1MM op deze pc blijven zoals ze zijn: ze gebruiken de eigen BoltCluster (`127.0.0.1`).
+
+In het webscherm van de centrale pc zie je welke stations verbonden zijn.
+
+Goed om te weten:
+
+- **Spots verlopen per station eerder.** Wordt een station binnen 2 minuten opnieuw gespot, dan stuurt de centrale die herhaling niet door. Lokaal kan een spot dus verdwijnen terwijl hij centraal nog staat. Zet *Spot blijft staan* op de stations wat hoger als je daar last van hebt.
+- **Was de centrale even weg,** dan verbindt een station vanzelf opnieuw. Na een lange storing kan dat tot 5 minuten duren. Sneller gaat het als je de bron uitzet, op Opslaan klikt en hem weer aanzet.
+- **Spots die een logger zelf verstuurt,** gaan niet naar de andere stations.
+- Er is geen wachtwoord: gebruik dit alleen op je eigen netwerk of via een VPN.
 
 ## Landenlijst
 

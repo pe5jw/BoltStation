@@ -32,6 +32,8 @@ real apps. So your real log is not touched, even if Not1MM or Renfield runs on y
 - **Macros:** every key in Run and S&P. In CW the text must be right. In SSB every voice file is
   recognisable, so the test hears whose recording it is. An operator without (all) their own recordings must
   get the shared ones.
+- **VPN stations:** the last two stations dial in to Renfield-plus over TCP, the others use
+  multicast. All checks apply to both.
 - **QSOs:** what is in Not1MM and in Renfield, with operator, band, mode and station, and the
   Dupe message, also when another station already had the call. In the last shift the
   160 and 10 m stations swap bands for that.

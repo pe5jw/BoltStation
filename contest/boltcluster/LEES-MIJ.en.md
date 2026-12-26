@@ -14,6 +14,8 @@ Unpack the file and start `boltcluster` (Windows: `boltcluster.exe`). The browse
 
 You fold the panels on the left (Station and radio, Telnet cluster, Filters and Sources) in and out with a click on the title. By default only Filters is open; without a callsign also Station and radio. BoltCluster remembers your choice in the browser. A folded panel shows its state in brief, for example how many sources are connected.
 
+The lists "On the radio" and "Received" have a fixed height and fixed columns, so the screen does not jump when a new spot arrives. Hold the mouse over text that is cut off to read all of it. If you scroll down, you stay on the same line.
+
 All settings and the log file go into the `data` folder next to the program.
 
 Options:
@@ -78,6 +80,37 @@ BoltCluster is itself a simple DX cluster too. Loggers such as **Not1MM**, N1MM 
 - In the web screen, under "Telnet cluster for loggers", you see which loggers are connected.
 
 **Not1MM:** in the settings, on the **Cluster** tab, set the server to `127.0.0.1` and the port to `7373` (also the default port of Not1MM), and the mode to OPEN. Login may stay empty, Not1MM then uses the operator. Then open the cluster window and click Connect. The band map of Not1MM fills up with the same spots.
+
+## Several stations: central and local
+
+With several stations, for example in a team contest, only one BoltCluster needs to go on the internet. The others get their spots there.
+
+```
+DX cluster / RBN  →  central BoltCluster  →  port 7373 on the LAN  →  BoltCluster per station  →  own radio and logger
+```
+
+**On the central PC** (this may also be one of the stations):
+
+1. At **Sources**, switch on the DX cluster and the RBN.
+2. At **Telnet cluster for loggers**, tick **also for other PCs on the LAN**.
+3. Keep the filters wide and leave *only the radio's band* off. A spot that is stopped here does not reach any station.
+4. If there is no radio on this PC, switch off the box behind *Radio TCI* at **Station and radio**.
+5. Click **Save**. Allow BoltCluster through the firewall on TCP port 7373; on Windows that question usually comes by itself.
+
+**On every station:**
+
+1. At **Sources**, switch on only **Skimmer (LAN)**. Enter the IP address of the central PC as host and `7373` as port (it says 7300). The other sources stay off.
+2. Enter your callsign at **Station and radio**; without a callsign or login BoltCluster does not connect. Set the filters the way this operator wants them and click **Save**.
+3. BoltStation and Not1MM on this PC stay as they are: they use their own BoltCluster (`127.0.0.1`).
+
+In the web screen of the central PC you see which stations are connected.
+
+Good to know:
+
+- **Spots expire earlier on the stations.** If a station is spotted again within 2 minutes, the central one does not pass on that repeat. So a spot can disappear locally while it is still there centrally. Set *Spot stays* a little higher on the stations if that bothers you.
+- **If the central one was gone for a while,** a station connects again by itself. After a long outage that can take up to 5 minutes. It goes faster if you switch the source off, click Save and switch it on again.
+- **Spots that a logger sends itself** do not go to the other stations.
+- There is no password: only use this in your own network or through a VPN.
 
 ## Country list
 

@@ -16,6 +16,9 @@ Ordner `data` daneben. Zum Aktualisieren die neue Version darüber entpacken; `d
 Das Skript `snelkoppelingen` (niederländisch für Verknüpfungen) erstellt Verknüpfungen. Es steckt in den Paketen von BoltStation, Not1MM-plus und Renfield-plus. **Contest starten** öffnet BoltStation,
 BoltCluster und Not1MM-plus auf einmal.
 
+Die Symbole erkennst du so: Not1MM-plus hat grüne Logzeilen hinter dem Blitz, Renfield-plus rote Fledermausflügel und
+BoltCluster einen blauen Ring aus Spots.
+
 ## 2. Not1MM-plus einrichten
 
 1. Starte zuerst BoltStation, danach Not1MM-plus. Trage deine Stationsdaten ein, auch deine Adresse: Manche Conteste
@@ -81,8 +84,47 @@ Buchstaben buchstabiert; erstelle sie in BoltStation mit *DVK → Buchstaben und
 6. Mach ein paar Test-QSOs auf jedem PC und schau, ob sie in Renfield-plus erscheinen. Lösche sie vor dem Contest: `R` in
    Renfield-plus leert die Datenbank.
 
-Kommt nichts an, prüfe die Firewall. Die Programme sprechen über Multicast (239.1.1.1, UDP 2239), und das geht
-nicht über ein VPN oder ein Gastnetzwerk.
+Kommt nichts an, prüfe die Firewall. Unter Windows stellt `firewall-renfield.cmd` im Ordner von Renfield-plus sie richtig ein. Die Programme sprechen über Multicast (239.1.1.1, UDP 2239), und das geht
+nicht über ein VPN oder ein Gastnetzwerk. Für eine entfernte Station gibt es den nächsten Abschnitt.
+
+### Stationen über ein VPN
+
+Eine entfernte Station wählt sich über TCP bei Renfield-plus ein. Die Stationen im eigenen Netzwerk bleiben bei Multicast;
+beides geht gleichzeitig.
+
+1. **Auf dem Renfield-PC:** Drücke `v` (oder starte mit `--vpn`). Renfield-plus merkt sich das. Eine Liste mit
+   IP-Adressen ist nicht nötig. Die Firewall muss TCP-Port 2239 durchlassen:
+   - `install.ps1 -Renfield` prüft das unter Windows und fügt die Regel selbst hinzu.
+   - Hast du das Zip entpackt, doppelklicke auf `firewall-renfield.cmd` im Ordner von Renfield-plus.
+   - Unter Linux mit ufw: `sudo ufw allow 2239/tcp`. Ohne Firewall brauchst du nichts zu tun.
+2. **Auf der Station:** Trage unter *File → Configuration Settings → Group* bei **Multicast Group** die IP-Adresse des
+   Renfield-PCs ein, lass den Port auf 2239 und schalte **Connect to server** ein.
+3. Das Serversymbol wird grün. Renfield-plus meldet, welche Station verbunden ist, und zeigt die Namen oben an.
+
+Welche Adresse du einträgst, hängt vom VPN ab:
+
+| Verbindung | Adresse auf der Station |
+|---|---|
+| Tailscale auf dem Renfield-PC | die 100.x-Adresse dieses PCs |
+| Tailscale über einen Router (Subnet Router) | die gewöhnliche LAN-Adresse des Renfield-PCs, z. B. 192.168.8.x |
+| Bolttunnel | `127.0.0.1` |
+
+- **Über einen Router:** Auf einer Linux-Station musst du einmal `sudo tailscale set --accept-routes` ausführen. Das Netzwerk,
+  in dem die Station steht, darf nicht dieselben Adressen benutzen wie das Netzwerk von Renfield.
+- **Bolttunnel:** Trage in `start-server.bat` `Renfield:2239` bei `SERVER_TUNNELS` und `Renfield:2239:2239` bei
+  `CLIENT_TUNNELS` ein. Läuft der Bolttunnel-Server auf einem anderen PC als Renfield-plus, nimm
+  `Renfield:2239:<IP des Renfield-PCs>:2239`. Gib jeder Station einen eigenen `HOSTNAME`.
+- **Computername:** Gib jedem PC einen eigenen Namen. Renfield-plus erkennt Stationen daran, nicht an der IP-Adresse.
+- **Fällt die Verbindung weg:** einfach weiterloggen. Not1MM-plus wählt sich von selbst wieder ein und schickt nach, was fehlt.
+- **Sicherheit:** Renfield-plus nimmt nur Verbindungen aus eigenen Netzwerken und VPNs an. Es gibt kein Passwort, und
+  die Verschlüsselung kommt vom VPN, also öffne Port 2239 in deinem Router nie zum Internet.
+- Das funktioniert nur mit Not1MM-plus und Renfield-plus. Das originale Not1MM kann im eigenen Netzwerk einfach mitmachen.
+
+### Dieselben Spots auf jedem PC
+
+Lass einen BoltCluster die Spots aus dem Internet holen und starte auf jedem Logger-PC einen eigenen BoltCluster, der nur auf
+diesen einen schaut. Dann gibt es eine Verbindung ins Internet, und jeder Operator behält eigene Filter und Spots im Spektrum. So richtest du es ein:
+[BoltCluster, zentral und lokal](https://github.com/pe5jw/BoltStation/blob/main/contest/boltcluster/LEES-MIJ.de.md#mehrere-stationen-zentral-und-lokal).
 
 ### Während des Contests
 
@@ -104,6 +146,7 @@ nicht über ein VPN oder ein Gastnetzwerk.
 | Taste | Was |
 |---|---|
 | `m` | Contest-Monitor ein oder aus |
+| `v` | Stationen über ein VPN zulassen oder nicht |
 | `c` | Cabrillo speichern, zum Einsenden |
 | `a` | ADIF speichern, für dein Logbuch und zur Analyse |
 | `i` | ADIF von N1MM einlesen: ergänzt verpasste QSOs |
@@ -163,6 +206,7 @@ enthalten. Es zählt das Ergebnis des Veranstalters.
 | Funkgerätelampe rot (flrig oder rigctld) | Läuft das Programm, und stimmen Adresse und Port im Reiter *CAT*? |
 | Laufende Nummer bleibt aus | Ist *Connect to server* ein, gibt es einen Master, und ist die Kategorie MULTI-OP? |
 | Punktestand in Renfield-plus bleibt 0 | Ist der Master-PC verbunden und dort der richtige Contest geöffnet? |
+| Station über ein VPN verbindet sich nicht | Ist `v` in Renfield-plus ein, lässt die Firewall TCP 2239 durch, und steht bei *Multicast Group* die richtige Adresse? |
 | Mit Renfield-plus scheint etwas nicht zu stimmen | `renfield-plus --origineel` startet das unveränderte Renfield mit denselben Daten. Logdatei: `data\renfield_plus.log` |
 
 Melde Probleme bei [BoltStation](https://github.com/pe5jw/BoltStation/issues), nicht bei K6GTE.

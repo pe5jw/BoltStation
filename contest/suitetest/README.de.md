@@ -32,6 +32,8 @@ echten Apps. Dein echtes Log bleibt also unberührt, auch wenn Not1MM oder Renfi
 - **Makros:** jede Taste in Run und S&P. In CW muss der Text stimmen. In SSB ist jede Sprachdatei
   erkennbar, der Test hört also, von wem die Aufnahme ist. Ein Operator ohne (alle) eigenen Aufnahmen muss
   die gemeinsamen bekommen.
+- **VPN-Stationen:** Die letzten zwei Arbeitsplätze wählen sich über TCP bei Renfield-plus ein, die anderen benutzen
+  Multicast. Alle Prüfungen gelten für beide.
 - **QSOs:** was in Not1MM und in Renfield steht, mit Operator, Band, Betriebsart und Arbeitsplatz, und die
   Dupe-Meldung, auch wenn ein anderer Arbeitsplatz die Station schon hatte. In der letzten Schicht tauschen die
   Arbeitsplätze von 160 und 10 m dafür das Band.

@@ -150,9 +150,10 @@ tussendoor verschijnen nieuwe builds onder de tags `contest-v…` op de
   tekst naar spraak (DVK → Letters en cijfers maken).
   Bij een operatorwissel (Ctrl+O of `OPON`) gaan de spraakopnames van die operator mee. Volgnummers van de
   server komen meestal binnen 0,2 seconde, en het venster wacht nooit op het netwerk.
-- **Renfield-plus** verzamelt de QSO's van alle Not1MM-stations op het LAN, deelt volgnummers uit en maakt één
+- **Renfield-plus** verzamelt de QSO's van alle Not1MM-stations op het LAN of via een VPN, deelt volgnummers uit en maakt één
   Cabrillo (met zendernummers waar de contest dat vraagt) en één ADIF met de operator per QSO.
-  `renfield-plus --web 0.0.0.0 8000` maakt er een webpagina van (ook via je tailnet).
+  `renfield-plus --web 0.0.0.0 8000` maakt er een webpagina van (ook via je tailnet). Valt de server of het netwerk weg,
+  dan log je door en gaan de gemiste QSO's later vanzelf mee.
 - **Contest-monitor** (`renfield-plus --monitor 0.0.0.0 8100`, of de toets `m`): wereldkaart met live grayline, score,
   rate per werkplek en operator, en een analysepagina die het lopende log elke 5 seconden doorrekent. Met `--n1mm`
   werkt de monitor ook bij een team dat [N1MM Logger+](contest/renfield/N1MM-KOPPELEN.md) gebruikt.
@@ -188,7 +189,8 @@ cluster/skimmer op je LAN en filtert op:
 - skimmer-SNR;
 - spotters bij jou in de buurt.
 
-BoltCluster is zelf ook een telnet-cluster (poort 7373), zodat Not1MM en andere loggers dezelfde gefilterde spots krijgen.
+BoltCluster is zelf ook een telnet-cluster (poort 7373), zodat Not1MM en andere loggers dezelfde gefilterde spots krijgen. Met meer stations haalt
+één [centrale BoltCluster](contest/boltcluster/LEES-MIJ.md#meer-stations-centraal-en-lokaal) de spots op voor alle pc's.
 
 Instellen doe je in de browser (http://127.0.0.1:8075). Alle bronnen staan standaard uit: BoltCluster
 maakt alleen verbinding met de servers die je zelf invult. Clusters kies je uit een lijst op afstand van je locator, met de stabielste nodes in de buurt als aanbevolen. Die lijst haal je met **Lijst bijwerken** op bij AD1C (dxcluster.info); BoltCluster test daarna vanaf je eigen pc welke clusters in de buurt antwoorden.
