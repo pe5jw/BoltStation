@@ -41,6 +41,14 @@ function noiseFloorDb(pan: Float32Array): number | null {
 
 const NOISE_MARGIN_DB = 0; // vloer op de ruis: ruis valt weg in donkerblauw, signalen springen eruit
 const RANGE_KEY = "boltstation.pan.range";
+// Snelheid van de waterval in %: 100 = één regel per beeld van de engine
+const WF_SPEED_KEY = "boltstation.pan.wfSpeed";
+const WF_SPEED_MIN = 10;
+const WF_SPEED_MAX = 300;
+const loadWfSpeed = () => {
+  const v = Number(localStorage.getItem(WF_SPEED_KEY));
+  return v >= WF_SPEED_MIN && v <= WF_SPEED_MAX ? v : 100;
+};
 
 /** Afstand in pixels waarbinnen je een filterrand pakt. */
 const EDGE_HIT_PX = 6;
@@ -120,6 +128,13 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
   useEffect(() => {
     localStorage.setItem(RANGE_KEY + ".follow", follow ? "1" : "0");
   }, [follow]);
+
+  const [wfSpeed, setWfSpeed] = useState(loadWfSpeed);
+  const wfSpeedRef = useRef(wfSpeed);
+  wfSpeedRef.current = wfSpeed;
+  useEffect(() => {
+    localStorage.setItem(WF_SPEED_KEY, String(wfSpeed));
+  }, [wfSpeed]);
 
   const rangeRef = useRef(range);
   rangeRef.current = range;
@@ -208,6 +223,12 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
   useEffect(() => {
     let raf = 0;
     let pending: DisplayFrame | null = null;
+    // waterval langzamer dan de beelden: gemiddelde van de beelden tot de volgende regel
+    let wfDue = 0;
+    let wfSum: Float32Array | null = null;
+    let wfCount = 0;
+    let wfCenter = 0;
+    let wfHzPx = 0;
     const off = engine.onDisplay((f) => {
       if (f.rxId !== 0) return;
       // kopie: de buffer hoort bij het WS-bericht
@@ -398,17 +419,33 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
         }
       }
 
-      // Waterval: één regel erbij bovenaan, rest schuift omlaag
+      // Waterval: nieuwe regel(s) bovenaan, rest schuift omlaag
       const wc = wfRef.current;
       const wx = wc?.getContext("2d");
       if (wc && wx && f.wfValid) {
         const W = wc.width, H = wc.height;
-        if (H > 1) wx.drawImage(wc, 0, 0, W, H - 1, 0, 1, W, H - 1);
-        const row = wx.createImageData(W, 1);
-        const wf = resample(f.wf, W);
-        const lut = wfLut();
-        for (let x = 0; x < W; x++) wfPixel(row.data, x, norm(wf[x]), lut);
-        wx.putImageData(row, 0, 0);
+        // verstemd of gezoomd: oude beelden niet meer meetellen
+        if (!wfSum || wfSum.length !== f.wf.length || wfCenter !== f.centerHz || wfHzPx !== f.hzPerPixel) {
+          wfSum = new Float32Array(f.wf.length);
+          wfCount = 0;
+          wfCenter = f.centerHz;
+          wfHzPx = f.hzPerPixel;
+        }
+        for (let i = 0; i < wfSum.length; i++) wfSum[i] += f.wf[i];
+        wfCount++;
+        wfDue += wfSpeedRef.current;
+        const rows = Math.floor(wfDue / 100);
+        if (rows > 0) {
+          wfDue -= rows * 100;
+          if (H > rows) wx.drawImage(wc, 0, 0, W, H - rows, 0, rows, W, H - rows);
+          const row = wx.createImageData(W, 1);
+          const wf = resample(wfSum.map((v) => v / wfCount), W);
+          const lut = wfLut();
+          for (let x = 0; x < W; x++) wfPixel(row.data, x, norm(wf[x]), lut);
+          for (let y = 0; y < rows; y++) wx.putImageData(row, 0, y);
+          wfSum.fill(0);
+          wfCount = 0;
+        }
       }
     }
 
@@ -623,38 +660,53 @@ export function Panadapter({ step, overlay }: { step: number; overlay?: ReactNod
         </button>
       )}
       <div className={`pan-tools ${layout === "compact" ? (toolsOpen ? "pan-pop" : "pan-hidden") : ""}`}>
-        <button onClick={() => engine.setZoom(Math.max(1, zoom - 1), state?.vfoHz)}>{T("− zoom")}</button>
-        <span className="dim">×{zoom}</span>
-        <button onClick={() => engine.setZoom(zoom + 1, state?.vfoHz)}>{T("+ zoom")}</button>
-        {notches.length > 0 && (
-          <button
-            className={notches.some((n) => n.active) ? "on" : ""}
-            title={T("Alle notches aan/uit (rechtsklik in het spectrum = notch plaatsen/verwijderen)")}
-            onClick={() => {
-              const on = !notches.some((n) => n.active);
-              engine.setNotches(notches.map((n) => ({ ...n, active: on })));
-            }}
-          >
-            {T("notch")}{" "}{notches.length}
-          </button>
-        )}
-        {hasSpots && (
-          <button
-            className={spotsOn ? "on" : ""}
-            title={T("DX-spots van BoltCluster of je logger (via TCI) in het spectrum. Klik op een spot = afstemmen.")}
-            onClick={() => setSpotsEnabled(!spotsOn)}
-          >
-            {T("spots")}{" "}{spotsOn ? spots.length : ""}
-          </button>
-        )}
-        <span className="spacer" />
-        <button onClick={() => autoFloor(false)} title={T("Vloer net onder de gemeten ruisvloer zetten")}>
-          {T("Auto")}
-        </button>
-        <label title={T("Vloer elke seconde bijwerken")}>
-          <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
-          {T("volg")}
-        </label>
+        <div className="pan-left">
+          <div className="pan-row">
+            <button onClick={() => engine.setZoom(Math.max(1, zoom - 1), state?.vfoHz)}>{T("− zoom")}</button>
+            <span className="dim">×{zoom}</span>
+            <button onClick={() => engine.setZoom(zoom + 1, state?.vfoHz)}>{T("+ zoom")}</button>
+            {notches.length > 0 && (
+              <button
+                className={notches.some((n) => n.active) ? "on" : ""}
+                title={T("Alle notches aan/uit (rechtsklik in het spectrum = notch plaatsen/verwijderen)")}
+                onClick={() => {
+                  const on = !notches.some((n) => n.active);
+                  engine.setNotches(notches.map((n) => ({ ...n, active: on })));
+                }}
+              >
+                {T("notch")}{" "}{notches.length}
+              </button>
+            )}
+            {hasSpots && (
+              <button
+                className={spotsOn ? "on" : ""}
+                title={T("DX-spots van BoltCluster of je logger (via TCI) in het spectrum. Klik op een spot = afstemmen.")}
+                onClick={() => setSpotsEnabled(!spotsOn)}
+              >
+                {T("spots")}{" "}{spotsOn ? spots.length : ""}
+              </button>
+            )}
+            <span className="spacer" />
+            <button onClick={() => autoFloor(false)} title={T("Vloer net onder de gemeten ruisvloer zetten")}>
+              {T("Auto")}
+            </button>
+            <label title={T("Vloer elke seconde bijwerken")}>
+              <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
+              {T("volg")}
+            </label>
+          </div>
+          <Slider
+            label={T("waterval")}
+            min={WF_SPEED_MIN}
+            max={WF_SPEED_MAX}
+            step={10}
+            reset={100}
+            value={wfSpeed}
+            format={(v) => `${v}%`}
+            title={T("Snelheid van de waterval. Muiswiel = 10%")}
+            onChange={setWfSpeed}
+          />
+        </div>
         <div className="pan-range">
           <Slider
             label={T("vloer")}

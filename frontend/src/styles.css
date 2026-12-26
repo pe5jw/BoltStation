@@ -100,7 +100,9 @@ input[type="range"] { padding: 0; width: 8em; }
 
 .pan { flex: 1; min-height: 8em; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 0.3em; overflow: hidden; }
 .pan-tools { display: flex; align-items: center; gap: 0.5em; padding: 0.25em 0.5em; background: var(--panel); font-size: 0.85em; }
-.pan-range { display: flex; gap: 0.5em; }
+.pan-tools:not(.pan-pop) { flex-wrap: wrap; }
+.pan-left, .pan-row { display: contents; }
+.pan-range { display: flex; gap: 0.5em; margin-left: auto; }
 .pan-area { flex: 1; min-height: 0; display: flex; flex-direction: column; cursor: crosshair; }
 .pan-spec, .pan-wf { display: block; width: 100%; min-height: 0; flex-basis: 0; }
 .pan-wf { background: #000; }
@@ -454,10 +456,12 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .pan-gear:hover, .pan-gear.on { opacity: 1; }
 .pan-hidden { display: none; }
 .pan-pop { position: absolute; top: 2em; right: 0.4em; z-index: 6; flex-wrap: wrap; max-width: 50em; border: 1px solid var(--line); border-radius: 0.3em; }
-/* vloer en top: naast elkaar in de balk, recht onder elkaar in het uitklapmenu */
+/* uitklapmenu: links knoppen met de watervalsnelheid eronder, rechts vloer en top recht onder elkaar */
 .pan-pop { align-items: flex-start; }
-.pan-pop > label, .pan-pop > .dim { line-height: 1.6em; }
-.pan-pop .pan-range { flex-direction: column; margin-left: auto; }
+.pan-pop .pan-left { display: flex; flex-direction: column; gap: 0.5em; flex: 1 0 auto; }
+.pan-pop .pan-row { display: flex; align-items: center; gap: 0.5em; min-height: 1.6em; }
+.pan-pop .pan-left > .slider { min-height: 1.6em; }
+.pan-pop .pan-range { flex-direction: column; }
 .pan-pop .pan-range .slider { min-height: 1.6em; }
 .pan-pop .pan-range .slider-label { min-width: 3.4em; }
 /* compact: split en keuzeregel linksboven in het spectrum */
