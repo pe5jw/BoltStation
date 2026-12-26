@@ -42,6 +42,11 @@ def main(argv: list[str] | None = None) -> int:
         engine = args.engine.resolve() if args.engine else None
         checks = Suite(script, folder, args.vensters, engine).run()
         print("\n" + checks.markdown())
+        for path in sorted(folder.glob("*-app.txt")):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            start = text.lower().find("fatal")  # van faulthandler
+            if start >= 0:
+                print(f"\n== {path.name} ==\n{text[start:][:12000]}")
         if args.rapport:
             args.rapport.mkdir(parents=True, exist_ok=True)
             checks.write(args.rapport)

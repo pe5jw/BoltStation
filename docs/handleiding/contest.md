@@ -25,6 +25,22 @@ BoltCluster en Not1MM-plus in één keer.
 
 Draait BoltCluster, dan verbindt het clustervenster vanzelf en vult de bandmap zich.
 
+### Zonder BoltStation: een andere transceiver
+
+Not1MM-plus werkt ook met een gewone transceiver, via **flrig** of **rigctld** (Hamlib). Start dat programma eerst en
+controleer dat het de radio bestuurt. Daarna in *File → Configuration Settings*:
+
+| Tabblad | Instellen |
+|---|---|
+| CAT | Kies *flrig* (poort 12345) of *rigctld* (poort 4532), met adres `127.0.0.1` als het op dezelfde pc draait |
+| CW | *CAT* laat de radio zelf seinen; *PyWinkeyer* is voor een WinKeyer |
+| Sound | De geluidskaart waarmee spraakmacro's naar de radio gaan |
+
+RTTY zenden en ontvangen gaat dan met fldigi. De vraag om spraakbestanden van BoltStation beantwoord je met nee.
+
+Valt de verbinding met de radio weg, dan wordt het radiolampje rood en kun je gewoon doorloggen: typ de frequentie in kHz
+of de mode in het callveld. Not1MM-plus verbindt vanzelf opnieuw.
+
 ## 3. Werken
 
 | Toets | Wat |
@@ -133,6 +149,7 @@ in. De uitslag van de organisatie telt.
 |---|---|
 | Geen spraak | Staan de opnames in BoltStation, en is de juiste operator gekozen? *File → BoltStation voice folder…* wijst de map aan |
 | Not1MM-plus vindt BoltStation niet | Draait BoltStation, en staat TCI aan? Kies opnieuw *Setup BoltStation (local)* |
+| Radiolampje rood (flrig of rigctld) | Draait dat programma, en kloppen adres en poort op het tabblad *CAT*? |
 | Volgnummer blijft uit | Staat *Connect to server* aan, is er één master, en is de categorie MULTI-OP? |
 | Score in Renfield-plus blijft 0 | Is de master-pc verbonden en staat daar de juiste contest open? |
 | Er lijkt iets mis met Renfield-plus | `renfield-plus --origineel` start het ongewijzigde Renfield op dezelfde data. Logbestand: `data\renfield_plus.log` |

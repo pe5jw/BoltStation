@@ -40,13 +40,38 @@ _RENAME = {
     "zone": "ZN",
     "contestnr": "ContestNR",
     "isclaimedqso": "CLAIMEDQSO",
+    # Schrijfwijze van Not1MM: de verwerking leest deze velden ook buiten de database.
+    "call": "Call",
+    "operator": "Operator",
+    "mode": "Mode",
+    "band": "Band",
 }
 # Velden die niet als kolom worden overgenomen (apart verwerkt of zonder betekenis voor Renfield).
 _SKIP = {"app", "contestname", "mycall", "rxfreq", "txfreq", "oldcall", "oldtimestamp", "stationname", "zn"}
 _BOOL = {"true": 1, "false": 0}
 
-# N1MM-contestnamen die niet vanzelf op een Renfield-plug-in uitkomen.
+# N1MM-contestnamen die niet vanzelf op een Renfield-plug-in uitkomen. De namen staan in
+# https://n1mmwp.hamdocs.com/linkstosetupandsponsors/
 ALIASES = {
+    "ALLASIACW": "aadx_cw",
+    "ALLASIASSB": "aadx_ssb",
+    "ARIDX": "ari_dx",
+    "KINGEACW": "ea_majestad_cw",
+    "KINGEASSB": "ea_majestad_ssb",
+    "OCEANIACW": "oceania_dx_cw",
+    "OCEANIASSB": "oceania_dx_ssb",
+    "RUSSIANDX": "rdxc",
+    "UKEIDXCW": "ukeidx",
+    "UKEIDXSSB": "ukeidx",
+    "CWOPSOPEN": "cwo",
+    "SPRINTCW": "na_sprint_cw",
+    "SPRINTRTTY": "na_sprint_rtty",
+    "RDAC": "rda_contest",
+    "RSGBBERU": "rsgb_commonwealth_beru",
+    "VHFNAC": "nac_vhf",
+    "CQWWVHF": "cq_ww_vhf",
+    "XMAS": "darc_xmas",
+    "RAC": "canada_day",
     "IARU": "iaru_hf",
     "IARUHF": "iaru_hf",
     "FD": "arrl_field_day",
@@ -71,6 +96,8 @@ ALIASES = {
     "SST": "k1usn_sst",
     "LZDX": "lz-dx",
 }
+# Eén N1MM-naam voor CW en SSB: de mode van het contact beslist.
+BY_MODE = {"FDREG1": ("iaru_fieldday_r1_cw", "iaru_fieldday_r1_ssb")}
 
 
 def _norm(text: str) -> str:
@@ -87,13 +114,14 @@ def plugin_names() -> list[str]:
         names.update(m.name for m in pkgutil.iter_modules(plugins.__path__) if not m.name.startswith("_"))
     except ImportError:
         pass
-    from renfield_plus import not1mm_contests  # pylint: disable=import-outside-toplevel
+    from renfield_plus import not1mm_contests, scoring  # pylint: disable=import-outside-toplevel
 
     names.update(not1mm_contests.CONTESTS)
+    names.update(scoring.RULES)  # ook de contests met een sjabloon, zoals WAG
     return sorted(names)
 
 
-def match_contest(n1mm_name: str, names: list[str] | None = None) -> str | None:
+def match_contest(n1mm_name: str, names: list[str] | None = None, mode: str = "") -> str | None:
     """De Renfield-plug-in voor een N1MM-contestnaam (``CQWWCW`` -> ``cq_ww_cw``), of None."""
     override = os.environ.get("RENFIELD_N1MM_CONTEST", "").strip()
     if override:
@@ -102,6 +130,8 @@ def match_contest(n1mm_name: str, names: list[str] | None = None) -> str | None:
     if not key:
         return None
     names = names if names is not None else plugin_names()
+    if key in BY_MODE:
+        return BY_MODE[key][0 if mode.upper() == "CW" else 1]
     if key in ALIASES and ALIASES[key] in names:
         return ALIASES[key]
     for name in names:
@@ -110,10 +140,12 @@ def match_contest(n1mm_name: str, names: list[str] | None = None) -> str | None:
     return None
 
 
-def _band(mhz) -> object:
-    from renfield_plus.dispatch import _mhz_to_band  # pylint: disable=import-outside-toplevel
+def _band(khz: float | None) -> str:
+    """De bandnaam (``20m``) bij een frequentie, zoals Not1MM hem stuurt."""
+    from renfield.lib.ham_utility import khz2banddef  # pylint: disable=import-outside-toplevel
 
-    return _mhz_to_band(mhz)
+    found = khz2banddef(khz) if khz else None
+    return found.name if found else "Unknown"
 
 
 def _khz(value) -> float | None:
@@ -156,6 +188,8 @@ def contact(fields: dict, contest_name: str) -> dict:
     record["Freq"] = _khz(lower.get("rxfreq")) or 0
     tx = _khz(lower.get("txfreq"))
     record["QSXFreq"] = tx if tx and tx != record["Freq"] else 0
+    # N1MM volgt de landinstelling van Windows: op een Nederlandse pc is 80 m "3,5".
+    record["Band"] = str(record.get("Band", "")).replace(",", ".")
     if not record.get("ZN") and lower.get("zn"):
         record["ZN"] = lower["zn"]
     return record
@@ -179,7 +213,8 @@ class N1MMTranslator:
         if not name or name == self.n1mm_contest:
             return []
         self.n1mm_contest = name
-        self.plugin = match_contest(name, self.names)
+        mode = next((v for k, v in fields.items() if k.lower() == "mode"), "")
+        self.plugin = match_contest(name, self.names, mode)
         if self.plugin is None:
             self.contest_name = name
             self.messages.append(
@@ -199,7 +234,7 @@ class N1MMTranslator:
             if lower.get("mycall"):
                 self.mycall = lower["mycall"].upper()
             record = contact(fields, self.contest_name or contest_name)
-            if not record.get("Call") and not record.get("call"):
+            if not record.get("Call"):
                 return packets
             cmd = "POST" if kind == "contactinfo" else "CONTACTCHANGED"
             return [*packets, {"cmd": cmd, **record}]
@@ -214,10 +249,12 @@ class N1MMTranslator:
             station = lower.get("stationname") or lower.get("netbiosname") or ""
             if not operator or not station:
                 return []
+            radio, active = lower.get("radionr", ""), lower.get("activeradionr", "")
+            if radio and active and radio != active:  # tweede radio (SO2R): niet waar de operator zit
+                return []
             khz = _khz(lower.get("freq"))
-            band = _band(khz / 1000) if khz else "Unknown"
             return [{"cmd": "STATION_STATE", "Operator": operator, "NetBiosName": station,
-                     "Band": band, "Mode": lower.get("mode", "")}]
+                     "Band": _band(khz), "Mode": lower.get("mode", "")}]
         return []
 
 

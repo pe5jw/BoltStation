@@ -7,6 +7,7 @@ hier op één pc) en het venster "Opslaan als" zijn vervangen.
 
 from __future__ import annotations
 
+import faulthandler
 import socket
 import sys
 import time
@@ -17,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 sys.path = [p for p in sys.path if Path(p or ".").resolve() != HERE]  # niet onze map als bron
 sys.path.insert(0, str(HERE.parent))
 
+faulthandler.enable()  # bij een harde crash: waar elke thread was
 PORT, NAME = int(sys.argv[1]), sys.argv[2]
 sys.argv = ["not1mm"]
 socket.gethostname = lambda: NAME

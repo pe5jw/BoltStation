@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from test_app import bare_app
 
-from renfield_plus import n1mm, n1mm_sim
+from renfield_plus import n1mm, n1mm_sim, scoring
 from renfield_plus.dispatch import PacketHandler
 
 # Een echt N1MM-pakket (uit de testdata van Not1MM, opgenomen van N1MM Logger+).
@@ -58,7 +58,7 @@ def test_translate_contact_fields():
     current, post = t.translate(kind, fields, "")
     assert current == {"cmd": "CURRENT_CONTEST", "ContestName": "cq_wpx_cw"}
     assert post["cmd"] == "POST" and post["ContestName"] == "CQ-WPX-CW"
-    assert post["call"] == "W2AW"
+    assert post["Call"] == "W2AW" and post["Operator"] == "K6GTE" and post["Mode"] == "CW" and post["Band"] == "14"
     assert post["Freq"] == 14025.0 and post["QSXFreq"] == 0
     assert post["NR"] == "43" and post["SentNr"] == "2" and post["ZN"] == "5"
     assert post["NetBiosName"] == "DESKTOP-EGCUFGO" and "IsOriginal" not in post
@@ -79,7 +79,51 @@ def test_translate_replace_delete_radio():
     kind, fields = n1mm.parse(n1mm_sim.radioinfo("RUN", "PD1RUN"))
     (state,) = t.translate(kind, fields, "")
     assert state["cmd"] == "STATION_STATE" and state["Operator"] == "PD1RUN" and state["NetBiosName"] == "RUN"
-    assert state["Mode"] == "CW" and state["Band"] not in ("", "Unknown")
+    assert state["Mode"] == "CW" and state["Band"] == "20m"
+
+
+def test_official_contest_names_find_a_plugin():
+    for name, plugin in {
+        "WAG": "wag", "HADX": "hadx", "EUHFC": "euhfc", "ALLASIACW": "aadx_cw", "ALLASIASSB": "aadx_ssb",
+        "ARIDX": "ari_dx", "KINGEACW": "ea_majestad_cw", "KINGEASSB": "ea_majestad_ssb",
+        "OCEANIACW": "oceania_dx_cw", "OCEANIASSB": "oceania_dx_ssb", "RUSSIANDX": "rdxc",
+        "UKEIDXCW": "ukeidx", "CWOPSOPEN": "cwo", "XMAS": "darc_xmas", "RAC": "canada_day",
+    }.items():
+        assert n1mm.match_contest(name) == plugin
+    known = set(n1mm.plugin_names())
+    assert set(n1mm.ALIASES.values()) | {p for pair in n1mm.BY_MODE.values() for p in pair} <= known
+    assert set(scoring.RULES) <= known
+    assert n1mm.match_contest("FDREG1", mode="CW") == "iaru_fieldday_r1_cw"
+    assert n1mm.match_contest("FDREG1", mode="USB") == "iaru_fieldday_r1_ssb"
+
+
+def test_radioinfo_band_and_second_radio():
+    t = n1mm.N1MMTranslator(names=[])
+
+    def state(**fields):
+        return t.translate("radioinfo", {"OpCall": "PE5JW", "StationName": "RUN", "Mode": "CW", **fields}, "")
+
+    assert state(Freq="352345")[0]["Band"] == "80m"
+    assert state(Freq="1409999")[0]["Band"] == "20m"
+    assert state(Freq="0")[0]["Band"] == "Unknown"
+    assert state(Freq="352345", RadioNr="2", ActiveRadioNr="1") == []
+    assert len(state(Freq="352345", RadioNr="2", ActiveRadioNr="2")) == 1
+
+
+def test_decimal_comma_and_operator_after_qso(db):
+    """Een Nederlandse Windows stuurt band 3,5; na een QSO blijft de operator bekend."""
+    app, listener = n1mm_app(db)
+    app.operators_seen = {}
+    listener.handle(b"<RadioInfo><app>N1MM</app><StationName>DESKTOP-EGCUFGO</StationName><OpCall>K6GTE</OpCall>"
+                    b"<Freq>352500</Freq><Mode>CW</Mode></RadioInfo>")
+    listener.handle(REAL.replace(b"<band>14<", b"<band>3,5<").replace(b"1402500", b"352500"))
+    app.server_message()
+    with db._write() as conn:
+        (row,) = conn.execute("select Band from DXLOG").fetchall()
+    assert row["Band"] == 3.5
+    assert list(app.operators_seen) == ["K6GTE"]
+    netbios, band, mode = app.operators_seen["K6GTE"]
+    assert netbios == "DESKTOP-EGCUFGO" and band != "Unknown" and mode == "CW"
 
 
 def n1mm_app(db):
