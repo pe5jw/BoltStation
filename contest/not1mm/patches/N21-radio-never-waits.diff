@@ -1,5 +1,5 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index e699dec..8ddf125 100644
+index e699dec..de207a0 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
 @@ -213,6 +213,7 @@ class MainWindow(QtWidgets.QMainWindow):
@@ -77,9 +77,9 @@ index e699dec..8ddf125 100644
 +                self.radio_thread.quit()
 +                if not self.radio_thread.wait(50 if self.rig_control.queued else 1000):
 +                    self.old_radios.append((self.radio_thread, self.rig_control))
++                    self.radio_thread = QThread()
 +        except (RuntimeError, AttributeError, TypeError):
 +            ...
-+        self.radio_thread = QThread()
 +
      def rtc_response(self, response: dict) -> None:
          print(f"{response=}")
