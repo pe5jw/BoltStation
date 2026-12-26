@@ -109,6 +109,17 @@ hem als eerste gaf. Voor contests waarvan de plug-in zelf telt, staan de regels 
 Met de knoppen bij *Tonen* zet je elk venster aan of uit; de rest verdeelt zich vanzelf over de kolommen (de browser onthoudt het). `/kaart` is een pagina met
 alleen de kaart en de band- en modeknoppen, schermvullend.
 
+### Meeluisteren op een N1MM Logger+-netwerk
+
+`renfield-plus --n1mm [host] [poort]` (standaard 0.0.0.0 12060, of `RENFIELD_N1MM="host:poort"`) luistert
+naar de UDP-broadcast van N1MM Logger+ (*Broadcast Data*: Contacts en Radio). `contactinfo`,
+`contactreplace`, `contactdelete` en `RadioInfo` worden omgezet in de pakketten die Not1MM stuurt en gaan
+door dezelfde verwerking: de QSO's komen in de Renfield-database (ontdubbeld op het ID van N1MM) en de
+monitor, score en ADIF-export werken zoals bij Not1MM. De contest volgt de `contestname` van N1MM
+(`CQWWCW` -> `cq_ww_cw`); anders `RENFIELD_N1MM_CONTEST=<plug-in>`. `renfield-plus --n1mm-test [host] [poort]`
+speelt een N1MM-netwerk na. Code in `n1mm.py` en `n1mm_sim.py`; instellen in N1MM:
+[`../N1MM-KOPPELEN.md`](../N1MM-KOPPELEN.md).
+
 De pagina leest alleen (eigen databaseverbinding, alleen GET) en komt helemaal uit het pakket: geen
 internet nodig. Land en positie komen uit de locator of anders uit cty.dat (AD1C, via Not1MM);
 de kaart is Natural Earth (publiek domein). `scripts/make_monitor_data.py` maakt beide bestanden
