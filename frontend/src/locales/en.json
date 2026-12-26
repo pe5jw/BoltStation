@@ -1247,5 +1247,7 @@
  "Opnames van {0}. Wat {0} niet zelf heeft, komt uit de gewone opnames.": "Recordings of {0}. What {0} has not recorded comes from the shared recordings.",
  "Gewone opnames (geen operator).": "Shared recordings (no operator).",
  "Uit de gewone opnames: deze operator heeft dit geheugen niet zelf": "From the shared recordings: this operator has not recorded this memory",
- "(gewoon)": "(shared)"
+ "(gewoon)": "(shared)",
+ "waterval": "waterfall",
+ "Snelheid van de waterval. Muiswiel = 10%": "Speed of the waterfall. Mouse wheel = 10%"
 }

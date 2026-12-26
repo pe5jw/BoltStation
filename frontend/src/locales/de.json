@@ -1249,5 +1249,7 @@
  "Opnames van {0}. Wat {0} niet zelf heeft, komt uit de gewone opnames.": "Aufnahmen von {0}. Was {0} nicht selbst hat, kommt aus den gemeinsamen Aufnahmen.",
  "Gewone opnames (geen operator).": "Gemeinsame Aufnahmen (kein Operator).",
  "Uit de gewone opnames: deze operator heeft dit geheugen niet zelf": "Aus den gemeinsamen Aufnahmen: dieser Operator hat diesen Speicher nicht selbst",
- "(gewoon)": "(gemeinsam)"
+ "(gewoon)": "(gemeinsam)",
+ "waterval": "Wasserfall",
+ "Snelheid van de waterval. Muiswiel = 10%": "Geschwindigkeit des Wasserfalls. Mausrad = 10%"
 }
