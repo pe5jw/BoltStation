@@ -87,4 +87,5 @@ De nodes komen uit de DX Cluster Node Directory van Jim Reisert AD1C (https://dx
 
 ## Licentie
 
-MIT, net als BoltStation (zie `LICENSE`). De landenlijst is van country-files.com en is vrij te gebruiken.
+MIT, net als BoltStation (zie `LICENSE`). De landenlijst is © Jim Reisert AD1C, ook onder de MIT-licentie. De onderdelen van
+derden in het gebouwde programma, met hun licenties, staan in `THIRD-PARTY-NOTICES.txt`.

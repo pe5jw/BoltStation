@@ -113,6 +113,7 @@ jobs:
           EOF
           cp README.md LICENSE "$P/"
           cp ci/NOTICE.md ci/CREDITS.md "$P/"
+          cp ci/docs/handleiding/boltstation.md "$P/HANDLEIDING.md"
           cp frontend/src/engine/deepcw/LICENSE-DeepCW.txt "$P/"
           cp frontend/src/engine/deeprtty/LICENSE-DeepRTTY.txt "$P/"
           # licenties van de engine (GPL) en van wat erin zit, plus Concentus (BSD, via engine-patch 09)
@@ -204,7 +205,7 @@ jobs:
             echo
             echo "Ook in deze release: **Not1MM-plus** (Not1MM $n1 met de BoltStation-patches) en **Renfield-plus** (Renfield $rf met de veilige renfield-plus-laag), gebouwd voor gebruik met BoltStation (bestanden \`not1mm-plus-…-boltstation-…\` en \`renfield-plus-…-boltstation-…\`). Uitpakken en starten, alles in een \`data\`-map naast het programma; bij de eerste start wordt de data uit een oude \`not1mm\`- of \`renfield\`-map ernaast overgenomen. In Not1MM-plus: File → Setup BoltStation (local)."
             echo
-            echo "Patches: $(ls contest/not1mm/patches | sed 's/-.*//' | tr '\n' ' ')(Not1MM), $(ls contest/renfield/patches | sed 's/-.*//' | tr '\n' ' ')(Renfield). Uitleg: [contest/LEES-MIJ.md](https://github.com/${{ github.repository }}/blob/main/contest/LEES-MIJ.md). Not1MM en Renfield: GNU GPL v3, © K6GTE en bijdragers; bron en patches zitten in elke zip."
+            echo "Patches: $(ls contest/not1mm/patches | sed 's/-.*//' | tr '\n' ' ')(Not1MM), $(ls contest/renfield/patches | sed 's/-.*//' | tr '\n' ' ')(Renfield). Uitleg: [contest/LEES-MIJ.md](https://github.com/${{ github.repository }}/blob/main/contest/LEES-MIJ.md). Not1MM en Renfield: GNU GPL v3, © K6GTE en bijdragers; patches en licenties zitten in elke zip, de volledige broncode staat hieronder als \`…-boltstation-source.tar.gz\`."
           } >> "$NOTES"
           bc=$(ls dist | grep -o '^boltcluster-[^-]*' | head -1 | cut -d- -f2)
           {

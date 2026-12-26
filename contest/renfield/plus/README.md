@@ -7,8 +7,8 @@ renfield-plus is **een laag bovenop het originele renfield**, geen kopie van de 
 ## In BoltStation
 
 Dit is de Renfield van de BoltContestSuite. De contest-build haalt Renfield uit de fork
-`pe5jw/renfield`, zet de patches uit `contest/renfield/patches/` erop (R1: data-map) en installeert
-daar renfield-plus bovenop. `renfield.exe` start renfield-plus; `renfield.exe --origineel` start het
+`pe5jw/renfield`, zet de patches uit `contest/renfield/patches/` erop (R1 t/m R5) en installeert
+daar renfield-plus bovenop. `renfield-plus.exe` start renfield-plus; `renfield-plus.exe --origineel` start het
 ongewijzigde Renfield (met dezelfde data-map), voor als er iets mis lijkt.
 
 Los draaien vanuit de repo:
@@ -79,7 +79,7 @@ en de bonus per vak (NAC) in het log.
 
 ## ADIF-export (0.6.0)
 
-Toets `a` schrijft het log van alle werkplekken als ADIF 3.1.6 naar de thuismap (`adif.py`), met `OPERATOR` en
+Toets `a` schrijft het log van alle werkplekken als ADIF 3.1.6 naar de thuismap (in de gebouwde versie: de map `data`; `adif.py`), met `OPERATOR` en
 in eigen velden de computernaam, het zendernummer, Run of S&P en de punten. In welke kolommen Not1MM de ontvangen
 uitwisseling zet, verschilt per contest; dat staat in `RECEIVED`. Voeg een nieuwe contest daar toe als hij niet
 gewoon `NR` gebruikt. De punten zijn die per QSO, zonder de bonussen die een contest over het hele log telt.
@@ -135,9 +135,9 @@ en daarna live QSO's, als dezelfde pakketten die Not1MM stuurt. Eigen datamap (`
 1. Dataveiligheid (klaar)
 2. Netwerk en performance (klaar, 0.2.0)
 3. Tests en CI (klaar)
-4. Contest-monitoring webpagina (stap 1 klaar, 0.4.0; stap 2: mults in de tijd, continenten,
+4. Contest-monitoring webpagina (stap 1 klaar, 0.4.0; loganalyse klaar, 0.7.0; stap 2: mults in de tijd, continenten,
    onbewerkte clusterspots op de kaart, kioskmodus)
-5. Plug-ins en protocol (serienummer-retry, reverse feed), deels met Not1MM
+5. Plug-ins en protocol, deels met Not1MM (serienummer-retry klaar, 0.5.2; ADIF 0.6.0; N1MM-koppeling klaar; open: reverse feed)
 
 ## Ontwikkelen en testen
 
@@ -156,6 +156,8 @@ ruff check contest/renfield/plus
 | `test_plugins.py` | Elke contest-plug-in rekent met onze database precies zoals met het origineel; vaste scores voor CWT, CQ WW CW en ARRL Field Day |
 | `test_cabrillo.py` | Cabrillo van die drie contests gelijk aan het origineel en aan `tests/golden/*.log` |
 | `test_analysis.py` | Analysepagina: cijfers per groep, pauzes, filters, multipliers gelijk aan de score per contest |
+| `test_n1mm.py` | N1MM-koppeling: pakketten omzetten, ontdubbelen, wijzigen en wissen |
+| `test_monitor.py` | Contest-monitor: gegevens, pagina's, kaart en operators |
 | `test_adif.py` | ADIF-export: velden, uitwisseling per contest, zendernummer, punten bij een dupe |
 | `test_integration.py` | De echte app zonder scherm, via multicast: NEWDB, POST, ISDUPE, CONTACTCHANGED, GET_SN, DELETE (overgeslagen zonder multicast) |
 | `test_upstream_drift.py` | Waarschuwt als upstream iets verandert waar we op steunen |
@@ -176,4 +178,5 @@ Zie [UPSTREAM.md](UPSTREAM.md): wat we overschrijven, hoe de waarschuwing bij ee
 
 ## Licentie
 
-GPL-3.0-or-later, net als renfield.
+GPL-3.0-or-later, net als renfield; zie [LICENSE](LICENSE). De landenlijst is © Jim Reisert AD1C (MIT), de kaart Natural
+Earth (publiek domein).

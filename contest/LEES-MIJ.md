@@ -6,6 +6,10 @@ heten onze builds **Not1MM-plus** (Not1MM met de BoltStation-patches hieronder) 
 (Renfield met de veilige renfield-plus-laag). BoltStation gedraagt zich als een gewone radio: Not1MM
 bedient hem via TCI, net als een ExpertSDR-radio. Niets hiervan zit in de BoltStation-app zelf.
 
+Dit bestand is naslag: installeren, alle aanpassingen en opties. Wil je weten hoe je een contest draait, alleen of met
+een team, lees dan de [handleiding contesten](https://github.com/pe5jw/BoltStation/blob/main/docs/handleiding/contest.md)
+(ook als `HANDLEIDING.md` in elke zip).
+
 ## Installeren
 
 Pak de zip uit waar je wilt; dat geeft de mappen `not1mm-plus\` en `renfield-plus\` met
@@ -90,6 +94,7 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N17 | Het venster wacht nergens meer op het netwerk. Zonder rotorprogramma stond Not1MM op Windows bij elke druk op Esc een seconde stil ("reageert niet"), ook met het rotorvenster dicht. Rotor en online opzoeken (QRZ, HamQTH) draaien nu op de achtergrond, een stapel clusterspots wordt in kleine stukjes verwerkt, en multipliers herberekenen schrijft het log in één keer weg. |
 | N18 | Telling volgens de reglementen, deel 2 (zelfde als Renfield-plus 0.5.1). CQWS: score is punten × multipliers, en de Braziliaanse deelstaat volgt uit de roepnaam. DARC Schwaben: DN9 is een gewone klasse N, en herberekenen loopt niet meer vast op een volgnummer. ES Field Day: elke regio telt één keer, de eigen niet, en /QRP geeft geen 5 punten meer. ES Manual Key: geen multipliers, wel drie keer de eigen ervaring met bonus. John Moyle: HF en VHF apart geteld. NAC: begonnen kilometers en de GHz-factor van de band van het QSO. RSGB Commonwealth: de bonus geldt voor de eerste drie QSO's met elke call area per band. TA VHF UHF: één QSO per band, de beste mode telt. Trans Tasman: ook VJ, VL en AX. WIA Remembrance: alleen QSO's tussen VK, ZL en P2, ook op 6 m, 2 m en 70 cm. |
 | N19 | Volgnummers bij multi-op met Renfield komen sneller en gaan niet meer verloren. Not1MM keek maar één keer per seconde of er antwoord was, en vroeg niet opnieuw als een bericht op het netwerk verdween; wie snel F2 drukte zond dan het woord `REQUESTED` uit. Nu is het nummer er meestal binnen 0,2 seconde, wordt een aanvraag elke seconde herhaald (samen met Renfield-plus 0.5.2 kost dat geen nummers), en wacht een macro met het volgnummer tot het er is. Komt het na 3 seconden nog niet, dan zendt Not1MM niets uit en staat dat in het venster. Esc vergeet een wachtende macro. |
+| N20 | De N1MM-pakketten (XML) maakt Not1MM met eigen code in plaats van met het pakket dicttoxml. De inhoud is hetzelfde. Reden: dicttoxml valt onder GPL versie 2 en mag niet samen met PyQt6 (GPL versie 3) in één programma. |
 
 ## Renfield (multi-op)
 
@@ -106,7 +111,8 @@ De andere operator-pc's hebben alleen Not1MM-plus nodig.
   Met de knoppen bij *Tonen* (bovenin) zet je elk venster aan of uit. `http://<pc>:8100/kaart` toont alleen de
   kaart, schermvullend (handig voor een tweede scherm).
 - `renfield-plus.exe --n1mm --monitor 0.0.0.0 8100` — luistert mee op een **N1MM Logger+**-netwerk (UDP-broadcast
-  van N1MM) en toont dat in de monitor. Instellen in N1MM en testen: [renfield/N1MM-KOPPELEN.md](renfield/N1MM-KOPPELEN.md).
+  van N1MM) en toont dat in de monitor. Instellen in N1MM en testen:
+  [N1MM-KOPPELEN.md](https://github.com/pe5jw/BoltStation/blob/main/contest/renfield/N1MM-KOPPELEN.md) (ook in de zip van Renfield-plus).
 - De monitor kun je ook in het Renfield-scherm aan- en uitzetten met de toets `m` (of klik op *Monitor aan/uit*
   onderin). Zonder `--monitor` start hij dan op poort 8100, ook bereikbaar op het LAN.
 - `renfield-plus.exe --demo` — de monitor met een nagespeelde PACC in CW en SSB (drie werkplekken, live QSO's erbij)
@@ -158,7 +164,7 @@ multiplier telt bij wie hem als eerste werkte. Het gaat over het eigen team; om 
 je het ADIF- of Cabrillo-bestand openen in [SH6](https://s53m.com/SH6/).
 
 ADIF (Renfield-plus 0.6.0): druk in het Renfield-scherm op `a` voor één `.adi`-bestand met de QSO's van alle
-werkplekken. Het komt in je thuismap, net als de Cabrillo (toets `c`). Per QSO staan erin: tijd, station, eigen call,
+werkplekken. Het komt in de map `data` van Renfield-plus, net als de Cabrillo (toets `c`). Per QSO staan erin: tijd, station, eigen call,
 operator, band, frequentie, mode, rapporten, uitwisseling, contest, land, zone en de locator als die er is. Computernaam,
 zendernummer (zoals in de Cabrillo), Run of S&P en punten staan in eigen velden (`APP_RENFIELD_COMPUTER`,
 `_TRANSMITTER`, `_RUN` en `_POINTS`); andere programma's kunnen die overslaan. Een station dat op twee werkplekken dubbel
@@ -167,11 +173,19 @@ De Cabrillo blijft het bestand om in te sturen; de ADIF is voor analyse en ander
 
 ## Broncode en licentie
 
-Not1MM en Renfield: GNU GPL v3, © Michael Bridak (K6GTE) en bijdragers. Bron: de commit in `BRON.txt`
-plus de `.diff`-bestanden; de bouwstappen staan in `.github/workflows/contest.yml` van
-[pe5jw/BoltStation](https://github.com/pe5jw/BoltStation) (map `contest/`). Dit is geen officiële
-release van Not1MM of Renfield; meld problemen met deze builds bij BoltStation, niet bij K6GTE.
+Not1MM en Renfield: © Michael Bridak (K6GTE) en bijdragers, GNU GPL v3 of later. De patches en Renfield-plus zijn van
+PE5JW en vallen onder dezelfde licentie. Not1MM-plus bevat PyQt6 (alleen GPL v3), dus dat programma als geheel valt onder
+GPL v3. Je mag beide programma's gebruiken, aanpassen en doorgeven, als je de licentie en de broncode meegeeft.
+
+- `LICENSE-….txt`: de licentietekst. `BRON.txt`: versie, commit en bouwdatum.
+- `THIRD-PARTY-NOTICES.txt`: alle onderdelen van derden in het programma, met hun licenties.
+- De volledige broncode staat bij elke release als `…-boltstation-source.tar.gz`, en in
+  [pe5jw/BoltStation](https://github.com/pe5jw/BoltStation) (map `contest/`, bouwstappen in
+  `.github/workflows/contest.yml`).
+
+Dit is geen officiële release van Not1MM of Renfield; meld problemen met deze builds bij BoltStation, niet bij K6GTE.
 
 ## BoltCluster
 
-BoltCluster hoort ook bij de BoltContestSuite: een los programma dat DX-spots van een DX-cluster, het RBN of een skimmer op je LAN filtert en via TCI in het BoltStation-spectrum zet. Uitleg: [boltcluster/LEES-MIJ.md](boltcluster/LEES-MIJ.md).
+BoltCluster hoort ook bij de BoltContestSuite: een los programma dat DX-spots van een DX-cluster, het RBN of een skimmer op je LAN filtert en via TCI in het BoltStation-spectrum zet. Uitleg:
+[boltcluster/LEES-MIJ.md](https://github.com/pe5jw/BoltStation/blob/main/contest/boltcluster/LEES-MIJ.md).

@@ -45,7 +45,19 @@ exist. Thanks to everyone below; mistakes in BoltStation are ours, not theirs.
 - **TCI** — Expert Electronics, for an open protocol between SDR and software.
 - **WinKeyer** — Steve Elliott (K1EL), for the WinKey protocol.
 - **N1MM Logger+** — the N1MM team, for the UDP protocol for loggers.
-- **Not1MM and Renfield** — Michael Bridak (K6GTE), for the inspiration for the link with contest loggers.
+- **SH6** — S53ZO, for the idea behind the log analysis in the contest monitor.
+
+## Contesting and DX spots
+
+- **Not1MM and Renfield** — Michael Bridak (K6GTE) and contributors, for the contest logger and the multi-op server that
+  Not1MM-plus and Renfield-plus are built on (GPL).
+- **AD1C Country Files** and the **DX Cluster Node Directory** — Jim Reisert (AD1C), for the country list and the cluster list.
+- **Super Check Partial** — the makers of MASTER.SCP and all stations that submit their logs.
+- **Reverse Beacon Network** — the RBN team and all skimmers.
+- **Natural Earth** — for the world map in the contest monitor.
+- **PyQt6 and Qt**, **Textual and Rich**, **aiohttp**, **websockets** and **PyInstaller** — which the contest programs run on.
+- **JetBrains Mono** — the typeface in Not1MM.
+- **Chatterbox** — Resemble AI, for the speech in BoltVoice.
 
 ---
 

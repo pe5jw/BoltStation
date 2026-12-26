@@ -357,6 +357,7 @@ if ($NoContest -or $EngineOnly) {
                 }
                 Get-ChildItem $src -Filter "LICENSE*" | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName (Join-Path $dist "$app\LICENSE-$up.txt") }
                 Copy-Item (Join-Path $Contest "$up\patches\*.diff"), (Join-Path $Contest "LEES-MIJ.md") (Join-Path $dist $app)
+                Copy-Item (Join-Path $RepoDir "docs\handleiding\contest.md") (Join-Path $dist "$app\HANDLEIDING.md")
             }
             Deploy $app $a.exe
             Set-Content -Encoding ASCII $stampFile $stamp
