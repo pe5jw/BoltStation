@@ -62,9 +62,29 @@ class Operator:
         self.dialogs = QtCore.QTimer(interval=25)
         self.dialogs.timeout.connect(self.answer_dialogs)
         self.dialogs.start()
+        self.alive = QtCore.QTimer(interval=1000)
+        self.alive.timeout.connect(self.still_alive)
+        self.alive.start()
+        self.still_alive()
+        QtCore.QTimer.singleShot(60_000, self.tell_if_not_started)
         self.work = QtCore.QTimer(interval=5)
         self.work.timeout.connect(self.next_command)
         self.work.start()
+
+    @staticmethod
+    def still_alive() -> None:
+        """Staat het venster langer dan 20 s stil, schrijf dan op waar elke thread is."""
+        faulthandler.dump_traceback_later(20, exit=False)
+
+    def tell_if_not_started(self) -> None:
+        """Not1MM hangt bij het opstarten: welk venster staat er open, en wie wacht waarop?"""
+        if self.started:
+            return
+        seen = [f"{type(w).__name__} '{w.windowTitle()}' al beantwoord: {w in self.handled}"
+                for w in n1.app.topLevelWidgets() if w.isVisible()]
+        print("Timeout (0:01:00)! Not1MM is nog niet gestart. Vensters:", seen, file=sys.stderr,
+              flush=True)
+        faulthandler.dump_traceback()
 
     # ---- vensters ----
 
