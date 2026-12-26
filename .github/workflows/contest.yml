@@ -20,7 +20,7 @@ on:
         default: false
   push:
     branches: [main, contest]
-    paths: [contest/**, "!contest/boltcluster/**", "!contest/boltvoice/**", "!contest/simulator/**", "!contest/suitetest/**", .github/workflows/contest.yml]
+    paths: [contest/**, "!contest/boltcluster/**", "!contest/boltvoice/**", "!contest/simulator/**", "!contest/suitetest/**", .github/workflows/contest.yml, scripts/ci/third-party.py]
 
 jobs:
   build:
@@ -54,14 +54,15 @@ jobs:
           c=""; [ "$APP" = renfield ] && c="-c contest/renfield/constraints.txt"  # vaste versies
           python -m pip install -q $c ./src pyinstaller
           if [ "$APP" = not1mm ]; then
-            # N17: het venster mag niet op rotor, opzoekdienst of cluster wachten (vooral op Windows); N19: volgnummers
+            # N17: het venster mag niet op rotor, opzoekdienst of cluster wachten (vooral op Windows); N19: volgnummers; N20: XML-pakketten
             python -m pip install -q pytest
-            NOT1MM_HOME="$RUNNER_TEMP/not1mm-test" QT_QPA_PLATFORM=offscreen python -m pytest -q -s -p no:cacheprovider src/test/responsive_tests.py src/test/server_serial_wait_tests.py
+            NOT1MM_HOME="$RUNNER_TEMP/not1mm-test" QT_QPA_PLATFORM=offscreen python -m pytest -q -s -p no:cacheprovider src/test/responsive_tests.py src/test/server_serial_wait_tests.py src/test/xml_packet_tests.py
             # De contestlijst komt uit plugins/*.py op schijf (glob); --collect-data neemt geen .py mee.
             sep=":"; [ "$RUNNER_OS" = Windows ] && sep=";"
             python -m PyInstaller --noconfirm --clean --log-level WARN --name "$PKG" --windowed --paths contest \
               --collect-submodules not1mm --collect-data not1mm --add-data "src/not1mm/plugins${sep}not1mm/plugins" \
               --collect-all notctyparser --collect-all sounddevice --collect-all soundfile --collect-all adif_io \
+              --exclude-module dicttoxml \
               --distpath dist --workpath build contest/not1mm/launcher.py
             n=$(ls dist/$PKG/_internal/not1mm/plugins/*.py | wc -l)
             echo "contest-plugins: $n"; [ "$n" -ge 50 ] || { echo "FOUT: contest-plugins ontbreken"; exit 1; }
@@ -77,6 +78,7 @@ jobs:
             python -m PyInstaller --noconfirm --clean --log-level WARN --name "$PKG" --paths contest \
               --collect-submodules renfield --collect-data renfield --collect-submodules renfield_plus --collect-data renfield_plus \
               --collect-all textual --collect-all textual_serve --collect-all rich \
+              --exclude-module dicttoxml \
               --distpath dist --workpath build contest/renfield/launcher.py
           fi
           ver=$(python -c "import $APP.lib.version as v; print(v.__version__)")
@@ -84,13 +86,32 @@ jobs:
           cp src/LICENSE "dist/$PKG/LICENSE-$APP.txt" 2>/dev/null || cp src/LICENSE* "dist/$PKG/"
           cp contest/$APP/patches/*.diff "dist/$PKG/"
           cp contest/LEES-MIJ.md "dist/$PKG/LEES-MIJ.md"
+          cp docs/handleiding/contest.md "dist/$PKG/HANDLEIDING.md"
+          if [ "$APP" = renfield ]; then cp contest/renfield/N1MM-KOPPELEN.md "dist/$PKG/"; fi
+          # licenties van alles wat PyInstaller meeneemt. dicttoxml is GPL versie 2 en mag niet samen met
+          # GPL versie 3 (PyQt6) in één programma: Not1MM gebruikt het niet meer (N20), Renfield nooit.
+          if [ "$APP" = not1mm ]; then
+            python scripts/ci/third-party.py "dist/$PKG/THIRD-PARTY-NOTICES.txt" --map "dist/$PKG" \
+              --pakket not1mm --tekst contest/licenses/*.txt
+          else
+            python scripts/ci/third-party.py "dist/$PKG/THIRD-PARTY-NOTICES.txt" --map "dist/$PKG" --niet dicttoxml \
+              --pakket renfield --pakket textual-serve --pakket aiohttp --tekst contest/licenses/AD1C-country-files.txt
+          fi
+          if find "dist/$PKG" -iname "*dicttoxml*" | grep .; then echo "FOUT: dicttoxml zit in het pakket"; exit 1; fi
           # icoon voor de Linux-snelkoppeling (scripts/linux/snelkoppelingen.sh)
           if [ "$APP" = renfield ] && [ -f src/renfield.svg ]; then cp src/renfield.svg "dist/$PKG/"; fi
           {
             echo "$PKG ($APP $ver met BoltStation-patches), gebouwd voor gebruik met BoltStation"
             echo "Bron: https://github.com/pe5jw/$APP (fork van mbridak/$APP) commit $(awk '{print $1; exit}' contest/$APP/lock)"
             [ "$APP" = renfield ] && echo "Met renfield-plus $(python -c 'import renfield_plus as p; print(p.__version__)') (contest/renfield/plus in pe5jw/BoltStation); --origineel start het ongewijzigde Renfield."
-            echo "Met de patches die hier naast staan (*.diff). Licentie: GNU GPL v3."
+            echo "Met de patches die hier naast staan (*.diff). Aangepast door PE5JW; gebouwd op $(date -u +%F) uit commit $GITHUB_SHA."
+            if [ "$APP" = not1mm ]; then
+              echo "Licentie: GNU GPL v3 of later voor Not1MM en de patches; het programma als geheel GNU GPL v3 (vanwege PyQt6)."
+            else
+              echo "Licentie: GNU GPL v3 of later."
+            fi
+            echo "Volledige broncode: $PKG-$ver-boltstation-source.tar.gz, op dezelfde releasepagina."
+            echo "Onderdelen van derden: THIRD-PARTY-NOTICES.txt."
           } > "dist/$PKG/BRON.txt"
       - name: Starttest (Windows)
         if: runner.os == 'Windows'
@@ -146,6 +167,34 @@ jobs:
           cd dist
           if [ "$RUNNER_OS" = Windows ]; then 7z a -bd -mx=7 "../$name.zip" "$PKG" >/dev/null
           else tar czf "../$name.tar.gz" "$PKG"; fi
+      # GPL: bij het gebouwde programma hoort de volledige broncode, op dezelfde releasepagina
+      - name: Broncode inpakken
+        if: runner.os == 'Linux'
+        run: |
+          name="$PKG-$(cat version.txt)-boltstation-source"
+          mkdir -p "bron/$name/contest"
+          bash contest/fetch.sh "$APP" "bron/$name/$APP"
+          rm -rf "bron/$name/$APP/.git"
+          cp -r "contest/$APP" contest/licenses contest/LICENSE contest/README.md contest/LEES-MIJ.md contest/fetch.sh contest/migrate_data.py "bron/$name/contest/"
+          mkdir -p "bron/$name/scripts/ci" "bron/$name/.github/workflows" "bron/$name/docs/handleiding"
+          cp scripts/ci/third-party.py "bron/$name/scripts/ci/"
+          cp .github/workflows/contest.yml "bron/$name/.github/workflows/"
+          cp docs/handleiding/contest.md "bron/$name/docs/handleiding/"
+          cp "dist/$PKG/BRON.txt" "bron/$name/"
+          if [ "$APP" = not1mm ]; then
+            # PyQt6 is ook GPL v3: de broncode van precies de meegeleverde versie
+            python -m pip freeze > "bron/$name/versies.txt"
+            python - "bron/$name" <<'PY'
+          import json, pathlib, sys, urllib.request
+          from importlib.metadata import version
+          v = version("PyQt6")
+          with urllib.request.urlopen(f"https://pypi.org/pypi/PyQt6/{v}/json") as answer:
+              url = next(u["url"] for u in json.load(answer)["urls"] if u["packagetype"] == "sdist")
+          urllib.request.urlretrieve(url, pathlib.Path(sys.argv[1]) / url.rsplit("/", 1)[1])
+          PY
+            ls bron/"$name"/pyqt6-*.tar.gz
+          fi
+          tar -C bron -czf "$name.tar.gz" "$name"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.app }}-${{ env.TARGET }}

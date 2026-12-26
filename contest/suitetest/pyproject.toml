@@ -2,6 +2,7 @@
 name = "suitetest"
 version = "0.1.0"
 description = "Start alle apps van de BoltContestSuite en speelt een PACC multi-multi na"
+license = { text = "GPL-3.0-or-later" }  # gebruikt code van Not1MM en Renfield
 requires-python = ">=3.12"
 # tzdata: voor contestsim, Windows heeft zelf geen tijdzones voor Python
 dependencies = ["aiohttp", "numpy", "websockets", "tzdata; sys_platform == 'win32'"]

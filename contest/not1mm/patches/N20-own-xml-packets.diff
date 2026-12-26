@@ -1,0 +1,151 @@
+diff --git a/not1mm/lib/multicast.py b/not1mm/lib/multicast.py
+index 178ff31..a547a4a 100644
+--- a/not1mm/lib/multicast.py
++++ b/not1mm/lib/multicast.py
+@@ -8,9 +8,10 @@ GPL V3
+ import logging
+ from json import JSONDecodeError, dumps, loads
+ 
+-from dicttoxml import dicttoxml
+ from PyQt6 import QtNetwork
+ 
++from not1mm.lib.xml_packet import dict_to_xml
++
+ logger = logging.getLogger(__name__)
+ 
+ if __name__ == "__main__":
+@@ -85,7 +86,7 @@ class Multicast:
+ 
+     def send_as_xml(self, dict_object: dict, package_name: str) -> None:
+         """Send dict as XML encoded packet"""
+-        packet = dicttoxml(dict_object, custom_root=package_name, attr_type=False)
++        packet = dict_to_xml(dict_object, package_name)
+         self.server_udp.writeDatagram(
+             packet, QtNetwork.QHostAddress(self.multicast_group), self.multicast_port
+         )
+diff --git a/not1mm/lib/n1mm.py b/not1mm/lib/n1mm.py
+index 178eb72..47bade4 100644
+--- a/not1mm/lib/n1mm.py
++++ b/not1mm/lib/n1mm.py
+@@ -7,8 +7,7 @@ GPL V3
+ import logging
+ import socket
+ 
+-# pip3 install -U dicttoxml
+-from dicttoxml import dicttoxml
++from not1mm.lib.xml_packet import dict_to_xml
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -185,14 +184,7 @@ class N1MM:
+ 
+     def _send(self, port_list, payload, package_name):
+         """Send XML data"""
+-        # bytes_to_send = dicttoxml(
+-        #     payload,
+-        #     custom_root=package_name,
+-        #     attr_type=False,
+-        #     return_bytes=False,
+-        #     encoding="UTF-8",
+-        # )
+-        bytes_to_send = dicttoxml(payload, custom_root=package_name, attr_type=False)
++        bytes_to_send = dict_to_xml(payload, package_name)
+         # dom = parseString(bytes_to_send)
+         # output = dom.toprettyxml(indent="\t", newl="\r\n").encode()
+         logger.debug("********* %s", f"{package_name} {port_list}")
+diff --git a/not1mm/lib/xml_packet.py b/not1mm/lib/xml_packet.py
+new file mode 100644
+index 0000000..1913f34
+--- /dev/null
++++ b/not1mm/lib/xml_packet.py
+@@ -0,0 +1,33 @@
++"""Turn a dict into the XML of an N1MM-style UDP packet.
++
++Replaces the dicttoxml package in the BoltStation build. That package is licensed under
++version 2 of the GNU GPL, which can't be combined in one program with PyQt6 (GPL version 3).
++Written from scratch for BoltStation; same output for the packets Not1MM sends.
++"""
++
++from xml.sax.saxutils import escape
++
++
++def _text(value) -> str:
++    """The value as XML text."""
++    if value is None:
++        return ""
++    if isinstance(value, bool):
++        return str(value).lower()
++    return escape(str(value), {'"': "&quot;", "'": "&apos;"})
++
++
++def _element(name: str, value) -> str:
++    """One element, with a nested dict or list as child elements."""
++    if isinstance(value, dict):
++        inner = "".join(_element(str(key), item) for key, item in value.items())
++    elif isinstance(value, (list, tuple)):
++        inner = "".join(_element("item", item) for item in value)
++    else:
++        inner = _text(value)
++    return f"<{name}>{inner}</{name}>"
++
++
++def dict_to_xml(payload: dict, root: str) -> bytes:
++    """The packet as UTF-8 bytes, with ``root`` as the outer element."""
++    return f'<?xml version="1.0" encoding="UTF-8" ?>{_element(root, payload)}'.encode()
+diff --git a/pyproject.toml b/pyproject.toml
+index c3f9777..04d244c 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -15,7 +15,6 @@ authors = [
+ dependencies = [
+     "PyQt6",
+     "requests",
+-    "dicttoxml",
+     "xmltodict",
+     "pyserial",
+     "sounddevice",
+diff --git a/requirements.txt b/requirements.txt
+index 26449f6..f226052 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -2,7 +2,6 @@ setuptools
+ build
+ PyQt6
+ requests
+-dicttoxml
+ xmltodict
+ pyserial
+ notctyparser >= 23.6.21
+diff --git a/test/xml_packet_tests.py b/test/xml_packet_tests.py
+new file mode 100644
+index 0000000..afeff0b
+--- /dev/null
++++ b/test/xml_packet_tests.py
+@@ -0,0 +1,27 @@
++"""The XML of the N1MM-style packets (BoltStation patch N20)."""
++
++import copy
++import xml.etree.ElementTree as ET
++
++from not1mm.lib.n1mm import N1MM
++from not1mm.lib.xml_packet import dict_to_xml
++
++
++def test_values_and_nesting():
++    packet = {"a": 1, "b": None, "c": True, "d": "x", "class": {"ops": "ONE"}, "l": [1, 2]}
++    assert dict_to_xml(packet, "root") == (
++        b'<?xml version="1.0" encoding="UTF-8" ?><root><a>1</a><b></b><c>true</c><d>x</d>'
++        b"<class><ops>ONE</ops></class><l><item>1</item><item>2</item></l></root>"
++    )
++
++
++def test_special_characters_survive():
++    text = "<R&D> \"quote\" 'tick' Zoë"
++    assert ET.fromstring(dict_to_xml({"name": text}, "contactinfo")).findtext("name") == text
++
++
++def test_every_packet_of_not1mm_is_valid_xml():
++    for name in ("radio_info", "contact_info", "contactdelete", "score_report"):
++        packet = copy.deepcopy(getattr(N1MM, name))
++        root = ET.fromstring(dict_to_xml(packet, name))
++        assert [child.tag for child in root] == list(packet)

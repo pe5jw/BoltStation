@@ -1,0 +1,12 @@
+# Handleidingen
+
+| Handleiding | Voor |
+|---|---|
+| [BoltStation](boltstation.md) | De radio bedienen: eerste start, TRX-scherm, geluid, decoders, log, koppelingen, webtoegang |
+| [Contesten](contest.md) | Not1MM-plus en Renfield-plus: alleen of met een team, van instellen tot inzenden |
+| [BoltCluster](../../contest/boltcluster/LEES-MIJ.md) | DX-spots filteren en in het spectrum en je logger zetten |
+| [BoltVoice](../../contest/boltvoice/LEES-MIJ.md) | Spraakmacro's maken met je eigen stem (optie) |
+| [N1MM Logger+ koppelen](../../contest/renfield/N1MM-KOPPELEN.md) | De contest-monitor van Renfield-plus gebruiken bij een N1MM-team |
+
+Naslag: [alle aanpassingen aan Not1MM en Renfield](../../contest/LEES-MIJ.md) ·
+[vertraging bij zenden en ontvangen](../vertraging.md) · [release-notities](../release-notes/).

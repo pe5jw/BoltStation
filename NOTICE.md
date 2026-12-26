@@ -1,7 +1,8 @@
 # NOTICE
 
 ## BoltStation
-Copyright (C) 2026 Joeri, PE5JW. Frontend (app en interface) en scripts: **MIT-licentie** (zie `LICENSE`).
+Copyright (C) 2026 Joeri, PE5JW. Frontend (app en interface), scripts, BoltCluster en BoltVoice: **MIT-licentie**
+(zie `LICENSE`).
 
 BoltStation is niet verbonden aan en niet goedgekeurd door het Zeus-project. **Zeus** en **ZeusSDR** zijn
 merken van hun eigenaren (zie `TRADEMARK.md` in station-engine); BoltStation gebruikt die namen en logo's
@@ -63,6 +64,37 @@ en openbaar op crates.io).
 Een volledige lijst met versies en licentieteksten wordt bij elke release automatisch gemaakt
 (`scripts/ci/third-party.mjs`) en staat in het pakket als `THIRD-PARTY-NOTICES.txt`.
 
+## BoltContestSuite (map `contest/`)
+
+De contest-programma's zijn losse programma's in eigen pakketten; ze zitten niet in de BoltStation-app.
+
+**Not1MM-plus** en **Renfield-plus** zijn aangepaste versies van Not1MM (https://github.com/mbridak/not1mm) en Renfield
+(https://github.com/mbridak/renfield), © Michael Bridak (K6GTE) en bijdragers, **GPL-3.0-or-later**. Aangepast door
+PE5JW, vanaf december 2026. De patches, `contest/renfield/plus/` (deels overgenomen uit de contest-plug-ins van Not1MM),
+de simulator en de suitetest vallen onder dezelfde licentie: `contest/LICENSE`.
+
+- Not1MM-plus bevat **PyQt6** (Riverbank Computing, GPL-3.0-only) en **Qt 6** (The Qt Company e.a., LGPL-3.0). Het
+  gebouwde programma valt daarom als geheel onder **GPL-3.0-only**.
+- Het lettertype **JetBrains Mono** (© The JetBrains Mono Project Authors) valt onder de SIL Open Font License 1.1.
+- **MASTER.SCP** (Super Check Partial) is een lijst roepnamen uit ingestuurde logs, meegeleverd door Not1MM.
+- Bij elke release staat de **volledige broncode** als `…-boltstation-source.tar.gz` op dezelfde releasepagina, met de
+  broncode van PyQt6 erbij.
+- Het pakket **dicttoxml** (GPL versie 2) zit er niet in: dat is niet te combineren met GPL versie 3.
+
+**BoltCluster** is eigen code (MIT) met onder meer `websockets` (BSD-3-Clause) en `certifi` (MPL-2.0, ongewijzigd). De
+clusterlijst (`clusters.json`) bevat adressen uit de DX Cluster Node Directory van Jim Reisert AD1C
+(https://dxcluster.info/telnet/); namen en e-mailadressen nemen we niet over.
+
+**BoltVoice** is eigen code (MIT). Chatterbox (Resemble AI, MIT) en PyTorch worden niet meegeleverd; het installatiescript
+haalt ze op.
+
+**Landen en kaart.** `cty.json` in BoltCluster en Renfield-plus komt uit de Country Files van AD1C
+(https://www.country-files.com), © 1994-2026 Jim Reisert AD1C, **MIT** (tekst: `contest/licenses/AD1C-country-files.txt`).
+De wereldkaart van de contest-monitor is Natural Earth (publiek domein).
+
+Elk contest-pakket bevat `THIRD-PARTY-NOTICES.txt` met alle onderdelen en licentieteksten, automatisch gemaakt bij de
+build (`scripts/ci/third-party.py`).
+
 ## Niet meegeleverd
 Piper (tekst → spraak, MIT, met eSpeak NG onder GPL-3.0 en ONNX Runtime onder MIT) en de Piper-stemmen
 zitten niet in BoltStation. Je downloadt ze zelf vanuit de app (Instellingen → DVK) naar `data/tts/`; het
@@ -71,5 +103,6 @@ domain, CC0, CC BY 4.0) en, apart gemarkeerd, enkele CC BY-NC-stemmen (alleen ni
 opnames met een CC BY-stem (nl_NL-mls) vragen naamsvermelding van de dataset (Multilingual LibriSpeech).
 
 WSJT-X (GPL-3) wordt niet meegeleverd: BoltStation start alleen een WSJT-X dat je zelf hebt geïnstalleerd.
-Not1MM en Renfield (GPL-3) zijn alleen bekeken; er is geen code van overgenomen. De "slimme" RTTY-decoder
+In de BoltStation-app zelf (MIT) zit geen code van Not1MM of Renfield (GPL-3); die praten alleen via TCI, CAT en het
+netwerk met BoltStation. De "slimme" RTTY-decoder
 is een eigen implementatie van het idee achter GRITTY, zonder code daarvan.

@@ -26,6 +26,13 @@ BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. 
 - **Werkt met je eigen logger** — BoltStation gedraagt zich als een radio: CAT (Kenwood), TCI, Winkeyer. Voor contesten zijn er Not1MM-plus en Renfield-plus (multi-op): versies van Not1MM en Renfield, aangepast voor gebruik met BoltStation, die via TCI werken, ook spraakmacro's (zie [Contest-loggers](#contest-loggers-not1mm-en-renfield))
 - **Klein en zuinig** — native venster via Tauri, geen meegeleverde browser
 
+## Handleidingen
+
+- [BoltStation](docs/handleiding/boltstation.md): van eerste start tot webtoegang
+- [Contesten met Not1MM-plus en Renfield-plus](docs/handleiding/contest.md): alleen of met een team
+- [BoltCluster](contest/boltcluster/LEES-MIJ.md): DX-spots filteren
+- [Alle handleidingen](docs/handleiding/README.md)
+
 ## Schermen
 
 | Venster | Inhoud |
@@ -33,7 +40,8 @@ BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. 
 | **TRX** | VFO A/B, split, RIT/XIT, band, mode, filter (ook eSSB tot 6 kHz, randen versleepbaar), MOX/TUNE, TX-filter, panadapter + waterval, meters |
 | **Decoder** | Analyse (USB/LSB/AM/FM: spectrum, signaalherkenning met kenmerken en zekerheid, breedband-analyse tot 10 kHz met IQ-spectrum, SSB-afstemhulp), CW (klassiek en DeepCW), RTTY (klassiek en slim), PSK31/63/125 en QPSK31, Hell (Feld Hell, Slow Hell, x5, x9, FSK Hell, Hell 80), SSTV (Martin, Scottie, Robot, PD; ontvangen en zenden), WSPR, FT8/FT4 via WSJT-X |
 | **Log** | Logboek met contest-modus, ADIF-export, macro's en F-toetsen |
-| **Instellingen** | Station, Audio, DSP, Hardware, Geheugen, MIDI, Koppelingen, Web, DVK, CW |
+| **Bandmap** | DX-spots van een band als lijst naast de VFO (openen bij Instellingen → Weergave) |
+| **Instellingen** | Station, Audio (met vertraging per stap), DSP, Hardware, Geheugen, MIDI, Koppelingen, Web, DVK, Macro's, CW, Weergave, Over |
 
 > Status: in ontwikkeling. Zie [Roadmap](#roadmap).
 
@@ -138,9 +146,17 @@ tussendoor verschijnen nieuwe builds onder de tags `contest-v…` op de
   de RTTY zelf, fldigi alleen nog nodig om te ontvangen) en spraakmacro's als TCI-zendaudio, zonder virtuele kabel. De spraak beheer je in BoltStation: `[f1]`…`[f8]` speelt je
   spraakgeheugens, en de letters en cijfers voor roepnamen en volgnummers maakt BoltStation met
   tekst naar spraak (DVK → Letters en cijfers maken).
-- **Renfield-plus** verzamelt de QSO's van alle Not1MM-stations op het LAN; `renfield-plus --web 0.0.0.0 8000`
-  maakt er een webpagina van (ook via je tailnet), en `--monitor 0.0.0.0 8100` geeft een contest-monitor met
-  wereldkaart, grayline, score en rate per werkplek.
+  Bij een operatorwissel (Ctrl+O of `OPON`) gaan de spraakopnames van die operator mee. Volgnummers van de
+  server komen meestal binnen 0,2 seconde, en het venster wacht nooit op het netwerk.
+- **Renfield-plus** verzamelt de QSO's van alle Not1MM-stations op het LAN, deelt volgnummers uit en maakt één
+  Cabrillo (met zendernummers waar de contest dat vraagt) en één ADIF met de operator per QSO.
+  `renfield-plus --web 0.0.0.0 8000` maakt er een webpagina van (ook via je tailnet).
+- **Contest-monitor** (`renfield-plus --monitor 0.0.0.0 8100`, of de toets `m`): wereldkaart met live grayline, score,
+  rate per werkplek en operator, en een analysepagina die het lopende log elke 5 seconden doorrekent. Met `--n1mm`
+  werkt de monitor ook bij een team dat [N1MM Logger+](contest/renfield/N1MM-KOPPELEN.md) gebruikt.
+- **Scores nagerekend:** een [simulator](contest/simulator/README.md) speelt contesten na in beide programma's en
+  vergelijkt de telling met het reglement. Een [test van de hele suite](contest/suitetest/README.md) start alle
+  programma's echt en speelt een PACC met zes werkplekken.
 - **Andere TCI-programma's**: de engine kent de RTTY-commando's van deskHPSDR (`rtty_enable:1;`,
   `rtty_text:[tekst];`, `rtty_stop;`, `rtty_drain;`, `rtty_baud`, `rtty_shift`, …, melding `rtty_buffer_empty;`)
   en voor CW `cw_msg:rx,prefix,call,suffix;` met correctie van de call (`cw_msg:CALL;`, melding
@@ -170,6 +186,8 @@ cluster/skimmer op je LAN en filtert op:
 - skimmer-SNR;
 - spotters bij jou in de buurt.
 
+BoltCluster is zelf ook een telnet-cluster (poort 7373), zodat Not1MM en andere loggers dezelfde gefilterde spots krijgen.
+
 Instellen doe je in de browser (http://127.0.0.1:8075). Alle bronnen staan standaard uit: BoltCluster
 maakt alleen verbinding met de servers die je zelf invult. Clusters kies je uit een lijst op afstand van je locator, met de stabielste nodes in de buurt als aanbevolen. De lijst komt uit de node-directory van AD1C en wordt elke week automatisch op bereikbaarheid gecontroleerd, en met **Lijst bijwerken** haal je de nieuwste op.
 
@@ -180,6 +198,8 @@ maakt alleen verbinding met de servers die je zelf invult. Clusters kies je uit 
 | Afstemmen | Muiswiel op een cijfer van de VFO, of muiswiel / klik in de panadapter |
 | Frequentie typen | Dubbelklik op de VFO (`7.074` = MHz, `7074` = kHz) |
 | Grove stap | Shift + muiswiel in de panadapter |
+| Notch | Rechtsklik in het spectrum; Alt + muiswiel verandert de breedte |
+| Vloer, top en snelheid van de waterval | Spectrummenu (tandwiel bij het spectrum) |
 | Venster groter/kleiner | Gewoon slepen: de inhoud schaalt mee |
 | Inzoomen binnen een venster | Ctrl + muiswiel, Ctrl +/−, Ctrl 0 = terug naar 100% |
 | Ander venster openen | Knoppen rechtsboven; positie en grootte worden onthouden |
@@ -236,10 +256,13 @@ BoltStation/
 ├── contest/           BoltContestSuite: losse programma's naast BoltStation
 │   ├── not1mm/        Not1MM-plus: Not1MM aangepast voor BoltStation (patches, GPL-3)
 │   ├── renfield/      Renfield-plus: Renfield aangepast voor BoltStation (patches + plus/, GPL-3)
-│   └── boltcluster/   BoltCluster: DX-spots filteren en via TCI doorgeven (Python, MIT)
+│   ├── boltcluster/   BoltCluster: DX-spots filteren en via TCI doorgeven (Python, MIT)
+│   ├── boltvoice/     BoltVoice: spraakmacro's met je eigen stem (Python, MIT, optie)
+│   ├── simulator/     rekent de scores na tegen de reglementen (GPL-3)
+│   └── suitetest/     test alle contest-programma's samen (GPL-3)
 ├── scripts/           install.sh / install.ps1
-├── docs/release-notes/  notities per release
-├── LICENSE            MIT (frontend en scripts)
+├── docs/              handleidingen, vertraging en notities per release
+├── LICENSE            MIT (frontend, scripts, BoltCluster en BoltVoice)
 └── NOTICE.md          licenties en herkomst
 ```
 
@@ -277,7 +300,12 @@ BoltStation/
 - [x] CW via TCI: doorlopende buffer, `cw_msg` met callcorrectie, `cw_terminal`, snelheid in de tekst
 - [x] Not1MM-plus en Renfield-plus (aangepast voor BoltStation) als losse builds (Windows/Linux), spraakmacro's via TCI-audio
 - [x] DX-spots in het spectrum (klik = afstemmen) en BoltCluster: DX-cluster, RBN en LAN-skimmer met filters, via TCI
-- [ ] Contest-monitoring: stand en rate van Renfield (multi-station) en Not1MM (single-station)
+- [x] Contest-monitor in Renfield-plus: kaart met grayline, score, rate, operators en realtime loganalyse
+- [ ] Contest-monitor voor Not1MM alleen (single-station)
+- [x] Renfield-plus: ADIF-export met operators, zendernummers in de Cabrillo, meeluisteren op N1MM Logger+
+- [x] Spraakgeheugens per operator, wisselen mee met Not1MM-plus
+- [x] Contestsimulator en suitetest: scores en samenwerking automatisch gecontroleerd
+- [x] Vertraging van zenden en ontvangen in beeld, spectrummenu met watervalsnelheid, bandmap
 - [x] Geheugens: beheer per band en mode (filter, sorteren, meerdere tegelijk verplaatsen of wissen), opslaan en laden als bestand (ook CSV in Zeus- of CHIRP-formaat)
 - [x] Hell: Feld Hell, Slow Hell, Hell x5/x9, FSK Hell 245/105, Hell 80
 - [x] PSK63, PSK125 en QPSK31 (met Viterbi-foutcorrectie)
@@ -342,12 +370,15 @@ nieuwe functie uit. Geen koffie? Ook goed: een QSO, een bugmelding of een idee v
 
 ## Licentie
 
-- **BoltStation** (frontend, scripts): **MIT** — zie [LICENSE](LICENSE).
+- **BoltStation** (frontend, scripts), **BoltCluster** en **BoltVoice**: **MIT** — zie [LICENSE](LICENSE).
 - **`engine-patches/`** wijzigen GPL-code en vallen onder **GPL-2.0-or-later**.
 - **Release-pakketten** bevatten ook een gebouwde engine. Die wordt verspreid onder **GPL-3.0-or-later**
   (Linux) of **GPL-3.0-only** (Windows, vanwege de ASIO-brug). De licentieteksten staan in het pakket in
   `engine/licenses/`; de volledige broncode van precies die engine staat op dezelfde releasepagina
   (`…-engine-source.tar.gz`).
+- **Not1MM-plus** en **Renfield-plus** (de rest van `contest/`): **GPL-3.0-or-later** — zie [contest/LICENSE](contest/LICENSE).
+  Het gebouwde Not1MM-plus valt als geheel onder GPL-3.0-only, vanwege PyQt6. De volledige broncode staat bij elke
+  release (`…-boltstation-source.tar.gz`).
 - Onderdelen van derden in de app (npm-pakketten, Rust-crates, DeepCW, libopus): zie [NOTICE.md](NOTICE.md) en
   `THIRD-PARTY-NOTICES.txt` in elk release-pakket.
 

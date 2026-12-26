@@ -1,0 +1,140 @@
+# Handleiding contesten met Not1MM-plus en Renfield-plus
+
+**Not1MM-plus** is de logger: elke operator heeft er een. **Renfield-plus** is de server voor een team; je hebt
+hem niet nodig als je alleen werkt. Beide zijn aangepaste versies van programma's van K6GTE.
+De nieuwste versie van deze handleiding staat op
+[GitHub](https://github.com/pe5jw/BoltStation/blob/main/docs/handleiding/contest.md). Wat er precies is aangepast,
+staat in [LEES-MIJ.md](https://github.com/pe5jw/BoltStation/blob/main/contest/LEES-MIJ.md).
+
+## 1. Installeren
+
+Pak de zips uit in één map, naast of in de BoltStation-map. Alles wat een programma opslaat komt in de map
+`data` ernaast. Bijwerken is de nieuwe versie eroverheen uitpakken; `data` blijft staan.
+
+Het script `snelkoppelingen` in de BoltStation-map maakt snelkoppelingen. **Contest starten** opent BoltStation,
+BoltCluster en Not1MM-plus in één keer.
+
+## 2. Not1MM-plus instellen
+
+1. Start eerst BoltStation, daarna Not1MM-plus. Vul je stationsgegevens in, ook je adres: sommige contesten
+   vragen dat in het log.
+2. Kies **File → Setup BoltStation (local)**. Dat zet radio, CW en spraak goed. Vraagt hij of TCI aan mag,
+   zeg dan ja en herstart daarna één keer de engine (tray-icoon van BoltStation).
+3. Kies **File → New Contest** en vul categorie en uitwisseling in.
+4. Nederlands: menu *Language → Nederlands*.
+
+Draait BoltCluster, dan verbindt het clustervenster vanzelf en vult de bandmap zich.
+
+## 3. Werken
+
+| Toets | Wat |
+|---|---|
+| F1 – F12 | Macro's |
+| Ctrl+R | Wisselen tussen Run en S&P |
+| Esc | Velden wissen; stopt ook RTTY en een macro die op een volgnummer wacht |
+| Ctrl+W | Velden wissen |
+| PgUp / PgDn | CW sneller of langzamer |
+| Pijl omhoog / omlaag | Volgende spot in de bandmap |
+| Ctrl+= | Loggen zonder te zenden (bij ESM) |
+| Ctrl+O | Operator wisselen |
+
+In het callveld kun je ook een mode typen (`CW`, `SSB`, `RTTY`), of `OPON` om van operator te wisselen; sluit af met
+een spatie. **ESM** (Enter doet de volgende stap) zet je aan bij *Options*.
+
+**Macro's.** CW-macro's horen bij de contest en zijn voor alle operators gelijk. In spraak speelt `[f1]` tot en met
+`[f8]` de spraakgeheugens van BoltStation. Een call of volgnummer (`{HISCALL}`, `{SNT}`) wordt gespeld uit losse
+letters; maak die in BoltStation met *DVK → Letters en cijfers maken*. Voorbeeld: `{HISCALL} [f2] {SNT}`.
+
+**RTTY** maakt de engine van BoltStation zelf. Ontvangen doe je in het Decoder-venster of met fldigi.
+
+## 4. Met een team
+
+### Eén keer instellen
+
+1. Zet Renfield-plus op één pc in hetzelfde netwerk en start `renfield-plus`.
+2. Zet op elke logger-pc bij *File → Configuration Settings → Group* **Connect to server** aan. Het servericoon wordt groen
+   zodra de server gevonden is, en blauw op de master.
+3. Zet op precies één pc ook **Be the master** aan. Die vertelt de server welke contest het is.
+4. Kies in de contestinstellingen op elke pc operator **MULTI-OP** en een zendercategorie die niet *ONE* is. Alleen
+   dan deelt de server volgnummers uit en controleert hij dubbele stations over alle pc's.
+5. Geef de pc's een herkenbare naam. De computernaam is de naam van de werkplek.
+6. Maak een paar proef-QSO's op elke pc en kijk of ze in Renfield-plus verschijnen. Wis ze voor de contest: `R` in
+   Renfield-plus maakt de database leeg.
+
+Komt er niets aan, kijk dan naar de firewall. De programma's praten via multicast (239.1.1.1, UDP 2239), en dat gaat
+niet over een VPN of een gastnetwerk.
+
+### Tijdens de contest
+
+- **Operatorwissel:** altijd met Ctrl+O of `OPON`. Alleen dan kloppen de cijfers per operator, en gaan de
+  spraakopnames van de nieuwe operator mee. Heeft die geen eigen opnames, dan meldt Not1MM-plus dat en klinken
+  de gewone opnames.
+- **Volgnummers** komen van de server, meestal binnen 0,2 seconde. Een macro met een volgnummer wacht daarop.
+  Is er na 3 seconden geen nummer, dan zendt Not1MM-plus niets uit en staat dat in het venster.
+- **Valt de server weg?** Log gewoon door. Not1MM-plus houdt alles ook zelf bij en stuurt onbevestigde QSO's
+  opnieuw.
+
+### Toetsen in Renfield-plus
+
+| Toets | Wat |
+|---|---|
+| `m` | Contest-monitor aan of uit |
+| `c` | Cabrillo opslaan, om in te sturen |
+| `a` | ADIF opslaan, voor je logboek en analyse |
+| `R` | Database leegmaken; de volgnummers beginnen dan ook weer vooraan |
+| `q` | Stoppen |
+
+`R` is een hoofdletter. Druk hem niet tijdens de contest.
+
+## 5. Meekijken: de contest-monitor
+
+Zet hem aan met `m`, of start met `renfield-plus --monitor 0.0.0.0 8100`. Open daarna op elke pc, tablet of tv in
+het netwerk `http://<server>:8100`. De pagina leest alleen en heeft geen internet nodig.
+
+| Adres | Wat je ziet |
+|---|---|
+| `/` | Score, rate, verwachte eindscore, wereldkaart met grayline, werkplekken, operators, banden per uur |
+| `/kaart` | Alleen de kaart, schermvullend |
+| `/analyse` | Analyse van het lopende log |
+
+De kaart kun je per band en mode filteren. Met de knoppen bij *Tonen* zet je vensters aan of uit. De monitor
+waarschuwt als een werkplek 15 minuten stil is of als twee werkplekken op dezelfde band en mode zitten.
+
+**Analyse** ververst elke 5 seconden en laat per uur, operator, werkplek, band en mode zien: QSO's, punten, nieuwe
+multipliers, actieve tijd, beste uur, Run of S&P, dubbele QSO's en bandwissels. Je ziet ook wie wanneer werkte en
+waar pauzes van 30 minuten of langer zaten. Een multiplier telt bij wie hem als eerste werkte.
+
+Wil je eerst rondkijken, start dan `renfield-plus --demo`. Dat speelt een PACC na in een eigen datamap.
+
+Werkt je team met **N1MM Logger+**, dan kan de monitor daarop meeluisteren:
+[N1MM koppelen](https://github.com/pe5jw/BoltStation/blob/main/contest/renfield/N1MM-KOPPELEN.md).
+
+## 6. Na de contest
+
+**Alleen:** *File → Generate Cabrillo ASCII* en *File → Generate ADIF* in Not1MM-plus.
+
+**Met een team:** druk in Renfield-plus op `c` en `a`. De bestanden komen in de map `data` van Renfield-plus.
+
+- De **Cabrillo** stuur je in. Bij de PACC staat bij meer werkplekken het zendernummer achter elk QSO; bij CQ WW
+  gebeurt dat bij multi-one en multi-two. Het venster meldt welke pc welk nummer kreeg. Bij multi-one krijgt de
+  pc met de meeste Run-QSO's nummer 0. Klopt dat niet, pas het dan aan voor je instuurt.
+- Kijk de kop na: categorie, club, operators en adres.
+- De **ADIF** bevat ook operator, werkplek, Run of S&P en punten per QSO. Vergelijken met andere stations kan door
+  het bestand te openen in [SH6](https://s53m.com/SH6/).
+- Bewaar een kopie van `data`.
+
+**Scores.** De telling is met een [simulator](https://github.com/pe5jw/BoltStation/blob/main/contest/simulator/README.md)
+nagerekend tegen de reglementen. Bonuspunten die je op een formulier invult, zoals bij ARRL Field Day, zitten er niet
+in. De uitslag van de organisatie telt.
+
+## 7. Problemen
+
+| Wat je ziet | Probeer |
+|---|---|
+| Geen spraak | Staan de opnames in BoltStation, en is de juiste operator gekozen? *File → BoltStation voice folder…* wijst de map aan |
+| Not1MM-plus vindt BoltStation niet | Draait BoltStation, en staat TCI aan? Kies opnieuw *Setup BoltStation (local)* |
+| Volgnummer blijft uit | Staat *Connect to server* aan, is er één master, en is de categorie MULTI-OP? |
+| Score in Renfield-plus blijft 0 | Is de master-pc verbonden en staat daar de juiste contest open? |
+| Er lijkt iets mis met Renfield-plus | `renfield-plus --origineel` start het ongewijzigde Renfield op dezelfde data. Logbestand: `data\renfield_plus.log` |
+
+Meld problemen bij [BoltStation](https://github.com/pe5jw/BoltStation/issues), niet bij K6GTE.
