@@ -82,8 +82,9 @@ de simulator en de suitetest vallen onder dezelfde licentie: `contest/LICENSE`.
 - Het pakket **dicttoxml** (GPL versie 2) zit er niet in: dat is niet te combineren met GPL versie 3.
 
 **BoltCluster** is eigen code (MIT) met onder meer `websockets` (BSD-3-Clause) en `certifi` (MPL-2.0, ongewijzigd). De
-clusterlijst (`clusters.json`) bevat adressen uit de DX Cluster Node Directory van Jim Reisert AD1C
-(https://dxcluster.info/telnet/); namen en e-mailadressen nemen we niet over.
+clusterlijst wordt niet meegeleverd: op de knop **Lijst bijwerken** haalt BoltCluster hem op de pc van de gebruiker op uit
+de DX Cluster Node Directory van Jim Reisert AD1C (https://dxcluster.info/telnet/). Namen en e-mailadressen worden niet
+bewaard.
 
 **BoltVoice** is eigen code (MIT). Chatterbox (Resemble AI, MIT) en PyTorch worden niet meegeleverd; het installatiescript
 haalt ze op.

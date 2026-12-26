@@ -7,8 +7,6 @@ import json
 import logging
 from importlib import resources
 
-from .clusterlist import probe
-
 log = logging.getLogger("boltcluster.web")
 
 
@@ -73,9 +71,13 @@ class WebServer:
             return await self._send(w, 200, {"ok": a.inject(line, "test")})
         if method == "GET" and path == "/api/clusterlist":
             return await self._send(w, 200, a.clusters.view(a.cfg.get("locator", ""), a.cfg.get("mycall", "")))
-        if method == "POST" and path == "/api/clusterlist/update":
+        if method == "POST" and path in ("/api/clusterlist/update", "/api/clusterlist/check"):
             try:
-                return await self._send(w, 200, await a.clusters.update())
+                if path.endswith("update"):
+                    r = await a.clusters.update()
+                else:
+                    r = await a.clusters.check(a.cfg.get("locator", ""), a.cfg.get("mycall", ""))
+                return await self._send(w, 200, r)
             except Exception as e:
                 return await self._send(w, 200, {"ok": False, "error": str(e)[:200] or type(e).__name__})
         if method == "POST" and path == "/api/clusterlist/test":
@@ -83,7 +85,7 @@ class WebServer:
             host, port = str(q.get("host", "")).strip(), q.get("port")
             if not host or not isinstance(port, int) or not 0 < port < 65536:
                 return await self._send(w, 400, {"error": "host en poort nodig"})
-            return await self._send(w, 200, await probe(host, port))
+            return await self._send(w, 200, await a.clusters.test(host, port))
         return await self._send(w, 404, {"error": "niet gevonden"})
 
     async def _send(self, w, code: int, obj) -> None:
