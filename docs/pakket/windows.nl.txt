@@ -1,0 +1,12 @@
+BoltStation @TAG@ (Windows x64)
+
+Uitpakken naar bv. C:\BoltStation en start.cmd (of frontend\BoltStation.exe) starten.
+Snelkoppelingen (Startmenu en bureaublad, ook voor Not1MM-plus, Renfield-plus en BoltCluster als je die in of naast deze map uitpakt): dubbelklik snelkoppelingen.cmd.
+Alle instellingen en gegevens komen in de map data\ naast deze bestanden.
+Windows kan de eerste keer waarschuwen (onbekende uitgever): Meer info, Toch uitvoeren.
+
+Licenties
+- BoltStation (app en interface): MIT, zie LICENSE. Onderdelen van derden: THIRD-PARTY-NOTICES.txt, LICENSE-DeepCW.txt en LICENSE-DeepRTTY.txt.
+- De engine (engine\publish) is gebouwd uit station-engine met de BoltStation-patches. Dit Windows-pakket bevat de ASIO-brug en wordt daarom verspreid onder de GNU GPL versie 3 (GPL-3.0-only); zie engine\licenses.
+- De volledige bijbehorende broncode van de engine staat op dezelfde releasepagina: BoltStation-@TAG@-engine-source.tar.gz.
+- BoltStation is niet verbonden aan en niet goedgekeurd door het Zeus-project; Zeus en ZeusSDR zijn merken van hun eigenaren.

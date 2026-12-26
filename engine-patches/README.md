@@ -1,5 +1,7 @@
 # engine-patches
 
+**Nederlands** · [English](README.en.md) · [Deutsch](README.de.md)
+
 Kleine wijzigingen op station-engine. Licentie: **GPL-2.0-or-later** (net als de code die ze wijzigen).
 Getest tegen de commit in [`../engine.lock`](../engine.lock). Het install-script stopt als een patch niet past.
 

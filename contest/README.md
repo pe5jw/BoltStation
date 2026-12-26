@@ -1,5 +1,7 @@
 # contest/ — BoltContestSuite: Not1MM-plus, Renfield-plus, BoltCluster en BoltVoice voor BoltStation
 
+**Nederlands** · [English](README.en.md) · [Deutsch](README.de.md)
+
 Not1MM-plus en Renfield-plus zijn versies van Not1MM en Renfield (K6GTE), aangepast voor gebruik met
 BoltStation: de originele code uit de forks, met de patches hieronder (en voor Renfield de laag `plus/`).
 

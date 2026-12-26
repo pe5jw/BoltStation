@@ -1,5 +1,7 @@
 # Suitetest
 
+**Nederlands** · [English](README.en.md) · [Deutsch](README.de.md)
+
 Start alle apps van de BoltContestSuite echt, stelt ze in en speelt een PACC na als multi-multi:
 zes werkplekken, één per band (160 t/m 10 m), met twaalf operators die elkaar aflossen en in CW en
 SSB werken. De test drukt op dezelfde toetsen als een operator en vergelijkt daarna alles met wat

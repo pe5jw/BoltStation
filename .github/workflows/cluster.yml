@@ -43,6 +43,7 @@ jobs:
             --distpath dist --workpath build launcher.py
           python -c "import boltcluster; print(boltcluster.__version__)" > version.txt
           cp LEES-MIJ.md ../../LICENSE dist/boltcluster/
+          for t in en de; do cp "LEES-MIJ.$t.md" "dist/boltcluster/README.$t.md"; done
           # licenties van alles wat PyInstaller meeneemt (readline en gdbm zijn GPL en niet nodig: die blijven eruit)
           python ../../scripts/ci/third-party.py dist/boltcluster/THIRD-PARTY-NOTICES.txt --map dist/boltcluster \
             --pakket websockets --pakket certifi --tekst ../licenses/AD1C-country-files.txt

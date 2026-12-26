@@ -1,5 +1,7 @@
 # BoltCluster
 
+**Nederlands** · [English](https://github.com/pe5jw/BoltStation/blob/main/contest/boltcluster/LEES-MIJ.en.md) · [Deutsch](https://github.com/pe5jw/BoltStation/blob/main/contest/boltcluster/LEES-MIJ.de.md)
+
 BoltCluster is een los programma. Het haalt DX-spots op, filtert ze en zet ze via TCI in het spectrum van BoltStation. Een klik op een spot in BoltStation stemt de radio af en zet de juiste mode.
 
 ```

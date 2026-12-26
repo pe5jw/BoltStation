@@ -1,5 +1,7 @@
 # Handleiding BoltStation
 
+**Nederlands** · [English](https://github.com/pe5jw/BoltStation/blob/main/docs/handleiding/boltstation.en.md) · [Deutsch](https://github.com/pe5jw/BoltStation/blob/main/docs/handleiding/boltstation.de.md)
+
 BoltStation bedient een Hermes-Lite 2 (HL2). Deze handleiding volgt de volgorde waarin je het programma
 leert kennen. Alles draait op je eigen pc; wat internet gebruikt staat uit tot je het zelf aanzet.
 De nieuwste versie staat op [GitHub](https://github.com/pe5jw/BoltStation/blob/main/docs/handleiding/boltstation.md).

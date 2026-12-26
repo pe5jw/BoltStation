@@ -1,5 +1,7 @@
 # Testscripts voor BoltStation
 
+**Nederlands** · [English](LEES-MIJ.en.md) · [Deutsch](LEES-MIJ.de.md)
+
 Alles praat alleen met `127.0.0.1` (deze pc); er gaat niets naar internet.
 
 | Script | Wat het test | Zendt? |

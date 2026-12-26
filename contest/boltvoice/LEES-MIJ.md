@@ -1,5 +1,7 @@
 # BoltVoice — Chatterbox-spraak voor BoltStation
 
+**Nederlands** · [English](https://github.com/pe5jw/BoltStation/blob/main/contest/boltvoice/LEES-MIJ.en.md) · [Deutsch](https://github.com/pe5jw/BoltStation/blob/main/contest/boltvoice/LEES-MIJ.de.md)
+
 Losse app naast BoltStation (zoals Not1MM en BoltCluster) die met
 [Chatterbox](https://github.com/resemble-ai/chatterbox) (Resemble AI, MIT) **lokaal** spraak maakt
 voor de spraakgeheugens (DVK) van BoltStation, met de ingebouwde Engelse stem of met **je eigen stem**.

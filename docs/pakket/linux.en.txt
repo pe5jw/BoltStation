@@ -1,0 +1,15 @@
+BoltStation @TAG@ (Linux x64)
+
+Unpack to e.g. /opt/boltstation and start ./start.sh.
+Manual: MANUAL.en.md. The program starts in Dutch; choose English at Instellingen, Weergave.
+Shortcuts (menu and desktop, also for Not1MM-plus, Renfield-plus and BoltCluster if you unpack them in or next to this folder): ./snelkoppelingen.sh
+All settings and data go into the folder data/ next to these files.
+Needed (Debian/Ubuntu): libwebkit2gtk-4.1-0 libgtk-3-0 libasound2 libayatana-appindicator3-1 (tray) and libpulse0.
+start.sh checks this itself and installs what is missing via apt (asks for your password).
+Skip: BOLTSTATION_NO_DEPCHECK=1 ./start.sh
+
+Licences
+- BoltStation (app and interface): MIT, see LICENSE. Third-party components: THIRD-PARTY-NOTICES.txt, LICENSE-DeepCW.txt and LICENSE-DeepRTTY.txt.
+- The engine (engine/publish) is built from station-engine with the BoltStation patches and is distributed under the GNU GPL version 3 or later (GPL-3.0-or-later); see engine/licenses.
+- The full corresponding source code of the engine is on the same release page: BoltStation-@TAG@-engine-source.tar.gz.
+- BoltStation is not affiliated with or endorsed by the Zeus project; Zeus and ZeusSDR are trademarks of their owners.
