@@ -13,8 +13,17 @@
   header h1 b { color:var(--acc); }
   main { display:grid; grid-template-columns: minmax(340px, 520px) 1fr; gap:1em; padding:1em; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.8em 1em; margin-bottom:1em; }
+  section, details.fold { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.8em 1em; margin-bottom:1em; }
   h2 { font-size:.85em; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 .6em; }
+  .fold > summary { display:flex; align-items:center; gap:.6em; cursor:pointer; list-style:none; user-select:none; }
+  .fold > summary::-webkit-details-marker { display:none; }
+  .fold > summary::before { content:"\25B8"; color:var(--acc); width:.8em; }
+  .fold[open] > summary::before { content:"\25BE"; }
+  .fold[open] > summary { margin-bottom:.6em; }
+  .fold > summary h2 { margin:0; }
+  .fold > summary:hover h2 { color:var(--text); }
+  .fold > summary .sum { margin-left:auto; text-align:right; color:var(--dim); }
+  .fold[open] > summary .sum { display:none; }
   label { display:flex; align-items:center; gap:.5em; margin:.25em 0; }
   label > span:first-child { min-width: 11em; color:var(--dim); }
   input[type=text], input[type=number], textarea, select { background:#0b0f14; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:.3em .45em; font:inherit; }
@@ -53,39 +62,25 @@
 </header>
 <main>
 <div>
-  <section>
-    <h2 data-t="Station en radio">Station en radio</h2>
+  <details class="fold" data-fold="station">
+    <summary><h2 data-t="Station en radio">Station en radio</h2><span class="sum small" id="sum-station"></span></summary>
     <label><span data-t="Mijn roepnaam">Mijn roepnaam</span><input type="text" id="mycall" placeholder="PE5JW"></label>
     <label><span data-t="Mijn locator">Mijn locator</span><input type="text" id="locator" placeholder="JO22"></label>
     <label><span data-t="TCI van de radio">TCI van de radio</span><input type="text" id="tciurl"><input type="checkbox" id="tcion" title="aan"></label>
     <p class="hint" data-t="Spots gaan als TCI spot: naar de radio (BoltStation, deskHPSDR, Thetis, ExpertSDR).">Spots gaan als TCI spot: naar de radio (BoltStation, deskHPSDR, Thetis, ExpertSDR).</p>
-  </section>
+  </details>
 
-  <section>
-    <h2 data-t="Telnet-cluster voor loggers">Telnet-cluster voor loggers</h2>
+  <details class="fold" data-fold="telnet">
+    <summary><h2 data-t="Telnet-cluster voor loggers">Telnet-cluster voor loggers</h2><span class="sum small" id="sum-telnet"></span></summary>
     <label><span data-t="Telnet-cluster">Telnet-cluster</span><input type="checkbox" id="telon"> <span data-t="aan">aan</span>
       <span class="dim" style="margin-left:1em" data-t="poort">poort</span><input type="number" id="telport" min="1" max="65535" style="width:6em"></label>
     <label><span></span><input type="checkbox" id="tellan"><span data-t="ook voor andere pc's op het LAN">ook voor andere pc's op het LAN</span></label>
     <div class="small" id="telstate"></div>
     <p class="hint" data-t="Loggers zoals Not1MM of N1MM verbinden hiermee als met een gewoon DX-cluster en krijgen dezelfde spots als de radio. In Not1MM: cluster-server 127.0.0.1, poort zoals hierboven.">Loggers zoals Not1MM of N1MM verbinden hiermee als met een gewoon DX-cluster en krijgen dezelfde spots als de radio. In Not1MM: cluster-server 127.0.0.1, poort zoals hierboven.</p>
-  </section>
+  </details>
 
-  <section>
-    <h2 data-t="Bronnen">Bronnen</h2>
-    <p class="hint" data-t="Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.">Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.</p>
-    <div class="row small" style="margin-bottom:.5em;align-items:center;gap:.6em">
-      <span class="dim" id="clinfo"></span>
-      <label style="min-width:auto"><input type="checkbox" id="clonlyok" checked> <span data-t="alleen werkende">alleen werkende</span></label>
-      <button id="clupdate" data-t="Lijst bijwerken">Lijst bijwerken</button>
-      <span id="clmsg" class="small"></span>
-    </div>
-    <div id="clhome" class="small" style="margin-bottom:.5em"></div>
-    <div id="sources"></div>
-    <button id="addsrc" data-t="+ bron">+ bron</button>
-  </section>
-
-  <section>
-    <h2 data-t="Filters">Filters</h2>
+  <details class="fold" data-fold="filters" open>
+    <summary><h2 data-t="Filters">Filters</h2><span class="sum small" id="sum-filters"></span></summary>
     <label><span data-t="Banden">Banden</span><div class="chips" id="bands"></div></label>
     <label><span></span><input type="checkbox" id="radioBandOnly"><span data-t="alleen de band van de radio">alleen de band van de radio</span></label>
     <label><span data-t="Modes">Modes</span><div class="chips" id="modes"></div></label>
@@ -110,7 +105,21 @@
     <label><span data-t="Spot blijft staan">Spot blijft staan</span><input type="number" id="maxAgeMin" min="1" style="width:6em"> <span class="dim" data-t="minuten">minuten</span></label>
     <h2 style="margin-top:.8em" data-t="Kleuren">Kleuren</h2>
     <div class="row" id="colors"></div>
-  </section>
+  </details>
+
+  <details class="fold" data-fold="sources">
+    <summary><h2 data-t="Bronnen">Bronnen</h2><span class="sum small" id="sum-sources"></span></summary>
+    <p class="hint" data-t="Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.">Alleen deze verbindingen gaan naar buiten, en alleen als je ze zelf aanzet. Login leeg = je roepnaam.</p>
+    <div class="row small" style="margin-bottom:.5em;align-items:center;gap:.6em">
+      <span class="dim" id="clinfo"></span>
+      <label style="min-width:auto"><input type="checkbox" id="clonlyok" checked> <span data-t="alleen werkende">alleen werkende</span></label>
+      <button id="clupdate" data-t="Lijst bijwerken">Lijst bijwerken</button>
+      <span id="clmsg" class="small"></span>
+    </div>
+    <div id="clhome" class="small" style="margin-bottom:.5em"></div>
+    <div id="sources"></div>
+    <button id="addsrc" data-t="+ bron">+ bron</button>
+  </details>
   <div class="row">
     <button class="primary" id="save" data-t="Opslaan">Opslaan</button>
     <button id="clear" data-t="Spots van de radio halen">Spots van de radio halen</button>
@@ -180,6 +189,20 @@ const $ = (id) => document.getElementById(id);
 const list = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" })[c]);
 let cfg = null;
+
+// Inklapbare vensters: standaard alleen Filters open, de keuze per venster blijft bewaard in de browser.
+const FOLD_KEY = "boltcluster.fold.";
+const folds = [...document.querySelectorAll("[data-fold]")];
+folds.forEach((el) => {
+  const saved = localStorage.getItem(FOLD_KEY + el.dataset.fold);
+  if (saved) el.open = saved === "1";
+  // de klik komt voor het omklappen, dus de nieuwe stand is het omgekeerde
+  el.querySelector("summary").addEventListener("click", () => localStorage.setItem(FOLD_KEY + el.dataset.fold, el.open ? "0" : "1"));
+});
+// Zonder roepnaam (eerste start) moet Station en radio eerst ingevuld worden.
+function openStationIfEmpty() {
+  if (!cfg.mycall && !localStorage.getItem(FOLD_KEY + "station")) document.querySelector('[data-fold="station"]').open = true;
+}
 
 function chips(id, items, selected) {
   $(id).innerHTML = items.map((x) => `<label><input type="checkbox" value="${x}" ${selected.includes(x) ? "checked" : ""}>${x}</label>`).join("");
@@ -312,7 +335,7 @@ async function post(path, body) {
 async function refresh(first) {
   let s;
   try { s = await (await fetch("/api/state")).json(); } catch { $("tcistate").innerHTML = '<span class="bad">BoltCluster?</span>'; return; }
-  if (first) { cfg = s.config; fillForm(); }
+  if (first) { cfg = s.config; fillForm(); openStationIfEmpty(); }
   $("ver").textContent = "v" + s.version;
   $("tcistate").innerHTML = `<span class="dot ${s.tci.connected ? "on" : ""}"></span>TCI ${s.tci.connected ? t("verbonden") : t("niet verbonden")}` +
     (s.tci.radioBand ? ` · ${s.tci.radioBand}` : "") + (s.tci.error && !s.tci.connected ? ` <span class="dim small">${esc(s.tci.error)}</span>` : "");
@@ -322,6 +345,12 @@ async function refresh(first) {
     : `<span class="dot on"></span>${t("luistert op")} ${esc(tl.host)}:${tl.port} · ` +
       (tl.clients.length ? `${t("verbonden loggers")}: ${tl.clients.map((c) => esc(c.call) + " (" + esc(c.peer.split(":")[0]) + ")").join(", ")}` : t("geen logger verbonden"));
   $("counts").textContent = `${t("in")} ${s.counts.in} · ${t("door")} ${s.counts.ok} · ${t("tegengehouden")} ${s.counts.weg}`;
+  // korte stand in de kop van ingeklapte vensters
+  const dot = (on) => `<span class="dot ${on ? "on" : ""}"></span>`;
+  $("sum-station").textContent = [s.config.mycall, s.config.locator].filter(Boolean).join(" · ");
+  $("sum-telnet").innerHTML = tl.running ? `${dot(true)}${t("poort")} ${tl.port}` : `${dot(false)}${t("uit")}`;
+  const on = s.sources.filter((x) => x.enabled), up = on.filter((x) => x.state === "verbonden").length;
+  $("sum-sources").innerHTML = on.length ? `${dot(up === on.length)}${up}/${on.length} ${t("verbonden")}` : `${dot(false)}${t("uit")}`;
   s.sources.forEach((src, i) => {
     const el = document.querySelector(`[data-status="${i}"]`);
     if (el) el.innerHTML = `<span class="dot ${src.state === "verbonden" ? "on" : ""}"></span>${esc(src.state)} · ${src.lines} ${t("regels")} · ${src.spots} ${t("spots")}` + (src.error ? ` · <span class="warn">${esc(src.error)}</span>` : "");
