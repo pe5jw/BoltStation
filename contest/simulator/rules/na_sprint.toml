@@ -1,0 +1,41 @@
+name = "North American Sprint"
+source = "https://ncjweb.com/Sprint-Rules.pdf"
+read = "2026-12-25"
+contests = [
+  { id = "na_sprint_cw", modes = ["CW"] },
+  { id = "na_sprint_rtty", modes = ["RTTY"] },
+]
+bands = [3.5, 7, 14]
+dupe = "band"
+sides = ["K", "PA"]
+focus = ["K", "VE", "XE", "KP4", "OX", "VP9", "FP", "TI", "CO", "HI"]
+world = ["alles", "noord-amerika"]
+skip = ["PY5XYZ/MM"]
+score = 'points * mults'
+quotes = [
+  'You may contact the same station once per band.',
+  'count as multipliers but do count for contact credit for North American stations (except for KH6, which counts as a state).',
+]
+
+[[exchange]]
+if = 'he.state'
+send = '{serial} {name} {state}'
+
+[[exchange]]
+if = 'he.cont == "NA"'
+send = '{serial} {name} {dxcc}'
+
+[[exchange]]
+send = '{serial} {name} DX'
+
+[[points]]
+if = 'me.cont == "NA" or he.cont == "NA" or he.dxcc == "KH6"'
+points = 1
+
+[[points]]
+points = 0
+
+[[mults]]
+name = 'staat, provincie of land'
+if = 'he.state or he.cont == "NA"'
+key = 'he.state or he.dxcc'

@@ -205,6 +205,9 @@ def test_jidx_jd1_is_on_the_japanese_side(app):
     app.station["Call"] = "JA1SIM"
     log(app, "DL1ABC", "DL", ZN=14, NR=14)
     assert app.contest.show_mults(app) == 2  # land DL en zone 14
+    log(app, "N8BJQ/4", "K", ZN=4, NR=5)
+    log(app, "K4ABC", "K", ZN=5, NR=5)
+    assert app.contest.show_mults(app) == 4  # land K en de ontvangen zone 5, niet zone 4
 
 
 def test_stew_perry_power_factor(app):

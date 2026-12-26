@@ -1,0 +1,23 @@
+name = "ES LL karikavõistlused (KV)"
+source = "https://www.erau.ee/images/LL/ES%20LL%20KV%20reeglid.pdf"
+read = "2026-12-25"
+contests = [{ id = "es_ll_kv", modes = ["CW", "SSB"] }]
+bands = [3.5]
+dupe = "band+mode+period"
+period = 15
+focus = []
+sides = ["ES"]
+world = ["estland"]
+only_extra = true  # geen bijzondere stations van buiten
+score = 'points'
+quotes = ['CW side 2 punkti, SSB side 1 punkt.']
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'mode == "CW"'
+points = 2
+
+[[points]]
+points = 1

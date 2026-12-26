@@ -1,0 +1,23 @@
+name = "TA VHF UHF Contest"
+source = "https://trac.org.tr/tr/ta-vhf-uhf-contest-2025-english"
+read = "2026-12-25"
+contests = [{ id = "ta_vhf_uhf_contest", modes = ["CW", "SSB", "FM"] }]
+bands = [50, 144, 432]
+dupe = "band"
+best = true
+focus = []
+sides = ["TA"]
+locator = 6
+skip = ["PY5XYZ/MM"]
+score = 'points'
+notes = "Het voorbeeld in het reglement (KN90UX naar KN81DG is 289 km) telt een begonnen kilometer als hele. Bij een tweede QSO in een betere mode telt alleen dat QSO; de simulator schrijft het verschil bij."
+quotes = [
+  '289 km × 2 points/km (2m) × 2 (SSB) = 1156 points',
+  'Only one QSO per band with the same station is allowed, regardless of mode. The highest multiplier mode counts.',
+]
+
+[[exchange]]
+send = '{serial} {loc}'
+
+[[points]]
+points = 'started_km(me.loc, he.loc) * {50: 1, 144: 2, 432: 3}[band] * {"FM": 1, "SSB": 2, "CW": 3}[mode]'

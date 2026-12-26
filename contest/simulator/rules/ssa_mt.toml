@@ -1,0 +1,30 @@
+name = "SSA Månadstest"
+source = "https://hfcontest.ssa.se/ssa-mt/regler.html"
+read = "2026-12-25"
+contests = [
+  { id = "ssa_mt_cw", modes = ["CW"] },
+  { id = "ssa_mt_ssb", modes = ["SSB"] },
+]
+bands = [3.5, 7]
+dupe = "band"
+focus = []
+sides = ["SM"]
+world = ["zweden"]
+locator = 6
+only_extra = true  # geen bijzondere stations van buiten
+score = 'points * mults'
+quotes = [
+  'Varje kontaktad lokatorruta ger 1 multipel per band.',
+  'Total QSO-poäng multiplicerat med totala antalet multiplar.',
+]
+
+[[exchange]]
+send = '{serial} {loc}'
+
+[[points]]
+points = 2
+
+[[mults]]
+name = 'locatorvak'
+key = 'he.loc[:4]'
+per = 'band'

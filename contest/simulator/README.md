@@ -48,10 +48,16 @@ de simulator de fout met de fout. Stationskenmerken (`he.prov`, `he.dok`, ...) s
 De telling in multi staat in `contest/renfield/plus/src/renfield_plus/scoring.py`. Zonder regel daar
 telt de plug-in van het originele Renfield, en die telt vaak per werkplek.
 
+Voor bijzondere tellingen zijn er velden in `contestsim/rules.py`: `period` (tijdvakken), `interval`
+(opnieuw werken na zoveel minuten), `mode_groups` (FM als SSB), `best` (alleen de beste mode telt),
+`bonus` (extra punten voor de eerste QSO's) en `split` (delen van het log apart tellen).
+
 ## Grenzen
 
 - Een afwijking is zo goed als het reglement in `rules/`. Onduidelijke punten staan onder `notes`
   en zitten niet in de test.
+- Voor dxpedition en randomgram bestaat geen reglement met een score, en van vhf_tour is er geen
+  gevonden. De regels van vhf_tour zijn afgeleid van FD-SRR; dat staat in het bestand.
 - Contests zonder regelbestand worden alleen op de koppeling tussen de twee apps bekeken.
 - De factor voor het vermogen van het tegenstation (Stew Perry) en controle van ontvangen
   gegevens doet de organisatie; dat rekent de simulator niet na.

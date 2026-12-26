@@ -94,14 +94,14 @@ def test_cabrillo_writes_file(tmp_path, monkeypatch):
     assert "QSO: 14030 CW 2026-11-28 1000" in written[0].read_text()
 
 
-def test_cqws_score_is_points_times_one_plus_mults(tmp_path):
-    rows = [q("PY2AA", "2026-11-28 10:00:00", NR="SP", points=1),
-            q("PY2BB", "2026-11-28 10:01:00", NR="RJ", points=1, station="s2"),
-            q("DL1AA", "2026-11-28 10:02:00", NR="DX", points=3, CountryPrefix="DL")]
+def test_cqws_state_from_the_callsign(tmp_path):
+    # Not1MM zet de deelstaat uit de roepnaam in Sect; de uitwisseling zelf is geen multiplier.
+    rows = [q("PY2AA", "2026-11-28 10:00:00", NR="HQ", Sect="SP", points=1),
+            q("PY2BB", "2026-11-28 10:01:00", NR="RA", Sect="SP", points=1, station="s2"),
+            q("DL1AA", "2026-11-28 10:02:00", NR="DX", Sect="", points=3, CountryPrefix="DL")]
     app, module = app_for(tmp_path, "cqws", rows)
-    # UF per band: SP, RJ, DX = 3; landen: PA (conftest) en DL = 2
-    assert module.show_mults(app) == 5
-    assert module.calc_score(app) == 5 * (1 + 5)
+    assert module.show_mults(app) == 1 + 2  # SP; landen PA (conftest) en DL
+    assert module.calc_score(app) == 5 * 3  # punten x multipliers
 
 
 def test_period_dupe_across_stations(tmp_path):
@@ -127,12 +127,77 @@ def test_wia_three_hour_rule(tmp_path):
     assert not module.plus_check_dupe(app, {"Call": "VK2AA", "Band": "14", "Mode": "CW", "TS": "2026-11-28 14:31:00"})
 
 
-def test_beru_bonus_counted_once_over_all_stations(tmp_path):
-    # Elke werkplek gaf zijn eigen eerste drie QSO's de bonus (10 + 20); samen mogen het er drie zijn.
-    rows = [q(f"VK2A{i}", f"2026-11-28 10:0{i}:00", points=30, station=f"s{i % 2}", IsMultiplier2=1) for i in range(5)]
-    rows.append(q("VE3AA", "2026-11-28 10:09:00", points=10, station="s1"))
+def test_wia_dupe_of_a_dupe_counts_again(tmp_path):
+    # s2 geeft het laatste QSO 0 punten (dupe van 10:00), maar dat van 10:00 was zelf een dupe van s1.
+    rows = [q("VK2AA", "2026-11-28 08:00:00", band="1.8", points=4),
+            q("VK2AA", "2026-11-28 10:00:00", band="1.8", points=4, station="s2"),
+            q("VK2AA", "2026-11-28 11:30:00", band="1.8", points=0, station="s2")]
+    app, module = app_for(tmp_path, "wia_remembrance", rows)
+    assert module.calc_score(app) in (8, 16)  # 01:00-06:00 op de pc telt driedubbel
+
+
+def test_beru_bonus_per_call_area_over_all_stations(tmp_path):
+    # Elke werkplek gaf zijn eigen eerste drie QSO's met VK2 de bonus (10 + 20); samen mogen het er drie zijn.
+    rows = [q(f"VK2A{i}", f"2026-11-28 10:0{i}:00", points=30, station=f"s{i % 2}", IsMultiplier2=1,
+              WPXPrefix="VK2", CountryPrefix="VK") for i in range(5)]
+    rows += [q("VE3AA", "2026-11-28 10:09:00", points=30, IsMultiplier2=1, WPXPrefix="VE3", CountryPrefix="VE"),
+             q("VK2HQ", "2026-11-28 10:10:00", points=30, IsMultiplier2=1, WPXPrefix="VK2", CountryPrefix="VK",
+               NR="012 HQ")]
     app, module = app_for(tmp_path, "rsgb_commonwealth_beru", rows)
-    assert module.calc_score(app) == 6 * 10 + 3 * 20
+    assert module.calc_score(app) == module.get_points(app) == 7 * 10 + (3 + 1 + 1) * 20
+
+
+@pytest.mark.parametrize(("call", "wpx", "country", "number", "area"), [
+    ("VA3AA", "VA3", "VE", "001", "VE3"), ("VO1AA", "VO1", "VE", "001", "VO1"), ("VK9XAA", "VK9", "VK9X", "001", "VK9X"),
+    ("ZS5AA", "ZS5", "ZS", "001", "ZS5"), ("9J2AA", "9J2", "9J", "001", "9J"), ("G4HQ", "G4", "G", "003 HQ", "HQ:G4HQ"),
+])
+def test_beru_call_areas(call, wpx, country, number, area):
+    row = {"Call": call, "WPXPrefix": wpx, "CountryPrefix": country, "NR": number}
+    assert not1mm_contests._beru_area(row) == area
+
+
+def test_nac_square_bonus_once_over_all_stations(tmp_path):
+    rows = [q("SM1A", "2026-11-28 18:00:00", band="144", points=600, IsMultiplier1=1, Exchange1="JO89AA"),
+            q("SM1B", "2026-11-28 18:01:00", band="144", points=610, IsMultiplier1=1, Exchange1="JO89BB", station="s2"),
+            q("SM1C", "2026-11-28 18:02:00", band="144", points=700, IsMultiplier1=1, Exchange1="JO79BB", station="s2"),
+            q("SM1A", "2026-11-28 18:03:00", band="144", points=600, IsMultiplier1=1, Exchange1="JO89AA", station="s2")]
+    app, module = app_for(tmp_path, "nac_vhf", rows)
+    assert module.calc_score(app) == 100 + 110 + 200 + 2 * 500
+
+
+def test_ta_vhf_best_mode_per_band(tmp_path):
+    rows = [q("TA1A", "2026-08-01 10:00:00", band="144", mode="FM", points=200),
+            q("TA1A", "2026-08-01 11:00:00", band="144", mode="CW", points=400),  # het verschil met FM
+            q("TA1A", "2026-08-01 12:00:00", band="144", mode="USB", points=400, station="s2"),
+            q("TA1A", "2026-08-01 12:30:00", band="432", mode="FM", points=300, station="s2")]
+    app, module = app_for(tmp_path, "ta_vhf_uhf_contest", rows)
+    assert module.calc_score(app) == 600 + 300
+    dupe = {"Call": "TA1A", "Band": "432", "TS": "2026-08-01 13:00:00"}
+    assert module.plus_check_dupe(app, {**dupe, "Mode": "FM"})
+    assert not module.plus_check_dupe(app, {**dupe, "Mode": "SSB"})
+
+
+def test_john_moyle_hf_and_vhf_apart(tmp_path):
+    rows = [q("VK2AA", "2026-03-21 02:00:00", band="7", points=2, WPXPrefix="VK2", CountryPrefix="VK"),
+            q("VK3AA", "2026-03-21 02:01:00", band="7", points=2, WPXPrefix="VK3", CountryPrefix="VK"),
+            q("VK4AA", "2026-03-21 02:02:00", band="144", points=2, WPXPrefix="VK4", CountryPrefix="VK", station="s2")]
+    app, module = app_for(tmp_path, "john_moyle_field_day", rows)
+    assert module.calc_score(app) == 4 * 2 + 2 * 1
+
+
+def test_es_field_day_region_once_and_not_your_own(tmp_path):
+    rows = [q("ES1AA", "2026-06-06 00:00:00", CountryPrefix="ES", NR="001HM"),
+            q("ES1AA", "2026-06-06 00:01:00", CountryPrefix="ES", NR="002HM", mode="USB", station="s2"),
+            q("ES2AA", "2026-06-06 00:02:00", CountryPrefix="ES", NR="003TA")]
+    app, module = app_for(tmp_path, "es_field_day", rows)
+    app.contest_settings["SentExchange"] = "# TA"
+    assert module.show_mults(app) == 1
+
+
+def test_trans_tasman_other_australian_prefixes(tmp_path):
+    rows = [q("VJ3A", "2026-11-28 08:10:00", band="7", WPXPrefix="VJ3")]
+    app, module = app_for(tmp_path, "trans_tasman", rows)
+    assert module.calc_score(app) == 1
 
 
 def test_trans_tasman_blocks(tmp_path):
@@ -157,8 +222,13 @@ def test_es_manual_key_own_points(tmp_path):
     rows = [q("ES1AA", "2026-11-28 10:00:00", CountryPrefix="ES", WPXPrefix="ES1", points=2),
             q("ES5BB", "2026-11-28 10:01:00", CountryPrefix="ES", WPXPrefix="ES5", points=2)]
     app, module = app_for(tmp_path, "es_manual_key", rows, Call="ES1XX", LicenseClass="25")
-    assert module.show_mults(app) == 1  # ES1 is het eigen prefix
-    assert module.calc_score(app) == (4 + 75) * 1
+    assert module.show_mults(app) == 0
+    assert module.calc_score(app) == 4 + 3 * 25
+    app.station["LicenseClass"] = "15"
+    assert module.calc_score(app) == 4 + 3 * (15 + 10)
+    app.station["LicenseClass"] = ""
+    app.contest_settings["SentExchange"] = "054001"
+    assert module.calc_score(app) == 4 + 3 * (5 + 20)
 
 
 def test_cq_vhf_name_follows_mode_category(tmp_path):

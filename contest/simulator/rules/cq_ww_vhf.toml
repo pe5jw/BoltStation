@@ -1,0 +1,29 @@
+name = "CQ World-Wide VHF Contest"
+source = "https://cqww-vhf.com/rules/"
+read = "2026-12-25"
+contests = [{ id = "cq_ww_vhf", modes = ["CW", "SSB", "FM"] }]
+bands = [50, 144]
+dupe = "band"
+focus = []
+sides = ["PA", "K"]
+score = 'points * mults'
+notes = "Een rover (die van locatorvak wisselt) zit niet in de simulatie."
+quotes = [
+  'The multiplier is the number of different grid locators worked per band.',
+  'One (1) point per QSO on 50 MHz and two (2) points per QSO on 144 MHz.',
+]
+
+[[exchange]]
+send = '{grid}'
+
+[[points]]
+if = 'band == 50'
+points = 1
+
+[[points]]
+points = 2
+
+[[mults]]
+name = 'locatorvak'
+key = 'he.grid'
+per = 'band'

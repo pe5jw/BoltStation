@@ -1,0 +1,35 @@
+name = "AGCW QRP Contest"
+source = "https://www.agcw.de/contest/qrp/qrp-c-engl/"
+read = "2026-12-25"
+contests = [{ id = "agcw_qrp", modes = ["CW"] }]
+bands = [3.5, 7, 14, 21, 28]
+dupe = "band"
+focus = []
+sides = ["PA:HIGH", "PA:LOW", "DL:QRP"]
+score = 'points * mults'
+notes = "De vermogensklasse van de deelnemer volgt uit de contestinstelling: HIGH = QRO, LOW = MP, QRP = QRP. Een VLP-deelnemer kan Not1MM niet instellen; QRP geeft dan bij MP, QRP en VLP dezelfde punten."
+quotes = [
+  'Each station may be worked once per band.',
+  'QRO <–> QRP, MP, VLP: 2 points',
+  'Each contact with a member of AGCW is worth one multiplier per band.',
+]
+
+[[exchange]]
+send = '{serial} {pwr} {agcw}'
+
+[[points]]
+if = 'power == "HIGH" and he.pwr == "QRO"'
+points = 0
+
+[[points]]
+if = 'power == "QRP" and he.pwr in ("QRP", "VLP")'
+points = 3
+
+[[points]]
+points = 2
+
+[[mults]]
+name = 'AGCW-lid'
+if = 'he.agcw != "NM"'
+key = 'he.agcw'
+per = 'band'

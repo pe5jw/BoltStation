@@ -69,8 +69,13 @@ Not1MM kent 35 contests die het originele Renfield niet heeft. Renfield-plus kan
 `src/renfield_plus/not1mm_contests.py`, overgenomen uit de plug-ins van Not1MM: dupe-regel,
 multipliers, score en de vorm van de Cabrillo-regels. `plus_plugin.py` is de plug-in waarin die
 definitie komt. Contests met een eigen dupe-regel (tijdvakken, drie uur, per mode) tellen een dupe
-tussen werkplekken één keer; waar Not1MM per werkplek een bonus geeft (RSGB Commonwealth), telt
+tussen werkplekken één keer; waar Not1MM per werkplek een bonus geeft (RSGB Commonwealth, NAC), telt
 Renfield-plus die opnieuw over het hele log. dxpedition en randomgram hebben ook in Not1MM geen Cabrillo.
+
+Sinds 0.5.1 zijn ze nagerekend tegen de reglementen met `contest/simulator`. Dat gaf andere tellingen
+voor CQWS, ES Field Day, ES Manual Key, John Moyle, NAC, RSGB Commonwealth, TA VHF UHF, Trans Tasman
+en WIA Remembrance. Gebruik op de werkplekken Not1MM-plus met patch N18: die zet de deelstaat (CQWS)
+en de bonus per vak (NAC) in het log.
 
 ## Contest-monitor (0.4.0)
 

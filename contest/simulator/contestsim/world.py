@@ -145,6 +145,152 @@ K NA 5 8 | W1XX/P W1 | port=1
 OK EU 15 28 | OK1KVK/P OK1 | port=1
 """
 
+# Stations met een eigen puntentelling in één contest.
+RSGB = """
+G EU 14 27 | G6XX G6 |
+GM EU 14 27 | GM6XX GM6 |
+GW EU 14 27 | MW6XX MW6 |
+"""
+CQWS = """
+PY SA 11 15 | PY5UEB PY5 | uf=PR ws=WS
+A4 AS 21 39 | A40ASM A40 | ws=WS
+"""
+COMMONWEALTH_HQ = """
+G EU 14 27 | GB5CC GB5 | cca=GB5CC hq=HQ
+VK OC 30 59 | VK4RSL VK4 | cca=VK4RSL hq=HQ
+VE NA 3 2 | VE7RAC VE7 | cca=VE7RAC hq=HQ
+ZL OC 32 60 | ZL6HQ ZL6 | cca=ZL6HQ hq=HQ
+"""
+SCHWABEN = """
+DL EU 14 28 | DL0TS DL0 | dok=T01
+DL EU 14 28 | DF0WT DF0 | dok=Z30
+DL EU 14 28 | DN1TS DN1 | dok=T05
+DL EU 14 28 | DN9TS DN9 | dok=T05
+DL EU 14 28 | DN5AB DN5 | dok=B12
+DL EU 14 28 | DL1TS/T DL1 | dok=T01
+"""
+EXTRAS = {
+    "hq": HQ, "portable": PORTABLE, "rsgb": RSGB, "cqws": CQWS,
+    "commonwealth_hq": COMMONWEALTH_HQ, "schwaben": SCHWABEN,
+}
+
+# Stations voor een contest met een eigen wereld (``world`` in het regelbestand). Een prefix
+# als ``ES5/P`` geeft roepnamen als ES5ABC/P.
+GROUPS = {
+    "alles": TEMPLATES,
+    "estland": """
+ES EU 15 29 | ES1 ES2 ES3 ES4 ES5 ES6 ES7 ES8 | es=HM/HR/IV/JG/JR/LN/LV/PL/PU/RP/SR/TA/TL/VC/VO/VP
+ES EU 15 29 | ES1/P ES3/P ES5/P ES8/P | port=1 es=HM/HR/IV/JG/JR/LN/LV/PL/PU/RP/SR/TA/TL/VC/VO/VP
+""",
+    "duitsland": """
+DL EU 14 28 | DL1 DK5 DJ9 DF3 DM2 DO7 | dok=A05/B12/C08/T01/T17/T22/Z30/K16/P07
+""",
+    "zweden": """
+SM EU 14 18 | SM0 SM2 SM3 SM4 SM5 SM6 SM7 SA6 SK2 | loc=JO57AB/JO65KN/JO66LC/JO89XJ/JO99BM/JP75XX/JP80GH/JP93VC/KP03DU/KP15CR/KP25AA
+""",
+    "zuidzee": """
+VK OC 30 59 | VK1 VK2 VK3 VK4 VK5 VK6 VK7 VK8 VJ3 VL4 |
+ZL OC 32 60 | ZL1 ZL2 ZL3 ZL4 ZM1 |
+P2 OC 28 51 | P29 |
+""",
+    "eilanden": """
+VK9N OC 32 60 | VK9:N | ext=1
+VK9X OC 29 54 | VK9:X | ext=1
+VK0M OC 30 60 | VK0:M | ext=1
+ZL7 OC 32 60 | ZL7 | ext=1
+""",
+    "noord-amerika": """
+K NA 5 8 | W3 | state=DC
+VP9 NA 5 11 | VP9 |
+FP NA 5 9 | FP5 |
+TI NA 7 11 | TI2 |
+CO NA 8 11 | CO8 |
+HI NA 8 11 | HI3 |
+""",
+    "gemenebest": """
+VE NA 5 9 | VE1 VA1 | cca=VE1
+VE NA 5 4 | VE2 VA2 | cca=VE2
+VE NA 4 4 | VE3 VA3 | cca=VE3
+VE NA 4 3 | VE4 | cca=VE4
+VE NA 4 3 | VE5 | cca=VE5
+VE NA 4 3 | VE6 VA6 | cca=VE6
+VE NA 3 2 | VE7 VA7 | cca=VE7
+VE NA 5 9 | VE9 | cca=VE9
+VE NA 5 9 | VO1 | cca=VO1
+VE NA 2 9 | VO2 | cca=VO2
+VE NA 1 2 | VY1 | cca=VY1
+VE NA 5 9 | VY2 | cca=VY2
+VK OC 30 59 | VK1 | cca=VK1
+VK OC 30 59 | VK2 | cca=VK2
+VK OC 30 59 | VK3 | cca=VK3
+VK OC 30 59 | VK4 | cca=VK4
+VK OC 30 59 | VK6 | cca=VK6
+VK OC 30 59 | VK7 | cca=VK7
+VK9N OC 32 60 | VK9:N | cca=VK9N
+VK9X OC 29 54 | VK9:X | cca=VK9X
+ZL OC 32 60 | ZL1 | cca=ZL1
+ZL OC 32 60 | ZL2 | cca=ZL2
+ZL OC 32 60 | ZL3 | cca=ZL3
+ZL OC 32 60 | ZL4 | cca=ZL4
+ZS AF 38 57 | ZS1 | cca=ZS1
+ZS AF 38 57 | ZS6 | cca=ZS6
+G EU 14 27 | G3 G4 M0 2E0 | cca=G
+GM EU 14 27 | GM3:A MM0:A | cca=GM
+GW EU 14 27 | GW4 MW0 | cca=GW
+GI EU 14 27 | GI4 MI0 | cca=GI
+GJ EU 14 27 | GJ3 | cca=GJ
+GD EU 14 27 | GD4 | cca=GD
+9H EU 15 28 | 9H1 | cca=9H
+ZB EU 14 37 | ZB2 | cca=ZB
+5B AS 20 39 | 5B4 | cca=5B
+VU AS 22 41 | VU2 | cca=VU
+4S AS 22 41 | 4S7 | cca=4S
+9V AS 28 54 | 9V1 | cca=9V
+9M2 AS 28 54 | 9M2 | cca=9M2
+9M6 OC 28 54 | 9M6 | cca=9M6
+VP9 NA 5 11 | VP9 | cca=VP9
+V3 NA 7 11 | V31 | cca=V3
+6Y NA 8 11 | 6Y5 | cca=6Y
+8P NA 8 11 | 8P6 | cca=8P
+9Y SA 9 11 | 9Y4 | cca=9Y
+5Z AF 37 48 | 5Z4 | cca=5Z
+9J AF 36 53 | 9J2 | cca=9J
+V5 AF 38 57 | V51 | cca=V5
+3B8 AF 39 53 | 3B8 | cca=3B8
+P2 OC 28 51 | P29 | cca=P2
+""",
+    "buiten het gemenebest": """
+PA EU 14 27 | PA3 |
+DL EU 14 28 | DL1 |
+K NA 5 8 | K1 |
+JA AS 25 45 | JA1 |
+""",
+    # Welke staat bij een prefix hoort: de verdeling van Anatel.
+    "brazilië": """
+PY SA 11 15 | PP1 PU1:A | uf=ES
+PY SA 11 15 | PP2 PU2:F | uf=GO
+PY SA 11 15 | PP5 PU5:B | uf=SC
+PY SA 11 15 | PP6 PU6:C | uf=SE
+PY SA 11 15 | PP7 PU7:B | uf=AL
+PY SA 12 13 | PP8 PU8:A | uf=AM
+PY SA 11 15 | PR7 PU7:F | uf=PB
+PY SA 11 13 | PR8 PU8:N | uf=MA
+PY SA 11 13 | PS7 PU7:J | uf=RN
+PY SA 11 13 | PT2 PU2:C | uf=DF
+PY SA 11 13 | PT7 PU7:O | uf=CE
+PY SA 11 13 | PT9 PU9:E | uf=MS
+PY SA 11 15 | PY1 PU1:K | uf=RJ
+PY SA 11 15 | PY2 PU2:T ZZ2:T | uf=SP
+PY SA 11 15 | PY3 PU3 | uf=RS
+PY SA 11 15 | PY4 PU4 | uf=MG
+PY SA 11 15 | PY5 PU5:R | uf=PR
+PY SA 11 13 | PY6 PU6:K | uf=BA
+PY SA 11 13 | PY7 PU7:T | uf=PE
+PY SA 11 12 | PY8 PU8:X | uf=PA
+PY SA 11 13 | PY9 PU9:P | uf=MT
+""",
+}
+
 # De eigen deelnemer per 'kant' van de contest. Not1MM leidt het land af uit de roepnaam.
 OWN = {
     "PA": "PA EU 14 27 | PA0SIM PA0 | prov=GD eu=NL05 grid=JO22",
@@ -153,7 +299,7 @@ OWN = {
     "LZ": "LZ EU 20 28 | LZ1SIM LZ1 | lz=SF eu=BG05 grid=KN12",
     "HA": "HA EU 15 28 | HA5SIM HA5 | county=BP eu=HU05 grid=JN97",
     "F": "F EU 14 27 | F5SIM F5 | dep=75 eu=FR11 grid=JN18",
-    "G": "G EU 14 27 | G4SIM G4 | district=LO iota=EU005 grid=IO91",
+    "G": "G EU 14 27 | G4SIM G4 | district=LO iota=EU005 grid=IO91 cca=G",
     "HB": "HB EU 14 28 | HB9SIM HB9 | canton=ZH grid=JN47",
     "I": "I EU 15 28 | IK2SIM IK2 | ip=MI eu=IT03 grid=JN45",
     "EA": "EA EU 14 37 | EA4SIM EA4 | ep=M eu=ES13 grid=IN80",
@@ -161,7 +307,10 @@ OWN = {
     "SM": "SM EU 14 18 | SM5SIM SM5 | area=5 eu=SE01 grid=JO89",
     "JA": "JA AS 25 45 | JA1SIM JA1 | jp=10 grid=PM95",
     "K": "K NA 5 8 | K1SIM K1 | state=CT sect=CT grid=FN31",
-    "VK": "VK OC 30 59 | VK2SIM VK2 | grid=QF56",
+    "VK": "VK OC 30 59 | VK2SIM VK2 | grid=QF56 cca=VK2 tz=Australia/Sydney",
+    "VE": "VE NA 4 4 | VE3SIM VE3 | state=ON sect=ONS grid=FN03 cca=VE3",
+    "ES": "ES EU 15 29 | ES5SIM ES5 | es=TA grid=KO38 sen=15",
+    "TA": "TA AS 20 39 | TA3SIM TA3 | grid=KM38",
     "PA/P": "PA EU 14 27 | PA0SIM/P PA0 | prov=GD grid=JO22 port=1",
 }
 
@@ -173,8 +322,16 @@ GRIDS = [
 ATTRS = [
     "prov", "dok", "woj", "lz", "county", "dep", "district", "canton", "ip", "ep", "ob", "area",
     "jp", "state", "sect", "xe", "iota", "eu", "hq", "port", "region", "vkarea", "grid", "name",
-    "age", "year", "member", "mm",
+    "age", "year", "member", "mm", "tz", "loc", "square", "sen", "es", "cca", "ext", "uf", "ws", "rda",
+    "agcw", "pwr",
 ]
+
+# Uitwisseling in CQ World Scout, voor Brazilianen en voor de rest van de wereld.
+SCOUT_CODES = {
+    True: ["RA", "RE", "GE", "CL", "HQ", "DB", "PT", "YL", "QRP", "FD"],
+    False: ["DX", "BP", "GE", "CL", "HQ", "YL", "QRP"],
+}
+SQUARES = ["JO22", "JO31", "JO50", "JN58", "JO89", "KO02", "IO91", "JN18", "KP20", "KN90", "KM38"]
 
 
 @dataclass
@@ -220,6 +377,18 @@ def _finish(station: Station, rnd: random.Random) -> Station:
     if "area" not in attrs or station.call[:2] in ("SM", "SA", "SK"):
         digits = [c for c in station.wpx[2:] if c.isdigit()]
         attrs["area"] = digits[0] if digits else "0"
+    # Hangen alleen van de roepnaam af, zodat ze de rest van de simulatie niet verschuiven.
+    own = random.Random(station.call)  # noqa: S311
+    subsquare = "".join(own.choice("ABCDEFGHIJKLMNOPQRSTUVWX") for _ in range(2))
+    attrs.setdefault("loc", own.choice(SQUARES) + subsquare)
+    attrs["square"] = attrs["loc"][:4]
+    attrs.setdefault("sen", f"{own.choice([3, 9, 10, 11, 20, 21, 35, 58]):02d}")
+    attrs.setdefault("uf", {"PY1": "RJ", "PY2": "SP"}.get(station.wpx, ""))
+    attrs.setdefault("ws", own.choice(SCOUT_CODES[station.dxcc == "PY"]))
+    attrs.setdefault("rda", f"{attrs['ob']}{own.randint(1, 9):02d}" if "ob" in attrs else "")
+    attrs.setdefault("agcw", own.choice(["NM", str(own.randint(100, 4500))]))
+    attrs.setdefault("pwr", own.choice(["QRO", "MP", "QRP", "VLP"]))
+    attrs["ext"] = bool(attrs.get("ext"))
     attrs["mm"] = bool(attrs.get("mm"))
     attrs["port"] = bool(attrs.get("port"))
     return station
@@ -248,10 +417,11 @@ def own_station(side: str) -> Station:
 class World:
     """Maakt gewone stations aan uit de sjablonen, steeds met een nieuwe roepnaam."""
 
-    def __init__(self, rnd: random.Random, avoid=None, skip=()):
+    def __init__(self, rnd: random.Random, avoid=None, skip=(), groups=()):
         self.rnd = rnd
         self.avoid = avoid or (lambda call: False)  # bestaande calls met een eigen landregel
-        self.templates = [t for t in _lines(TEMPLATES) if t[0][0] not in skip]
+        text = "\n".join(GROUPS[name].strip() for name in groups or ["alles"])
+        self.templates = [t for t in _lines(text) if t[0][0] not in skip]
         self.used: set[str] = set()
 
     def make(self, focus: set[str] | None = None) -> Station:
@@ -259,12 +429,13 @@ class World:
         rnd = self.rnd
         choices = [t for t in self.templates if not focus or t[0][0] in focus]
         (dxcc, cont, cq, itu), prefixes, pairs = rnd.choice(choices)
-        prefix, _, first = rnd.choice(prefixes).partition(":")
+        prefix, _, suffix = rnd.choice(prefixes).partition("/")
+        prefix, _, first = prefix.partition(":")
         while True:
             letters = first + "".join(
                 rnd.choice(string.ascii_uppercase) for _ in range(3 - len(first))
             )
-            call = prefix + letters
+            call = prefix + letters + (f"/{suffix}" if suffix else "")
             if call not in self.used and letters[0] != "Q" and "SIM" not in letters:
                 if self.avoid(call):
                     continue

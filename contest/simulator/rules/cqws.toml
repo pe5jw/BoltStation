@@ -1,0 +1,46 @@
+name = "CQ World Scout Contest"
+source = "https://www.escoteiros.org.br/wp-content/uploads/2026/02/Boletim_CQWS_2026_ingles.pdf"
+read = "2026-12-25"
+contests = [{ id = "cqws", modes = ["CW", "SSB"] }]
+bands = [3.5, 7, 14, 21, 28]
+dupe = "band"
+sides = ["PA"]
+focus = ["PY"]
+extra = ["cqws"]
+world = ["alles", "brazilië"]
+skip = ["PY5XYZ/MM", "IG9ABC", "IT9XYZ", "TA1ABC", "4U1VIC"]
+score = 'points * mults'
+notes = "Welke staat (UF) een Braziliaan is, blijkt niet uit de uitwisseling maar uit de roepnaam. Welke landenlijst geldt, zegt het reglement niet; stations waarbij dat verschil maakt, doen niet mee."
+quotes = [
+  'One multiplier for each distinct Brazilian Federal Units contacted per band.',
+  'One multiplier for each distinct country, counted only once across all bands.',
+  'The final score shall be determined by multiplying the total QSO points by the total number of multipliers.',
+]
+
+[[exchange]]
+send = '{ws}'
+
+[[points]]
+if = 'he.ws == "WS"'
+points = 10
+
+[[points]]
+if = 'he.ws in ("FD", "YL", "QRP")'
+points = 7
+
+[[points]]
+if = 'he.ws in ("PT", "BP", "RE", "GE", "DB")'
+points = 5
+
+[[points]]
+points = 3
+
+[[mults]]
+name = 'staat'
+if = 'he.uf'
+key = 'he.uf'
+per = 'band'
+
+[[mults]]
+name = 'land'
+key = 'he.dxcc'
