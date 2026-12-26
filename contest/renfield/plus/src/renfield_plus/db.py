@@ -573,6 +573,23 @@ class SafeDataBase(DataBase):
             worked.setdefault(row.get("Call"), []).append(row["Band"])
         return worked
 
+    def _dupe_scope(self) -> str | None:
+        """SQL waarover een QSO één keer telt; None als elk QSO telt."""
+        if self.dupe_type == 5 and self.dupe_scope:
+            return self.dupe_scope
+        return {
+            1: "Call",
+            2: "Call, Band",
+            3: f"Call, Band, {MODE_GROUP}",
+        }.get(self.dupe_type)
+
+    def scoring_order(self) -> str:
+        """SQL: 1 voor het QSO dat telt, 2 en hoger voor de dupes ervan."""
+        scope = self._dupe_scope()
+        if scope is None:
+            return "1"
+        return f"row_number() OVER (PARTITION BY {scope} ORDER BY Points = 0, TS, rowid)"
+
     def _scoring_points(self) -> str:
         """SQL voor de punten van een QSO, met 0 voor een dupe tussen werkplekken.
 
@@ -580,19 +597,9 @@ class SafeDataBase(DataBase):
         niet. Per station (per band, per mode) telt daarom alleen het eerste QSO waar
         punten voor zijn.
         """
-        scope = {
-            1: "Call",
-            2: "Call, Band",
-            3: f"Call, Band, {MODE_GROUP}",
-        }.get(self.dupe_type)
-        if self.dupe_type == 5 and self.dupe_scope:
-            scope = self.dupe_scope
-        if scope is None:
+        if self._dupe_scope() is None:
             return "Points"
-        return (
-            f"CASE WHEN row_number() OVER (PARTITION BY {scope} "
-            "ORDER BY Points = 0, TS, rowid) = 1 THEN Points ELSE 0 END"
-        )
+        return f"CASE WHEN {self.scoring_order()} = 1 THEN Points ELSE 0 END"
 
     def fetch_points(self) -> dict:
         """Som van de punten; een dupe tussen twee werkplekken telt één keer."""

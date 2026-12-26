@@ -148,6 +148,13 @@ multiplier-station: Renfield-plus neemt de pc met de meeste QSO's in Run als run
 volgorde van de computernaam. Bij het opslaan staat in het venster van Renfield welke pc welk nummer kreeg.
 Volgnummers staan bij de PACC als `001` in het log. Vul in Not1MM je adres in, want de PACC vraagt dat in de kop.
 
+Loganalyse (Renfield-plus 0.7.0): zet de monitor aan (toets `m`) en klik op *Analyse*, of open
+`http://localhost:8100/analyse`. De pagina werkt zonder internet en ververst elke 5 seconden, tijdens en na de contest.
+Je ziet per uur, operator, werkplek en band de QSO's, punten en nieuwe multipliers, de actieve tijd, het beste uur,
+Run of S&P, dubbele QSO's en bandwissels, wie wanneer werkte en welke werkplek 30 minuten of langer stil was. Een
+multiplier telt bij wie hem als eerste werkte. Het gaat over het eigen team; om met andere stations te vergelijken kun
+je het ADIF- of Cabrillo-bestand openen in [SH6](https://s53m.com/SH6/).
+
 ADIF (Renfield-plus 0.6.0): druk in het Renfield-scherm op `a` voor één `.adi`-bestand met de QSO's van alle
 werkplekken. Het komt in je thuismap, net als de Cabrillo (toets `c`). Per QSO staan erin: tijd, station, eigen call,
 operator, band, frequentie, mode, rapporten, uitwisseling, contest, land, zone en de locator als die er is. Computernaam,
