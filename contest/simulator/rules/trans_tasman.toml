@@ -1,0 +1,35 @@
+name = "Trans-Tasman Low-Band Contest"
+source = "https://www.wia.org.au/members/contests/transtasman/"
+read = "2026-12-25"
+contests = [{ id = "trans_tasman", modes = ["CW", "SSB", "RTTY"] }]
+bands = [1.8, 3.5, 7]
+dupe = "band+mode+period"
+period = 120
+period_start = "08:00"
+start = "09:00"
+sides = ["VK"]
+focus = ["ZL", "P2", "VK9N", "VK9X", "VK0M", "ZL7"]
+world = ["alles", "zuidzee", "zuidzee", "eilanden"]
+skip = ["PY5XYZ/MM"]
+split = 'period'
+score = 'sum(b.points * b.mults for b in blocks)'
+quotes = [
+  'Points are only awarded for valid contacts between VK-VK, VK-ZL and ZL-ZL stations.',
+  'Every different Prefix used by VK or ZL stations is a valid multiplier and credit can be claimed once per band per block.',
+]
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'he.dxcc in ("VK", "ZL") or he.ext'
+points = 1
+
+[[points]]
+points = 0
+
+[[mults]]
+name = 'prefix'
+if = 'he.dxcc in ("VK", "ZL") or he.ext'
+key = 'he.wpx'
+per = 'band+period'

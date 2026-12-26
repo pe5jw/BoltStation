@@ -6,7 +6,7 @@ staat wat Renfield over alle werkplekken samen moet tellen. Een multiplier is SQ
 gezamenlijke log (zoals in ``scoring``), een dupe tussen werkplekken telt één keer.
 
 Waar Not1MM per werkplek iets bijhoudt dat in multi niet klopt (een bonus voor de eerste
-QSO's, een vlag ``IsMultiplier``), telt Renfield-plus het opnieuw over het hele log.
+QSO's per call area of per vak), telt Renfield-plus het opnieuw over het hele log.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 
 from renfield.lib.ham_utility import calculate_wpx_prefix
 
-from renfield_plus.scoring import Mult, count_mults
+from renfield_plus.scoring import DXCC_LIST, Mult, count_mults
 
 # ------------------------------------------------------------------ bouwstenen
 
@@ -34,6 +34,8 @@ MODE_RSGB = (
 )
 # WIA Remembrance: RTTY hoort bij CW
 MODE_WIA = f"CASE WHEN {{t}}Mode IN {_PH} THEN 'PH' WHEN {{t}}Mode IN ('CW', 'CW-R', 'RTTY', 'RTTY-R') THEN 'CW' ELSE {{t}}Mode END"
+# TA VHF UHF: FM x 1, SSB x 2, CW x 3
+_TA_RANK = f"CASE WHEN {{t}}Mode IN {_CW} THEN 3 WHEN {{t}}Mode IN ('SSB', 'USB', 'LSB') THEN 2 ELSE 1 END"
 MODE_NORMAL = f"CASE WHEN {{t}}Mode IN {_PH} THEN 'SSB' WHEN {{t}}Mode IN {_CW} THEN 'CW' ELSE {{t}}Mode END"
 
 
@@ -68,6 +70,7 @@ def _rows(app, columns: str) -> list:
 
 
 def points(app) -> int:
+    """De som van de punten, zonder dupes tussen werkplekken."""
     return int((app.database.fetch_points() or {}).get("Points") or 0)
 
 
@@ -143,7 +146,8 @@ def square_line(qso: dict, _app=None) -> str:
 _JMMFD_FREQ = {
     "1.8": "1800", "3.5": "3500", "7.0": "7000", "14.0": "14000", "21.0": "21000", "28.0": "28000",
     "50.0": "50", "70.0": "70", "144.0": "144", "222.0": "222", "432.0": "432", "902.0": "902",
-    "1296.0": "1.2G", "2300.0": "2.3G", "3300.0": "3.4G", "5650.0": "5.7G", "10000.0": "10G",
+    "1296.0": "1.2G", "2300.0": "2.3G", "3300.0": "3.4G", "5650.0": "5.7G", "5760.0": "5.7G",
+    "10000.0": "10G", "10368.0": "10G",
     "24000.0": "24G", "47000.0": "47G", "75500.0": "75G", "119980.0": "119G", "134000.0": "134G",
     "241000.0": "241G",
 }
@@ -193,8 +197,10 @@ class Contest:
     mode: str = "BOTH"
     dupe: int = 2  # 1 contest, 2 band, 3 band+mode, 4 geen, 5 eigen regel (scope/window)
     mults: tuple[Mult, ...] = ()
+    points: Callable[[object], int] = points  # contests met een bonus tellen de punten opnieuw
     score: Callable[[object, int, int], int] | None = None  # (app, punten, mults); anders punten x mults
     scope: tuple[str, ...] = ()  # dupe 5: SQL-sjablonen met {t}; zelfde call en dezelfde waarden = dupe
+    rank: str = ""  # dupe 5: SQL-sjabloon; een QSO met een hogere waarde dan eerder is geen dupe
     window_hours: float = 0  # dupe 5: binnen zoveel uur na een eerder QSO in de scope
     qso_line: Callable[[dict, object], str] | None = standard_line
     header: str = "standard"  # of "address" (RSGB, SSA)
@@ -224,7 +230,8 @@ class Contest:
     # ---------------------------------------------------------- dupes
 
     def dupe_scope(self) -> str:
-        return ", ".join(["upper(Call)", *(_sql(e) for e in self.scope)]) if self.scope else ""
+        parts = [*self.scope, *([self.rank] if self.rank else [])]
+        return ", ".join(["upper(Call)", *(_sql(e) for e in parts)]) if parts else ""
 
     def is_dupe(self, app, data: dict) -> bool:
         """Het QSO uit een ISDUPE-pakket tegen het log van alle werkplekken."""
@@ -235,6 +242,8 @@ class Contest:
         new = (data.get("TS") or _ts(), call, data.get("Band", ""), data.get("Mode", ""),
                str(data.get("SentNr") or settings.get("SentExchange", "") or "").upper())
         same = " AND ".join(f"({_sql(e, 'd.')}) = ({_sql(e, 'n.')})" for e in self.scope) or "1"
+        if self.rank:
+            same += f" AND ({_sql(self.rank, 'd.')}) >= ({_sql(self.rank, 'n.')})"
         rows = app.database._many(
             "select max(d.TS) as last, count(*) as n from DXLOG d, "  # noqa: S608 - vaste sjablonen
             "(select ? as TS, ? as Call, ? as Band, ? as Mode, ? as SentNr) n "
@@ -256,7 +265,7 @@ class Contest:
         return count_mults(app, self) if self.mults else 0
 
     def calc_score(self, app) -> int:
-        pts, mults = points(app), self.count_mults(app)
+        pts, mults = self.points(app), self.count_mults(app)
         if self.score:
             return int(self.score(app, pts, mults))
         return pts * mults if self.mults else pts
@@ -268,19 +277,27 @@ def _score_points(_app, pts, _mults):
     return pts
 
 
-def _score_cqws(_app, pts, mults):
-    return pts * (1 + mults)  # reglement: punten x (1 + multipliers)
+def _sent_exchange(app) -> str:
+    return str((app.contest_settings or {}).get("SentExchange", "") or "").strip().upper()
 
 
-def _score_es_manual_key(app, pts, mults):
-    try:
-        own = 3 * int(str((app.station or {}).get("LicenseClass", "")).strip()[:2])
-    except ValueError:
-        own = 3
-    return (pts + own) * mults
+def _years(text) -> int:
+    """De jaren ervaring in de eerste twee cijfers van de uitwisseling, of 0."""
+    match = re.match(r"\d{1,2}", str(text or "").strip())
+    return int(match[0]) if match else 0
 
 
-_VK_ZL = "(WPXPrefix LIKE 'VK%' OR WPXPrefix LIKE 'ZL%' OR WPXPrefix LIKE 'ZK%' OR WPXPrefix LIKE 'ZM%')"
+def _score_es_manual_key(app, pts, _mults):
+    """Drie keer de eigen ervaring erbij, met dezelfde bonus als voor een QSO (regel 7)."""
+    own = _years((app.station or {}).get("LicenseClass", "")) or _years(_sent_exchange(app))
+    if not own:
+        return pts
+    return pts + 3 * (own + (20 if own <= 10 else 10 if own <= 20 else 0))
+
+
+_VK_ZL = "(" + " OR ".join(
+    f"WPXPrefix LIKE '{prefix}%'" for prefix in ("VK", "VH", "VI", "VJ", "VL", "VM", "VN", "AX", "ZL", "ZK", "ZM")
+) + ")"
 
 
 def _score_trans_tasman(app, _pts, _mults):
@@ -296,41 +313,106 @@ def _score_trans_tasman(app, _pts, _mults):
     return sum(qsos[b] * len(mults.get(b, ())) for b in qsos)
 
 
-def _score_beru(app, _pts, _mults):
-    """Not1MM geeft 20 bonuspunten aan de eerste drie geldige QSO's per band; per werkplek.
+def _score_john_moyle(app, _pts, _mults):
+    """HF en VHF tellen apart: punten x multipliers van elk, opgeteld."""
+    total: dict = {}
+    mults: dict = {}
+    for row in _rows(app, f"Band, {_JMMFD_MULT} as M"):
+        band = float(row.get("Band") or 0)
+        part = band >= 50
+        total[part] = total.get(part, 0) + int(row.get("P") or 0)
+        if row.get("M"):
+            mults.setdefault(part, set()).add((band, row["M"]))
+    return sum(pts * len(mults.get(part, ())) for part, pts in total.items())
 
-    Over alle werkplekken samen: de bonus van de werkplekken eraf, en opnieuw voor de eerste
-    drie QSO's met punten per band in het hele log.
+
+_HOME_AREAS = ("VE", "VK", "ZL", "ZS")
+
+
+def _beru_area(row: dict) -> str:
+    """De call area van een QSO; een HQ-station is een eigen area (VA3 en VE3 zijn dezelfde)."""
+    call = str(row.get("Call") or "").upper()
+    if re.search(r"\bHQ\b", str(row.get("NR") or ""), re.IGNORECASE):
+        return f"HQ:{call}"
+    wpx, country = str(row.get("WPXPrefix") or call).upper(), str(row.get("CountryPrefix") or "")
+    match = re.match(r"(VK9[CLMNWX]|V[EOYK]\d|Z[SL]\d)", call if call.startswith("VK9") else wpx)
+    if match:
+        return match[1]
+    digit = re.match(r"[A-Z]+(\d)", wpx)
+    return f"{country}{digit[1]}" if country in _HOME_AREAS and digit else country
+
+
+def _points_beru(app) -> int:
+    """20 bonuspunten voor de eerste drie geldige QSO's met elke call area per band.
+
+    Elke werkplek geeft die bonus over zijn eigen log (vlag ``IsMultiplier2``). Hier gaat hij
+    eraf, en opnieuw naar de eerste drie in het log van alle werkplekken samen.
     """
-    total, per_band = 0, {}
-    for row in _rows(app, "Band, coalesce(IsMultiplier2, 0) as bonus"):
+    total, worked = 0, {}
+    for row in _rows(app, "Call, Band, NR, WPXPrefix, CountryPrefix, coalesce(IsMultiplier2, 0) as bonus"):
         pts = int(row.get("P") or 0)
-        if pts and row.get("bonus"):
-            pts -= 20
-        if pts > 0:
-            seen = per_band.get(row["Band"], 0)
-            if seen < 3:
-                pts += 20
-            per_band[row["Band"]] = seen + 1
-        total += max(pts, 0)
+        if not pts:
+            continue
+        place = (row["Band"], _beru_area(row))
+        worked[place] = worked.get(place, 0) + 1
+        total += pts - (20 if row.get("bonus") else 0) + (20 if worked[place] <= 3 else 0)
     return total
 
 
-def _score_wia(app, _pts, _mults):
-    """Zelfde call, band en mode telt opnieuw na drie uur (eigen dupe-regel)."""
+def _points_nac(app) -> int:
+    """500 punten extra voor het eerste QSO in elk groot vak, over alle werkplekken samen."""
+    total, squares = 0, set()
+    for row in _rows(app, "upper(substr(Exchange1, 1, 4)) as square, coalesce(IsMultiplier1, 0) as bonus"):
+        pts = int(row.get("P") or 0)
+        if not pts:
+            continue
+        total += pts - (500 if row.get("bonus") and pts > 500 else 0)
+        if len(row.get("square") or "") == 4:
+            squares.add(row["square"])
+    return total + 500 * len(squares)
+
+
+def _points_ta(app) -> int:
+    """Per station en band telt alleen het QSO in de beste mode.
+
+    Een werkplek schrijft bij een betere mode het verschil bij, dus de som per werkplek is
+    wat dat station daar waard is; over de werkplekken telt de hoogste.
+    """
+    worked: dict = {}
+    for row in _rows(app, "upper(Call) as C, Band, NetBiosName as S, Points"):
+        stations = worked.setdefault((row["C"], row["Band"]), {})
+        stations[row["S"]] = stations.get(row["S"], 0) + int(row.get("Points") or 0)
+    return sum(max(stations.values()) for stations in worked.values())
+
+
+def _wia_value(band: float, mode: str, when: datetime) -> int:
+    """Punten van een geldig QSO (regel 10): 160 m en vanaf 23 cm dubbel, CW en RTTY dubbel, 01:00-06:00 driedubbel."""
+    local = when.replace(tzinfo=UTC).astimezone()
+    value = 2 if band == 1.8 or band >= 1240 else 1
+    value *= 2 if mode == "CW" else 1
+    return value * (3 if 100 <= local.hour * 100 + local.minute <= 600 else 1)
+
+
+def _points_wia(app) -> int:
+    """Zelfde call, band en mode telt opnieuw na drie uur, over alle werkplekken samen.
+
+    Een werkplek geeft 0 punten binnen drie uur na het eigen vorige QSO. Was dat vorige QSO zelf
+    een dupe van een andere werkplek, dan is dit QSO toch geldig: dan rekenen we de punten uit.
+    """
     last: dict = {}
     total = 0
     mode = _sql(MODE_WIA)
     for row in _rows(app, f"upper(Call) as C, Band, {mode} as M, TS, Points"):
         pts = int(row.get("Points") or 0)
-        if not pts:
-            continue
         key = (row["C"], row["Band"], row["M"])
         when = datetime.strptime(str(row["TS"])[:19], "%Y-%m-%d %H:%M:%S")
-        if key in last and (when - last[key]).total_seconds() < 3 * 3600:
-            continue
-        last[key] = when
-        total += pts
+        if key in last:
+            if (when - last[key]).total_seconds() < 3 * 3600:
+                continue
+            pts = pts or _wia_value(float(row["Band"] or 0), row["M"], when)
+        if pts:
+            last[key] = when
+            total += pts
     return total
 
 
@@ -343,6 +425,11 @@ _AGCW_MEMBER = (
 _AGCW = (Mult(f"CASE WHEN ({_AGCW_MEMBER}) GLOB '[0-9]*' AND NOT ({_AGCW_MEMBER}) GLOB '*[^0-9]*' "
               f"THEN {_AGCW_MEMBER} END"),)
 _ES_REGIONS = "('HM', 'HR', 'IV', 'JG', 'JR', 'LN', 'LV', 'PL', 'PU', 'RP', 'SR', 'TA', 'TL', 'VC', 'VO', 'VP')"
+_JMMFD_MULT = (
+    "CASE WHEN CountryPrefix IN ('VK', 'ZL', 'P2') AND WPXPrefix <> '' AND Mode IN ('SSB', 'USB', "
+    "'LSB', 'AM', 'FM', 'CW') THEN WPXPrefix || ':' || CASE WHEN Mode IN ('SSB', 'USB', 'LSB', 'AM', "
+    f"'FM') THEN 'PH' ELSE 'CW' END || ':' || {_sql(period(180, 1))} END"
+)
 _SQUARES = (Mult("CASE WHEN length(Exchange1) >= 4 THEN upper(substr(Exchange1, 1, 4)) END", "contest"),)
 
 
@@ -350,12 +437,18 @@ def _es_digit(app) -> str:
     return f"CASE WHEN CountryPrefix = 'ES' AND WPXPrefix <> {_quote(own_wpx(app))} THEN substr(WPXPrefix, 3, 1) END"
 
 
+def _es_region(app) -> str:
+    """De regio achter het volgnummer, zonder de eigen regio."""
+    return (f"CASE WHEN CountryPrefix = 'ES' AND NR GLOB '*[A-Z]*' AND substr(NR, -2) IN {_ES_REGIONS} "
+            f"AND substr(NR, -2) <> {_quote(_sent_exchange(app)[-2:])} THEN substr(NR, -2) END")
+
+
 def _am_russian(app) -> bool:
     return bool(re.match(r"^(R|U[A-I])", str((app.station or {}).get("Call", "") or "").upper()))
 
 
 def _rda_country(app) -> str:
-    return "CASE WHEN Call NOT LIKE '%/MM%' THEN CountryPrefix END" if _am_russian(app) else "NULL"
+    return f"CASE WHEN Call NOT LIKE '%/MM%' THEN {DXCC_LIST} END" if _am_russian(app) else "NULL"
 
 
 def _cq_vhf_name(app) -> str:
@@ -382,14 +475,14 @@ CONTESTS: dict[str, Contest] = {
     ),
     "cqws": Contest(
         "CQ WORLD SCOUT", "CQWS", "BOTH", 2,
-        (Mult("CASE WHEN Points > 0 THEN NR END"), Mult("CountryPrefix", "contest")), score=_score_cqws,
+        # Not1MM zet de Braziliaanse deelstaat (UF) uit de roepnaam in Sect
+        (Mult("NULLIF(Sect, '')"), Mult("CountryPrefix", "contest")),
     ),
     "darc_schwaben": Contest("DARC SCHWABEN", "Schwaben Contest", "BOTH", 3, qso_line=schwaben_line),
     "dxpedition": Contest("DX-Pedition", "DX-Pedition", "BOTH", 4, qso_line=None),
     "es_field_day": Contest(
         "ES FIELD DAY", "ES-FIELD-DAY", "BOTH", 5,
-        (Mult(f"CASE WHEN CountryPrefix = 'ES' AND NR GLOB '*[A-Z]*' AND substr(NR, -2) IN {_ES_REGIONS} "
-              "THEN substr(NR, -2) END", "band+mode"),),
+        (Mult(_es_region, "contest"),),
         scope=(*_PERIOD_BAND_MODE, period(30)),
     ),
     "es_ll_kv": Contest(
@@ -397,15 +490,13 @@ CONTESTS: dict[str, Contest] = {
         scope=(*_PERIOD_BAND_MODE, period(15)),
     ),
     "es_manual_key": Contest(
-        "ES MANUAL KEY", "ES-MANUAL-KEY", "CW", 5, (Mult(_es_digit, "band+mode"),), score=_score_es_manual_key,
+        "ES MANUAL KEY", "ES-MANUAL-KEY", "CW", 5, score=_score_es_manual_key,
         scope=(*_PERIOD_BAND_MODE, period(15)),
     ),
     "fd_srr": Contest("FD-SRR", "FD-SRR", "BOTH", 2, _SQUARES, score=_score_points, qso_line=square_line),
     "john_moyle_field_day": Contest(
         "John Moyle Field Day", "WIA-JMMFD", "BOTH", 5,
-        (Mult("CASE WHEN CountryPrefix IN ('VK', 'ZL', 'P2') AND WPXPrefix <> '' AND Mode IN ('SSB', 'USB', "
-              "'LSB', 'AM', 'FM', 'CW') THEN WPXPrefix || ':' || CASE WHEN Mode IN ('SSB', 'USB', 'LSB', 'AM', "
-              f"'FM') THEN 'PH' ELSE 'CW' END || ':' || {_sql(period(180, 1))} END"),),
+        (Mult(_JMMFD_MULT),), score=_score_john_moyle,
         scope=("{t}Band", MODE_PH_CW_DIGI, period(180, 1)), qso_line=jmmfd_line,
     ),
     "na_sprint_cw": Contest(
@@ -418,7 +509,8 @@ CONTESTS: dict[str, Contest] = {
         (Mult("CASE WHEN Points > 0 AND Exchange1 <> '' THEN Exchange1 END", "contest"),),
         qso_line=sprint_line, location_for=lambda app: sprint_name_loc(app)[1], category_for=lambda _app: "RTTY",
     ),
-    "nac_vhf": Contest("NAC VHF", "NAC", "BOTH", 1, _SQUARES, score=_score_points, qso_line=square_line),
+    "nac_vhf": Contest("NAC VHF", "NAC", "BOTH", 1, _SQUARES, points=_points_nac, score=_score_points,
+                       qso_line=square_line),
     "randomgram": Contest("RandomGram", "RANDOMGRAM", "CW", 4, qso_line=None),
     "rda_contest": Contest(
         "RDA Contest", "RDAC", "BOTH", 3,
@@ -429,7 +521,7 @@ CONTESTS: dict[str, Contest] = {
         "RSGB 80M CC", "RSGB-80M-CC", "CW", 5, scope=(MODE_RSGB,), header="address",
     ),
     "rsgb_commonwealth_beru": Contest(
-        "RSGB Commonwealth BERU", "RSGB-COMMONWEALTH", "CW", 2, score=_score_beru, grid_line=False,
+        "RSGB Commonwealth BERU", "RSGB-COMMONWEALTH", "CW", 2, points=_points_beru, grid_line=False,
     ),
     "ssa_mt_cw": Contest(
         "SSA MT CW", "SSA-MT-CW", "CW", 2,
@@ -442,7 +534,8 @@ CONTESTS: dict[str, Contest] = {
         qso_line=ssa_line, header="address", category_for=lambda app: (app.contest_settings or {}).get("ModeCategory", ""),
     ),
     "ta_vhf_uhf_contest": Contest(
-        "TA VHF UHF", "TA-VHF-UHF", "BOTH", 3, qso_line=lambda qso, app: standard_line(qso, app, fm="FM"),
+        "TA VHF UHF", "TA-VHF-UHF", "BOTH", 5, points=_points_ta, scope=("{t}Band",), rank=_TA_RANK,
+        qso_line=lambda qso, app: standard_line(qso, app, fm="FM"),
     ),
     "trans_tasman": Contest(
         "Trans Tasman", "WIA-TRANS TASMAN", "BOTH", 5,
@@ -458,7 +551,7 @@ CONTESTS: dict[str, Contest] = {
         qso_line=square_line,
     ),
     "wia_remembrance": Contest(
-        "WIA REMEMBRANCE", "WIA-REMEMBRANCE", "BOTH", 5, score=_score_wia, scope=("{t}Band", MODE_WIA),
+        "WIA REMEMBRANCE", "WIA-REMEMBRANCE", "BOTH", 5, points=_points_wia, scope=("{t}Band", MODE_WIA),
         window_hours=3, qso_line=lambda qso, app: serial3_line(qso, app, digital="RY", received_default=""),
     ),
 }
@@ -478,5 +571,5 @@ def load(name: str):
     module.dupe_scope = definition.dupe_scope()
     module.show_mults = lambda app, rtc=None: definition.count_mults(app)
     module.calc_score = definition.calc_score
-    module.get_points = points
+    module.get_points = definition.points
     return module

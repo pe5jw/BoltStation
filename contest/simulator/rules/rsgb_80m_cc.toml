@@ -1,0 +1,29 @@
+name = "RSGB 80m Club Championship"
+source = "https://www.rsgbcc.org/hf/rules/2026/r80mcc.shtml"
+read = "2026-12-25"
+contests = [{ id = "rsgb_80m_cc", modes = ["CW", "SSB", "RTTY"] }]
+bands = [3.5]
+dupe = "mode"
+sides = ["PA", "G"]
+focus = ["G", "GM", "GW", "GI"]
+extra = ["rsgb"]
+skip = ["PY5XYZ/MM"]
+score = 'points'
+quotes = [
+  'One point per QSO.',
+  'QSOs with this station will be worth 5 QSO points.',
+]
+
+[[exchange]]
+send = '{serial}'
+
+[[points]]
+if = 'me.dxcc not in UKEI and he.dxcc not in UKEI - {"EI"}'
+points = 0
+
+[[points]]
+if = 'he.wpx + "XX" == he.call'
+points = 5
+
+[[points]]
+points = 1

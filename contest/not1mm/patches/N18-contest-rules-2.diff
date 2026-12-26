@@ -1,0 +1,1983 @@
+diff --git a/not1mm/contest/cqws/K6GTE.json b/not1mm/contest/cqws/K6GTE.json
+index cb8e726..d28bcab 100644
+--- a/not1mm/contest/cqws/K6GTE.json
++++ b/not1mm/contest/cqws/K6GTE.json
+@@ -31,8 +31,8 @@
+   },
+   "expected": {
+     "qsos": 10,
+-    "mults": 11,
+-    "score": 264,
++    "mults": 6,
++    "score": 132,
+     "dupes": 2
+   }
+ }
+diff --git a/not1mm/contest/cqws/K6GTE.log b/not1mm/contest/cqws/K6GTE.log
+index 89a2c18..00fb8b1 100644
+--- a/not1mm/contest/cqws/K6GTE.log
++++ b/not1mm/contest/cqws/K6GTE.log
+@@ -11,7 +11,7 @@ CATEGORY-MODE: MIXED
+ CATEGORY-TRANSMITTER: ONE
+ GRID-LOCATOR: DM13
+ CATEGORY-POWER: HIGH
+-CLAIMED-SCORE: 264
++CLAIMED-SCORE: 132
+ OPERATORS: K6GTE
+ NAME: Sample Operator
+ ADDRESS: 1 Example Lane
+diff --git a/not1mm/contest/es_field_day/K6GTE.adif b/not1mm/contest/es_field_day/K6GTE.adif
+index a02fb00..873b130 100644
+--- a/not1mm/contest/es_field_day/K6GTE.adif
++++ b/not1mm/contest/es_field_day/K6GTE.adif
+@@ -2,7 +2,7 @@ contest log for not1mm tests
+ <ADIF_VER:5>3.1.7
+ <EOH>
+ <CALL:8>ES1ABC/P<QSO_DATE:8>20260606<TIME_ON:6>000000<FREQ:5>3.505<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:5>001HM<COUNTRYPREFIX:2>ES<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>3<EOR>
+-<CALL:10>DL1ABC/QRP<QSO_DATE:8>20260606<TIME_ON:6>000500<FREQ:5>3.515<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>001<COUNTRYPREFIX:2>DL<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>5<EOR>
++<CALL:10>DL1ABC/QRP<QSO_DATE:8>20260606<TIME_ON:6>000500<FREQ:5>3.515<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>001<COUNTRYPREFIX:2>DL<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>1<EOR>
+ <CALL:6>ES2DEF<QSO_DATE:8>20260606<TIME_ON:6>001000<FREQ:5>7.025<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:3>001<NR:5>003TA<COUNTRYPREFIX:2>ES<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>1<EOR>
+ <CALL:8>ES1ABC/P<QSO_DATE:8>20260606<TIME_ON:6>002000<FREQ:5>3.505<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:5>004HM<COUNTRYPREFIX:2>ES<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>0<EOR>
+ <CALL:8>ES1ABC/P<QSO_DATE:8>20260606<TIME_ON:6>010000<FREQ:5>3.505<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:5>005HM<COUNTRYPREFIX:2>ES<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>3<EOR>
+diff --git a/not1mm/contest/es_field_day/K6GTE.json b/not1mm/contest/es_field_day/K6GTE.json
+index 5bdcfda..1aa9bd1 100644
+--- a/not1mm/contest/es_field_day/K6GTE.json
++++ b/not1mm/contest/es_field_day/K6GTE.json
+@@ -32,7 +32,7 @@
+   "expected": {
+     "qsos": 5,
+     "mults": 2,
+-    "score": 24,
++    "score": 16,
+     "dupes": 1
+   }
+ }
+diff --git a/not1mm/contest/es_field_day/K6GTE.log b/not1mm/contest/es_field_day/K6GTE.log
+index 0a7eeb3..33d879a 100644
+--- a/not1mm/contest/es_field_day/K6GTE.log
++++ b/not1mm/contest/es_field_day/K6GTE.log
+@@ -11,7 +11,7 @@ CATEGORY-MODE: MIXED
+ CATEGORY-TRANSMITTER: ONE
+ GRID-LOCATOR: DM13
+ CATEGORY-POWER: HIGH
+-CLAIMED-SCORE: 24
++CLAIMED-SCORE: 16
+ OPERATORS: K6GTE
+ NAME: Sample Operator
+ ADDRESS: 1 Example Lane
+diff --git a/not1mm/contest/es_manual_key/K6GTE.json b/not1mm/contest/es_manual_key/K6GTE.json
+index 77e45c3..617293c 100644
+--- a/not1mm/contest/es_manual_key/K6GTE.json
++++ b/not1mm/contest/es_manual_key/K6GTE.json
+@@ -31,8 +31,8 @@
+   },
+   "expected": {
+     "qsos": 5,
+-    "mults": 3,
+-    "score": 339,
++    "mults": 0,
++    "score": 110,
+     "dupes": 1
+   }
+ }
+diff --git a/not1mm/contest/es_manual_key/K6GTE.log b/not1mm/contest/es_manual_key/K6GTE.log
+index d37961f..dc90b72 100644
+--- a/not1mm/contest/es_manual_key/K6GTE.log
++++ b/not1mm/contest/es_manual_key/K6GTE.log
+@@ -11,7 +11,7 @@ CATEGORY-MODE: CW
+ CATEGORY-TRANSMITTER: ONE
+ GRID-LOCATOR: DM13
+ CATEGORY-POWER: HIGH
+-CLAIMED-SCORE: 339
++CLAIMED-SCORE: 110
+ OPERATORS: K6GTE
+ NAME: Sample Operator
+ ADDRESS: 1 Example Lane
+diff --git a/not1mm/contest/nac_vhf/DL1ABC.adif b/not1mm/contest/nac_vhf/DL1ABC.adif
+index cb73d8d..bd74b40 100644
+--- a/not1mm/contest/nac_vhf/DL1ABC.adif
++++ b/not1mm/contest/nac_vhf/DL1ABC.adif
+@@ -1,9 +1,9 @@
+ contest log for not1mm tests
+ <ADIF_VER:5>3.1.7
+ <EOH>
+-<CALL:6>OK1ABC<QSO_DATE:8>20260606<TIME_ON:6>140000<FREQ:7>144.300<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:4>JN58<NR:4>JO70<EXCHANGE1:4>JO70<GRIDSQUARE:4>JO70<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:3>867<EOR>
+-<CALL:6>DL2XYZ<QSO_DATE:8>20260606<TIME_ON:6>140300<FREQ:7>144.320<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:4>JN58<NR:4>JN49<EXCHANGE1:4>JN49<GRIDSQUARE:4>JN49<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:3>685<EOR>
+-<CALL:6>OK1ABC<QSO_DATE:8>20260606<TIME_ON:6>140600<FREQ:7>144.300<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:4>JN58<NR:4>JO70<EXCHANGE1:4>JO70<GRIDSQUARE:4>JO70<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:3>367<EOR>
+-<CALL:6>OK1ABC<QSO_DATE:8>20260606<TIME_ON:6>140900<FREQ:7>432.200<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:4>JN58<NR:4>JO70<EXCHANGE1:4>JO70<GRIDSQUARE:4>JO70<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:3>367<EOR>
+-<CALL:6>OE1ABC<QSO_DATE:8>20260606<TIME_ON:6>141200<FREQ:7>144.340<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:4>JN58<NR:4>JN78<EXCHANGE1:4>JN78<GRIDSQUARE:4>JN78<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:3>798<EOR>
+-<CALL:6>SP1ABC<QSO_DATE:8>20260606<TIME_ON:6>141500<FREQ:6>50.200<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:4>JN58<NR:4>JO91<EXCHANGE1:4>JO91<GRIDSQUARE:4>JO91<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:4>1167<EOR>
++<CALL:6>OK1ABC<QSO_DATE:8>20260606<TIME_ON:6>140000<FREQ:7>144.300<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:4>JN58<NR:4>JO70<EXCHANGE1:4>JO70<GRIDSQUARE:4>JO70<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:3>865<EOR>
++<CALL:6>DL2XYZ<QSO_DATE:8>20260606<TIME_ON:6>140300<FREQ:7>144.320<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:4>JN58<NR:4>JN49<EXCHANGE1:4>JN49<GRIDSQUARE:4>JN49<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:3>684<EOR>
++<CALL:6>OK1ABC<QSO_DATE:8>20260606<TIME_ON:6>140600<FREQ:7>144.300<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:4>JN58<NR:4>JO70<EXCHANGE1:4>JO70<GRIDSQUARE:4>JO70<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:1>0<EOR>
++<CALL:6>OK1ABC<QSO_DATE:8>20260606<TIME_ON:6>140900<FREQ:7>432.200<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:4>JN58<NR:4>JO70<EXCHANGE1:4>JO70<GRIDSQUARE:4>JO70<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:1>0<EOR>
++<CALL:6>OE1ABC<QSO_DATE:8>20260606<TIME_ON:6>141200<FREQ:7>144.340<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:4>JN58<NR:4>JN78<EXCHANGE1:4>JN78<GRIDSQUARE:4>JN78<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:3>795<EOR>
++<CALL:6>SP1ABC<QSO_DATE:8>20260606<TIME_ON:6>141500<FREQ:6>50.200<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:4>JN58<NR:4>JO91<EXCHANGE1:4>JO91<GRIDSQUARE:4>JO91<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:4>1162<EOR>
+diff --git a/not1mm/contest/nac_vhf/DL1ABC.edi b/not1mm/contest/nac_vhf/DL1ABC.edi
+index 6a97cbe..f53c043 100644
+--- a/not1mm/contest/nac_vhf/DL1ABC.edi
++++ b/not1mm/contest/nac_vhf/DL1ABC.edi
+@@ -26,20 +26,20 @@ SRXEq=
+ SAnte=Dipole
+ SAntH=10m
+ CQSOs=6;1
+-CQSOP=4251
++CQSOP=3506
+ CWWLs=0;0;1
+ CWWLB=0
+ CExcs=0;0;1
+ CExcB=0
+ CDXCs=0;0;1
+ CDXCB=0
+-CToSc=4251
++CToSc=3506
+ CODXC=
+ [Remarks]
+ [QSORecords;6]
+-260606;1400;OK1ABC;1;59;000;59;000;;JO70;867;; ; ; 
+-260606;1403;DL2XYZ;2;599;000;599;000;;JN49;685;; ; ; 
+-260606;1406;OK1ABC;1;59;000;59;000;;JO70;367;; ; ; 
+-260606;1409;OK1ABC;2;599;000;599;000;;JO70;367;; ; ; 
+-260606;1412;OE1ABC;1;59;000;59;000;;JN78;798;; ; ; 
+-260606;1415;SP1ABC;1;59;000;59;000;;JO91;1167;; ; ; 
++260606;1400;OK1ABC;1;59;000;59;000;;JO70;865;; ; ; 
++260606;1403;DL2XYZ;2;599;000;599;000;;JN49;684;; ; ; 
++260606;1406;OK1ABC;1;59;000;59;000;;JO70;0;; ; ; 
++260606;1409;OK1ABC;2;599;000;599;000;;JO70;0;; ; ; 
++260606;1412;OE1ABC;1;59;000;59;000;;JN78;795;; ; ; 
++260606;1415;SP1ABC;1;59;000;59;000;;JO91;1162;; ; ; 
+diff --git a/not1mm/contest/nac_vhf/DL1ABC.json b/not1mm/contest/nac_vhf/DL1ABC.json
+index 9a723cd..feeca8d 100644
+--- a/not1mm/contest/nac_vhf/DL1ABC.json
++++ b/not1mm/contest/nac_vhf/DL1ABC.json
+@@ -32,7 +32,7 @@
+   "expected": {
+     "qsos": 6,
+     "mults": 4,
+-    "score": 4251,
++    "score": 3506,
+     "dupes": 2
+   }
+ }
+diff --git a/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.adif b/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.adif
+index 115952f..7c53bbd 100644
+--- a/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.adif
++++ b/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.adif
+@@ -6,7 +6,7 @@ contest log for not1mm tests
+ <CALL:6>VE3ABC<QSO_DATE:8>20260314<TIME_ON:6>100400<FREQ:5>3.530<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:1>3<NR:2>33<COUNTRYPREFIX:2>VE<CONTINENT:2>NA<STATION_CALLSIGN:5>G3XYZ<APP_N1MM_POINTS:2>30<EOR>
+ <CALL:6>VK2ABC<QSO_DATE:8>20260314<TIME_ON:6>100600<FREQ:5>3.535<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:1>4<NR:2>44<COUNTRYPREFIX:2>VK<CONTINENT:2>OC<STATION_CALLSIGN:5>G3XYZ<APP_N1MM_POINTS:2>30<EOR>
+ <CALL:6>ZL1ABC<QSO_DATE:8>20260314<TIME_ON:6>100800<FREQ:5>3.540<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:1>5<NR:2>55<COUNTRYPREFIX:2>ZL<CONTINENT:2>OC<STATION_CALLSIGN:5>G3XYZ<APP_N1MM_POINTS:2>30<EOR>
+-<CALL:6>5B4ABC<QSO_DATE:8>20260314<TIME_ON:6>101000<FREQ:5>3.545<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:1>6<NR:2>66<COUNTRYPREFIX:2>5B<CONTINENT:2>AS<STATION_CALLSIGN:5>G3XYZ<APP_N1MM_POINTS:2>10<EOR>
++<CALL:6>5B4ABC<QSO_DATE:8>20260314<TIME_ON:6>101000<FREQ:5>3.545<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:1>6<NR:2>66<COUNTRYPREFIX:2>5B<CONTINENT:2>AS<STATION_CALLSIGN:5>G3XYZ<APP_N1MM_POINTS:2>30<EOR>
+ <CALL:6>DL1ABC<QSO_DATE:8>20260314<TIME_ON:6>101200<FREQ:5>3.550<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:1>7<NR:2>77<COUNTRYPREFIX:2>DL<CONTINENT:2>EU<STATION_CALLSIGN:5>G3XYZ<APP_N1MM_POINTS:1>0<EOR>
+ <CALL:6>VE3ABC<QSO_DATE:8>20260314<TIME_ON:6>101400<FREQ:5>7.020<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:1>8<NR:2>88<COUNTRYPREFIX:2>VE<CONTINENT:2>NA<STATION_CALLSIGN:5>G3XYZ<APP_N1MM_POINTS:2>30<EOR>
+ <CALL:4>G4HQ<QSO_DATE:8>20260314<TIME_ON:6>101600<FREQ:6>14.020<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:1>9<NR:6>003 HQ<COUNTRYPREFIX:1>G<CONTINENT:2>EU<STATION_CALLSIGN:5>G3XYZ<APP_N1MM_POINTS:2>25<EOR>
+diff --git a/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.json b/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.json
+index 6a7aa6c..75dee62 100644
+--- a/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.json
++++ b/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.json
+@@ -32,7 +32,7 @@
+   "expected": {
+     "qsos": 10,
+     "mults": 0,
+-    "score": 155,
++    "score": 175,
+     "dupes": 1
+   }
+ }
+diff --git a/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.log b/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.log
+index 9bf5d62..25cb433 100644
+--- a/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.log
++++ b/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.log
+@@ -10,7 +10,7 @@ CATEGORY-BAND: ALL
+ CATEGORY-MODE: CW
+ CATEGORY-TRANSMITTER: ONE
+ CATEGORY-POWER: HIGH
+-CLAIMED-SCORE: 155
++CLAIMED-SCORE: 175
+ OPERATORS: G3XYZ
+ NAME: Sample Operator
+ ADDRESS: 1 Example Lane
+diff --git a/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.adif b/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.adif
+index 7d4e9f0..f406047 100644
+--- a/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.adif
++++ b/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.adif
+@@ -3,6 +3,6 @@ contest log for not1mm tests
+ <EOH>
+ <CALL:6>TA2XYZ<QSO_DATE:8>20260704<TIME_ON:6>120000<FREQ:7>144.300<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:4>KN41<NR:4>KN50<EXCHANGE1:4>KN50<GRIDSQUARE:4>KN50<STATION_CALLSIGN:6>TA1ABC<APP_N1MM_POINTS:4>1212<EOR>
+ <CALL:6>TA3ABC<QSO_DATE:8>20260704<TIME_ON:6>120300<FREQ:7>144.320<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:4>KN41<NR:4>KM59<EXCHANGE1:4>KM59<GRIDSQUARE:4>KM59<STATION_CALLSIGN:6>TA1ABC<APP_N1MM_POINTS:4>1120<EOR>
+-<CALL:6>TA4ABC<QSO_DATE:8>20260704<TIME_ON:6>120450<FREQ:6>50.200<MODE:2>FM<SNT:2>59<RCV:2>59<SENTNR:4>KN41<NR:4>KN60<EXCHANGE1:4>KN60<GRIDSQUARE:4>KN60<STATION_CALLSIGN:6>TA1ABC<APP_N1MM_POINTS:3>356<EOR>
++<CALL:6>TA4ABC<QSO_DATE:8>20260704<TIME_ON:6>120450<FREQ:6>50.200<MODE:2>FM<SNT:2>59<RCV:2>59<SENTNR:4>KN41<NR:4>KN60<EXCHANGE1:4>KN60<GRIDSQUARE:4>KN60<STATION_CALLSIGN:6>TA1ABC<APP_N1MM_POINTS:3>354<EOR>
+ <CALL:6>TA2XYZ<QSO_DATE:8>20260704<TIME_ON:6>120600<FREQ:7>432.200<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:4>KN41<NR:4>KN50<EXCHANGE1:4>KN50<GRIDSQUARE:4>KN50<STATION_CALLSIGN:6>TA1ABC<APP_N1MM_POINTS:4>1818<EOR>
+ <CALL:6>TA2XYZ<QSO_DATE:8>20260704<TIME_ON:6>120900<FREQ:7>144.300<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:4>KN41<NR:4>KN50<EXCHANGE1:4>KN50<GRIDSQUARE:4>KN50<STATION_CALLSIGN:6>TA1ABC<APP_N1MM_POINTS:1>0<EOR>
+diff --git a/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.edi b/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.edi
+index c916a79..acd3cad 100644
+--- a/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.edi
++++ b/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.edi
+@@ -26,19 +26,19 @@ SRXEq=
+ SAnte=Dipole
+ SAntH=10m
+ CQSOs=5;1
+-CQSOP=4506
++CQSOP=4504
+ CWWLs=0;0;1
+ CWWLB=0
+ CExcs=0;0;1
+ CExcB=0
+ CDXCs=0;0;1
+ CDXCB=0
+-CToSc=4506
++CToSc=4504
+ CODXC=
+ [Remarks]
+ [QSORecords;5]
+ 260704;1200;TA2XYZ;2;599;000;599;000;;KN50;1212;; ; ; 
+ 260704;1203;TA3ABC;1;59;000;59;000;;KM59;1120;; ; ; 
+-260704;1204;TA4ABC;6;59;000;59;000;;KN60;356;; ; ; 
++260704;1204;TA4ABC;6;59;000;59;000;;KN60;354;; ; ; 
+ 260704;1206;TA2XYZ;2;599;000;599;000;;KN50;1818;; ; ; 
+ 260704;1209;TA2XYZ;2;599;000;599;000;;KN50;0;; ; ; 
+diff --git a/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.json b/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.json
+index aabd3d7..bf90af2 100644
+--- a/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.json
++++ b/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.json
+@@ -32,7 +32,7 @@
+   "expected": {
+     "qsos": 5,
+     "mults": 0,
+-    "score": 4506,
++    "score": 4504,
+     "dupes": 1
+   }
+ }
+diff --git a/not1mm/contest/wia_remembrance/K6GTE.log b/not1mm/contest/wia_remembrance/K6GTE.log
+deleted file mode 100644
+index 7b631e9..0000000
+--- a/not1mm/contest/wia_remembrance/K6GTE.log
++++ /dev/null
+@@ -1,31 +0,0 @@
+-START-OF-LOG: 3.0
+-CREATED-BY: Not1MM v0.0.0-test
+-CONTEST: WIA-REMEMBRANCE
+-CLUB: EXAMPLE CONTEST CLUB
+-CALLSIGN: K6GTE
+-LOCATION: ORG
+-CATEGORY-OPERATOR: SINGLE-OP
+-CATEGORY-ASSISTED: NON-ASSISTED
+-CATEGORY-BAND: ALL
+-CATEGORY-MODE: MIXED
+-CATEGORY-TRANSMITTER: ONE
+-GRID-LOCATOR: DM13
+-CATEGORY-POWER: HIGH
+-CLAIMED-SCORE: 30
+-OPERATORS: K6GTE
+-NAME: Sample Operator
+-ADDRESS: 1 Example Lane
+-ADDRESS-CITY: Anytown
+-ADDRESS-STATE-PROVINCE: CA
+-ADDRESS-POSTALCODE: 00000
+-ADDRESS-COUNTRY: United States
+-EMAIL: sample@example.com
+-QSO:  1830 CW 2026-08-08 0200 K6GTE         599 001    VK2ABC        599 001   
+-QSO:  3550 PH 2026-08-08 0205 K6GTE         59  001    VK3XYZ        59  002   
+-QSO:  1830 CW 2026-08-08 0230 K6GTE         599 001    VK2ABC        599 003   
+-QSO: 1296100 CW 2026-08-08 0300 K6GTE         599 001    VK4ABC        599 004   
+-QSO:  3550 PH 2026-08-08 0310 K6GTE         59  001    VK3XYZ        59  005   
+-QSO:  3550 PH 2026-08-08 0700 K6GTE         59  001    VK3XYZ        59  006   
+-QSO:  7030 RY 2026-08-08 0800 K6GTE         599 001    VK5ABC        599 007   
+-QSO:  7030 CW 2026-08-08 0810 K6GTE         599 001    VK5ABC        599 008   
+-END-OF-LOG:
+diff --git a/not1mm/contest/wia_remembrance/K6GTE.adif b/not1mm/contest/wia_remembrance/VK2XYZ.adif
+similarity index 62%
+rename from not1mm/contest/wia_remembrance/K6GTE.adif
+rename to not1mm/contest/wia_remembrance/VK2XYZ.adif
+index 0dd996c..2dbb9ad 100644
+--- a/not1mm/contest/wia_remembrance/K6GTE.adif
++++ b/not1mm/contest/wia_remembrance/VK2XYZ.adif
+@@ -1,11 +1,13 @@
+ contest log for not1mm tests
+ <ADIF_VER:5>3.1.7
+ <EOH>
+-<CALL:6>VK2ABC<QSO_DATE:8>20260808<TIME_ON:6>020000<FREQ:5>1.830<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>001<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:2>12<EOR>
+-<CALL:6>VK3XYZ<QSO_DATE:8>20260808<TIME_ON:6>020500<FREQ:5>3.550<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:3>001<NR:3>002<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>3<EOR>
+-<CALL:6>VK2ABC<QSO_DATE:8>20260808<TIME_ON:6>023000<FREQ:5>1.830<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>003<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>0<EOR>
+-<CALL:6>VK4ABC<QSO_DATE:8>20260808<TIME_ON:6>030000<FREQ:8>1296.100<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>004<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:2>12<EOR>
+-<CALL:6>VK3XYZ<QSO_DATE:8>20260808<TIME_ON:6>031000<FREQ:5>3.550<MODE:2>FM<SNT:2>59<RCV:2>59<SENTNR:3>001<NR:3>005<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>0<EOR>
+-<CALL:6>VK3XYZ<QSO_DATE:8>20260808<TIME_ON:6>070000<FREQ:5>3.550<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:3>001<NR:3>006<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>1<EOR>
+-<CALL:6>VK5ABC<QSO_DATE:8>20260808<TIME_ON:6>080000<FREQ:5>7.030<MODE:4>RTTY<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>007<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>2<EOR>
+-<CALL:6>VK5ABC<QSO_DATE:8>20260808<TIME_ON:6>081000<FREQ:5>7.030<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>008<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>0<EOR>
++<CALL:6>VK2ABC<QSO_DATE:8>20260808<TIME_ON:6>020000<FREQ:5>1.830<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>001<STATION_CALLSIGN:6>VK2XYZ<APP_N1MM_POINTS:2>12<EOR>
++<CALL:6>VK3XYZ<QSO_DATE:8>20260808<TIME_ON:6>020500<FREQ:5>3.550<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:3>001<NR:3>002<STATION_CALLSIGN:6>VK2XYZ<APP_N1MM_POINTS:1>3<EOR>
++<CALL:6>VK2ABC<QSO_DATE:8>20260808<TIME_ON:6>023000<FREQ:5>1.830<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>003<STATION_CALLSIGN:6>VK2XYZ<APP_N1MM_POINTS:1>0<EOR>
++<CALL:6>VK4ABC<QSO_DATE:8>20260808<TIME_ON:6>030000<FREQ:8>1296.100<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>004<STATION_CALLSIGN:6>VK2XYZ<APP_N1MM_POINTS:2>12<EOR>
++<CALL:6>VK3XYZ<QSO_DATE:8>20260808<TIME_ON:6>031000<FREQ:5>3.550<MODE:2>FM<SNT:2>59<RCV:2>59<SENTNR:3>001<NR:3>005<STATION_CALLSIGN:6>VK2XYZ<APP_N1MM_POINTS:1>0<EOR>
++<CALL:6>VK3XYZ<QSO_DATE:8>20260808<TIME_ON:6>070000<FREQ:5>3.550<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:3>001<NR:3>006<STATION_CALLSIGN:6>VK2XYZ<APP_N1MM_POINTS:1>1<EOR>
++<CALL:6>VK5ABC<QSO_DATE:8>20260808<TIME_ON:6>080000<FREQ:5>7.030<MODE:4>RTTY<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>007<STATION_CALLSIGN:6>VK2XYZ<APP_N1MM_POINTS:1>2<EOR>
++<CALL:6>VK5ABC<QSO_DATE:8>20260808<TIME_ON:6>081000<FREQ:5>7.030<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>008<STATION_CALLSIGN:6>VK2XYZ<APP_N1MM_POINTS:1>0<EOR>
++<CALL:6>VK9XAB<QSO_DATE:8>20260808<TIME_ON:6>082000<FREQ:6>14.030<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>009<STATION_CALLSIGN:6>VK2XYZ<APP_N1MM_POINTS:1>2<EOR>
++<CALL:5>K6GTE<QSO_DATE:8>20260808<TIME_ON:6>083000<FREQ:6>14.030<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:3>010<STATION_CALLSIGN:6>VK2XYZ<APP_N1MM_POINTS:1>0<EOR>
+diff --git a/not1mm/contest/wia_remembrance/K6GTE.json b/not1mm/contest/wia_remembrance/VK2XYZ.json
+similarity index 75%
+rename from not1mm/contest/wia_remembrance/K6GTE.json
+rename to not1mm/contest/wia_remembrance/VK2XYZ.json
+index cdae421..fcf555f 100644
+--- a/not1mm/contest/wia_remembrance/K6GTE.json
++++ b/not1mm/contest/wia_remembrance/VK2XYZ.json
+@@ -1,19 +1,21 @@
+ {
+   "station": {
+-    "Call": "K6GTE",
++    "Call": "VK2XYZ",
+     "Name": "Sample Operator",
+     "Street1": "1 Example Lane",
+     "City": "Anytown",
+-    "State": "CA",
++    "State": "",
+     "Zip": "00000",
+-    "Country": "United States",
++    "Country": "Australia",
+     "Email": "sample@example.com",
+-    "GridSquare": "DM13",
+-    "ARRLSection": "ORG",
++    "GridSquare": "QF56",
++    "ARRLSection": "DX",
+     "Club": "Example Contest Club",
+     "STXeq": "IC-7300",
+     "SAnte": "Dipole",
+-    "SAntH1": "10m"
++    "SAntH1": "10m",
++    "CQZone": 30,
++    "IARUZone": 59
+   },
+   "contest_settings": {
+     "OperatorCategory": "SINGLE-OP",
+@@ -30,9 +32,9 @@
+     "contest": 1
+   },
+   "expected": {
+-    "qsos": 8,
++    "qsos": 10,
+     "mults": 0,
+-    "score": 30,
++    "score": 32,
+     "dupes": 3
+   }
+ }
+diff --git a/not1mm/contest/wia_remembrance/VK2XYZ.log b/not1mm/contest/wia_remembrance/VK2XYZ.log
+new file mode 100644
+index 0000000..d7122b6
+--- /dev/null
++++ b/not1mm/contest/wia_remembrance/VK2XYZ.log
+@@ -0,0 +1,33 @@
++START-OF-LOG: 3.0
++CREATED-BY: Not1MM v0.0.0-test
++CONTEST: WIA-REMEMBRANCE
++CLUB: EXAMPLE CONTEST CLUB
++CALLSIGN: VK2XYZ
++LOCATION: DX
++CATEGORY-OPERATOR: SINGLE-OP
++CATEGORY-ASSISTED: NON-ASSISTED
++CATEGORY-BAND: ALL
++CATEGORY-MODE: MIXED
++CATEGORY-TRANSMITTER: ONE
++GRID-LOCATOR: QF56
++CATEGORY-POWER: HIGH
++CLAIMED-SCORE: 32
++OPERATORS: VK2XYZ
++NAME: Sample Operator
++ADDRESS: 1 Example Lane
++ADDRESS-CITY: Anytown
++ADDRESS-STATE-PROVINCE: 
++ADDRESS-POSTALCODE: 00000
++ADDRESS-COUNTRY: Australia
++EMAIL: sample@example.com
++QSO:  1830 CW 2026-08-08 0200 VK2XYZ        599 001    VK2ABC        599 001   
++QSO:  3550 PH 2026-08-08 0205 VK2XYZ        59  001    VK3XYZ        59  002   
++QSO:  1830 CW 2026-08-08 0230 VK2XYZ        599 001    VK2ABC        599 003   
++QSO: 1296100 CW 2026-08-08 0300 VK2XYZ        599 001    VK4ABC        599 004   
++QSO:  3550 PH 2026-08-08 0310 VK2XYZ        59  001    VK3XYZ        59  005   
++QSO:  3550 PH 2026-08-08 0700 VK2XYZ        59  001    VK3XYZ        59  006   
++QSO:  7030 RY 2026-08-08 0800 VK2XYZ        599 001    VK5ABC        599 007   
++QSO:  7030 CW 2026-08-08 0810 VK2XYZ        599 001    VK5ABC        599 008   
++QSO: 14030 CW 2026-08-08 0820 VK2XYZ        599 001    VK9XAB        599 009   
++QSO: 14030 CW 2026-08-08 0830 VK2XYZ        599 001    K6GTE         599 010   
++END-OF-LOG:
+diff --git a/not1mm/lib/country_lists.py b/not1mm/lib/country_lists.py
+index 9b32cbb..8e8c389 100644
+--- a/not1mm/lib/country_lists.py
++++ b/not1mm/lib/country_lists.py
+@@ -40,6 +40,8 @@ DXCC_CONTESTS = frozenset(
+         "JIDX-SSB",
+         "LZ-DX",
+         "PACC",
++        "RDAC",
++        "RSGB-COMMONWEALTH",
+         "SAC-CW",
+         "SAC-SSB",
+         "SPDX",
+diff --git a/not1mm/lib/ham_utility.py b/not1mm/lib/ham_utility.py
+index 35ec697..86833e6 100644
+--- a/not1mm/lib/ham_utility.py
++++ b/not1mm/lib/ham_utility.py
+@@ -6,7 +6,7 @@ import socket
+ from dataclasses import dataclass
+ from datetime import datetime
+ from decimal import Decimal
+-from math import asin, atan2, cos, pi, radians, sin, sqrt
++from math import asin, atan2, cos, degrees, pi, radians, sin, sqrt
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -409,6 +409,28 @@ def distance(grid1: str, grid2: str) -> float:
+     return round(haversine(lon1, lat1, lon2, lat2))
+ 
+ 
++def started_kilometers(grid1: str, grid2: str) -> int:
++    """The distance between two gridsquares in started kilometers.
++
++    The IARU rule for contests that score a point per kilometer: 111.2 km to
++    the degree, drop the fraction and add one.  A four-character gridsquare
++    counts from its center.
++    """
++
++    def center(grid: str) -> tuple:
++        lat, lon = gridtolatlon(grid)
++        if len(str(grid).strip()) == 4:
++            return lat + 0.5, lon + 1
++        return lat, lon
++
++    lat1, lon1, lat2, lon2 = map(radians, (*center(grid1), *center(grid2)))
++    aye = (
++        sin((lat2 - lat1) / 2) ** 2
++        + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
++    )
++    return int(degrees(2 * asin(min(1.0, sqrt(aye)))) * 111.2) + 1
++
++
+ def distance_with_latlon(grid1: str, lat2: float, lon2: float) -> float:
+     """
+     Takes two maidenhead gridsquares and returns the distance between the two in kilometers.
+diff --git a/not1mm/plugins/cqws.py b/not1mm/plugins/cqws.py
+index ba6d33b..697cdd1 100644
+--- a/not1mm/plugins/cqws.py
++++ b/not1mm/plugins/cqws.py
+@@ -3,12 +3,13 @@
+ Find rules at: https://www.escoteiros.org.br/wp-content/uploads/2026/02/Boletim_CQWS_2026_ingles.pdf
+ 
+ Each station may be worked once per band.  The received exchange is the station
+-type, which sets the points (and is the Brazilian Federal Unit multiplier once
+-per band); each distinct country is a second multiplier, counted once for the
+-contest.
++type, which sets the points.  Each Brazilian Federal Unit is a multiplier once
++per band.  Nobody sends it: it follows from the callsign.  Each distinct
++country is a second multiplier, counted once for the contest.
+ """
+ 
+ import logging
++import re
+ 
+ from not1mm.lib.contest import ContestBase
+ 
+@@ -60,6 +61,100 @@ STATION_POINTS = {
+ }
+ 
+ 
++FEDERAL_UNITS = frozenset(unit for unit in STATION_POINTS if len(unit) == 2) - {
++    "BP",
++    "CL",
++    "DB",
++    "DX",
++    "FD",
++    "GE",
++    "HQ",
++    "PT",
++    "RA",
++    "RE",
++    "WS",
++    "YL",
++}
++
++# Which Federal Unit a prefix belongs to (Anatel).
++UNIT_OF_PREFIX = {
++    "PP1": "ES",
++    "PP2": "GO",
++    "PP5": "SC",
++    "PP6": "SE",
++    "PP7": "AL",
++    "PP8": "AM",
++    "PQ2": "TO",
++    "PQ8": "AP",
++    "PR7": "PB",
++    "PR8": "MA",
++    "PS7": "RN",
++    "PS8": "PI",
++    "PT2": "DF",
++    "PT7": "CE",
++    "PT8": "AC",
++    "PT9": "MS",
++    "PV8": "RR",
++    "PW8": "RO",
++    "PY1": "RJ",
++    "PY2": "SP",
++    "PY3": "RS",
++    "PY4": "MG",
++    "PY5": "PR",
++    "PY6": "BA",
++    "PY7": "PE",
++    "PY8": "PA",
++    "PY9": "MT",
++}
++
++# The PU and ZZ calls share a digit between units; the first letter after it
++# decides.  Each entry is the last letter of a range and its unit.
++UNIT_OF_SUFFIX = {
++    "1": (("I", "ES"), ("Z", "RJ")),
++    "2": (("E", "DF"), ("H", "GO"), ("J", "TO"), ("Z", "SP")),
++    "3": (("Z", "RS"),),
++    "4": (("Z", "MG"),),
++    "5": (("L", "SC"), ("Z", "PR")),
++    "6": (("I", "SE"), ("Z", "BA")),
++    "7": (("D", "AL"), ("H", "PB"), ("L", "RN"), ("P", "CE"), ("Z", "PE")),
++    "8": (
++        ("C", "AM"),
++        ("F", "RO"),
++        ("I", "AP"),
++        ("L", "AC"),
++        ("O", "MA"),
++        ("S", "PI"),
++        ("V", "RR"),
++        ("Z", "PA"),
++    ),
++    "9": (("N", "MS"), ("Z", "MT")),
++}
++# The oceanic islands: Fernando de Noronha, St. Peter and St. Paul, Rocas,
++# Trindade and Martim Vaz.
++UNIT_OF_ISLAND = {"F": "PE", "S": "PE", "R": "RN", "T": "ES", "M": "ES"}
++
++BRAZIL_RE = re.compile(r"^(P[P-Y]|Z[V-Z])([0-9])([A-Z]?)")
++
++
++def federal_unit(call: str) -> str:
++    """The Brazilian Federal Unit of a callsign, or "" outside Brazil."""
++    parts = [part for part in str(call or "").upper().split("/") if part]
++    # PP5/PY2ABC and PY2ABC/PP5 are in Santa Catarina: the short part decides.
++    for part in sorted(parts, key=len):
++        match = BRAZIL_RE.match(part)
++        if match is None:
++            continue
++        series, digit, letter = match.groups()
++        if digit == "0":
++            return UNIT_OF_ISLAND.get(letter, "")
++        if series in ("PU", "ZZ") and letter:
++            return next(
++                unit for last, unit in UNIT_OF_SUFFIX[digit] if letter <= last
++            )
++        return UNIT_OF_PREFIX.get(series + digit) or UNIT_OF_PREFIX[f"PY{digit}"]
++    return ""
++
++
+ class Contest(ContestBase):
+     """CQ World Scout."""
+ 
+@@ -86,19 +181,33 @@ class Contest(ContestBase):
+         "PTS",
+     ]
+     # The Brazilian Federal Unit once per band, and each country once for the
+-    # contest.
++    # contest.  The unit is stored in Sect as the contact is logged.
+     NumMults = 2
+     Multiplier1Name = "UF"
+-    MultSqlString = "NR"
++    MultSqlString = "Sect"
+     IsMult1Per = 1
+     Multiplier2Name = "Country"
+     MultSqlString2 = "CountryPrefix"
+     IsMult2Per = 4
+ 
++    @staticmethod
++    def unit_of(contact) -> str:
++        """The unit from the callsign, unless the station sent it."""
++        sent = str(contact.get("NR", "") or "").strip().upper()
++        if sent in FEDERAL_UNITS and contact.get("CountryPrefix", "PY") == "PY":
++            return sent
++        return federal_unit(contact.get("Call", ""))
++
++    def mult_value(self, slot, contact):
++        """The unit of the call being typed is known before it is logged."""
++        if slot == 1:
++            return self.unit_of(contact) or None
++        return super().mult_value(slot, contact)
++
+     def mult_sql(self, slot):
+-        """The Federal Unit as SQL; a contact worth no points is not a mult."""
++        """The stored unit as SQL; it is empty outside Brazil."""
+         if slot == 1:
+-            return "CASE WHEN Points > 0 THEN NR END"
++            return "NULLIF(Sect, '')"
+         return super().mult_sql(slot)
+ 
+     def points(self, contact):
+@@ -110,15 +219,16 @@ class Contest(ContestBase):
+         contact["SNT"] = fields.SNTText.text()
+         contact["RCV"] = fields.RCVText.text()
+         contact["NR"] = fields.Exchange1Text.text()
++        contact["Sect"] = self.unit_of(contact)
+ 
+     def recalculate_mults(self):
+-        """No marks: this contest never set ``IsMultiplier1``."""
++        """Fill the Federal Unit an imported log does not carry.
+ 
+-    def calc_score(self):
+-        """The sponsor's score: the points times (1 + the multipliers)."""
+-        result = self.parent.database.fetch_points()
+-        points = int(result.get("Points") or 0) if result is not None else 0
+-        return points * (1 + self.show_mults())
++        There are no marks: this contest never set ``IsMultiplier1``.
++        """
++        for contact in self.parent.database.fetch_all_contacts_asc():
++            contact["Sect"] = self.unit_of(contact)
++            self.parent.database.change_contact(contact)
+ 
+     def populate_history_info_line(self):
+         """Not used: this contest has no call history entry."""
+diff --git a/not1mm/plugins/darc_schwaben.py b/not1mm/plugins/darc_schwaben.py
+index ea143b9..c43b464 100644
+--- a/not1mm/plugins/darc_schwaben.py
++++ b/not1mm/plugins/darc_schwaben.py
+@@ -1,6 +1,6 @@
+ """DARC Schwaben Contest
+ 
+-Find rules at: https://www.darc.de/der-club/referate/conteste/allgemeine-contestregeln-darc-referat-conteste/
++Find rules at: https://www.schwaben-contest.de/
+ 
+ 80m, 40m, 2m and 70cm, once per band and mode.  The exchange is RST and a DOK,
+ or a serial number for a station without one, plus a locator on VHF.  A contact
+@@ -11,14 +11,22 @@ points.
+ Only the parts that differ from :mod:`not1mm.lib.contest` are here.
+ """
+ 
++import re
++
+ from not1mm.lib.contest import ContestBase
+ from not1mm.lib.fields import DEFAULT_ENTRY_WINDOW
+ 
+ 
++# The training calls are DN0 to DN8; DN9 is the ordinary class N.  A trainee on
++# somebody else's call adds /T or /TRAINEE.
++TRAINEE_RE = re.compile(r"^DN[0-8]|/T(RAINEE)?$")
++
++
+ def get_points_for_contact(callsign: str, dok: str) -> int:
+     """Calculate QSO points based on callsign and DOK."""
+-    call = callsign.upper().strip()
+-    dok = dok.upper().strip()
++    call = str(callsign or "").upper().strip()
++    # A serial number comes back from the database as an integer.
++    dok = str(dok or "").upper().strip()
+ 
+     # Special DOK / callsigns DL0YLT or DK0SQ -> 10 points
+     if call in ("DL0YLT", "DK0SQ") or dok in ("YLT", "SQ"):
+@@ -29,8 +37,8 @@ def get_points_for_contact(callsign: str, dok: str) -> int:
+     is_t_or_z30 = dok.startswith("T") or dok == "Z30"
+ 
+     if is_t_or_z30:
+-        # Check if Training station (DN prefix)
+-        if call.startswith("DN"):
++        # Check if Training station
++        if TRAINEE_RE.search(call):
+             return 10
+ 
+         # Check if Club station (DA0, DF0, DK0, DL0, DP0, DR0 prefix)
+diff --git a/not1mm/plugins/es_field_day.py b/not1mm/plugins/es_field_day.py
+index 48a5da1..307bba2 100644
+--- a/not1mm/plugins/es_field_day.py
++++ b/not1mm/plugins/es_field_day.py
+@@ -1,11 +1,11 @@
+ """ES FIELD DAY
+ 
+-Find rules at: https://erau.ee/images/LL/ES-Open_rules.pdf
++Find rules at: https://www.erau.ee/images/LL/ES_LL_Valipaev_juhend.pdf
+ 
+ A two-hour contest worked in four 30-minute periods: a station may be worked
+-again in each new period.  Every contact is 1 point, 3 for a ``/P`` station and
+-5 for a ``/QRP`` one, and each Estonian region -- sent as the last two letters
+-of the received exchange -- counts once per band and mode.
++again in each new period.  Every contact is 1 point, 3 for a ``/P`` station,
++and each Estonian region -- sent as the last two letters of the received
++exchange -- counts once, whatever the mode.  Your own region does not count.
+ 
+ Only the parts that differ from :mod:`not1mm.lib.contest` are here.
+ """
+@@ -43,7 +43,7 @@ class Contest(ContestBase):
+     DisplayName = "ES FIELD DAY"
+     CabrilloName = "ES-FIELD-DAY"
+     Mode = "BOTH"  # CW SSB BOTH RTTY
+-    PointsRules = "1, /QRP, 5, /P, 3"
++    PointsRules = "1, /P, 3"
+     EXCHANGE_HINT = "#"
+     DupeType = 5  # a call again in each 30-minute period
+     PeriodMinutes = 30
+@@ -62,11 +62,11 @@ class Contest(ContestBase):
+     EntryWindowInfo = DEFAULT_ENTRY_WINDOW
+     FrameText = ("SNT", "RCV", "Sent", "SN")
+     AccessibleNames = ("", "", "Sent", "SN")
+-    # Each region once per band and mode.
++    # Each region once for the contest.
+     NumMults = 1
+     Multiplier1Name = "Sect"
+     MultSqlString = "Sect"
+-    IsMult1Per = 3
++    IsMult1Per = 4
+ 
+     def specific_contest_check_dupe(self, call: str, contact=None) -> dict:
+         """A call per band and mode in each 30-minute period of the 2 hours."""
+@@ -78,6 +78,11 @@ class Contest(ContestBase):
+             anchor=self.PeriodAnchor,
+         )
+ 
++    def own_region(self) -> str:
++        """The region in our own exchange, "# TA"; "" when it has none."""
++        region = self.sent_exchange().strip()[-2:]
++        return region if region in ESTONIAN_REGIONS else ""
++
+     def mult_value(self, slot, contact):
+         """The region code at the end of an Estonian station's exchange."""
+         if slot == 1:
+@@ -87,6 +92,8 @@ class Contest(ContestBase):
+             if not any("A" <= char <= "Z" for char in exchange):
+                 return None
+             region = exchange[-2:]
++            if region == self.own_region():
++                return None
+             return region if region in ESTONIAN_REGIONS else None
+         return super().mult_value(slot, contact)
+ 
+@@ -96,6 +103,7 @@ class Contest(ContestBase):
+             return (
+                 "CASE WHEN CountryPrefix = 'ES' AND NR GLOB '*[A-Z]*' "
+                 f"AND substr(NR, -2) IN ({REGION_LIST}) "
++                f"AND substr(NR, -2) <> '{self.own_region()}' "
+                 "THEN substr(NR, -2) END"
+             )
+         return super().mult_sql(slot)
+diff --git a/not1mm/plugins/es_ll_kv.py b/not1mm/plugins/es_ll_kv.py
+index 5aaa3fc..6d42bd6 100644
+--- a/not1mm/plugins/es_ll_kv.py
++++ b/not1mm/plugins/es_ll_kv.py
+@@ -1,6 +1,6 @@
+ """ES LL KV
+ 
+-Find rules at: https://erau.ee/images/LL/ES-Open_rules.pdf
++Find rules at: https://www.erau.ee/images/LL/ES%20LL%20KV%20reeglid.pdf
+ 
+ A one-hour contest worked in four 15-minute periods: a station may be worked
+ again in each new period.  CW is worth 2 points and SSB 1.  The multiplier is
+diff --git a/not1mm/plugins/es_manual_key.py b/not1mm/plugins/es_manual_key.py
+index ee36f49..a909e5d 100644
+--- a/not1mm/plugins/es_manual_key.py
++++ b/not1mm/plugins/es_manual_key.py
+@@ -1,23 +1,43 @@
+ """ES MANUAL KEY
+ 
+-Find rules at: https://erau.ee/images/LL/ES-Open_rules.pdf
++Find rules at: https://www.erau.ee/images/LL/Kasivoti_juhend.pdf
+ 
+ A 45-minute CW contest worked in three 15-minute periods: a station may be
+ worked again in each new period.  A contact is worth the correspondent's
+ seniority -- the first two digits of the received exchange -- plus a bonus for
+-the less experienced: 20 points under 10 years, 10 between 11 and 20.  The
+-operator's own seniority, from the licence class, is added three times to the
+-total, and the multiplier is each Estonian call area (the third character of
+-the WPX prefix) once per band and mode.
++the less experienced: 20 points up to 10 years, 10 between 11 and 20.  The
++operator's own seniority, with the same bonus, is added three times to the
++total.  It is read from the licence class in the station settings, or else from
++the first two digits of the sent exchange.  There are no multipliers.
+ 
+ Only the parts that differ from :mod:`not1mm.lib.contest` are here.
+ """
+ 
++import re
++
+ from not1mm.lib.contest import ContestBase, period_dupe_check, period_key
+ from not1mm.lib.fields import DEFAULT_ENTRY_WINDOW
+ from not1mm.lib.ham_utility import calculate_wpx_prefix
+ 
+ 
++def years_of(text) -> int:
++    """The seniority in the first two digits of an exchange, or 0."""
++    text = str(text or "").strip()
++    if text.isdigit() and 3 <= len(text) < 6:
++        text = text.zfill(6)  # 035407 comes back from the database as a number
++    match = re.match(r"\d{1,2}", text)
++    return int(match[0]) if match else 0
++
++
++def with_bonus(seniority: int) -> int:
++    """Rule 7: 20 points more up to 10 years, 10 more up to 20 years."""
++    if seniority <= 10:
++        return seniority + 20
++    if seniority <= 20:
++        return seniority + 10
++    return seniority
++
++
+ class Contest(ContestBase):
+     """ES MANUAL KEY."""
+ 
+@@ -42,11 +62,8 @@ class Contest(ContestBase):
+     EntryWindowInfo = DEFAULT_ENTRY_WINDOW
+     FrameText = ("SNT", "RCV", "Sent", "SN")
+     AccessibleNames = ("", "", "Sent", "SN")
+-    # Each Estonian call area once per band and mode.
+-    NumMults = 1
+-    Multiplier1Name = "WPXPrefix"
+-    MultSqlString = "WPXPrefix"
+-    IsMult1Per = 3
++    # The rules have no multipliers.
++    NumMults = 0
+ 
+     def specific_contest_check_dupe(self, call: str, contact=None) -> dict:
+         """A call per band and mode in each 15-minute period of the 45 minutes."""
+@@ -62,38 +79,7 @@ class Contest(ContestBase):
+         """The correspondent's seniority plus the low-experience bonus."""
+         if contact.get("Mode", "") != "CW":
+             return 0
+-        try:
+-            seniority = int(str(contact.get("NR", "")).strip()[:2])
+-        except ValueError:
+-            seniority = 0
+-        if seniority < 10:
+-            return seniority + 20
+-        if 10 < seniority <= 20:
+-            return seniority + 10
+-        return seniority
+-
+-    def mult_value(self, slot, contact):
+-        """The Estonian call area, from the third character of the prefix."""
+-        if slot == 1:
+-            if contact.get("CountryPrefix", "") != "ES":
+-                return None
+-            prefix = str(contact.get("WPXPrefix", "") or "")
+-            if not prefix:
+-                return None
+-            if prefix == calculate_wpx_prefix(self.station_info.get("Call", "")):
+-                return None
+-            return prefix[2:3]
+-        return super().mult_value(slot, contact)
+-
+-    def mult_sql(self, slot):
+-        """The same key as SQL, for counting the log."""
+-        if slot == 1:
+-            own = calculate_wpx_prefix(self.station_info.get("Call", ""))
+-            return (
+-                "CASE WHEN CountryPrefix = 'ES' AND WPXPrefix <> "
+-                f"'{own}' THEN substr(WPXPrefix, 3, 1) END"
+-            )
+-        return super().mult_sql(slot)
++        return with_bonus(years_of(contact.get("NR", "")))
+ 
+     def set_contact_vars(self, contact, fields):
+         """The reports and the exchange; this contest marks no multipliers."""
+@@ -130,20 +116,15 @@ class Contest(ContestBase):
+         return {"SentNr": exchange} if exchange else {}
+ 
+     def calc_score(self):
+-        """The QSO points plus the operator's own seniority, times multipliers."""
+-        parent = self.parent
+-        try:
+-            own = 3 * int(str(parent.station.get("LicenseClass", "")).strip()[:2])
+-        except ValueError:
+-            own = 3
+-        return (self.just_points() + own) * self.show_mults()
++        """The QSO points plus three times the operator's own seniority."""
++        own = years_of(self.parent.station.get("LicenseClass", ""))
++        own = own or years_of(self.sent_exchange())
++        return self.just_points() + (3 * with_bonus(own) if own else 0)
+ 
+     def recalculate_mults(self):
+-        """Fill the call prefixes the multiplier and the ES filter read.
++        """Fill the period and the call prefix an imported log does not carry.
+ 
+-        The importer writes the country prefix; the WPX prefix is derived from
+-        the call.  It marks no ``IsMultiplierN``: the column is not in this
+-        contest's log and the score counts from the log.
++        There are no multipliers to mark.
+         """
+         parent = self.parent
+         for contact in parent.database.fetch_all_contacts_asc():
+diff --git a/not1mm/plugins/john_moyle_field_day.py b/not1mm/plugins/john_moyle_field_day.py
+index 5c6fa49..8c531c7 100644
+--- a/not1mm/plugins/john_moyle_field_day.py
++++ b/not1mm/plugins/john_moyle_field_day.py
+@@ -7,7 +7,9 @@ Upload logs at: https://vklogchecker.com
+ station may be worked once per band, per mode group and per three-hour block
+ (eight blocks from 0100 UTC); phone is one point and CW two, and only a
+ contact with a VK, ZL or P2 station at one end scores.  Each new VK/ZL/P2
+-prefix is a multiplier once per band, per mode group and per block.
++prefix is a multiplier once per band, per mode group and per block.  HF and
++VHF are scored apart: the score is the points times the multipliers of the HF
++bands, plus the same of 50 MHz and up.
+ 
+ Only the parts that differ from :mod:`not1mm.lib.contest` are here.
+ """
+@@ -43,7 +45,9 @@ _CABRILLO_FREQ = {
+     "2300.0": "2.3G",
+     "3300.0": "3.4G",
+     "5650.0": "5.7G",
++    "5760.0": "5.7G",
+     "10000.0": "10G",
++    "10368.0": "10G",
+     "24000.0": "24G",
+     "47000.0": "47G",
+     "75500.0": "75G",
+@@ -213,6 +217,18 @@ class Contest(ContestBase):
+             return 0
+         return 2 if mode_group == "CW" else 1
+ 
++    def calc_score(self):
++        """The HF score plus the VHF score; neither borrows the other's mults."""
++        points, mults = {}, {}
++        for contact in self.parent.database.fetch_all_contacts_asc():
++            band = float(_band_from_contact(contact))
++            part = "VHF" if band >= 50 else "HF"
++            points[part] = points.get(part, 0) + int(contact.get("Points") or 0)
++            value = self.mult_value(1, contact)
++            if value:
++                mults.setdefault(part, set()).add((value, band))
++        return sum(points[part] * len(mults.get(part, ())) for part in points)
++
+     def recalculate_mults(self):
+         """Recompute the points, the block and the multiplier in log order.
+ 
+diff --git a/not1mm/plugins/nac_vhf.py b/not1mm/plugins/nac_vhf.py
+index db3f347..42e0358 100644
+--- a/not1mm/plugins/nac_vhf.py
++++ b/not1mm/plugins/nac_vhf.py
+@@ -1,10 +1,10 @@
+ """NAC VHF
+ 
+-Find rules at: https://www.darc.de/der-club/referate/conteste/ukw/
++Find rules at: https://vushf.dk/contest/rules/nac-open/
+ 
+ The Nordic Activity Contest on 50 MHz and above, once per contest.  A contact
+-scores one point per kilometre between the two stations, multiplied by the
+-GHz factor of the band on 2.3 GHz and above, and 500 points more for the first
++scores one point per started kilometre between the two stations, multiplied by
++the GHz factor of the band on 2.3 GHz and above, and 500 points more for the first
+ contact in each large (four-character) square.  The multiplier display is the
+ number of large squares worked, but the score is the sum of the points, so it
+ is not multiplied by them.  The log is EDI.
+@@ -16,7 +16,7 @@ from PyQt6 import QtWidgets
+ 
+ from not1mm.lib.contest import ContestBase
+ from not1mm.lib.fields import DEFAULT_ENTRY_WINDOW
+-from not1mm.lib.ham_utility import distance
++from not1mm.lib.ham_utility import band_mhz_of, started_kilometers
+ from not1mm.lib.modes import normalize_mode
+ from not1mm.lib.plugin_common import gen_edi
+ 
+@@ -37,6 +37,9 @@ GHZ_MULT = {
+     "47G": 7,
+ }
+ 
++# The same factors by the band a contact was made on.
++GHZ_MULT_BY_MHZ = ((2300, 2), (3300, 3), (5650, 4), (10000, 5), (24000, 6), (47000, 7))
++
+ LARGE_SQUARE_BONUS = 500
+ 
+ 
+@@ -101,11 +104,30 @@ def bandinMHz(band):
+     return switch.get(band, band or "ALL")
+ 
+ 
+-def ghz_multiplier(contest_settings):
+-    """Return the GHZ multiplier for the current band (1 for bands <= 1296 MHz)."""
++def ghz_multiplier(contest_settings, band=0):
++    """Return the GHz multiplier of the band the contact was made on.
++
++    Without a band it is the one of the contest's band category.
++    """
++    band = band_mhz_of(band)
++    if band:
++        return max((mult for start, mult in GHZ_MULT_BY_MHZ if band >= start), default=1)
+     return GHZ_MULT.get(str(contest_settings.get("BandCategory", "")), 1)
+ 
+ 
++def contact_points(contact, station, contest_settings):
++    """The distance points of a contact, without the square bonus."""
++    grid = str(contact.get("Exchange1", "") or "").upper()
++    if not grid:
++        return 0
++    band = contact.get("Band", 0)
++    if 50 <= band_mhz_of(band) < 100:
++        grid = grid[:4]  # 50 and 70 MHz count to the centre of the large square
++    return started_kilometers(station.get("GridSquare", ""), grid) * ghz_multiplier(
++        contest_settings, band
++    )
++
++
+ def bonus_for_square(contact, database):
+     """Return 500 if the current QSO's large square is new in this contest, else 0.
+ 
+@@ -164,8 +186,12 @@ class Contest(ContestBase):
+         )
+ 
+     def parse_exchange(self):
+-        """Parse the typed exchange into the serial and the 6-character grid."""
++        """Parse the typed exchange into the serial and the 6-character grid.
++
++        On 50 and 70 MHz the four characters of the large square are enough.
++        """
+         parent = self.parent
++        band = band_mhz_of(parent.contact.get("Band", 0))
+         exchange = parent.fields.RcvNrText.text()
+         sn = ""
+         grid = ""
+@@ -175,7 +201,7 @@ class Contest(ContestBase):
+                     sn = token
+                 continue
+             if token.isalnum():
+-                if len(token) == 6:
++                if len(token) == 6 or (len(token) == 4 and 50 <= band < 100):
+                     grid = token
+                 continue
+         parent.exch_label.setText(f"Sn:{sn} Grid:{grid}")
+@@ -191,20 +217,28 @@ class Contest(ContestBase):
+         contact["Exchange1"] = grid
+ 
+     def points(self, contact):
+-        """One point per kilometre, scaled by the GHz factor, plus square bonus.
++        """One point per started kilometre, scaled by the GHz factor, plus square bonus.
+ 
+         Rule 5: on bands up to and including 1296 MHz a contact is one point
+         per kilometre, on 2.3 GHz and above one point per kilometre times the
+         GHz multiplier, and the first contact in each large square is worth
+         500 more.
+         """
+-        their_grid = str(contact.get("Exchange1", "") or "").upper()
+-        points = 0
+-        if their_grid:
+-            points = distance(self.station_info.get("GridSquare", ""), their_grid)
+-        points = int(points * ghz_multiplier(self.contest_settings))
+-        points += bonus_for_square(contact, self.database)
+-        return points
++        return contact_points(
++            contact, self.station_info, self.contest_settings
++        ) + bonus_for_square(contact, self.database)
++
++    def mark_multipliers(self, contact, info):
++        """``IsMultiplier1`` marks the contact that has the square bonus.
++
++        Renfield needs it: with more stations it decides again, over the whole
++        log, which contact was the first in a square.
++        """
++        super().mark_multipliers(contact, info)
++        contact["IsMultiplier1"] = int(
++            not (info.is_dupe or info.is_invalid or info.is_myself)
++            and bonus_for_square(contact, self.database) > 0
++        )
+ 
+     def show_mults(self):
+         """The number of distinct large squares worked.
+@@ -252,19 +286,21 @@ class Contest(ContestBase):
+         """
+         parent = self.parent
+         squares_worked = set()
++        calls_worked = set()
+         for contact in parent.database.fetch_all_contacts_asc():
+-            their_grid = str(contact.get("Exchange1", "") or "").upper()
+-            points = 0
+-            if their_grid:
+-                points = distance(parent.station.get("GridSquare", ""), their_grid)
+-            points = int(points * ghz_multiplier(parent.contest_settings))
+-
+-            square = large_square(their_grid)
+-            if square and square not in squares_worked:
+-                points += LARGE_SQUARE_BONUS
+-                squares_worked.add(square)
+-
+-            contact["Points"] = points
++            call = str(contact.get("Call", "") or "").upper()
++            square = large_square(str(contact.get("Exchange1", "") or ""))
++            contact["Points"] = contact["IsMultiplier1"] = 0
++            # Rule 4: a station counts once, so a duplicate has no points.
++            if not call or call not in calls_worked:
++                calls_worked.add(call)
++                contact["Points"] = contact_points(
++                    contact, parent.station, parent.contest_settings
++                )
++                if square and square not in squares_worked:
++                    squares_worked.add(square)
++                    contact["Points"] += LARGE_SQUARE_BONUS
++                    contact["IsMultiplier1"] = 1
+             parent.database.change_contact(contact)
+ 
+     def edi(self):
+diff --git a/not1mm/plugins/rda_contest.py b/not1mm/plugins/rda_contest.py
+index e26a3b6..9c4eeb3 100644
+--- a/not1mm/plugins/rda_contest.py
++++ b/not1mm/plugins/rda_contest.py
+@@ -16,7 +16,7 @@ QSO Points:
+                       1 pt QSO with Russia on your continent
+                       2 pts QSO with Russia on another continent
+                       3 pts QSO with a different country on your continent
+-                     10 pts QSO with a DX entity from the official C1/C2 list
++                     10 pts QSO with a field station (classes C1 and C2)
+                       5 pts QSO with another continent
+                    Non-Russian stations:
+                      10 pts QSO with a Russian station
+@@ -40,9 +40,9 @@ logger = logging.getLogger(__name__)
+ # UA = European Russia, UA9 = Asiatic Russia, UA2 = Kaliningrad.
+ RUSSIA_PREFIXES = ("UA", "UA9", "UA2")
+ 
+-# Official C1/C2 list of rare DX entities that earn 10 points for a cross
+-# continent QSO from a Russian station.  Populate this set with the entities'
+-# primary prefixes from the current year's rules; the values change annually.
++# DX entities that earn 10 points for a cross continent QSO from a Russian
++# station.  The rules have no such list: their 10 points are for the Russian
++# field classes C1 and C2, which a log does not show, so this stays empty.
+ SPECIAL_DX = {
+     # "HV",
+     # "T33",
+@@ -218,7 +218,7 @@ class Contest(ContestBase):
+             if mycontinent == hiscontinent:
+                 return 3  # QSO with a different country on your continent
+             if hiscountry in SPECIAL_DX:
+-                return 10  # QSO with a DX entity from the C1/C2 list
++                return 10  # QSO with an entity from SPECIAL_DX
+             return 5  # QSO with another continent
+ 
+         # Non-Russian station
+diff --git a/not1mm/plugins/rsgb_commonwealth_beru.py b/not1mm/plugins/rsgb_commonwealth_beru.py
+index 62ac7bb..3776091 100644
+--- a/not1mm/plugins/rsgb_commonwealth_beru.py
++++ b/not1mm/plugins/rsgb_commonwealth_beru.py
+@@ -6,8 +6,9 @@ Find rules at: https://www.rsgbcc.org/hf/rules/2025/rcwc.shtml
+ enter, and a contact inside the entrant's own call area does not count; the
+ seven UK home nations do not count against each other either, but an HQ
+ station may be worked by anyone.  A contact is 5 points within a continent and
+-10 across it, plus 20 bonus points for each of the first three contacts with a
+-Commonwealth Call Area on each band.  There are no multipliers, so the score is
++10 across it, plus 20 bonus points for each of the first three contacts with
++each Commonwealth Call Area on each band; an HQ station is a call area of its
++own.  There are no multipliers, so the score is
+ the sum of the points.
+ 
+ Only the parts that differ from :mod:`not1mm.lib.contest` are here.
+@@ -149,6 +150,9 @@ AUSTRALIA_CALLAREA_RE = re.compile(r"^(VK9[CLMNWX]|VK[0-9])")
+ SOUTHAFRICA_CALLAREA_RE = re.compile(r"^(ZS[0-8])")
+ NEWZEALAND_CALLAREA_RE = re.compile(r"^(ZL[0-9])")
+ 
++# Countries with call areas: any of their prefixes, VA3 and VE3 alike.
++AREA_COUNTRIES = ("VE", "VK", "ZL", "ZS")
++
+ HQ_EXCHANGE_RE = re.compile(r"\bHQ\b", re.IGNORECASE)
+ 
+ # Portable markers that don't indicate the operating location,
+@@ -261,7 +265,18 @@ class Contest(ContestBase):
+             match = pattern.match(base_call)
+             if match:
+                 return match.group(1)
+-        return contact.get("CountryPrefix") or None
++        country = contact.get("CountryPrefix") or None
++        if country in AREA_COUNTRIES:
++            digit = re.match(r"^[A-Z]+([0-9])", base_call)
++            if digit:
++                return f"{country}{digit.group(1)}"
++        return country
++
++    def bonus_area(self, contact) -> str | None:
++        """The area the bonus counts for; an HQ station is an additional one."""
++        if is_hq_station(str(contact.get("NR", ""))):
++            return f"HQ:{str(contact.get('Call', '')).upper()}"
++        return self.get_commonwealth_area(contact)
+ 
+     def scoring_info(self, contact) -> dict | None:
+         """Gather all information needed to score *contact*.
+@@ -297,26 +312,27 @@ class Contest(ContestBase):
+         }
+ 
+     def bonus_count_before_me(self, contact=None) -> int:
+-        """Earlier contacts on this band that earned a Commonwealth bonus."""
++        """Earlier bonus contacts with this Call Area on this band."""
+         if contact is None:
+             contact = self.parent.contact
+         band = float(contact.get("Band", 0))
+-        time_stamp = contact.get("TS", "")
+-        query = (
+-            "select count(*) as bonus_count from dxlog "
+-            f"where Band={band} and IsMultiplier2=1 "
+-            f"and TS < '{time_stamp}' "
+-            f"and ContestNR = {self.parent.pref.get('contest', '1')};"
++        time_stamp = str(contact.get("TS", "") or "")
++        area = self.bonus_area(contact)
++        return sum(
++            1
++            for row in self.parent.database.fetch_all_contacts_asc()
++            if float(row.get("Band", 0) or 0) == band
++            and int(row.get("IsMultiplier2", 0) or 0) == 1
++            and str(row.get("TS", "")) < time_stamp
++            and self.bonus_area(row) == area
+         )
+-        result = self.parent.database.exec_sql(query)
+-        return int(result.get("bonus_count", 0))
+ 
+     def _mark_bonus(self, contact):
+         contact["IsMultiplier1"] = 0
+         scoring = self.scoring_info(contact)
+         if scoring is not None and scoring["eligible"]:
+             # IsMultiplier2 marks a contact earning one of the three
+-            # per-band Commonwealth Call Area bonus contacts.
++            # bonus contacts of a Commonwealth Call Area on the band.
+             contact["IsMultiplier2"] = int(
+                 self.bonus_count_before_me(contact) < 3
+             )
+@@ -331,6 +347,9 @@ class Contest(ContestBase):
+         """Apply ContactInfo, then mark the per-band bonus contacts."""
+         super().mark_multipliers(contact, info)
+         self._mark_bonus(contact)
++        if info.is_dupe:
++            # Not a valid contact, so it takes none of the bonus places.
++            contact["IsMultiplier2"] = 0
+ 
+     def points(self, contact):
+         """5 within a continent, 10 across it, 20 more for a bonus contact."""
+@@ -344,7 +363,7 @@ class Contest(ContestBase):
+             contact_points = 10
+ 
+         # Rule 8(c): 20 additional points for each of the first three
+-        # contacts with a Commonwealth Call Area on each band.
++        # contacts with each Commonwealth Call Area on each band.
+         if int(contact.get("IsMultiplier2", 0)) == 1:
+             contact_points += 20
+         return contact_points
+@@ -364,11 +383,11 @@ class Contest(ContestBase):
+             # A duplicate is not a valid contact, so it neither scores nor
+             # takes one of the three bonus places on the band.
+             if not is_dupe and info is not None and info["eligible"]:
+-                band = float(contact.get("Band", 0))
+-                count = bonus_counts.get(band, 0)
++                place = (float(contact.get("Band", 0)), self.bonus_area(contact))
++                count = bonus_counts.get(place, 0)
+                 if count < 3:
+                     earns_bonus = 1
+-                bonus_counts[band] = count + 1
++                bonus_counts[place] = count + 1
+             contact["IsMultiplier1"] = 0
+             contact["IsMultiplier2"] = earns_bonus
+             contact["Points"] = 0 if is_dupe else self.points(contact)
+diff --git a/not1mm/plugins/ta_vhf_uhf_contest.py b/not1mm/plugins/ta_vhf_uhf_contest.py
+index 5154878..bbd271f 100644
+--- a/not1mm/plugins/ta_vhf_uhf_contest.py
++++ b/not1mm/plugins/ta_vhf_uhf_contest.py
+@@ -2,9 +2,11 @@
+ 
+ Find rules at: https://trac.org.tr/tr/ta-vhf-uhf-contest-2025-english
+ 
+-50, 144 and 432 MHz, once per band and mode.  The exchange is a serial number
+-and a locator, and a contact scores one point per kilometre between the two
+-stations, multiplied by the band (50 MHz x1, 144 MHz x2, 432 MHz x3) and by the
++50, 144 and 432 MHz, once per band.  A station worked again on the band in a
++better mode counts for that mode only: the second contact gets the difference.
++The exchange is a serial number and a locator, and a contact scores one point
++per started kilometre between the two stations (KN90UX to KN81DG is 289 km in
++the example of the rules), multiplied by the band (50 MHz x1, 144 MHz x2, 432 MHz x3) and by the
+ mode (FM x1, SSB x2, CW x3).  There are no multipliers: the score is the sum of
+ the contacts.  The log is EDI.
+ 
+@@ -13,11 +15,20 @@ Only the parts that differ from :mod:`not1mm.lib.contest` are here.
+ 
+ from not1mm.lib.contest import ContestBase
+ from not1mm.lib.fields import DEFAULT_ENTRY_WINDOW
+-from not1mm.lib.ham_utility import band_mhz_of, distance
++from not1mm.lib.ham_utility import band_mhz_of, started_kilometers
+ from not1mm.lib.modes import normalize_mode
+ from not1mm.lib.plugin_common import gen_edi
+ 
+ 
++# The mode multiplier is FM x1, SSB x2, CW x3 (rule 6).
++MODE_MULT = {"FM": 1, "SSB": 2, "CW": 3}
++
++
++def mode_mult(mode) -> int:
++    """The factor of a mode; anything else counts as FM."""
++    return MODE_MULT.get(normalize_mode(str(mode or "")), 1)
++
++
+ class Contest(ContestBase):
+     """TA VHF UHF Contest."""
+ 
+@@ -25,7 +36,7 @@ class Contest(ContestBase):
+     CabrilloName = "TA-VHF-UHF"
+     Mode = "BOTH"
+     EXCHANGE_HINT = "# + 6char grid"
+-    DupeType = 3  # work each band/mode once
++    DupeType = 5  # once per band, unless the mode is better than before
+     UsesESM = False  # the module never drove the ESM state machine
+     WritesEDI = True
+     Bands = (50, 144, 432)
+@@ -90,16 +101,41 @@ class Contest(ContestBase):
+         """Offer the next serial for the sent-exchange box."""
+         return {"SentNr": self.sent_serial()}
+ 
+-    def points(self, contact):
+-        """The distance in kilometres times the band and mode multipliers.
++    def _worked_on_band(self, call, contact) -> list:
++        """The earlier contacts with this station on this band."""
++        database = getattr(self.parent, "database", None)
++        if database is None:
++            return []
++        when = str(contact.get("TS", "") or "")
++        band = band_mhz_of(contact.get("Band", 0))
++        return [
++            row
++            for row in database.fetch_all_contacts_asc()
++            if str(row.get("Call", "")).upper() == str(call or "").upper()
++            and band_mhz_of(row.get("Band", 0)) == band
++            and (not when or str(row.get("TS", "")) < when)
++        ]
++
++    def specific_contest_check_dupe(self, call: str, contact=None) -> dict:
++        """A dupe, unless the mode is worth more than the one worked before."""
++        contact = contact or self.parent.contact
++        mode = contact.get("Mode") or self.parent.radio_state.get("mode", "")
++        return {
++            "isdupe": any(
++                mode_mult(row.get("Mode", "")) >= mode_mult(mode)
++                for row in self._worked_on_band(call, contact)
++            )
++        }
++
++    def full_points(self, contact) -> int:
++        """The distance in started kilometres times the band and mode factors.
+ 
+         Points are one per kilometre on 6m, two on 2m and three on 70cm, and
+-        the mode multiplies that again: FM x1, SSB x2, CW x3.  The score is the
+-        sum of the contacts.
++        the mode multiplies that again.
+         """
+         their_grid = contact.get("Exchange1", "")
+-        kilometers = distance(self.station_info.get("GridSquare", ""), their_grid)
+-
++        if not their_grid:
++            return 0
+         # The band column holds a float (144.0), so the lookup is on the
+         # number: comparing it to "144" as a string never matched.
+         band_mult = {
+@@ -107,13 +143,36 @@ class Contest(ContestBase):
+             144.0: 2,
+             432.0: 3,
+         }.get(band_mhz_of(contact.get("Band", 0)), 1)
+-
+-        # And the mode multiplier is FM x1, SSB x2, CW x3 (rule 6).
+-        mode_mult = {"FM": 1, "SSB": 2, "CW": 3}.get(
+-            str(contact.get("Mode", "")).upper(), 1
++        return (
++            started_kilometers(self.station_info.get("GridSquare", ""), their_grid)
++            * band_mult
++            * mode_mult(contact.get("Mode", ""))
+         )
+ 
+-        return max(1, int(kilometers * band_mult * mode_mult))
++    def points(self, contact):
++        """The points of the contact, less those already claimed on the band.
++
++        The score is the sum of the contacts.
++        """
++        claimed = sum(
++            int(row.get("Points") or 0)
++            for row in self._worked_on_band(contact.get("Call", ""), contact)
++        )
++        return max(0, self.full_points(contact) - claimed)
++
++    def recalculate_mults(self):
++        """Rescore the log in the order it was made."""
++        database = self.parent.database
++        claimed = {}
++        for contact in database.fetch_all_contacts_asc():
++            key = (
++                str(contact.get("Call", "")).upper(),
++                band_mhz_of(contact.get("Band", 0)),
++            )
++            before = claimed.get(key, 0)
++            claimed[key] = max(before, self.full_points(contact))
++            contact["Points"] = claimed[key] - before
++            database.change_contact(contact)
+ 
+     def cabrillo_mode(self, mode: str) -> str:
+         """FM is its own mode in this VHF contest."""
+diff --git a/not1mm/plugins/trans_tasman.py b/not1mm/plugins/trans_tasman.py
+index 9839b67..6870314 100644
+--- a/not1mm/plugins/trans_tasman.py
++++ b/not1mm/plugins/trans_tasman.py
+@@ -22,10 +22,22 @@ from not1mm.lib.plugin_common import contest_time
+ _PHONE_MODES = ("SSB", "AM", "FM")
+ 
+ # Prefixes used by stations operating within Australia or New Zealand and
+-# their external territories (eg VK9, VK0, ZK, ZM). cty.json maps the entities
++# their external territories (eg VK9, VK0, VJ, VL, AX, ZK, ZM). cty.json maps the entities
+ # but not all external territories to a VK/ZL primary_pfx, so match the WPX
+ # prefix instead. The contest counts e.g. VK9 once, not per island.
+-_VK_ZL_PREFIXES = ("VK", "ZL", "ZK", "ZM")
++_VK_ZL_PREFIXES = (
++    "VK",
++    "VH",
++    "VI",
++    "VJ",
++    "VL",
++    "VM",
++    "VN",
++    "AX",
++    "ZL",
++    "ZK",
++    "ZM",
++)
+ 
+ 
+ def _band_from_contact(contact: dict) -> str:
+@@ -66,8 +78,7 @@ def _vk_zl_wpx_filter(alias: str = "") -> str:
+     if alias:
+         col = f"{alias}.WPXPrefix"
+     return (
+-        f"({col} like 'VK%' or {col} like 'ZL%' "
+-        f"or {col} like 'ZK%' or {col} like 'ZM%')"
++        "(" + " or ".join(f"{col} like '{pfx}%'" for pfx in _VK_ZL_PREFIXES) + ")"
+     )
+ 
+ 
+diff --git a/not1mm/plugins/wia_remembrance.py b/not1mm/plugins/wia_remembrance.py
+index 1c03ba2..ea2c6ce 100644
+--- a/not1mm/plugins/wia_remembrance.py
++++ b/not1mm/plugins/wia_remembrance.py
+@@ -2,7 +2,8 @@
+ 
+ Find rules at: https://www.wia.org.au/members/contests/rdcontest/
+ 
+-160m and up, CW/phone/digital.  A contact is worth one point, two on 160m and
++160m and up, CW/phone/digital.  Only contacts between VK, ZL and P2 stations
++count, external territories included.  A contact is worth one point, two on 160m and
+ two on 23cm and above, doubled on CW and RTTY, and all contacts logged between
+ 0100 and 0600 local time score triple.  There is no multiplier.  A station may
+ be worked once per band every three hours, where FM counts as SSB and RTTY as
+@@ -14,7 +15,7 @@ Only the parts that differ from :mod:`not1mm.lib.contest` are here.
+ import datetime
+ 
+ from not1mm.lib.contest import ContestBase
+-from not1mm.lib.ham_utility import band_mhz_of
++from not1mm.lib.ham_utility import band_mhz_of, calculate_wpx_prefix
+ from not1mm.lib.modes import DIGITAL_MODES, normalize_mode
+ from not1mm.lib.plugin_common import contest_time
+ 
+@@ -51,6 +52,17 @@ def _dupe_mode(mode: str) -> str:
+     return mode
+ 
+ 
++def _in_contest_area(station: dict) -> bool:
++    """Whether a station is in Australia, New Zealand or Papua New Guinea.
++
++    The external territories have a country of their own (VK9X, ZL7) and VK0
++    can be Antarctica, so the callsign prefix decides as well.
++    """
++    country = str(station.get("CountryPrefix", "") or "")
++    prefix = calculate_wpx_prefix(str(station.get("Call", "") or "").upper())
++    return country.startswith(("VK", "ZL", "P2")) or prefix.startswith(("VK", "ZL"))
++
++
+ class Contest(ContestBase):
+     """The WIA Remembrance Day Contest."""
+ 
+@@ -70,7 +82,7 @@ b. For a multi-op or club station, the number of licenced years of the longest l
+ A station may be worked once per band every three hours.  FM counts as SSB and RTTY counts as CW, so the call does stay lit as a dupe across those pairs.
+ """
+     DefaultContestExchange = "#"
+-    # 160m and the non-WARC HF bands, 23cm, and every band above it.
++    # 160m and the non-WARC HF bands, 6m and every band above it.
+     Bands = (
+         1.8,
+         3.5,
+@@ -78,6 +90,10 @@ A station may be worked once per band every three hours.  FM counts as SSB and R
+         14,
+         21,
+         28,
++        50,
++        70,
++        144,
++        432,
+         1296.0,
+         2300.0,
+         3300.0,
+@@ -123,6 +139,8 @@ A station may be worked once per band every three hours.  FM counts as SSB and R
+ 
+     def points(self, contact):
+         """Rule 6: one point, plus 160m and 23cm, doubled, and the window."""
++        if not (_in_contest_area(self.station_info) and _in_contest_area(contact)):
++            return 0
+         score = 1
+         band = band_mhz_of(contact.get("Band", 0))
+         if band == 1.8:
+@@ -160,6 +178,7 @@ A station may be worked once per band every three hours.  FM counts as SSB and R
+         )
+         query = (
+             "select TS from DXLOG where Band = ? and Call = ? and ContestNR = ? and "
++            "Points > 0 and "  # a dupe is not a contact, so the three hours go on
+             "CASE WHEN Mode IN ('SSB','AM','FM') THEN 'PH' "
+             "WHEN Mode IN ('CW','RTTY') THEN 'CW' ELSE Mode END = ? "
+             "order by TS DESC;"
+diff --git a/test/gen_contest_fixtures.py b/test/gen_contest_fixtures.py
+index ac16619..7d5fcab 100644
+--- a/test/gen_contest_fixtures.py
++++ b/test/gen_contest_fixtures.py
+@@ -1491,7 +1491,7 @@ FIXTURES["agcw_qrp"] = {
+ # local time triples it - "local" being the machine's, which the harness pins
+ # to UTC.  A station may be worked once per band within three hours, and rule
+ # 9.3a groups the modes: FM and SSB count as one mode, CW and RTTY as another.
+-# There are no multipliers.
++# Only contacts between VK, ZL and P2 count.  There are no multipliers.
+ def _rd_contact(call, time_on, freq, mode, nr):
+     return qso(
+         CALL=call,
+@@ -1503,13 +1503,22 @@ def _rd_contact(call, time_on, freq, mode, nr):
+         RCV="59" if mode in ("SSB", "FM") else "599",
+         SENTNR="001",
+         NR=nr,
+-        STATION_CALLSIGN="K6GTE",
++        STATION_CALLSIGN="VK2XYZ",
+     )
+ 
+ 
+ FIXTURES["wia_remembrance"] = {
+-    "K6GTE": {
+-        "station": STATION,
++    "VK2XYZ": {
++        "station": {
++            **STATION,
++            "Call": "VK2XYZ",
++            "Country": "Australia",
++            "State": "",
++            "GridSquare": "QF56",
++            "ARRLSection": "DX",
++            "CQZone": 30,
++            "IARUZone": 59,
++        },
+         "contest_settings": {**CATS, "ModeCategory": "SSB+CW", "SentExchange": "001"},
+         "qsos": [
+             # 160m CW inside the window: (1+1) x 2 x 3
+@@ -1529,6 +1538,9 @@ FIXTURES["wia_remembrance"] = {
+             _rd_contact("VK5ABC", "080000", "7.030", "RTTY", "007"),
+             # CW is the same mode as RTTY, so this is a duplicate too
+             _rd_contact("VK5ABC", "081000", "7.030", "CW", "008"),
++            # an external territory counts, a station outside the area does not
++            _rd_contact("VK9XAB", "082000", "14.030", "CW", "009"),
++            _rd_contact("K6GTE", "083000", "14.030", "CW", "010"),
+         ],
+     },
+ }
+@@ -2696,8 +2708,8 @@ def _es_contact(station, date, call, time_on, freq, mode, nr, prefix):
+ 
+ 
+ def _es_field_day_fixture():
+-    """A portable station is 3 points, a QRP one 5, and the multiplier is the
+-    Estonian region in the received exchange, per band and mode."""
++    """A portable station is 3 points, any other one, and the multiplier is the
++    Estonian region in the received exchange, once for the contest."""
+     return {
+         "K6GTE": {
+             "station": STATION,
+@@ -2804,8 +2816,8 @@ FIXTURES["es_ll_kv"] = _es_ll_kv_fixture()
+ 
+ def _es_manual_key_fixture():
+     """CW only.  A contact is worth 20 plus a seniority under 10, 10 plus one
+-    up to 20, or the seniority itself, and the operator's own seniority is
+-    added to the points before the call areas multiply them."""
++    up to 20, or the seniority itself, and three times the operator's own is
++    added to the points.  There are no multipliers."""
+     return {
+         "K6GTE": {
+             "station": STATION,
+@@ -2843,7 +2855,7 @@ FIXTURES["es_manual_key"] = _es_manual_key_fixture()
+ # the entrant's own call area does not count; the seven home nations do not
+ # count against each other either, but an HQ station may be worked by anyone.
+ # Rule 8: 5 points within a continent, 10 across it, and 20 bonus points for
+-# each of the first three contacts with a Commonwealth Call Area on each band.
++# each of the first three contacts with each Commonwealth Call Area on each band.
+ FIXTURES["rsgb_commonwealth_beru"] = {
+     "G3XYZ": {
+         "station": {
+@@ -2888,7 +2900,7 @@ FIXTURES["rsgb_commonwealth_beru"] = {
+                 STATION_CALLSIGN="G3XYZ",
+             ),
+             # everyone else does: 10 points across a continent, and 20 bonus
+-            # for each of the first three on a band
++            # for each of the first three with a call area on a band
+             qso(
+                 CALL="VE3ABC",
+                 QSO_DATE="20260314",
+@@ -2931,7 +2943,7 @@ FIXTURES["rsgb_commonwealth_beru"] = {
+                 CONTINENT="OC",
+                 STATION_CALLSIGN="G3XYZ",
+             ),
+-            # the fourth on this band, so no bonus
++            # a fourth call area on this band has its own bonus
+             qso(
+                 CALL="5B4ABC",
+                 QSO_DATE="20260314",
+diff --git a/test/plugin_contest_rules_2_tests.py b/test/plugin_contest_rules_2_tests.py
+new file mode 100644
+index 0000000..6e854d4
+--- /dev/null
++++ b/test/plugin_contest_rules_2_tests.py
+@@ -0,0 +1,87 @@
++"""Rules checked against the sponsors' texts in December 2026.
++
++CQ World Scout, Estonian Field Day and Manual Key, John Moyle Field Day and
++Trans-Tasman.
++"""
++
++from types import SimpleNamespace
++
++import pytest
++
++from not1mm.lib.contest import load_contest
++from not1mm.lib.ham_utility import distance, started_kilometers
++from not1mm.plugins.cqws import federal_unit
++from not1mm.plugins.es_manual_key import with_bonus, years_of
++from not1mm.plugins.trans_tasman import _is_vk_zl_prefix
++
++
++def test_started_kilometers():
++    # The example in the TA VHF UHF rules.
++    assert started_kilometers("KN90UX", "KN81DG") == 289
++    assert abs(started_kilometers("JO22", "JO33") - distance("JO22", "JO33")) <= 1
++
++
++@pytest.mark.parametrize(
++    "call,unit",
++    [
++        ("PY2ABC", "SP"),
++        ("PP5XX", "SC"),
++        ("PP5/PY2ABC", "SC"),
++        ("PU2ABC", "DF"),
++        ("PU2XYZ", "SP"),
++        ("ZZ5M", "PR"),
++        ("PY0FF", "PE"),
++        ("DL1ABC", ""),
++        ("", ""),
++    ],
++)
++def test_federal_unit(call, unit):
++    assert federal_unit(call) == unit
++
++
++def test_seniority():
++    assert [with_bonus(years) for years in (5, 10, 11, 20, 21)] == [25, 30, 21, 30, 21]
++    assert years_of("253012") == 25
++    # 035407 comes back from the database as a number
++    assert years_of(35407) == 3
++    assert years_of("") == 0
++
++
++def test_own_region_is_no_multiplier():
++    window = SimpleNamespace(
++        station={"Call": "ES1XX"}, contest_settings={"SentExchange": "# TA"}
++    )
++    contest = load_contest("es_field_day", window)
++    row = {"CountryPrefix": "ES", "Mode": "CW", "Band": 3.5}
++    assert contest.mult_value(1, {**row, "NR": "001TA"}) is None
++    assert contest.mult_value(1, {**row, "NR": "001HM"}) == "HM"
++
++
++def test_john_moyle_scores_hf_and_vhf_apart():
++    def row(call, prefix, band, points):
++        return {
++            "Call": call,
++            "WPXPrefix": prefix,
++            "CountryPrefix": "VK",
++            "Band": band,
++            "Mode": "CW",
++            "TS": "2026-03-21 02:00:00",
++            "Points": points,
++        }
++
++    rows = [
++        row("VK2AA", "VK2", 7.0, 2),
++        row("VK3AA", "VK3", 7.0, 2),
++        row("VK4AA", "VK4", 144.0, 2),
++    ]
++    window = SimpleNamespace(
++        station={"Call": "VK5XX"},
++        contest_settings={},
++        database=SimpleNamespace(fetch_all_contacts_asc=lambda: rows),
++    )
++    assert load_contest("john_moyle_field_day", window).calc_score() == 4 * 2 + 2 * 1
++
++
++@pytest.mark.parametrize("prefix", ["VK2", "VJ3", "VL4", "AX2", "ZL1", "ZM1", "VK9"])
++def test_trans_tasman_prefixes(prefix):
++    assert _is_vk_zl_prefix(prefix)
+diff --git a/test/plugin_darc_schwaben_tests.py b/test/plugin_darc_schwaben_tests.py
+index 7edd0fb..37161c9 100644
+--- a/test/plugin_darc_schwaben_tests.py
++++ b/test/plugin_darc_schwaben_tests.py
+@@ -14,6 +14,10 @@ from not1mm.plugins import darc_schwaben
+         ("DK0T", "T99", 10),
+         ("DN1T", "T05", 10),
+         ("DN2JOE", "Z30", 10),
++        # DN9 is the ordinary class N licence, not a trainee
++        ("DN9ABC", "T05", 5),
++        ("DN9ABC", "B12", 1),
++        ("DL1TS/T", "T01", 10),
+         ("DL1MGR", "T01", 5),
+         ("DF3MT", "Z30", 5),
+         ("DG1WSK", "T25", 5),
+diff --git a/test/plugin_nac_vhf_tests.py b/test/plugin_nac_vhf_tests.py
+index 26ed127..a6c8ef9 100644
+--- a/test/plugin_nac_vhf_tests.py
++++ b/test/plugin_nac_vhf_tests.py
+@@ -151,7 +151,7 @@ def test_points_band_multiplier_applied():
+     # Same distance: 2M gives (km*1 + bonus), 2.3G gives (km*2 + bonus)
+     assert high > low
+     # Difference is exactly the extra km (2x-1x)
+-    km = nac.distance("JO59", "JO49")
++    km = nac.started_kilometers("JO59", "JO49")
+     assert high - low == km
+ 
+ 
+@@ -180,3 +180,38 @@ def test_recalculate_mults_awards_bonus_only_once_per_square():
+     assert saved[0]["Points"] >= 500
+     assert saved[1]["Points"] < 500
+     assert saved[2]["Points"] >= 500
++
++
++def test_points_follow_the_band_of_the_contact():
++    # Rule 5: with every band in one log the factor is that of the contact.
++    settings = {"BandCategory": "ALL"}
++    station = {"GridSquare": "JO59"}
++    km = nac.started_kilometers("JO59", "JO49AA")
++    points = {
++        band: nac.contact_points(
++            {"Band": band, "Exchange1": "JO49AA"}, station, settings
++        )
++        for band in (144.0, 432.0, 1296.0, 2300.0, 5760.0, 10368.0, "24000.0")
++    }
++    assert [points[band] // km for band in points] == [1, 1, 1, 2, 4, 5, 6]
++
++
++def test_six_metres_counts_to_the_centre_of_the_square():
++    station = {"GridSquare": "JO59"}
++    six = nac.contact_points({"Band": 50.0, "Exchange1": "JO49AA"}, station, {})
++    assert six == nac.contact_points({"Band": 50.0, "Exchange1": "JO49"}, station, {})
++    assert six == nac.started_kilometers("JO59", "JO49")
++
++
++def test_recalculate_gives_a_dupe_nothing():
++    rows = [
++        {"Call": "SM1A", "Band": 144.0, "Exchange1": "JO49AA"},
++        {"Call": "SM1A", "Band": 144.0, "Exchange1": "JO49AA"},
++        {"Call": "SM1B", "Band": 144.0, "Exchange1": "JO49AB"},
++    ]
++    fake = make_self(existing=rows)
++    load_contest("nac_vhf", fake).recalculate_mults()
++    assert [row["IsMultiplier1"] for row in rows] == [1, 0, 0]
++    assert rows[0]["Points"] > 500
++    assert rows[1]["Points"] == 0
++    assert 0 < rows[2]["Points"] < 500
+diff --git a/test/plugin_rsgb_commonwealth_beru_tests.py b/test/plugin_rsgb_commonwealth_beru_tests.py
+index 3470a52..3b001a6 100644
+--- a/test/plugin_rsgb_commonwealth_beru_tests.py
++++ b/test/plugin_rsgb_commonwealth_beru_tests.py
+@@ -22,14 +22,20 @@ class FakeDatabase:
+     """Minimal stand-in for DataBase."""
+ 
+     def __init__(self, bonus_count=0):
+-        self.bonus_count = bonus_count
+-        self.queries = []
++        # Contacts with VE3 on 20m that already had the bonus.
++        self.contacts = [
++            {
++                "Call": f"VE3AA{number}",
++                "CountryPrefix": "VE",
++                "Band": 14.0,
++                "TS": f"2025-03-08 11:00:0{number}",
++                "NR": "001",
++                "IsMultiplier2": 1,
++            }
++            for number in range(bonus_count)
++        ]
+         self.saved = []
+ 
+-    def exec_sql(self, query):
+-        self.queries.append(query)
+-        return {"bonus_count": self.bonus_count}
+-
+     def fetch_all_contacts_asc(self):
+         return self.contacts
+ 
+@@ -233,7 +239,7 @@ def test_points_hq_in_own_call_area():
+     assert points_of(contest) == 25
+ 
+ 
+-def test_bonus_flag_first_three_per_band():
++def test_bonus_flag_first_three_per_area_and_band():
+     parent = make_parent("K6GTE", "VE3ABC", bonus_count=0)
+     contest = load_contest("rsgb_commonwealth_beru", parent)
+     contest.set_contact_vars(parent.contact, parent.fields)
+@@ -255,6 +261,31 @@ def test_bonus_flag_first_three_per_band():
+     assert parent.contact["IsMultiplier2"] == 0
+     assert points_of(contest) == 5
+ 
++    # Another call area has three of its own, and VA3 is VE3.
++    for call, flag in (("VE4ABC", 1), ("VK2ABC", 1), ("VE3XYZ", 0)):
++        parent = make_parent("K6GTE", call, bonus_count=3)
++        contest = load_contest("rsgb_commonwealth_beru", parent)
++        contest.set_contact_vars(parent.contact, parent.fields)
++        _mark(contest, parent.contact)
++        assert parent.contact["IsMultiplier2"] == flag
++
++
++def test_a_dupe_takes_no_bonus_place():
++    parent = make_parent("K6GTE", "VE3ABC")
++    contest = load_contest("rsgb_commonwealth_beru", parent)
++    contest.set_contact_vars(parent.contact, parent.fields)
++    contest.mark_multipliers(
++        parent.contact, ContactInfo(call="VE3ABC", is_dupe=True)
++    )
++    assert parent.contact["IsMultiplier2"] == 0
++
++
++def test_other_canadian_prefixes_are_the_same_area():
++    parent = make_parent("K6GTE", "VA3ABC")
++    parent.contact["CountryPrefix"] = "VE"
++    contest = load_contest("rsgb_commonwealth_beru", parent)
++    assert contest.get_commonwealth_area(parent.contact) == "VE3"
++
+ 
+ def test_no_bonus_for_non_commonwealth():
+     parent = make_parent("K6GTE", "JAIABC", bonus_count=0)
+@@ -275,10 +306,9 @@ def test_set_contact_vars_stores_exchange():
+     assert parent.contact["SentNr"] == "023"
+     assert parent.contact["NR"] == "047"
+     assert parent.contact["IsMultiplier2"] == 1
+-    assert parent.database.queries, "bonus count query was not issued"
+ 
+ 
+-def test_recalculate_mults_caps_three_bonuses_per_band():
++def test_recalculate_mults_caps_three_bonuses_per_area():
+     parent = make_parent("K6GTE", "VE3ABC")
+ 
+     def make_contact(idx, call, band):
+@@ -297,21 +327,21 @@ def test_recalculate_mults_caps_three_bonuses_per_band():
+         }
+ 
+     parent.database.contacts = [
+-        make_contact(1, "VE1AAA", 14.0),
+-        make_contact(2, "VE2BBB", 14.0),
++        make_contact(1, "VE3AAA", 14.0),
++        make_contact(2, "VE3BBB", 14.0),
+         make_contact(3, "VE3CCC", 14.0),
+-        make_contact(4, "VE4DDD", 14.0),  # 4th on 20m: no bonus
+-        make_contact(5, "VK1EEE", 14.0),  # non-bonus? still Commonwealth, past cap
+-        make_contact(6, "ZL1FFF", 7.0),  # different band: bonus again
++        make_contact(4, "VE3DDD", 14.0),  # 4th with VE3 on 20m: no bonus
++        make_contact(5, "VK1EEE", 14.0),  # another call area: bonus
++        make_contact(6, "VE3DDD", 7.0),  # different band: bonus again
+     ]
+     load_contest("rsgb_commonwealth_beru", parent).recalculate_mults()
+     saved = parent.database.saved
+     flags = [contact["IsMultiplier2"] for contact in saved]
+-    assert flags == [1, 1, 1, 0, 0, 1]
++    assert flags == [1, 1, 1, 0, 1, 1]
+     assert all(contact["IsMultiplier1"] == 0 for contact in saved)
+     points_list = [contact["Points"] for contact in saved]
+     # NA->NA is 5 pts; NA->OC (VK/ZL) is 10 pts; bonus adds 20.
+-    assert points_list == [25, 25, 25, 5, 10, 30]
++    assert points_list == [25, 25, 25, 5, 30, 25]
+ 
+ 
+ def test_show_mults_and_score():
+diff --git a/test/plugin_ta_vhf_uhf_tests.py b/test/plugin_ta_vhf_uhf_tests.py
+index 96b3ff8..6fd687f 100644
+--- a/test/plugin_ta_vhf_uhf_tests.py
++++ b/test/plugin_ta_vhf_uhf_tests.py
+@@ -41,3 +41,37 @@ def _ctx(band, mode, grid="KN50", my_grid="KN41"):
+ )
+ def test_band_and_mode_multipliers(band, mode, expected):
+     assert points_of(load_contest("ta_vhf_uhf_contest", _ctx(band, mode))) == expected
++
++
++def test_the_example_of_the_rules():
++    # "KN90UX - KN81DG ... 289 km x 2 points/km (2m) x 2 (SSB) = 1156 points"
++    ctx = _ctx(144.0, "SSB", grid="KN81DG", my_grid="KN90UX")
++    assert points_of(load_contest("ta_vhf_uhf_contest", ctx)) == 1156
++
++
++def _logged(mode, points, call="TA1X"):
++    return {
++        "Call": call,
++        "Band": 144.0,
++        "Mode": mode,
++        "TS": "2026-08-01 10:00:00",
++        "Points": points,
++    }
++
++
++@pytest.mark.parametrize(
++    "mode,isdupe,expected",
++    [("FM", True, 0), ("SSB", True, 0), ("CW", False, 404)],
++)
++def test_only_the_best_mode_counts_on_a_band(mode, isdupe, expected):
++    ctx = _ctx(144.0, mode)
++    ctx.contact["Call"] = "TA1X"
++    ctx.contact["TS"] = "2026-08-01 11:00:00"
++    ctx.database = SimpleNamespace(
++        fetch_all_contacts_asc=lambda: [_logged("SSB", 808), _logged("CW", 9, "TA2Y")]
++    )
++    contest = load_contest("ta_vhf_uhf_contest", ctx)
++    assert contest.specific_contest_check_dupe("TA1X", ctx.contact) == {
++        "isdupe": isdupe
++    }
++    assert contest.points(ctx.contact) == expected
+diff --git a/test/plugin_wia_remembrance_tests.py b/test/plugin_wia_remembrance_tests.py
+index 067797b..e0dea89 100644
+--- a/test/plugin_wia_remembrance_tests.py
++++ b/test/plugin_wia_remembrance_tests.py
+@@ -61,10 +61,13 @@ def test_mode_grouping(mode, group):
+     assert _dupe_mode(mode) == group
+ 
+ 
+-def _ctx(band, mode, time_on, dupe=0):
++def _ctx(band, mode, time_on, dupe=0, call="VK3XYZ", country="VK"):
+     """Minimal fake `self` for points()."""
+     return SimpleNamespace(
++        station={"Call": "VK2XYZ", "CountryPrefix": "VK"},
+         contact={
++            "Call": call,
++            "CountryPrefix": country,
+             "Band": band,
+             "Mode": mode,
+             "TS": f"2026-08-08 {time_on}",
+@@ -99,3 +102,24 @@ def _points(band, mode, time_on, dupe=0):
+ )
+ def test_points(utc_tz, band, mode, time_on, expected):
+     assert _points(band, mode, time_on) == expected
++
++
++@pytest.mark.parametrize(
++    "call,country,expected",
++    [
++        ("ZL1ABC", "ZL", 2),
++        ("P29XX", "P2", 2),
++        # the external territories have a country of their own
++        ("VK9XAB", "VK9X", 2),
++        ("ZL7ABC", "ZL7", 2),
++        ("VK0ABC", "CE9", 2),
++        # rule 10: nobody else counts
++        ("K6GTE", "K", 0),
++        ("JA1ABC", "JA", 0),
++    ],
++)
++def test_only_vk_zl_and_p2_count(utc_tz, call, country, expected):
++    contest = load_contest(
++        "wia_remembrance", _ctx(7.0, "CW", "08:00:00", call=call, country=country)
++    )
++    assert points_of(contest) == expected

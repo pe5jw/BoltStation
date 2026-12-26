@@ -9,6 +9,7 @@ vervangen door stand-ins.
 from __future__ import annotations
 
 import os
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -26,6 +27,13 @@ FREQUENCY = {
     14: {"CW": 14030, "SSB": 14200, "RTTY": 14085},
     21: {"CW": 21030, "SSB": 21250, "RTTY": 21085},
     28: {"CW": 28030, "SSB": 28450, "RTTY": 28085},
+    50: {"CW": 50090, "SSB": 50150, "FM": 51510},
+    144: {"CW": 144050, "SSB": 144300, "FM": 145500},
+    432: {"CW": 432050, "SSB": 432200, "FM": 433500},
+    1296: {"CW": 1296050, "SSB": 1296200, "FM": 1297500},
+    5760: {"CW": 5760050, "SSB": 5760200, "FM": 5760500},
+    10368: {"CW": 10368050, "SSB": 10368200, "FM": 10368500},
+    24000: {"CW": 24048050, "SSB": 24048200, "FM": 24048500},
 }
 REPORT_BOXES = ("SNTText", "RCVText")
 
@@ -144,11 +152,12 @@ class Channel:
         self.sent.append(dict(packet))
 
 
-def station_row(me: Station) -> dict:
+def station_row(me: Station, locator: int = 4) -> dict:
     """De stationsgegevens zoals de gebruiker ze in Not1MM invult."""
+    grid = me.loc if locator == 6 else me.grid
     return {
         "Call": me.call, "Name": "Simulator", "Street1": "", "Street2": "", "City": "",
-        "State": me.state, "Zip": "", "Country": "", "GridSquare": me.grid, "LicenseClass": "",
+        "State": me.state, "Zip": "", "Country": "", "GridSquare": grid, "LicenseClass": "",
         "Latitude": 52.0, "Longitude": 5.0, "PacketNode": "", "ARRLSection": me.sect or "DX",
         "Club": "", "IARUZone": me.itu, "CQZone": me.cq, "STXeq": "", "SPowe": "", "SAnte": "",
         "SAntH1": "", "SAntH2": "", "RoverQTH": "", "email": "",
@@ -178,6 +187,7 @@ class Not1mm:
         from not1mm.lib.contest import load_contest
         from not1mm.lib.database import DataBase
 
+        _set_clock_zone(sim.me.tz or "UTC")
         self._app, self.sim, self.name = app, sim, name
         self.channel = Channel()
         database = DataBase(
@@ -189,7 +199,7 @@ class Not1mm:
         self.window = window = Window()
         window.__dict__.update(
             pref={"contest": 1, "run_state": True, "useserver": multi, "current_op": f"OP{name}"},
-            database=database, station=station_row(sim.me),
+            database=database, station=station_row(sim.me, sim.rules.locator),
             contest_settings=contest_settings(sim, multi), callsign=callsign,
             fields=Boxes(callsign), contact=database.empty_contact.copy(), current_sn=1,
             RoverLocation="", radio_state={"vfoa": 0, "mode": ""}, server_commands=[],
@@ -212,7 +222,8 @@ class Not1mm:
     def log(self, qso: Qso, serial: int) -> dict:
         """Voer een QSO in zoals de operator, en geef de opgeslagen regel terug."""
         window = self.window
-        frequency = FREQUENCY[qso.band][qso.mode]
+        plan = FREQUENCY[qso.band]
+        frequency = plan.get(qso.mode, plan["SSB"])
         mode = {"SSB": "LSB" if qso.band < 10 else "USB"}.get(qso.mode, qso.mode)
         window.radio_state = {"vfoa": frequency * 1000, "mode": mode}
         window.current_mode = qso.mode
@@ -263,6 +274,13 @@ class Not1mm:
             "Operator": self.window.pref["current_op"], "ID": "newdb", "expire": "",
             "Station": self.window.station,
         }
+
+
+def _set_clock_zone(name: str) -> None:
+    """De pc staat op de tijd van de deelnemer (WIA Remembrance telt 's nachts driedubbel)."""
+    if hasattr(time, "tzset"):
+        os.environ["TZ"] = name
+        time.tzset()
 
 
 class Window:

@@ -1,0 +1,32 @@
+name = "ES LL välipäev (velddag)"
+source = "https://www.erau.ee/images/LL/ES_LL_Valipaev_juhend.pdf"
+read = "2026-12-25"
+contests = [{ id = "es_field_day", modes = ["CW", "SSB"] }]
+bands = [3.5]
+dupe = "band+mode+period"
+period = 30
+focus = []
+sides = ["ES"]
+world = ["estland"]
+only_extra = true  # geen bijzondere stations van buiten
+score = 'points * mults'
+quotes = [
+  'side A- ja B-klassi jaamadega - 3 punkti',
+  'side D-klassi jaamaga 1 punkt.',
+  'enda asukoha lühend, sõltumata tööliigist, annab ühe kordaja.',
+]
+
+[[exchange]]
+send = '{serial} {es}'
+
+[[points]]
+if = 'he.port'
+points = 3
+
+[[points]]
+points = 1
+
+[[mults]]
+name = 'regio'
+if = 'he.es != me.es'
+key = 'he.es'

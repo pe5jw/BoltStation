@@ -1,0 +1,22 @@
+name = "Polevoj Den, velddag van de SRR op VHF"
+source = "https://srr.ru/wp-content/uploads/2026/06/Reglament_CHR_PD_UKV_2026.pdf"
+read = "2026-12-25"
+contests = [{ id = "fd_srr", modes = ["CW", "SSB", "FM"] }]
+bands = [144, 432, 1296, 5760, 10368, 24000]
+dupe = "band"
+focus = []
+sides = ["UA"]
+locator = 6
+skip = ["PY5XYZ/MM"]
+score = 'points'
+notes = "Hoe een afstand naar hele kilometers wordt afgerond, staat niet in het reglement."
+quotes = [
+  'на диапазоне 435 МГц 2 очка',
+  'на диапазоне 5,7 ГГц и выше 6 очков',
+]
+
+[[exchange]]
+send = '{serial} {loc}'
+
+[[points]]
+points = 'km(me.loc, he.loc) * {144: 1, 432: 2, 1296: 4}.get(band, 6)'
