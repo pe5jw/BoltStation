@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Not1MM-plus</title>
+  <rect x="40" y="40" width="944" height="944" rx="200" fill="#10161e"/>
+  <g fill="#3ddc84"><rect x="130" y="235" width="764" height="110" rx="30"/><rect x="130" y="457" width="764" height="110" rx="30"/><rect x="130" y="679" width="764" height="110" rx="30"/></g>
+  <polygon points="590,120 300,560 500,560 420,905 730,440 530,440" fill="#ffc400" stroke="#10161e" stroke-width="124" stroke-linejoin="round" paint-order="stroke" transform="translate(-29 -26) scale(1.05)"/>
+</svg>

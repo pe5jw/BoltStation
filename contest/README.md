@@ -19,6 +19,7 @@ ook en zet de zips erbij (`release.yml` → job `contest`). Voor gebruikers: de 
 | `migrate_data.py` | neemt bij de eerste start de `data`-map over uit een oude `not1mm`/`renfield`-map ernaast (de builds heten sinds 21 dec 2026 `not1mm-plus`/`renfield-plus`) |
 | `*/launcher.py` | startpunt voor PyInstaller (Renfield: start renfield-plus; ook `--web`, `--monitor`, `--n1mm`, `--demo` en `--origineel`) |
 | `boltcluster/` | BoltCluster: eigen code (geen upstream), build `.github/workflows/cluster.yml`, uitleg [boltcluster/LEES-MIJ.md](boltcluster/LEES-MIJ.md) |
+| `iconen/` | iconen van Not1MM-plus, Renfield-plus en BoltCluster, afgeleid van de bliksem van BoltStation; de SVG is de bron, `node contest/iconen/maak.js` maakt er `.ico` en `.png` van |
 | `simulator/` | contestsimulator: speelt een contest met meerdere werkplekken na en controleert de scores van beide apps tegen het reglement; Actions → contestsimulator, uitleg [simulator/README.md](simulator/README.md) |
 | `suitetest/` | test van de hele suite: start alle apps echt en speelt een PACC multi-multi na met zes werkplekken en wisselende operators; Actions → suitetest, uitleg [suitetest/README.md](suitetest/README.md) |
 | `boltvoice/` | BoltVoice: Chatterbox-spraak (Engels, eigen stem) voor de DVK van BoltStation en de letters van Not1MM. Eigen code, geen PyInstaller (PyTorch is te groot): `install.ps1 -Voice` zet een venv in `<Dir>\boltvoice`. Tests: `.github/workflows/boltvoice.yml`. Uitleg [boltvoice/LEES-MIJ.md](boltvoice/LEES-MIJ.md) |

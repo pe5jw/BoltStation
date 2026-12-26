@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [contest/boltcluster/**, .github/workflows/cluster.yml, scripts/ci/third-party.py]
+    paths: [contest/boltcluster/**, contest/iconen/**, .github/workflows/cluster.yml, scripts/ci/third-party.py]
 
 jobs:
   build:
@@ -37,12 +37,13 @@ jobs:
         working-directory: contest/boltcluster
         run: |
           python -m pip install -q websockets pyinstaller certifi
-          python -m PyInstaller --noconfirm --clean --log-level WARN --name boltcluster --paths . \
+          python -m PyInstaller --noconfirm --clean --log-level WARN --name boltcluster --icon ../iconen/boltcluster.ico --paths . \
             --collect-submodules boltcluster --collect-data boltcluster --collect-all websockets --collect-data certifi \
             --exclude-module readline --exclude-module _gdbm \
             --distpath dist --workpath build launcher.py
           python -c "import boltcluster; print(boltcluster.__version__)" > version.txt
           cp LEES-MIJ.md ../../LICENSE dist/boltcluster/
+          cp ../iconen/boltcluster.png dist/boltcluster/  # voor de Linux-snelkoppeling
           for t in en de; do cp "LEES-MIJ.$t.md" "dist/boltcluster/README.$t.md"; done
           # licenties van alles wat PyInstaller meeneemt (readline en gdbm zijn GPL en niet nodig: die blijven eruit)
           python ../../scripts/ci/third-party.py dist/boltcluster/THIRD-PARTY-NOTICES.txt --map dist/boltcluster \

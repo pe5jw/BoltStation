@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Renfield-plus</title>
+  <rect x="40" y="40" width="944" height="944" rx="200" fill="#10161e"/>
+  <path transform="translate(26 24) scale(.95)" d="M512 420 C570 410 620 370 650 290 L690 340 C770 300 860 300 944 350 C890 400 870 460 880 560 C820 510 750 520 720 610 C680 560 620 570 590 660 C570 640 540 640 512 700 Z M 512 420 C 454 410 404 370 374 290 L 334 340 C 254 300 164 300 80 350 C 134 400 154 460 144 560 C 204 510 274 520 304 610 C 344 560 404 570 434 660 C 454 640 484 640 512 700 Z" fill="#ff4d4d"/>
+  <polygon points="590,120 300,560 500,560 420,905 730,440 530,440" fill="#ffc400" stroke="#10161e" stroke-width="70" stroke-linejoin="round" paint-order="stroke" transform="translate(69 72) scale(0.86)"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>BoltCluster</title>
+  <rect x="40" y="40" width="944" height="944" rx="200" fill="#10161e"/>
+  <g fill="#4fd1ff"><circle cx="205" cy="334" r="100"/><circle cx="819" cy="334" r="100"/><circle cx="819" cy="690" r="100"/><circle cx="205" cy="690" r="100"/></g>
+  <polygon points="590,120 300,560 500,560 420,905 730,440 530,440" fill="#ffc400" transform="translate(-3 0) scale(1)"/>
+</svg>

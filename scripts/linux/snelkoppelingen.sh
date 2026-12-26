@@ -39,7 +39,7 @@ IDS=(boltstation boltcontest-start boltcontest-not1mm boltcontest-renfield boltc
 if [[ $REMOVE -eq 1 ]]; then
   for id in "${IDS[@]}"; do rm -f "$APPS_DIR/$id.desktop" "$DESKTOP_DIR/$id.desktop"; done
   rm -f "$BIN_DIR/contest-start.sh" "$BIN_DIR/renfield-terminal.sh"
-  rm -f "$ICON_DIR"/boltcontest-{not1mm.png,renfield.svg}
+  rm -f "$ICON_DIR"/boltcontest-{not1mm.png,renfield.png,renfield.svg,boltcluster.png}
   command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$APPS_DIR" || true
   echo "Snelkoppelingen verwijderd."
   exit 0
@@ -88,16 +88,21 @@ mkdir -p "$APPS_DIR" "$ICON_DIR" "$BIN_DIR"
 ICON_BS="boltstation"
 if [[ -f "$DIR/frontend/boltstation.png" ]]; then cp "$DIR/frontend/boltstation.png" "$ICON_DIR/boltstation.png"
 elif [[ ! -f "$ICON_DIR/boltstation.png" ]]; then ICON_BS="radio"; fi
-ICON_N1="audio-input-microphone"
-if [[ -n "$N1" ]]; then
-  f="$(dirname "$N1")/_internal/not1mm/data/k6gte.not1mm-128.png"
-  [[ -f "$f" ]] && cp "$f" "$ICON_DIR/boltcontest-not1mm.png" && ICON_N1="$ICON_DIR/boltcontest-not1mm.png"
-fi
-ICON_RF="utilities-terminal"
-if [[ -n "$RF" && -f "$(dirname "$RF")/renfield.svg" ]]; then
-  cp "$(dirname "$RF")/renfield.svg" "$ICON_DIR/boltcontest-renfield.svg"; ICON_RF="$ICON_DIR/boltcontest-renfield.svg"
-fi
-ICON_BC="network-wireless"
+# app_icon <app> <programma> <terugval> <bestand>...: eerste gevonden bestand in de programmamap
+app_icon() {
+  local app="$1" dir f; dir="$(dirname "$2")"
+  if [[ -n "$2" ]]; then
+    for f in "${@:4}"; do
+      [[ -f "$dir/$f" ]] || continue
+      cp "$dir/$f" "$ICON_DIR/boltcontest-$app.${f##*.}"; echo "$ICON_DIR/boltcontest-$app.${f##*.}"; return
+    done
+  fi
+  echo "$3"
+}
+# de laatste bestanden horen bij oudere pakketten, van voor de eigen iconen
+ICON_N1="$(app_icon not1mm "$N1" audio-input-microphone not1mm-plus.png _internal/not1mm/data/k6gte.not1mm-128.png)"
+ICON_RF="$(app_icon renfield "$RF" utilities-terminal renfield-plus.png renfield.svg)"
+ICON_BC="$(app_icon boltcluster "$BC" network-wireless boltcluster.png)"
 
 # ── hulpscripts ───────────────────────────────────────────────────────────
 # Renfield is een terminalprogramma. "Terminal=true" in een .desktop-bestand werkt niet op elke
