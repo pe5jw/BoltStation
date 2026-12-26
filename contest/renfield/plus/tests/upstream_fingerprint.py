@@ -23,6 +23,7 @@ APPLICATION_RELIED_ON = [
     "update_contest_window",
     "update_operators_window",
     "send_pulse",
+    "send_contest_request",
 ]
 # Widgets die PlusApplication rechtstreeks met vooraf berekende cijfers voedt.
 WIDGETS_RELIED_ON = {

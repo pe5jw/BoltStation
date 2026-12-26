@@ -81,7 +81,37 @@ letters; maak die in BoltStation met *DVK → Letters en cijfers maken*. Voorbee
    Renfield-plus maakt de database leeg.
 
 Komt er niets aan, kijk dan naar de firewall. De programma's praten via multicast (239.1.1.1, UDP 2239), en dat gaat
-niet over een VPN of een gastnetwerk.
+niet over een VPN of een gastnetwerk. Voor een station op afstand is er de volgende paragraaf.
+
+### Stations via een VPN
+
+Een station op afstand belt met TCP in bij Renfield-plus. De stations op het eigen netwerk blijven op multicast; dat
+kan door elkaar.
+
+1. **Op de Renfield-pc:** druk op `v` (of start met `--vpn`). Renfield-plus onthoudt dit. Vraagt Windows of het
+   programma door de firewall mag, sta dat dan toe. Er is geen lijst met IP-adressen nodig.
+2. **Op het station:** vul bij *File → Configuration Settings → Group* bij **Multicast Group** het IP-adres van de
+   Renfield-pc in, laat de poort op 2239 staan en zet **Connect to server** aan.
+3. Het servericoon wordt groen. Renfield-plus meldt welk station er verbonden is en zet de namen bovenin.
+
+Welk adres je invult, hangt af van de VPN:
+
+| Verbinding | Adres op het station |
+|---|---|
+| Tailscale op de Renfield-pc | het 100.x-adres van die pc |
+| Tailscale via een router (subnet router) | het gewone LAN-adres van de Renfield-pc, bv. 192.168.8.x |
+| Bolttunnel | `127.0.0.1` |
+
+- **Via een router:** op een Linux-station moet je één keer `sudo tailscale set --accept-routes` doen. Het netwerk
+  waar het station staat, mag niet dezelfde adressen gebruiken als het netwerk van Renfield.
+- **Bolttunnel:** zet in `start-server.bat` `Renfield:2239` bij `SERVER_TUNNELS` en `Renfield:2239:2239` bij
+  `CLIENT_TUNNELS`. Draait de Bolttunnel-server op een andere pc dan Renfield-plus, gebruik dan
+  `Renfield:2239:<IP van de Renfield-pc>:2239`. Geef elk station een eigen `HOSTNAME`.
+- **Computernaam:** geef elke pc een eigen naam. Renfield-plus herkent stations daaraan, niet aan het IP-adres.
+- **Valt de verbinding weg:** log gewoon door. Not1MM-plus belt vanzelf opnieuw in en stuurt na wat ontbreekt.
+- **Beveiliging:** Renfield-plus neemt alleen verbindingen aan van eigen netwerken en VPN's. Er is geen wachtwoord en
+  de versleuteling komt van de VPN, dus zet poort 2239 in je router nooit open naar internet.
+- Dit werkt alleen met Not1MM-plus en Renfield-plus. Het originele Not1MM kan op het eigen netwerk gewoon meedoen.
 
 ### Tijdens de contest
 
@@ -98,6 +128,7 @@ niet over een VPN of een gastnetwerk.
 | Toets | Wat |
 |---|---|
 | `m` | Contest-monitor aan of uit |
+| `v` | Stations via een VPN toelaten of niet |
 | `c` | Cabrillo opslaan, om in te sturen |
 | `a` | ADIF opslaan, voor je logboek en analyse |
 | `i` | ADIF van N1MM inlezen: vult gemiste QSO's aan |

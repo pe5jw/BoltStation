@@ -99,6 +99,7 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N20 | De N1MM-pakketten (XML) maakt Not1MM met eigen code in plaats van met het pakket dicttoxml. De inhoud is hetzelfde. Reden: dicttoxml valt onder GPL versie 2 en mag niet samen met PyQt6 (GPL versie 3) in één programma. |
 | N21 | Met flrig of rigctld wacht het venster niet meer op de radio. Stond het radioprogramma uit, dan stond Not1MM op Windows seconden stil bij het starten, bij F1, bij Esc en bij het veranderen van de CW-snelheid. Verbinden en opdrachten geven gebeurt nu op de achtergrond, in volgorde; Esc gaat voor. Een macro die de radio na 3 seconden nog niet heeft, wordt niet alsnog uitgezonden. Zonder verbinding klopt het radiolampje nu, en kun je frequentie en mode met de hand intypen. Het VFO-venster gebruikt dezelfde verbinding als het hoofdvenster. |
 | N22 | Not1MM zoekt een draaiende BoltStation op de achtergrond. Op Windows kon dat het venster bij het starten en bij elke operatorwissel seconden ophouden. Wie geen BoltStation heeft, krijgt bij de eerste start ook geen vraag meer over spraakbestanden; komt BoltStation of BoltVoice er later bij, dan vindt Not1MM het vanzelf. Zelf een map kiezen, of de spraakbestanden uitzetten, kan met *File → BoltStation voice folder…*. |
+| N23 | Verbinden met Renfield-plus via een VPN. Staat bij *Multicast Group* een gewoon IP-adres (of een computernaam) in plaats van 239.1.1.1, dan belt Not1MM via TCP in bij die pc. Valt de verbinding weg, dan logt Not1MM door, belt vanzelf opnieuw in en stuurt meteen wat nog niet bevestigd was. *Interface IP* werkt nu ook echt: multicast gaat via die netwerkkaart. |
 
 ## Renfield (multi-op)
 
@@ -128,8 +129,9 @@ gewoon en verbindt zodra het er is.
   onderin). Zonder `--monitor` start hij dan op poort 8100, ook bereikbaar op het LAN.
 - `renfield-plus.exe --demo` — de monitor met een nagespeelde PACC in CW en SSB (drie werkplekken, live QSO's erbij)
   op `http://localhost:8100`. Gebruikt een eigen map `data-demo`; je echte log blijft onaangeroerd.
-- De Not1MM-stations en Renfield moeten op hetzelfde LAN zitten (multicast 239.1.1.1). Het webscherm
-  kan wel via het tailnet.
+- `renfield-plus.exe --vpn` (of de toets `v`) — laat ook Not1MM-plus-stations via een VPN toe, met TCP-poort 2239.
+  Stations op hetzelfde LAN blijven gewoon multicast (239.1.1.1) gebruiken. Instellen: zie *Stations via een VPN* in de
+  [handleiding](https://github.com/pe5jw/BoltStation/blob/main/docs/handleiding/contest.md).
 
 Dit is **renfield-plus**: het originele Renfield met een veiligere verwerking erbovenop.
 - Een QSO wordt pas bevestigd als het echt is opgeslagen; anders stuurt Not1MM het vanzelf opnieuw.
