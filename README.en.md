@@ -152,9 +152,10 @@ in between, new builds appear under the tags `contest-v…` on the
   text to speech (DVK → Make letters and digits).
   When the operator changes (Ctrl+O or `OPON`), that operator's recordings are used. Serial numbers from the
   server usually arrive within 0.2 seconds, and the window never waits for the network.
-- **Renfield-plus** collects the QSOs of all Not1MM stations on the LAN, hands out serial numbers and makes one
+- **Renfield-plus** collects the QSOs of all Not1MM stations on the LAN or through a VPN, hands out serial numbers and makes one
   Cabrillo (with transmitter numbers where the contest asks for them) and one ADIF with the operator per QSO.
-  `renfield-plus --web 0.0.0.0 8000` turns it into a web page (also via your tailnet).
+  `renfield-plus --web 0.0.0.0 8000` turns it into a web page (also via your tailnet). If the server or the network drops,
+  you keep logging and the missed QSOs are sent later by themselves.
 - **Contest monitor** (`renfield-plus --monitor 0.0.0.0 8100`, or the `m` key): world map with live grayline, score,
   rate per station and operator, and an analysis page that recalculates the running log every 5 seconds. With `--n1mm`
   the monitor also works for a team that uses [N1MM Logger+](contest/renfield/N1MM-KOPPELEN.en.md).
@@ -190,7 +191,8 @@ cluster/skimmer on your LAN and filters by:
 - skimmer SNR;
 - spotters near you.
 
-BoltCluster is itself a telnet cluster too (port 7373), so Not1MM and other loggers get the same filtered spots.
+BoltCluster is itself a telnet cluster too (port 7373), so Not1MM and other loggers get the same filtered spots. With several stations,
+one [central BoltCluster](contest/boltcluster/LEES-MIJ.en.md#several-stations-central-and-local) fetches the spots for all PCs.
 
 You set it up in the browser (http://127.0.0.1:8075). All sources are off by default: BoltCluster
 only connects to the servers you enter yourself. You choose clusters from a list sorted by distance from your locator, with the most stable nearby nodes recommended. **Update list** fetches that list from AD1C (dxcluster.info); BoltCluster then tests from your own PC which nearby clusters answer.

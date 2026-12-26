@@ -16,6 +16,9 @@ Pak de zips uit in één map, naast of in de BoltStation-map. Alles wat een prog
 Het script `snelkoppelingen` maakt snelkoppelingen. Het zit in het pakket van BoltStation, Not1MM-plus en Renfield-plus. **Contest starten** opent BoltStation,
 BoltCluster en Not1MM-plus in één keer.
 
+De iconen herken je zo: Not1MM-plus heeft groene logregels achter de bliksem, Renfield-plus rode vleermuisvleugels en
+BoltCluster een blauwe ring van spots.
+
 ## 2. Not1MM-plus instellen
 
 1. Start eerst BoltStation, daarna Not1MM-plus. Vul je stationsgegevens in, ook je adres: sommige contesten
@@ -82,7 +85,7 @@ letters; maak die in BoltStation met *DVK → Letters en cijfers maken*. Voorbee
 6. Maak een paar proef-QSO's op elke pc en kijk of ze in Renfield-plus verschijnen. Wis ze voor de contest: `R` in
    Renfield-plus maakt de database leeg.
 
-Komt er niets aan, kijk dan naar de firewall. De programma's praten via multicast (239.1.1.1, UDP 2239), en dat gaat
+Komt er niets aan, kijk dan naar de firewall. Op Windows zet `firewall-renfield.cmd` in de map van Renfield-plus die goed. De programma's praten via multicast (239.1.1.1, UDP 2239), en dat gaat
 niet over een VPN of een gastnetwerk. Voor een station op afstand is er de volgende paragraaf.
 
 ### Stations via een VPN
@@ -117,6 +120,12 @@ Welk adres je invult, hangt af van de VPN:
 - **Beveiliging:** Renfield-plus neemt alleen verbindingen aan van eigen netwerken en VPN's. Er is geen wachtwoord en
   de versleuteling komt van de VPN, dus zet poort 2239 in je router nooit open naar internet.
 - Dit werkt alleen met Not1MM-plus en Renfield-plus. Het originele Not1MM kan op het eigen netwerk gewoon meedoen.
+
+### Dezelfde spots op elke pc
+
+Laat één BoltCluster de spots van internet halen en start op elke logger-pc een eigen BoltCluster die alleen naar die ene
+kijkt. Dan is er één verbinding met internet, en houdt iedere operator eigen filters en spots in het spectrum. Zo stel je het in:
+[BoltCluster, centraal en lokaal](https://github.com/pe5jw/BoltStation/blob/main/contest/boltcluster/LEES-MIJ.md#meer-stations-centraal-en-lokaal).
 
 ### Tijdens de contest
 
@@ -198,6 +207,7 @@ in. De uitslag van de organisatie telt.
 | Radiolampje rood (flrig of rigctld) | Draait dat programma, en kloppen adres en poort op het tabblad *CAT*? |
 | Volgnummer blijft uit | Staat *Connect to server* aan, is er één master, en is de categorie MULTI-OP? |
 | Score in Renfield-plus blijft 0 | Is de master-pc verbonden en staat daar de juiste contest open? |
+| Station via een VPN verbindt niet | Staat `v` aan in Renfield-plus, laat de firewall TCP 2239 door, en staat bij *Multicast Group* het juiste adres? |
 | Er lijkt iets mis met Renfield-plus | `renfield-plus --origineel` start het ongewijzigde Renfield op dezelfde data. Logbestand: `data\renfield_plus.log` |
 
 Meld problemen bij [BoltStation](https://github.com/pe5jw/BoltStation/issues), niet bij K6GTE.

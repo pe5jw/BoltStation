@@ -16,6 +16,9 @@ Unpack the zips in one folder, next to or inside the BoltStation folder. Everyth
 The script `snelkoppelingen` (Dutch for shortcuts) makes shortcuts. It is in the packages of BoltStation, Not1MM-plus and Renfield-plus. **Contest starten** (start contest) opens BoltStation,
 BoltCluster and Not1MM-plus in one go.
 
+You recognise the icons like this: Not1MM-plus has green log lines behind the lightning bolt, Renfield-plus red bat wings and
+BoltCluster a blue ring of spots.
+
 ## 2. Setting up Not1MM-plus
 
 1. Start BoltStation first, then Not1MM-plus. Enter your station details, including your address: some contests
@@ -81,8 +84,47 @@ letters; make those in BoltStation with *DVK → Make letters and digits*. Examp
 6. Make a few test QSOs on every PC and see whether they appear in Renfield-plus. Delete them before the contest: `R` in
    Renfield-plus empties the database.
 
-If nothing arrives, check the firewall. The programs talk over multicast (239.1.1.1, UDP 2239), and that does not
-pass through a VPN or a guest network.
+If nothing arrives, check the firewall. On Windows, `firewall-renfield.cmd` in the Renfield-plus folder sets it up. The programs talk over multicast (239.1.1.1, UDP 2239), and that does not
+pass through a VPN or a guest network. For a remote station, see the next section.
+
+### Stations through a VPN
+
+A remote station dials in to Renfield-plus over TCP. The stations in your own network stay on multicast; you can
+mix the two.
+
+1. **On the Renfield PC:** press `v` (or start with `--vpn`). Renfield-plus remembers this. You do not need a list of
+   IP addresses. The firewall must let TCP port 2239 through:
+   - `install.ps1 -Renfield` checks that on Windows and adds the rule itself.
+   - If you unpacked the zip, double-click `firewall-renfield.cmd` in the Renfield-plus folder.
+   - On Linux with ufw: `sudo ufw allow 2239/tcp`. Without a firewall you do not need to do anything.
+2. **On the station:** at *File → Configuration Settings → Group*, enter the IP address of the Renfield PC at
+   **Multicast Group**, leave the port at 2239 and switch on **Connect to server**.
+3. The server icon turns green. Renfield-plus reports which station has connected and puts the names at the top.
+
+Which address you enter depends on the VPN:
+
+| Connection | Address on the station |
+|---|---|
+| Tailscale on the Renfield PC | the 100.x address of that PC |
+| Tailscale through a router (subnet router) | the ordinary LAN address of the Renfield PC, e.g. 192.168.8.x |
+| Bolttunnel | `127.0.0.1` |
+
+- **Through a router:** on a Linux station you must run `sudo tailscale set --accept-routes` once. The network
+  where the station is must not use the same addresses as the Renfield network.
+- **Bolttunnel:** in `start-server.bat`, put `Renfield:2239` at `SERVER_TUNNELS` and `Renfield:2239:2239` at
+  `CLIENT_TUNNELS`. If the Bolttunnel server runs on another PC than Renfield-plus, use
+  `Renfield:2239:<IP of the Renfield PC>:2239`. Give each station its own `HOSTNAME`.
+- **Computer name:** give each PC its own name. Renfield-plus recognises stations by that, not by the IP address.
+- **If the connection drops:** just keep logging. Not1MM-plus dials in again by itself and sends what is missing.
+- **Security:** Renfield-plus only accepts connections from your own networks and VPNs. There is no password and
+  the encryption comes from the VPN, so never open port 2239 to the internet in your router.
+- This only works with Not1MM-plus and Renfield-plus. The original Not1MM can simply take part in your own network.
+
+### The same spots on every PC
+
+Let one BoltCluster fetch the spots from the internet, and on every logging PC start a BoltCluster that only looks at that
+one. Then there is one connection to the internet, and every operator keeps their own filters and spots in the spectrum. How to set it up:
+[BoltCluster, central and local](https://github.com/pe5jw/BoltStation/blob/main/contest/boltcluster/LEES-MIJ.en.md#several-stations-central-and-local).
 
 ### During the contest
 
@@ -104,6 +146,7 @@ pass through a VPN or a guest network.
 | Key | What |
 |---|---|
 | `m` | Contest monitor on or off |
+| `v` | Let in stations through a VPN or not |
 | `c` | Save Cabrillo, for submitting |
 | `a` | Save ADIF, for your logbook and analysis |
 | `i` | Import ADIF from N1MM: adds missed QSOs |
@@ -163,6 +206,7 @@ included. The organiser's result is what counts.
 | Radio lamp red (flrig or rigctld) | Is that program running, and are address and port right on the *CAT* tab? |
 | No serial number arrives | Is *Connect to server* on, is there one master, and is the category MULTI-OP? |
 | Score in Renfield-plus stays 0 | Is the master PC connected and is the right contest open there? |
+| Station through a VPN does not connect | Is `v` on in Renfield-plus, does the firewall let TCP 2239 through, and is the right address at *Multicast Group*? |
 | Something seems wrong with Renfield-plus | `renfield-plus --origineel` starts the unmodified Renfield on the same data. Log file: `data\renfield_plus.log` |
 
 Report problems to [BoltStation](https://github.com/pe5jw/BoltStation/issues), not to K6GTE.

@@ -101,6 +101,7 @@ What was changed in Not1MM (the `.diff` files are in the folder):
 | N20 | Not1MM makes the N1MM packets (XML) with its own code instead of the package dicttoxml. The content is the same. Reason: dicttoxml falls under GPL version 2 and may not be combined with PyQt6 (GPL version 3) in one program. |
 | N21 | With flrig or rigctld the window no longer waits for the radio. If the radio program was not running, Not1MM on Windows stood still for seconds at the start, at F1, at Esc and when changing the CW speed. Connecting and giving commands now happens in the background, in order; Esc goes first. A macro that the radio does not have after 3 seconds is not transmitted later. Without a connection the radio lamp is now right, and you can type frequency and mode by hand. The VFO window uses the same connection as the main window. |
 | N22 | Not1MM searches for a running BoltStation in the background. On Windows that could hold up the window for seconds at the start and at every operator change. If you do not have BoltStation, you no longer get a question about voice files at the first start; if BoltStation or BoltVoice is added later, Not1MM finds it automatically. You can choose a folder yourself, or switch the voice files off, with *File → BoltStation voice folder…*. |
+| N23 | Connecting to Renfield-plus through a VPN. If *Multicast Group* contains an ordinary IP address (or a computer name) instead of 239.1.1.1, Not1MM dials in to that PC over TCP. If the connection drops, Not1MM keeps logging, dials in again by itself and immediately sends what was not confirmed yet. *Interface IP* now really works too: multicast goes through that network card. |
 | N24 | Outages and corrections in multi-op. QSOs that Renfield has not confirmed are sent automatically as soon as Renfield is back, even if Not1MM was started again in the meantime; this covers the last four days, for an older log there is still *Misc → Debug → Mark Contacts Dirty*. Without a serial number from Renfield, Not1MM no longer logs an empty number: after 3 seconds it asks you to fill in a number yourself, and that number goes on the air too. If you change a callsign in the log, the country, continent, WPX prefix, zone and points are worked out again, except what you change yourself or received; Renfield gets it too. The cloud now always turns red when Renfield is gone, not only during auto CQ. |
 
 ## Renfield (multi-op)
@@ -109,6 +110,8 @@ Renfield-plus is only needed on one PC: the master or a server. That is why `ins
 with `-Renfield` (e.g. `.\scripts\install.ps1 -ContestOnly -Renfield`); updating also needs `-Renfield`.
 If you want only Renfield-plus on a PC, e.g. as a monitor for N1MM: `.\scripts\install.ps1 -RenfieldOnly`.
 The other operator PCs only need Not1MM-plus.
+On Windows, `-Renfield` also sets up the firewall. From the zip you do that with `firewall-renfield.cmd`; Windows then asks for
+permission. The rule only covers your own networks and VPNs.
 
 - `renfield-plus.exe` — the screen in a terminal window.
 - `renfield-plus.exe --web 0.0.0.0 8000` — the same screen as a web page, for everyone on the LAN (and from
@@ -127,8 +130,9 @@ The other operator PCs only need Not1MM-plus.
   at the bottom). Without `--monitor` it then starts on port 8100, also reachable on the LAN.
 - `renfield-plus.exe --demo` — the monitor with a replayed PACC in CW and SSB (three stations, live QSOs added)
   at `http://localhost:8100`. Uses its own folder `data-demo`; your real log is not touched.
-- The Not1MM stations and Renfield must be on the same LAN (multicast 239.1.1.1). The web screen
-  does work over the tailnet.
+- `renfield-plus.exe --vpn` (or the `v` key) — also lets in Not1MM-plus stations through a VPN, on TCP port 2239.
+  Stations on the same LAN simply keep using multicast (239.1.1.1). Setting up: see *Stations through a VPN* in the
+  [manual](https://github.com/pe5jw/BoltStation/blob/main/docs/handleiding/contest.en.md).
 
 After a restart Renfield-plus continues with the contest that was running, if the last QSO is no more than four days old.
 If the same contest still has QSOs from an earlier year, it reports that they count too. Without a network it simply

@@ -152,9 +152,10 @@ zwischendurch erscheinen neue Builds unter den Tags `contest-v…` auf der
   Text zu Sprache (DVK → Buchstaben und Ziffern erstellen).
   Bei einem Operatorwechsel (Strg+O oder `OPON`) wechseln die Sprachaufnahmen mit. Laufende Nummern vom
   Server kommen meist innerhalb von 0,2 Sekunden, und das Fenster wartet nie auf das Netzwerk.
-- **Renfield-plus** sammelt die QSOs aller Not1MM-Stationen im LAN, vergibt laufende Nummern und erstellt eine
+- **Renfield-plus** sammelt die QSOs aller Not1MM-Stationen im LAN oder über ein VPN, vergibt laufende Nummern und erstellt eine
   Cabrillo-Datei (mit Sendernummern, wo der Contest das verlangt) und eine ADIF-Datei mit dem Operator je QSO.
-  `renfield-plus --web 0.0.0.0 8000` macht daraus eine Webseite (auch über dein Tailnet).
+  `renfield-plus --web 0.0.0.0 8000` macht daraus eine Webseite (auch über dein Tailnet). Fällt der Server oder das Netzwerk weg,
+  loggst du weiter, und die verpassten QSOs gehen später von selbst mit.
 - **Contest-Monitor** (`renfield-plus --monitor 0.0.0.0 8100`, oder die Taste `m`): Weltkarte mit Live-Grayline, Punktestand,
   Rate je Arbeitsplatz und Operator, und eine Analyseseite, die das laufende Log alle 5 Sekunden durchrechnet. Mit `--n1mm`
   funktioniert der Monitor auch bei einem Team, das [N1MM Logger+](contest/renfield/N1MM-KOPPELEN.de.md) benutzt.
@@ -190,7 +191,8 @@ Cluster/Skimmer in deinem LAN und filtert nach:
 - Skimmer-SNR;
 - Spottern in deiner Nähe.
 
-BoltCluster ist selbst auch ein Telnet-Cluster (Port 7373), sodass Not1MM und andere Logger dieselben gefilterten Spots bekommen.
+BoltCluster ist selbst auch ein Telnet-Cluster (Port 7373), sodass Not1MM und andere Logger dieselben gefilterten Spots bekommen. Bei mehreren Stationen holt
+ein [zentraler BoltCluster](contest/boltcluster/LEES-MIJ.de.md#mehrere-stationen-zentral-und-lokal) die Spots für alle PCs.
 
 Einstellen geht im Browser (http://127.0.0.1:8075). Alle Quellen sind standardmäßig aus: BoltCluster
 verbindet sich nur mit den Servern, die du selbst einträgst. Cluster wählst du aus einer Liste nach Entfernung von deinem Locator, mit den stabilsten Knoten in der Nähe als Empfehlung. Diese Liste holst du mit **Liste aktualisieren** bei AD1C (dxcluster.info); danach testet BoltCluster von deinem eigenen PC aus, welche Cluster in der Nähe antworten.

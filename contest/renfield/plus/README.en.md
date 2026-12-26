@@ -131,6 +131,13 @@ imitates an N1MM network. Code in `n1mm.py` and `n1mm_sim.py`; setting up N1MM:
 [`../N1MM-KOPPELEN.en.md`](../N1MM-KOPPELEN.en.md). Contacts from `--n1mm-test` are recognisable by their ID and are
 deleted as soon as the real N1MM sends something, and at every start.
 
+### Stations through a VPN
+
+`stations.py` is a TCP server next to the multicast (`v` key, `--vpn [port]` or `RENFIELD_VPN`; off by default). A remote
+Not1MM-plus (patch N23) dials in, announces itself with `HELLO` and then sends the same JSON packets, one per
+line. Answers go to the multicast and to the station that asked; chat goes both ways. A station that is silent for
+35 seconds is gone. Only private and tailnet addresses get in.
+
 ### Restart and network
 
 `resume.py` stores the running contest in `last_contest.json` and restores it at the next start (last QSO
@@ -177,6 +184,7 @@ ruff check contest/renfield/plus
 | `test_resume_network.py` | Contest back after a restart, warning about old QSOs, test QSOs, starting without a network |
 | `test_monitor.py` | Contest monitor: data, pages, map and operators |
 | `test_adif.py` | ADIF export: fields, exchange per contest, transmitter number, points for a dupe |
+| `test_stations.py` | Stations over TCP: announcing, answers, chat, dialling in again, refusing, together with the multicast |
 | `test_integration.py` | The real app without a screen, via multicast: NEWDB, POST, ISDUPE, CONTACTCHANGED, GET_SN, DELETE (skipped without multicast) |
 | `test_upstream_drift.py` | Warns when upstream changes something we rely on |
 | `scripts/bench_fase2.py` | Measurement: 1,000 QSOs in 10 s on a log of 50,000 |
