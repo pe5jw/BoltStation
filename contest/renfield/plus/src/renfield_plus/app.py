@@ -116,6 +116,7 @@ class PlusApplication(Application):
         self._scores_again = False
         self.monitor_scores: tuple | None = None  # (punten, mults, score) voor de contest-monitor
         self.monitor = None
+        self.n1mm = None  # ontvanger voor de UDP-broadcast van N1MM Logger+
 
     def on_mount(self) -> None:
         """Titel "Renfield-plus" (Textual roept ook de on_mount van het origineel aan,
@@ -125,9 +126,12 @@ class PlusApplication(Application):
         self.start_monitor()
         if os.environ.get("RENFIELD_DEMO"):
             self.start_demo()
+        self.start_n1mm()
 
     def on_unmount(self) -> None:
         self._plus_stop.set()
+        if self.n1mm is not None:
+            self.n1mm.stop()
         if self.monitor is not None:
             self.monitor.stop()
 
@@ -141,6 +145,33 @@ class PlusApplication(Application):
 
         count = Demo(feed, self._plus_stop).start(self.database)
         self.log_info(f"DEMO: {count} QSO's van een nagespeelde PACC (CW en SSB); er komen live QSO's bij.")
+
+    def start_n1mm(self, spec: str | None = None) -> None:
+        """Meeluisteren op een N1MM Logger+-netwerk als RENFIELD_N1MM="host:poort" gezet is."""
+        from renfield_plus.n1mm import DEFAULT_PORT, N1MMListener  # pylint: disable=import-outside-toplevel
+
+        spec = spec if spec is not None else os.environ.get("RENFIELD_N1MM", "")
+        if not spec or self.n1mm is not None:
+            return
+        host, _, port = spec.rpartition(":")
+        try:
+            port_nr = int(port)
+        except ValueError:
+            host, port_nr = spec, DEFAULT_PORT
+        host = host or "0.0.0.0"
+
+        def feed(payload: bytes) -> None:
+            try:
+                self.inbox.put_nowait(payload)
+            except queue.Full:
+                self.dropped += 1
+
+        listener = N1MMListener(self, host, port_nr, feed=feed, stop=self._plus_stop).start()
+        if listener.error:
+            self.log_info(listener.error)
+            return
+        self.n1mm = listener
+        self.log_info(f"N1MM: luistert op UDP {host}:{port_nr} naar de broadcast van N1MM Logger+ (contacten en radio).")
 
     def action_save_adif(self) -> None:
         """Toets a: het log van alle werkplekken als ADIF, voor analyse en andere logprogramma's."""

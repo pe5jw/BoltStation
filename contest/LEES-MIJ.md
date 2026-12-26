@@ -105,6 +105,8 @@ De andere operator-pc's hebben alleen Not1MM-plus nodig.
   met `--web` (bv. `--web 0.0.0.0 8000 --monitor 0.0.0.0 8100`).
   Met de knoppen bij *Tonen* (bovenin) zet je elk venster aan of uit. `http://<pc>:8100/kaart` toont alleen de
   kaart, schermvullend (handig voor een tweede scherm).
+- `renfield-plus.exe --n1mm --monitor 0.0.0.0 8100` — luistert mee op een **N1MM Logger+**-netwerk (UDP-broadcast
+  van N1MM) en toont dat in de monitor. Instellen in N1MM en testen: [renfield/N1MM-KOPPELEN.md](renfield/N1MM-KOPPELEN.md).
 - De monitor kun je ook in het Renfield-scherm aan- en uitzetten met de toets `m` (of klik op *Monitor aan/uit*
   onderin). Zonder `--monitor` start hij dan op poort 8100, ook bereikbaar op het LAN.
 - `renfield-plus.exe --demo` — de monitor met een nagespeelde PACC in CW en SSB (drie werkplekken, live QSO's erbij)

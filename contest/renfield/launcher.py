@@ -12,6 +12,12 @@
   renfield-plus --demo [--monitor ...]
                       nagespeelde PACC (CW+SSB) met live QSO's, om de monitor te bekijken.
                       Eigen datamap (data-demo), het echte log blijft onaangeroerd.
+  renfield-plus --n1mm [host] [poort] [--monitor ...]
+                      luister mee op een N1MM Logger+-netwerk (UDP-broadcast van N1MM,
+                      standaard 0.0.0.0 12060) en start de contest-monitor erbij.
+                      Instellen in N1MM: zie contest/renfield/N1MM-KOPPELEN.md.
+  renfield-plus --n1mm-test [host] [poort]
+                      stuurt nagespeelde N1MM-pakketten (standaard naar 127.0.0.1 12060).
 """
 
 import os
@@ -44,8 +50,35 @@ def _take_monitor(args: list[str]) -> list[str]:
     return args[:i] + rest
 
 
+def _take_n1mm(args: list[str]) -> list[str]:
+    """Haal ``--n1mm [host] [poort]`` uit de argumenten en zet RENFIELD_N1MM (plus de monitor)."""
+    if "--n1mm" not in args:
+        return args
+    i = args.index("--n1mm")
+    rest = args[i + 1 :]
+    host, port = "0.0.0.0", "12060"
+    if rest and not rest[0].startswith("--"):
+        if rest[0].isdigit():
+            port = rest.pop(0)
+        else:
+            host = rest.pop(0)
+            if rest and rest[0].isdigit():
+                port = rest.pop(0)
+    os.environ["RENFIELD_N1MM"] = f"{host}:{port}"
+    rest = args[:i] + rest
+    if "--monitor" not in rest:
+        rest.append("--monitor")
+    return rest
+
+
 def main() -> None:
     frozen = getattr(sys, "frozen", False)
+    if "--n1mm-test" in sys.argv:
+        from renfield_plus.n1mm_sim import main as simulate
+
+        simulate(sys.argv[sys.argv.index("--n1mm-test") + 1 :])
+        return
+    sys.argv[1:] = _take_n1mm(sys.argv[1:])
     if "--demo" in sys.argv:
         sys.argv.remove("--demo")
         base = Path(sys.executable).resolve().parent if frozen else Path.home() / ".renfield-plus"
