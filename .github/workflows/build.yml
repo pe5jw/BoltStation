@@ -22,6 +22,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # De firewall-knop (scripts/firewall-suite.ps1, ingebouwd in de app) met nagemaakte programma's
+      - name: Firewall-knop (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\Radio's\BoltStation"
+          $exes = "engine\publish\StationEngine.exe", "frontend\BoltStation.exe", "boltcluster\boltcluster.exe", "..\not1mm-plus\not1mm-plus.exe", "..\renfield-plus\renfield-plus.exe"
+          foreach ($e in $exes) { $p = Join-Path $d $e; New-Item -ItemType Directory -Force (Split-Path $p) | Out-Null; Copy-Item "$env:WINDIR\System32\ping.exe" $p }
+          New-Item -ItemType Directory -Force "$d\boltvoice\venv" | Out-Null
+          # aanroepen zoals de app: als blok via -EncodedCommand
+          $src = ((Get-Content scripts\firewall-suite.ps1) | Where-Object { $_.TrimStart() -notlike "#*" } | ForEach-Object { $_.Trim() }) -join "`n"
+          function Fw($extra) {
+            $c = "& {`n$src`n} -Dir '$($d.Replace("'", "''"))\frontend\..' -Json $extra"
+            $out = powershell -NoProfile -NonInteractive -EncodedCommand ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($c)))
+            Write-Host $out
+            ($out | Where-Object { $_ -like "{*" } | Select-Object -Last 1) | ConvertFrom-Json
+          }
+          function Tel($r, $state) { @($r.programs | Where-Object { $_.state -eq $state }).Count }
+          $r = Fw "-Status"; if ((Tel $r "closed") -ne 6) { throw "begin: niet 6 dicht" }
+          # wie de vraag van Windows wegklikte, heeft een blokkeerregel
+          $not1mm = [IO.Path]::GetFullPath((Join-Path $d "..\not1mm-plus\not1mm-plus.exe"))
+          New-NetFirewallRule -DisplayName "not1mm-plus.exe" -Direction Inbound -Action Block -Program $not1mm | Out-Null
+          $r = Fw "-Status"; if ((Tel $r "blocked") -ne 1) { throw "blokkade niet gezien" }
+          $r = Fw ""; if ((Tel $r "open") -ne 6) { throw "niet alles open" }
+          $r = Fw ""; if ((Tel $r "open") -ne 6) { throw "tweede keer niet alles open" }
+          foreach ($n in "ZeusSDR (HPSDR receive)", "Not1MM-plus (BoltContestSuite)", "BoltVoice (BoltContestSuite)") {
+            $rule = @(Get-NetFirewallRule -DisplayName $n)
+            if ($rule.Count -ne 1) { throw "$n : $($rule.Count) regels" }
+            Write-Host "$n vanaf: $(($rule[0] | Get-NetFirewallAddressFilter).RemoteAddress) poort: $(($rule[0] | Get-NetFirewallPortFilter).LocalPort)"
+          }
+          if ((Get-NetFirewallRule -DisplayName "Not1MM-plus (BoltContestSuite)" | Get-NetFirewallAddressFilter).RemoteAddress -contains "Any") { throw "Not1MM-plus staat te ruim open" }
+          exit 0
+
       - name: Engine ophalen (engine.lock) en patches toepassen
         shell: bash
         run: bash scripts/ci/fetch-engine.sh engine-src

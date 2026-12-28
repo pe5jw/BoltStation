@@ -14,6 +14,8 @@ import { isBypassed } from "../engine/wire";
 import { Panadapter } from "./Panadapter";
 import { BANDS, STEPS, tuneStep } from "../engine/tuning";
 import { AgcControls } from "./Agc";
+import { AnfButton, NbControls, nbChipLabel, NrControls, nrChipLabel, SnbButton } from "./Dsp";
+import { PsButton } from "./PureSignal";
 import { Slider } from "../ui/Slider";
 import { EngineDownBanner, FirewallBanner, LogDialog } from "./Diagnostics";
 
@@ -172,6 +174,7 @@ export function Trx() {
             <StepSelect />
           </div>
           <AgcControls />
+          <CompactGroups only={["nr", "nb"]} />
         </>
       ) : (
         null
@@ -318,7 +321,7 @@ function bandOf(hz: number): string | null {
   return b ? b.name : null;
 }
 
-type Group = "band" | "mode" | "filter" | "txfilter" | "agc" | "step";
+type Group = "band" | "mode" | "filter" | "txfilter" | "agc" | "step" | "nr" | "nb";
 const PIN_KEY = "boltstation.trxPinned";
 const loadPins = (): Group[] => {
   try {
@@ -329,8 +332,11 @@ const loadPins = (): Group[] => {
   }
 };
 
-/** Compacte indeling: één regel met de huidige keuzes; klik = keuzes eronder openklappen. */
-function CompactGroups({ lead }: { lead?: ReactNode }) {
+/**
+ * Compacte indeling: één regel met de huidige keuzes; klik = keuzes eronder openklappen.
+ * `only`: alleen deze knoppen (de uitgebreide indeling gebruikt dat voor NR en NB).
+ */
+function CompactGroups({ lead, only }: { lead?: ReactNode; only?: Group[] }) {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const step = useSignal(tuneStep);
@@ -364,7 +370,14 @@ function CompactGroups({ lead }: { lead?: ReactNode }) {
         ? `AGC Fixed · ${state?.agc?.fixedGainDb ?? 20} dB`
         : `AGC ${agc} · ${state?.agcTopDb ?? 90} dB${state?.autoAgcEnabled ? " auto" : ""}`,
     step: `${T("stap")} ${step >= 1000 ? `${step / 1000} kHz` : `${step} Hz`}`,
+    nr: nrChipLabel(state?.nr),
+    nb: nbChipLabel(state?.nr),
   };
+  // NR en NB lichten op als ze iets doen
+  const active = (g: Group) =>
+    g === "nr" ? (state?.nr?.nrMode ?? "Off") !== "Off" || !!state?.nr?.anfEnabled
+    : g === "nb" ? (state?.nr?.nbMode ?? "Off") !== "Off" || !!state?.nr?.snbEnabled
+    : false;
   const body = (g: Group) => {
     const pick = pins.includes(g) ? undefined : () => setOpen(null);
     switch (g) {
@@ -380,10 +393,14 @@ function CompactGroups({ lead }: { lead?: ReactNode }) {
         return <AgcControls />;
       case "step":
         return <StepButtons onPick={pick} />;
+      case "nr":
+        return <NrControls extra={<AnfButton />} />;
+      case "nb":
+        return <NbControls extra={<SnbButton />} />;
     }
   };
   const ssb = state?.mode === "USB" || state?.mode === "LSB";
-  const groups: Group[] = ssb ? ["band", "mode", "filter", "txfilter", "agc", "step"] : ["band", "mode", "filter", "agc", "step"];
+  const groups: Group[] = only ?? (ssb ? ["band", "mode", "filter", "txfilter", "agc", "step", "nr", "nb"] : ["band", "mode", "filter", "agc", "step", "nr", "nb"]);
   const shown = groups.filter((g) => pins.includes(g) || g === open);
   return (
     <div className="compact-groups" ref={ref}>
@@ -392,7 +409,7 @@ function CompactGroups({ lead }: { lead?: ReactNode }) {
         {groups.map((g) => (
           <button
             key={g}
-            className={`chip ${open === g ? "open" : ""} ${pins.includes(g) ? "pinned" : ""}`}
+            className={`chip ${active(g) ? "on" : ""} ${open === g ? "open" : ""} ${pins.includes(g) ? "pinned" : ""}`}
             onClick={() => (pins.includes(g) ? togglePin(g) : setOpen(open === g ? null : g))}
             title={pins.includes(g) ? T("Vastgezet; klik om los te maken") : T("Klik om te kiezen")}
           >
@@ -759,6 +776,7 @@ function AfControl() {
       >
         {T("MON")}
       </button>
+      <PsButton />
       {mon && (
         <Slider
           label={T("MON")}

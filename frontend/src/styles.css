@@ -570,3 +570,21 @@ button.ptt { min-width: 5em; touch-action: none; user-select: none; }
 .lat-live { color: var(--accent); font-size: 0.8em; }
 .lat-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em; }
 .lat-ctl > .dim { min-width: 5.5em; }
+
+/* PureSignal */
+.ps-label { min-width: 8em; color: var(--dim); }
+.ps-panel .slider-label { min-width: 12em; }
+.ps-meter { position: relative; width: 16em; max-width: 60vw; height: 0.9em; background: var(--inset); border: 1px solid var(--line); border-radius: 0.3em; overflow: hidden; }
+.ps-meter .bar { height: 100%; background: var(--accent); transition: width 0.08s; }
+.ps-meter .bar.good { background: var(--ok); }
+.ps-meter .zone { position: absolute; top: 0; bottom: 0; border: 1px solid var(--text); border-radius: 0.2em; box-sizing: border-box; }
+.ps-state { font-weight: 600; }
+.ps-state.ps-ok { color: var(--ok); }
+.ps-state.ps-bad { color: var(--bad); }
+.ps-state.ps-busy { color: var(--accent); }
+button.ps-btn.on.ps-ok { background: var(--ok); border-color: var(--ok); }
+button.ps-btn.on.ps-bad { background: var(--bad); border-color: var(--bad); }
+
+/* Windows-firewall */
+.fw-table { border-collapse: collapse; margin: 0.4em 0; }
+.fw-table td { padding: 0.15em 1em 0.15em 0; }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { digCenterOn, setDigCenter } from "../engine/centerview";
 import { DEFAULT_NR, type FilterPhase, passbandHz, type NbMode, type NrConfig, type NrMode } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
@@ -27,12 +28,60 @@ const NB_TITLE: Record<NbMode, string> = {
 const POST2 = { run: true, factor: 15, nlevel: 15, rate: 5, taper: 12 };
 const NR4 = { reduction: 10, smoothing: 0, whitening: 0, rescale: 2, postThr: -10 };
 
-export function DspControls() {
+function useNr() {
   const engine = useEngine();
   const state = useSignal(engine.state);
   const off = state?.status !== "Connected";
   const nr: NrConfig = { ...DEFAULT_NR, ...(state?.nr ?? {}) };
   const set = (p: Partial<NrConfig>) => engine.setNr(p);
+  return { state, off, nr, set };
+}
+
+/** Tekst op de NR- en NB-knop in het TRX-scherm. */
+export const nrChipLabel = (nr?: NrConfig | null) =>
+  (!nr || nr.nrMode === "Off" ? T("NR uit") : NR_LABEL[nr.nrMode]) + (nr?.anfEnabled ? " · ANF" : "");
+export const nbChipLabel = (nr?: NrConfig | null) =>
+  (!nr || nr.nbMode === "Off" ? T("NB uit") : NB_LABEL[nr.nbMode]) + (nr?.snbEnabled ? " · SNB" : "");
+
+/** Alles voor ontvangstruis: NR, NB, ANF en SNB (DSP-venster en Instellingen). */
+export function DspControls() {
+  const { off } = useNr();
+  return (
+    <div className="agc-full">
+      <NrControls />
+      <NbControls />
+      <div className="row wrap">
+        <AnfButton />
+        <SnbButton />
+      </div>
+      {off && <p className="dim small">{T("Verbind eerst met de radio.")}</p>}
+    </div>
+  );
+}
+
+export function AnfButton() {
+  const { off, nr, set } = useNr();
+  return (
+    <button disabled={off} className={nr.anfEnabled ? "on" : ""} title={T("Automatische notch: onderdrukt vaste tonen (draaggolven, fluittonen)")}
+      onClick={() => set({ anfEnabled: !nr.anfEnabled })}>
+      {T("ANF")}
+    </button>
+  );
+}
+
+export function SnbButton() {
+  const { off, nr, set } = useNr();
+  return (
+    <button disabled={off} className={nr.snbEnabled ? "on" : ""} title={T("Spectrale noise blanker: onderdrukt pulsstoring in het frequentiedomein")}
+      onClick={() => set({ snbEnabled: !nr.snbEnabled })}>
+      {T("SNB")}
+    </button>
+  );
+}
+
+/** Ruisonderdrukking: soort en de opties van de gekozen soort. `extra` komt achter de keuzeknoppen. */
+export function NrControls({ extra }: { extra?: ReactNode }) {
+  const { state, off, nr, set } = useNr();
 
   const modes: NrMode[] = ["Off", "Anr", "Emnr"];
   if (state?.wdspNr3RnnrAvailable && state?.nr3ModelName) modes.push("Rnnr");
@@ -47,6 +96,7 @@ export function DspControls() {
             {NR_LABEL[m]}
           </button>
         ))}
+        {extra}
       </div>
 
       {nr.nrMode === "Emnr" && (
@@ -124,6 +174,15 @@ export function DspControls() {
         </div>
       )}
 
+    </div>
+  );
+}
+
+/** Noise blanker: soort en drempel. `extra` komt achter de keuzeknoppen. */
+export function NbControls({ extra }: { extra?: ReactNode }) {
+  const { off, nr, set } = useNr();
+  return (
+    <div className="agc-full">
       <div className="row wrap">
         <span className="dim">{T("NB")}</span>
         {(["Off", "Nb1", "Nb2"] as NbMode[]).map((m) => (
@@ -131,22 +190,11 @@ export function DspControls() {
             {NB_LABEL[m]}
           </button>
         ))}
+        {extra}
       </div>
       <Slider label={T("NB-drempel")} min={0} max={100} value={Math.round(nr.nbThreshold)} reset={20} disabled={off || nr.nbMode === "Off"}
         title={T("Lager = gevoeliger (pakt meer pulsen, maar kan het signaal vervormen). Dubbelklik = 20")}
         onChange={(v) => set({ nbThreshold: v })} />
-
-      <div className="row wrap">
-        <button disabled={off} className={nr.anfEnabled ? "on" : ""} title={T("Automatische notch: onderdrukt vaste tonen (draaggolven, fluittonen)")}
-          onClick={() => set({ anfEnabled: !nr.anfEnabled })}>
-          {T("ANF")}
-        </button>
-        <button disabled={off} className={nr.snbEnabled ? "on" : ""} title={T("Spectrale noise blanker: onderdrukt pulsstoring in het frequentiedomein")}
-          onClick={() => set({ snbEnabled: !nr.snbEnabled })}>
-          {T("SNB")}
-        </button>
-      </div>
-      {off && <p className="dim small">{T("Verbind eerst met de radio.")}</p>}
     </div>
   );
 }

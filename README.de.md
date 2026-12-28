@@ -291,7 +291,7 @@ BoltStation/
 - [x] Infobereich und headless
 - [x] Releases mit kompletten Paketen
 - [x] Fortschritt anzeigen beim ersten Start und beim Neuaufbau der FFTW-Wisdom
-- [ ] PureSignal
+- [x] PureSignal
 - [x] Farbthemen (dunkel, Nacht, blau, hell, hoher Kontrast)
 - [x] Sprachwahl: Niederländisch, Englisch und Deutsch (ganze Oberfläche)
 - [x] CAT-Befehle, um die Makros (DVK, CW, RTTY) aus anderer Software zu starten (`PB1;`, `KY Text;`, `BSxx`)

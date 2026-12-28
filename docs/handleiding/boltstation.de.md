@@ -38,7 +38,8 @@ eine vollständige Sicherung.
 | Fenster skalieren | Ziehen; der Inhalt skaliert mit. Strg + Mausrad zoomt, Strg 0 setzt zurück |
 
 **Kompakt oder ausführlich.** Unter *Darstellung → Hauptfenster* wählst du, ob Band, Betriebsart, Filter, AGC und Schritt als eine
-Zeile zum Aufklappen dastehen oder immer sichtbar sind.
+Zeile zum Aufklappen dastehen oder immer sichtbar sind. Hinter *Schritt* stehen **NR** (mit ANF) und **NB** (mit SNB):
+Klicke darauf für dieselben Optionen wie unter *Einstellungen → DSP*. Der Knopf ist gelb, wenn etwas an ist.
 
 **Spektrummenü.** Unter dem Zahnrad (kompakt) oder neben dem Spektrum (ausführlich) stehen Zoom, Notch, Spots und:
 
@@ -55,6 +56,16 @@ prüft, wo du senden darfst.
 
 **MON** lässt dich beim Senden dein eigenes Sendeaudio hören, so wie es in die Luft geht. Daneben steht, wie viele
 Millisekunden Verzögerung zwischen deiner Stimme und dem Sender liegen.
+
+**PureSignal** macht dein Sendesignal sauberer: BoltStation misst es zurück und verzerrt es vor, damit weniger
+Splatter neben deinem Signal entsteht. Schalte es mit **PS** neben MON ein (nur, wenn du nicht sendest). Der Knopf wird
+grün, sobald es eine Korrektur gibt. Beim ersten Mal:
+
+1. Schließe eine Dummyload an oder wähle eine freie Frequenz, und stelle den Drive wie beim normalen Senden ein.
+2. Öffne *Einstellungen → PureSignal*, schalte PureSignal ein und starte den **Zweitontest**. Er sendet höchstens 20 Sekunden.
+3. Warte, bis *korrigiert* erscheint und der Balken *Rückkopplung* im umrandeten Feld steht. Danach sendest du wie gewohnt.
+
+Eine externe Endstufe wird nicht mitgemessen, außer du führst ein stark gedämpftes Signal davon zum Empfänger zurück.
 
 ## 3. Ton und Rauschen
 
@@ -150,6 +161,10 @@ Schalte unter **Einstellungen → Web** den Webzugang ein und wähle einen Zugan
 Netzwerk das Funkgerät bedienen und senden. Auf derselben Seite stehen die Adresse, ein QR-Code und die Schritte, um dem
 Zertifikat unter Windows, Android, iPhone und Linux zu vertrauen.
 
+**Windows-Firewall.** Auf derselben Seite stellt **alle Ports öffnen** die Firewall für alle Programme der Suite auf
+diesem PC ein: BoltStation, Not1MM-plus, Renfield-plus, BoltCluster und BoltVoice. Windows fragt einmal um Erlaubnis.
+Installierst du später ein weiteres Programm, klicke noch einmal. Dein Router ändert sich nicht.
+
 Hören, Senden, MIDI und Sprachspeicher funktionieren auch im Browser. Nur im Programm selbst: das
 Logbuch, WSJT-X, MIDI am PC und die CW-Taste.
 
@@ -159,6 +174,8 @@ Schließt du das TRX-Fenster, kann BoltStation im Infobereich weiterlaufen, soda
 
 | Was du siehst | Versuche |
 |---|---|
+| Webzugang oder eine andere Station kommt nicht herein (Windows) | *Einstellungen → Web → alle Ports öffnen* |
+| PureSignal bleibt bei *misst…* | Mehr Drive, oder *Erweitert → HW-Spitzenwert* knapp über den gemessenen Spitzenwert |
 | Kein Funkgerät gefunden | IP-Adresse eintragen und **Probe**. Steht dort *BELEGT*, benutzt ein anderes Programm das Funkgerät; mit **Übernehmen** beendest du das |
 | ADC übersteuert | *Hardware → LNA* niedriger, oder *auto* ein |
 | Ton verzerrt bei hoher Lautstärke | Lautstärke unter +30 dB und den **Leveler** ein |

@@ -38,7 +38,8 @@ a full backup.
 | Resize a window | Drag; the contents scale along. Ctrl + mouse wheel zooms, Ctrl 0 resets |
 
 **Compact or full.** At *Appearance → Main screen* you choose whether band, mode, filter, AGC and step are one
-line that you fold open, or are always visible.
+line that you fold open, or are always visible. After *step* you find **NR** (with ANF) and **NB** (with SNB):
+click them for the same options as at *Settings → DSP*. The button is yellow when something is on.
 
 **Spectrum menu.** Under the gear icon (compact) or next to the spectrum (full) you find zoom, notch, spots and:
 
@@ -55,6 +56,16 @@ checks where you may transmit.
 
 **MON** lets you hear your own transmit audio while transmitting, as it goes on the air. Next to it you see how many
 milliseconds of delay there are between your voice and the transmitter.
+
+**PureSignal** makes your transmit signal cleaner: BoltStation measures it and pre-distorts it, so there is less
+splatter beside your signal. Switch it on with **PS** next to MON (only while not transmitting). The button turns green
+once there is a correction. The first time:
+
+1. Connect a dummy load or choose a clear frequency, and set the drive as you normally transmit.
+2. Open *Settings → PureSignal*, switch PureSignal on and start the **two-tone test**. It transmits for at most 20 seconds.
+3. Wait until it says *correcting* and the *feedback* bar is inside the outlined box. Then transmit as usual.
+
+An external amplifier is not part of the measurement, unless you feed a strongly attenuated sample of it back to the receiver.
 
 ## 3. Audio and noise
 
@@ -150,6 +161,10 @@ Switch on web access at **Settings → Web** and choose an access code. Without 
 network can operate the radio and transmit. The same page shows the address, a QR code and the steps to
 trust the certificate on Windows, Android, iPhone and Linux.
 
+**Windows Firewall.** On the same page **open all ports** sets up the firewall for all programs of the suite on this PC:
+BoltStation, Not1MM-plus, Renfield-plus, BoltCluster and BoltVoice. Windows asks for permission once. If you install
+another program later, click it again. Your router does not change.
+
 Listening, transmitting, MIDI and voice memories also work in the browser. Only in the program itself: the
 logbook, WSJT-X, MIDI on the PC and the CW key.
 
@@ -159,6 +174,8 @@ When you close the TRX window, BoltStation can keep running in the system tray, 
 
 | What you see | Try |
 |---|---|
+| Web access or another station cannot get in (Windows) | *Settings → Web → open all ports* |
+| PureSignal stays at *measuring…* | More drive, or *Advanced → HW peak* slightly above the measured peak |
 | No radio found | Enter the IP address and **Probe**. If it says *IN USE*, another program is using the radio; **Take over** stops that |
 | ADC overload | Lower *Hardware → LNA*, or switch *auto* on |
 | Sound distorts at high volume | Volume below +30 dB and the **Leveler** on |

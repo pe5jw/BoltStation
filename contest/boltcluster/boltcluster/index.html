@@ -68,23 +68,6 @@
 </header>
 <main>
 <div>
-  <details class="fold" data-fold="station">
-    <summary><h2 data-t="Station en radio">Station en radio</h2><span class="sum small" id="sum-station"></span></summary>
-    <label><span data-t="Mijn roepnaam">Mijn roepnaam</span><input type="text" id="mycall" placeholder="PE5JW"></label>
-    <label><span data-t="Mijn locator">Mijn locator</span><input type="text" id="locator" placeholder="JO22"></label>
-    <label><span data-t="TCI van de radio">TCI van de radio</span><input type="text" id="tciurl"><input type="checkbox" id="tcion" title="aan"></label>
-    <p class="hint" data-t="Spots gaan als TCI spot: naar de radio (BoltStation, deskHPSDR, Thetis, ExpertSDR).">Spots gaan als TCI spot: naar de radio (BoltStation, deskHPSDR, Thetis, ExpertSDR).</p>
-  </details>
-
-  <details class="fold" data-fold="telnet">
-    <summary><h2 data-t="Telnet-cluster voor loggers">Telnet-cluster voor loggers</h2><span class="sum small" id="sum-telnet"></span></summary>
-    <label><span data-t="Telnet-cluster">Telnet-cluster</span><input type="checkbox" id="telon"> <span data-t="aan">aan</span>
-      <span class="dim" style="margin-left:1em" data-t="poort">poort</span><input type="number" id="telport" min="1" max="65535" style="width:6em"></label>
-    <label><span></span><input type="checkbox" id="tellan"><span data-t="ook voor andere pc's op het LAN">ook voor andere pc's op het LAN</span></label>
-    <div class="small" id="telstate"></div>
-    <p class="hint" data-t="Loggers zoals Not1MM of N1MM verbinden hiermee als met een gewoon DX-cluster en krijgen dezelfde spots als de radio. In Not1MM: cluster-server 127.0.0.1, poort zoals hierboven.">Loggers zoals Not1MM of N1MM verbinden hiermee als met een gewoon DX-cluster en krijgen dezelfde spots als de radio. In Not1MM: cluster-server 127.0.0.1, poort zoals hierboven.</p>
-  </details>
-
   <details class="fold" data-fold="filters" open>
     <summary><h2 data-t="Filters">Filters</h2><span class="sum small" id="sum-filters"></span></summary>
     <label><span data-t="Banden">Banden</span><div class="chips" id="bands"></div></label>
@@ -112,6 +95,23 @@
     <label><span data-t="Spot blijft staan">Spot blijft staan</span><input type="number" id="maxAgeMin" min="1" style="width:6em"> <span class="dim" data-t="minuten">minuten</span></label>
     <h2 style="margin-top:.8em" data-t="Kleuren">Kleuren</h2>
     <div class="row" id="colors"></div>
+  </details>
+
+  <details class="fold" data-fold="station">
+    <summary><h2 data-t="Station en radio">Station en radio</h2><span class="sum small" id="sum-station"></span></summary>
+    <label><span data-t="Mijn roepnaam">Mijn roepnaam</span><input type="text" id="mycall" placeholder="PE5JW"></label>
+    <label><span data-t="Mijn locator">Mijn locator</span><input type="text" id="locator" placeholder="JO22"></label>
+    <label><span data-t="TCI van de radio">TCI van de radio</span><input type="text" id="tciurl"><input type="checkbox" id="tcion" title="aan"></label>
+    <p class="hint" data-t="Spots gaan als TCI spot: naar de radio (BoltStation, deskHPSDR, Thetis, ExpertSDR).">Spots gaan als TCI spot: naar de radio (BoltStation, deskHPSDR, Thetis, ExpertSDR).</p>
+  </details>
+
+  <details class="fold" data-fold="telnet">
+    <summary><h2 data-t="Telnet-cluster voor loggers">Telnet-cluster voor loggers</h2><span class="sum small" id="sum-telnet"></span></summary>
+    <label><span data-t="Telnet-cluster">Telnet-cluster</span><input type="checkbox" id="telon"> <span data-t="aan">aan</span>
+      <span class="dim" style="margin-left:1em" data-t="poort">poort</span><input type="number" id="telport" min="1" max="65535" style="width:6em"></label>
+    <label><span></span><input type="checkbox" id="tellan"><span data-t="ook voor andere pc's op het LAN">ook voor andere pc's op het LAN</span></label>
+    <div class="small" id="telstate"></div>
+    <p class="hint" data-t="Loggers zoals Not1MM of N1MM verbinden hiermee als met een gewoon DX-cluster en krijgen dezelfde spots als de radio. In Not1MM: cluster-server 127.0.0.1, poort zoals hierboven.">Loggers zoals Not1MM of N1MM verbinden hiermee als met een gewoon DX-cluster en krijgen dezelfde spots als de radio. In Not1MM: cluster-server 127.0.0.1, poort zoals hierboven.</p>
   </details>
 
   <details class="fold" data-fold="sources">

@@ -289,7 +289,7 @@ BoltStation/
 - [x] Tray en headless
 - [x] Releases met complete pakketten
 - [x] Voortgang tonen bij de eerste start en bij het opnieuw opbouwen van de FFTW-wisdom
-- [ ] PureSignal
+- [x] PureSignal
 - [x] Kleurthema's (donker, nacht, blauw, licht, hoog contrast)
 - [x] Taalkeuze: Nederlands, Engels en Duits (hele interface)
 - [x] CAT-commando's om de macro's (DVK, CW, RTTY) vanuit andere software te starten (`PB1;`, `KY tekst;`, `BSxx`)

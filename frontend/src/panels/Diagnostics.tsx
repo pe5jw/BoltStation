@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { shellEngineInfo, type EngineLog, type FirewallStatus, type ShellEngineInfo } from "../engine/client";
+import { isTauri, shellEngineInfo, type EngineLog, type FirewallStatus, type ShellEngineInfo } from "../engine/client";
 import { useEngine, useSignal } from "../engine/hooks";
 
 import { T } from "../i18n";
+import { suiteFirewall, suiteFirewallProblem } from "./Firewall";
 /**
  * Windows Firewall blokkeert vaak de UDP-pakketten van de HL2 naar de engine,
  * zeker met Tailscale of een andere VPN (die zet het netwerk op "Openbaar").
@@ -14,6 +15,7 @@ export function FirewallBanner() {
   const [fw, setFw] = useState<FirewallStatus | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
+  const [busy, setBusy] = useState(false);
   const refresh = () => engine.firewallStatus().then(setFw).catch(() => setFw(null));
   useEffect(() => {
     if (link === "online") refresh();
@@ -32,13 +34,22 @@ export function FirewallBanner() {
       {fw.canApply && (
         <button
           className="primary"
+          disabled={busy}
           onClick={async () => {
-            const r = await engine.firewallAllow();
-            setMsg(r?.message ?? null);
+            setBusy(true);
+            try {
+              // in de app: meteen alle programma's van de suite (één keer toestemming)
+              if (isTauri()) setMsg(suiteFirewallProblem(await suiteFirewall(true)));
+              else setMsg((await engine.firewallAllow())?.message ?? null);
+            } catch (e) {
+              setMsg(String(e));
+            } finally {
+              setBusy(false);
+            }
             refresh();
           }}
         >
-          {T("Regel toevoegen")}
+          {isTauri() ? T("alle poorten openzetten") : T("Regel toevoegen")}
         </button>
       )}
       {msg && <span className="dim">{msg}</span>}

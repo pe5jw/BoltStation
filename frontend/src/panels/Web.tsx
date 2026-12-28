@@ -7,6 +7,7 @@ import { useEngine } from "../engine/hooks";
 import { loadCodec, OPUS_KBPS, RX_BUFFERS, RX_FRAMES, type RxCodec, saveCodec, TX_FRAMES, type TxCodec, type WebCodec } from "../engine/opus";
 
 import { T } from "../i18n";
+import { FirewallSection } from "./Firewall";
 interface WebConfig {
   enabled: boolean;
   httpsPort: number;
@@ -124,6 +125,7 @@ export function WebPanel() {
           </p>
         </div>
       )}
+      <FirewallSection webPort={st.config.httpsPort} />
       {st.config.enabled && <CertSection urls={st.urls} desktop />}
       <TraySettings />
       <h3>{T("Audiocompressie")}</h3>
