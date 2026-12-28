@@ -10,6 +10,7 @@ export const MsgType = {
   DisplayFrame: 0x01,
   AudioPcm: 0x02,
   TxMetersV2: 0x16,
+  PsMeters: 0x18,
   RxMetersV2: 0x19,
   RxMetersV2Secondary: 0x27,
   MoxState: 0x1c,
@@ -57,6 +58,17 @@ export interface TxMeters {
   cfcGr: number;
 }
 
+/** PureSignal, 10× per seconde zolang het aan staat (PsMetersFrame.cs). */
+export interface PsMeters {
+  /** terugkoppelniveau 0…256; goed is 128…181 */
+  feedback: number;
+  correctionDb: number;
+  calState: number;
+  correcting: boolean;
+  /** hoogste zendniveau dat de kalibratie zag (vergelijk met HW-piek) */
+  maxTxEnvelope: number;
+}
+
 export interface CwDecoded {
   text: string;
   wpm: number;
@@ -82,6 +94,7 @@ export type Frame =
   | { kind: "display"; f: DisplayFrame }
   | { kind: "rxMeters"; f: RxMeters }
   | { kind: "txMeters"; f: TxMeters }
+  | { kind: "psMeters"; f: PsMeters }
   | { kind: "mox"; f: MoxState }
   | { kind: "vfo"; f: VfoState }
   | { kind: "audio"; f: { rxId: number; rate: number; samples: Float32Array } }
@@ -161,6 +174,19 @@ export function parseFrame(buf: ArrayBuffer): Frame {
           alcPk: f(15),
           alcGr: f(17),
           outPk: f(18),
+        },
+      };
+    }
+    case MsgType.PsMeters: {
+      if (buf.byteLength < 15) break;
+      return {
+        kind: "psMeters",
+        f: {
+          feedback: dv.getFloat32(1, true),
+          correctionDb: dv.getFloat32(5, true),
+          calState: dv.getUint8(9),
+          correcting: dv.getUint8(10) !== 0,
+          maxTxEnvelope: dv.getFloat32(11, true),
         },
       };
     }

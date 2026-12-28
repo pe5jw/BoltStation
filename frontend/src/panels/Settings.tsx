@@ -16,6 +16,7 @@ import { HardwarePanel } from "./Hardware";
 import { MidiSettings } from "./MidiSettings";
 import { LinksPanel } from "./Links";
 import { MemoryPanel } from "./Memory";
+import { PureSignalPanel } from "./PureSignal";
 import { StationPanel } from "./Station";
 
 /** DSP-inhoud, gedeeld door het DSP-venster en het tabblad in Instellingen. */
@@ -40,6 +41,7 @@ const TABS = [
   { id: "station", title: T("Station") },
   { id: "audio", title: T("Audio") },
   { id: "dsp", title: T("DSP") },
+  { id: "ps", title: "PureSignal" },
   { id: "hardware", title: T("Hardware") },
   { id: "memory", title: T("Geheugen") },
   { id: "midi", title: T("MIDI") },
@@ -114,6 +116,8 @@ export function SettingsPanel() {
           </div>
         ) : tab === "dsp" ? (
           <DspPanel />
+        ) : tab === "ps" ? (
+          <PureSignalPanel />
         ) : tab === "hardware" ? (
           <HardwarePanel />
         ) : tab === "cw" ? (

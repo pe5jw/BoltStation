@@ -3,7 +3,7 @@
 
 import { parseWisdomFrame, type WisdomState } from "./wisdom";
 import { loadCodec, opusRequestFrame, OpusRxDecoder } from "./opus";
-import { parseFrame, audioStreamRequest, displayStreamRequest, type CwDecoded, type DisplayFrame, type RxMeters, type TxMeters } from "./wire";
+import { parseFrame, audioStreamRequest, displayStreamRequest, type CwDecoded, type DisplayFrame, type PsMeters, type RxMeters, type TxMeters } from "./wire";
 
 export type RxMode =
   | "LSB" | "USB" | "CWL" | "CWU" | "AM" | "FM" | "SAM" | "DSB" | "DIGL" | "DIGU" | "FreeDv";
@@ -61,6 +61,22 @@ export interface EngineState {
   adcOverloadWarning?: boolean;
   driveMaxPct?: number;
   tunePct?: number;
+  /** PureSignal (voorvervorming van het zendsignaal) */
+  psEnabled?: boolean;
+  psAuto?: boolean;
+  psSingle?: boolean;
+  psAutoAttenuate?: boolean;
+  psMemoryCorrection?: boolean;
+  psMoxDelaySec?: number;
+  psLoopDelaySec?: number;
+  psAmpDelayNs?: number;
+  psHwPeak?: number;
+  psHwPeakDefault?: number;
+  psTxFeedbackAttenuationDb?: number;
+  psTxFeedbackAttenuationDbMin?: number;
+  psCorrecting?: boolean;
+  psCalibrationStalled?: boolean;
+  twoToneEnabled?: boolean;
   wdspNr3RnnrAvailable?: boolean;
   nr3ModelName?: string | null;
 }
@@ -367,6 +383,7 @@ export class EngineClient {
   private notchesJson = "[]";
   readonly rxMeters = new Signal<RxMeters | null>(null);
   readonly txMeters = new Signal<TxMeters | null>(null);
+  readonly psMeters = new Signal<PsMeters | null>(null);
   readonly mox = new Signal({ mox: false, tun: false });
   /** FFTW-wisdom van de engine (voortgang bij de eerste start) */
   readonly wisdom = new Signal<WisdomState | null>(null);
@@ -528,6 +545,9 @@ export class EngineClient {
           break;
         case "txMeters":
           this.txMeters.set(fr.f);
+          break;
+        case "psMeters":
+          this.psMeters.set(fr.f);
           break;
         case "mox":
           this.mox.set(fr.f);
@@ -781,6 +801,33 @@ export class EngineClient {
     return this.post("/api/tx/dexp", { config });
   };
   getDexpMeter = () => this.get<{ peakDbv: number | null; gateOpen: boolean; active: boolean }>("/api/tx/dexp/meter");
+
+  // ── PureSignal ──────────────────────────────────────────────────────
+  private async postState(path: string, body: unknown) {
+    const r = await this.post<EngineState>(path, body);
+    if (r?.status) this.state.set(r);
+    return r;
+  }
+  /** PureSignal aan/uit; auto = blijft bijregelen, anders één meting en die vasthouden. */
+  setPs = async (enabled: boolean, auto = this.state.get()?.psAuto ?? true) => {
+    if (!enabled) this.psMeters.set(null);
+    return this.postState("/api/tx/ps", { enabled, auto, single: !auto });
+  };
+  setPsAdvanced = (p: { autoAttenuate?: boolean; moxDelaySec?: number; loopDelaySec?: number; ampDelayNs?: number; hwPeak?: number; memoryCorrection?: boolean }) =>
+    this.postState("/api/tx/ps/advanced", p);
+  setPsFeedbackAtten = (db: number) => this.postState("/api/tx/ps/feedback-attenuation", { db: Math.round(db) });
+  psRunNow = () => this.post<{ started: boolean }>("/api/tx/ps/run-now");
+  psReset = () => this.post("/api/tx/ps/reset");
+  /**
+   * Tweetoonsignaal (700/1913 Hz). LET OP: aan = zenden.
+   * Bewust niet 1900: het verschil van 1200 Hz past precies in 48 kHz, zodat
+   * er maar zo'n 20 vaste niveaus voorkomen. PureSignal wacht dan soms
+   * eindeloos op een niveau dat nooit komt.
+   */
+  setTwoTone = (enabled: boolean) => {
+    if (enabled && this.txLock.get()) return Promise.reject(new Error(this.txLock.get()!));
+    return this.postState("/api/tx/twotone", enabled ? { enabled, freq1: 700, freq2: 1913 } : { enabled });
+  };
 
   // ── Split ───────────────────────────────────────────────────────────
   /** Split aan/uit (niet tijdens zenden; de engine weigert dat). */

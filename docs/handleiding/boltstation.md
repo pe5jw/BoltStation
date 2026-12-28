@@ -38,7 +38,8 @@ een volledige back-up.
 | Venster verschalen | Slepen; de inhoud schaalt mee. Ctrl + muiswiel zoomt, Ctrl 0 zet terug |
 
 **Compact of uitgebreid.** Bij *Weergave → Hoofdscherm* kies je of band, mode, filter, AGC en stap als één
-regel staan die je openklapt, of altijd zichtbaar zijn.
+regel staan die je openklapt, of altijd zichtbaar zijn. Achter *stap* staan **NR** (met ANF) en **NB** (met SNB):
+klik erop voor dezelfde opties als bij *Instellingen → DSP*. De knop is geel als er iets aan staat.
 
 **Spectrummenu.** Onder het tandwiel (compact) of naast het spectrum (uitgebreid) staan zoom, notch, spots en:
 
@@ -55,6 +56,16 @@ controleert waar je mag zenden.
 
 **MON** laat je tijdens zenden je eigen zendaudio horen, zoals die de lucht in gaat. Ernaast staat hoeveel
 milliseconden vertraging er tussen je stem en de zender zit.
+
+**PureSignal** maakt je zendsignaal schoner: BoltStation meet het terug en vervormt het vooraf, zodat er minder
+splatter naast je signaal komt. Zet het aan met **PS** naast MON (alleen als je niet zendt). De knop wordt groen
+zodra er een correctie is. De eerste keer:
+
+1. Sluit een dummyload aan of kies een vrije frequentie, en zet de drive zoals je normaal zendt.
+2. Open *Instellingen → PureSignal*, zet PureSignal aan en start de **tweetoontest**. Die zendt hooguit 20 seconden.
+3. Wacht tot er *corrigeert* staat en de balk *terugkoppeling* in het omrande vak zit. Daarna kun je gewoon zenden.
+
+Een externe eindtrap valt buiten de meting, tenzij je daarvan een sterk verzwakt signaal naar de ontvanger terugvoert.
 
 ## 3. Geluid en ruis
 
@@ -150,6 +161,10 @@ Zet bij **Instellingen → Web** de webtoegang aan en kies een toegangscode. Zon
 netwerk de radio bedienen en zenden. Op dezelfde pagina staan het adres, een QR-code en de stappen om het
 certificaat te vertrouwen op Windows, Android, iPhone en Linux.
 
+**Windows-firewall.** Op dezelfde pagina zet **alle poorten openzetten** de firewall goed voor alle programma's van de
+suite op deze pc: BoltStation, Not1MM-plus, Renfield-plus, BoltCluster en BoltVoice. Windows vraagt één keer om
+toestemming. Installeer je later een programma erbij, klik dan nog een keer. Je router verandert niet.
+
 Luisteren, zenden, MIDI en spraakgeheugens werken ook in de browser. Alleen in het programma zelf: het
 logboek, WSJT-X, MIDI aan de pc en de CW-sleutel.
 
@@ -160,6 +175,8 @@ Sluit je het TRX-venster, dan kan BoltStation in het systeemvak doorlopen, zodat
 | Wat je ziet | Probeer |
 |---|---|
 | Geen radio gevonden | IP-adres invullen en **Probe**. Staat er *BEZET*, dan gebruikt een ander programma de radio; met **Overnemen** stop je dat |
+| Webtoegang of een ander station komt er niet in (Windows) | *Instellingen → Web → alle poorten openzetten* |
+| PureSignal blijft op *meet…* | Meer drive, of *Geavanceerd → HW-piek* iets boven de gemeten piek |
 | ADC overstuurd | *Hardware → LNA* lager, of *auto* aan |
 | Geluid vervormt bij hoog volume | Volume onder +30 dB en de **Leveler** aan |
 | CW-decoder of RTTY toont niets | Staat de radio in de juiste mode? De decoder biedt een knop om hem goed te zetten |

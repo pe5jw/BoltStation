@@ -12,6 +12,7 @@ mod i18n;
 mod audio_bridge;
 mod dvk;
 mod engine;
+mod firewall;
 mod logbook;
 mod cwkey;
 mod midi;
@@ -209,7 +210,7 @@ pub fn run() {
             dvk::dvk_rec_start, dvk::dvk_rec_status, dvk::dvk_rec_stop, dvk::recording_save, dvk::recordings_open_dir, dvk::dvk_letter_save, dvk::dvk_letters_status, dvk::sstv_save, dvk::sstv_open_dir,
             wsjtx::wsjtx_status, wsjtx::wsjtx_apply, wsjtx::wsjtx_decodes, wsjtx::wsjtx_reply, wsjtx::wsjtx_halt, wsjtx_run::wsjtx_run_status, wsjtx_run::wsjtx_run_config, wsjtx_run::wsjtx_start, wsjtx_run::wsjtx_stop, ntp::ntp_query, wintime::clock_status, wintime::clock_setup, wintime::clock_resync, winkey::winkey_get, winkey::winkey_set, winkey::winkey_status, cwkey::cwkey_config, cwkey::cwkey_status,
             audio_bridge::bridge_devices, audio_bridge::bridge_get, audio_bridge::bridge_set, audio_bridge::bridge_status,
-            web::web_config, web::web_config_set, web::web_certs_open, web::web_ca_install, tray::app_config, tray::app_config_set, tray::close_choice, tray::open_url, i18n::set_ui_lang,
+            firewall::firewall_suite_status, firewall::firewall_suite_open, web::web_config, web::web_config_set, web::web_certs_open, web::web_ca_install, tray::app_config, tray::app_config_set, tray::close_choice, tray::open_url, i18n::set_ui_lang,
             tts::tts_status, tts::tts_install_piper, tts::tts_install_voice, tts::tts_remove_voice, tts::tts_synth, tts::tts_settings, tts::tts_set_settings, tts::tts_open_dir
         ])
         .build(tauri::generate_context!())

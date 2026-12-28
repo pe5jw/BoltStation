@@ -12,7 +12,7 @@ DX-cluster / RBN / skimmer op je LAN  →  BoltCluster (filters)  →  TCI  → 
 
 Pak het bestand uit en start `boltcluster` (Windows: `boltcluster.exe`). De browser opent dan http://127.0.0.1:8075, waar je alles instelt (Nederlands, Engels of Duits).
 
-De vensters links (Station en radio, Telnet-cluster, Filters en Bronnen) klap je in en uit met een klik op de titel. Standaard staat alleen Filters open; zonder roepnaam ook Station en radio. BoltCluster onthoudt je keuze in de browser. Een ingeklapt venster toont kort de stand, bijvoorbeeld hoeveel bronnen verbonden zijn.
+De vensters links (Filters, Station en radio, Telnet-cluster en Bronnen) klap je in en uit met een klik op de titel. Standaard staat alleen Filters open; zonder roepnaam ook Station en radio. BoltCluster onthoudt je keuze in de browser. Een ingeklapt venster toont kort de stand, bijvoorbeeld hoeveel bronnen verbonden zijn.
 
 De lijsten "Op de radio" en "Binnengekomen" hebben een vaste hoogte en vaste kolommen, zodat het scherm niet verspringt bij een nieuwe spot. Afgekapte tekst lees je helemaal door de muis erop te houden. Scrol je omlaag, dan blijf je op dezelfde regel staan.
 

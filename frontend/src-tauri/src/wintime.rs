@@ -88,7 +88,7 @@ pub async fn clock_status(server: String) -> Result<ClockStatus, String> {
 
 /// base64 van UTF-16LE, voor `powershell -EncodedCommand` (geen quoting-gedoe).
 #[cfg_attr(not(windows), allow(dead_code))]
-fn encode_ps(script: &str) -> String {
+pub(crate) fn encode_ps(script: &str) -> String {
     let bytes: Vec<u8> = script.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
     const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::new();
