@@ -69,13 +69,13 @@ $todo = @($Apps | Where-Object { $id = $_.id; @($now | Where-Object { $_.id -eq 
 if (-not $Status -and $todo.Count) {
     $q = { param($s) "'" + $s.Replace("'", "''") + "'" }
     $cmd = "`$ErrorActionPreference='Stop'`n" +
-        "function R(`$n,`$f,`$m){Get-NetFirewallRule -DisplayName `$n -EA 0|Remove-NetFirewallRule`n" +
+        "function Zet(`$n,`$f,`$m){Get-NetFirewallRule -DisplayName `$n -EA 0|Remove-NetFirewallRule`n" +
         "if(`$m.Program){Get-NetFirewallApplicationFilter -Program `$m.Program -EA 0|Get-NetFirewallRule|?{`$_.Direction -eq 'Inbound' -and `$_.Action -eq 'Block'}|Remove-NetFirewallRule}`n" +
         "New-NetFirewallRule -DisplayName `$n -Direction Inbound -Action Allow -Profile Any -RemoteAddress `$f @m|Out-Null}`n"
     foreach ($a in $todo) {
         $from = ($a.from | ForEach-Object { & $q $_ }) -join ","
         $match = if ($a.exe) { "@{Program=$(& $q $a.exe)}" } else { "@{Protocol='TCP';LocalPort=$($a.port)}" }
-        $cmd += "R $(& $q $a.rule) @($from) $match`n"
+        $cmd += "Zet $(& $q $a.rule) @($from) $match`n"
     }
     try {
         $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))

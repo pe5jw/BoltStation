@@ -33,20 +33,20 @@ jobs:
           New-Item -ItemType Directory -Force "$d\boltvoice\venv" | Out-Null
           # aanroepen zoals de app: als blok via -EncodedCommand
           $src = ((Get-Content scripts\firewall-suite.ps1) | Where-Object { $_.TrimStart() -notlike "#*" } | ForEach-Object { $_.Trim() }) -join "`n"
-          function Fw($extra) {
+          function Vraag($extra) {
             $c = "& {`n$src`n} -Dir '$($d.Replace("'", "''"))\frontend\..' -Json $extra"
             $out = powershell -NoProfile -NonInteractive -EncodedCommand ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($c)))
             Write-Host $out
             ($out | Where-Object { $_ -like "{*" } | Select-Object -Last 1) | ConvertFrom-Json
           }
           function Tel($r, $state) { @($r.programs | Where-Object { $_.state -eq $state }).Count }
-          $r = Fw "-Status"; if ((Tel $r "closed") -ne 6) { throw "begin: niet 6 dicht" }
+          $r = Vraag "-Status"; if ((Tel $r "closed") -ne 6) { throw "begin: niet 6 dicht" }
           # wie de vraag van Windows wegklikte, heeft een blokkeerregel
           $not1mm = [IO.Path]::GetFullPath((Join-Path $d "..\not1mm-plus\not1mm-plus.exe"))
           New-NetFirewallRule -DisplayName "not1mm-plus.exe" -Direction Inbound -Action Block -Program $not1mm | Out-Null
-          $r = Fw "-Status"; if ((Tel $r "blocked") -ne 1) { throw "blokkade niet gezien" }
-          $r = Fw ""; if ((Tel $r "open") -ne 6) { throw "niet alles open" }
-          $r = Fw ""; if ((Tel $r "open") -ne 6) { throw "tweede keer niet alles open" }
+          $r = Vraag "-Status"; if ((Tel $r "blocked") -ne 1) { throw "blokkade niet gezien" }
+          $r = Vraag ""; if ((Tel $r "open") -ne 6) { throw "niet alles open" }
+          $r = Vraag ""; if ((Tel $r "open") -ne 6) { throw "tweede keer niet alles open" }
           foreach ($n in "ZeusSDR (HPSDR receive)", "Not1MM-plus (BoltContestSuite)", "BoltVoice (BoltContestSuite)") {
             $rule = @(Get-NetFirewallRule -DisplayName $n)
             if ($rule.Count -ne 1) { throw "$n : $($rule.Count) regels" }
