@@ -45,6 +45,7 @@ $ErrorActionPreference = "Stop"
 
 $RepoDir    = Resolve-Path (Join-Path $PSScriptRoot "..")
 $EngineRepo = "https://github.com/pe5jw/station-engine"
+$EngineUpstream = "https://github.com/Zeus-SDR/station-engine"
 $EngineRef  = ((Get-Content (Join-Path $RepoDir "engine.lock") -TotalCount 1) -split "\s+")[0]
 
 function Need($cmd, $hint) {
@@ -122,6 +123,15 @@ Write-Host "`n── 1/6 engine-broncode ophalen" -ForegroundColor Yellow
 $Src = Join-Path $Dir "engine-src"
 if (Test-Path (Join-Path $Src ".git")) { Run git @("-C", $Src, "fetch", "-q", "origin") }
 else { Run git @("-c", "core.autocrlf=false", "clone", "-q", $EngineRepo, $Src) }
+# Staat de commit nog niet in de fork (die is dan nog niet gesynchroniseerd), dan van upstream.
+$oldEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+& git -C $Src cat-file -e "$EngineRef^{commit}" 2>$null
+$inFork = $LASTEXITCODE -eq 0
+$ErrorActionPreference = $oldEap
+if (-not $inFork) {
+    Write-Host "   engine: commit niet in de fork, van upstream (Zeus-SDR)" -ForegroundColor Yellow
+    Run git @("-C", $Src, "fetch", "-q", $EngineUpstream, "+refs/tags/*:refs/tags/*", "+refs/heads/*:refs/remotes/upstream/*")
+}
 Run git @("-C", $Src, "config", "core.autocrlf", "false")
 Run git @("-C", $Src, "checkout", "-q", "--force", $EngineRef)
 Run git @("-C", $Src, "clean", "-fdq")
