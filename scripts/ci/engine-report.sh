@@ -23,6 +23,20 @@ echo '```'
 echo "</details>"
 echo
 
+# ── wat en waarom: de maker levert één commit per versie, de uitleg staat in de documentatie ──
+echo "### Wat er veranderd is en waarom (uit de documentatie van de maker)"
+echo
+why=$(g diff -U0 "$OLD" "$NEW" -- '*.md' | awk '/^\+\+\+ b\//{print "# " substr($0,7); next} /^\+/{print substr($0,2)}')
+if [[ -n "$why" ]]; then echo '```text'; echo "${why:0:8000}" | sed 's/```//g'; echo '```'; else echo "Geen uitleg gevonden; zie de lijst met gewijzigde bestanden."; fi
+echo
+echo "<details><summary>Gewijzigde bestanden buiten native/</summary>"
+echo
+echo '```'
+g diff --stat=120 "$OLD" "$NEW" -- ':!native' | head -80
+echo '```'
+echo "</details>"
+echo
+
 # ── patches ──────────────────────────────────────────────────────────────
 echo "### Patches"
 echo

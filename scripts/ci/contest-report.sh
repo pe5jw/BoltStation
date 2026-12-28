@@ -23,6 +23,13 @@ echo '```'
 echo "</details>"
 echo
 
+echo "### Wat er veranderd is en waarom (uitleg van de makers)"
+echo
+why=$(g log --no-merges --reverse --format='**%s** (%an, %ad)%n%n%b%n' --date=short "$OLD..$NEW" \
+      | grep -vE '^(Co-Authored-By|Signed-off-by|Claude-Session):' | sed -E 's/^\*\*@mbridak (ignore: )?/**/; s/@([A-Za-z0-9-]+)/\1/g; s/(^|[ (])#([0-9]+)/\1nr. \2/g' | cat -s)
+if [[ -n "$why" ]]; then echo "${why:0:12000}"; else echo "Geen uitleg."; fi
+echo
+
 echo "### Patches"
 echo
 tmp=$(mktemp -d)
