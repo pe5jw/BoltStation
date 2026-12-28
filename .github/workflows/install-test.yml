@@ -1,5 +1,5 @@
 # Test van scripts/install.ps1 stap 6 (BoltContestSuite) op Windows: bouwen, en een tweede
-# run moet alles overslaan. De engine en de app worden hier niet gebouwd (-ContestOnly).
+# run moet alles overslaan. De app wordt hier niet gebouwd; de engine wel, in een eigen job.
 name: install-test
 
 on:
@@ -41,6 +41,21 @@ jobs:
           .\scripts\install.ps1 -ContestOnly -Renfield -ForceContest -Dir "$env:RUNNER_TEMP\bs"
           if (-not (Test-Path "$env:RUNNER_TEMP\bs\boltcluster\data\blijft.txt")) { throw "data-map is weg" }
           & "$env:RUNNER_TEMP\bs\boltcluster\boltcluster.exe" --version
+
+  # De engine-commit moet ook te vinden zijn als de fork nog niet gesynchroniseerd is
+  engine:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: install.ps1 -EngineOnly
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\bs"
+          .\scripts\install.ps1 -EngineOnly -Dir $d
+          if (-not (Test-Path "$d\engine\publish\StationEngine.exe")) { throw "geen engine" }
 
   # Alleen de monitor voor N1MM: verder niets installeren, en een draaiende BoltStation met rust laten
   renfield:

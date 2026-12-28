@@ -20,6 +20,7 @@ ENGINE_ONLY=0
 APP_ONLY=0
 FORCE_ENGINE=0
 ENGINE_REPO="https://github.com/pe5jw/station-engine"
+ENGINE_UPSTREAM="https://github.com/Zeus-SDR/station-engine"
 ENGINE_REF="$(awk '{print $1; exit}' "$REPO_DIR/engine.lock")"
 
 while [[ $# -gt 0 ]]; do
@@ -77,6 +78,11 @@ if [[ -d "$SRC/.git" ]]; then
   git -C "$SRC" fetch -q origin
 else
   git -c core.autocrlf=false clone -q "$ENGINE_REPO" "$SRC"
+fi
+# Staat de commit nog niet in de fork (die is dan nog niet gesynchroniseerd), dan van upstream.
+if ! git -C "$SRC" cat-file -e "$ENGINE_REF^{commit}" 2>/dev/null; then
+  echo "   engine: commit niet in de fork, van upstream (Zeus-SDR)"
+  git -C "$SRC" fetch -q "$ENGINE_UPSTREAM" "+refs/tags/*:refs/tags/*" "+refs/heads/*:refs/remotes/upstream/*"
 fi
 git -C "$SRC" config core.autocrlf false
 git -C "$SRC" checkout -q --force "$ENGINE_REF"
