@@ -818,10 +818,15 @@ export class EngineClient {
   setPsFeedbackAtten = (db: number) => this.postState("/api/tx/ps/feedback-attenuation", { db: Math.round(db) });
   psRunNow = () => this.post<{ started: boolean }>("/api/tx/ps/run-now");
   psReset = () => this.post("/api/tx/ps/reset");
-  /** Tweetoonsignaal (700/1900 Hz). LET OP: aan = zenden. */
+  /**
+   * Tweetoonsignaal (700/1913 Hz). LET OP: aan = zenden.
+   * Bewust niet 1900: het verschil van 1200 Hz past precies in 48 kHz, zodat
+   * er maar zo'n 20 vaste niveaus voorkomen. PureSignal wacht dan soms
+   * eindeloos op een niveau dat nooit komt.
+   */
   setTwoTone = (enabled: boolean) => {
     if (enabled && this.txLock.get()) return Promise.reject(new Error(this.txLock.get()!));
-    return this.postState("/api/tx/twotone", { enabled });
+    return this.postState("/api/tx/twotone", enabled ? { enabled, freq1: 700, freq2: 1913 } : { enabled });
   };
 
   // ── Split ───────────────────────────────────────────────────────────

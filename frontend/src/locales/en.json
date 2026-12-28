@@ -1284,7 +1284,7 @@
  "WinKey voor andere pc's (poort 4545)": "WinKey for other PCs (port 4545)",
  "Windows kreeg geen toestemming; er is niets veranderd.": "Windows was not given permission; nothing has changed.",
  "Windows-firewall": "Windows Firewall",
- "Zendt twee tonen (700 en 1900 Hz) met het ingestelde vermogen, hooguit {0} seconden": "Transmits two tones (700 and 1900 Hz) at the power you set, for at most {0} seconds",
+ "Zendt twee tonen (700 en 1913 Hz) met het ingestelde vermogen, hooguit {0} seconden": "Transmits two tones (700 and 1913 Hz) at the power you set, for at most {0} seconds",
  "Zet met één knop alle poorten open van de programma's van de suite op deze pc. Windows vraagt één keer om toestemming. Een poort is alleen bereikbaar als je de functie zelf aanzet, zoals de webtoegang hierboven. De contest-programma's zijn alleen bereikbaar vanaf je eigen netwerk en VPN.": "Opens all ports of the suite's programs on this PC with one button. Windows asks for permission once. A port can only be reached if you switch the feature on yourself, such as web access above. The contest programs can only be reached from your own network and VPN.",
  "Zo lang na het begin van zenden wordt er niet gemeten. Dubbelklik = 0,2 s": "No measuring for this long after transmitting starts. Double-click = 0.2 s",
  "alle poorten openzetten": "open all ports",

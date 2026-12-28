@@ -188,7 +188,7 @@ export function PureSignalPanel() {
           disabled={off || (left === null && (!on || keyed))}
           className={`tx ${left !== null ? "keyed" : ""}`}
           onClick={() => (left !== null ? stopTest() : void startTest())}
-          title={T("Zendt twee tonen (700 en 1900 Hz) met het ingestelde vermogen, hooguit {0} seconden", TWO_TONE_MAX_S)}
+          title={T("Zendt twee tonen (700 en 1913 Hz) met het ingestelde vermogen, hooguit {0} seconden", TWO_TONE_MAX_S)}
         >
           {left !== null ? T("STOP ({0} s)", left) : T("tweetoontest (zendt!)")}
         </button>
