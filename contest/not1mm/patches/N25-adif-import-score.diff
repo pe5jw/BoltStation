@@ -1,0 +1,34 @@
+diff --git a/not1mm/lib/plugin_common.py b/not1mm/lib/plugin_common.py
+index 6ee2a8cd..83ebcf36 100644
+--- a/not1mm/lib/plugin_common.py
++++ b/not1mm/lib/plugin_common.py
+@@ -1076,13 +1076,12 @@ def imp_adif(self):
+     if self.actionStatistics.isChecked():
+         self.statistics_window.get_run_and_total_qs()
+ 
+-    score = self.contest.calc_score()
+-    self.score.setText(str(score))
+-
++    # 26.12.26 dropped the main window's ``mults`` label: QSOs, multipliers and
++    # score now share the ``score`` label, as in MainWindow.
+     mults = self.contest.show_mults()
+     qsos = self.contest.show_qso()
+-    multstring = f"{qsos}/{mults}"
+-    self.mults.setText(multstring)
++    score = self.contest.calc_score()
++    self.score.setText(f"{qsos} QSO, {mults} mult, score: {score}")
+ 
+     logger.debug(f"Saved {saves} ADIF records to contest {self.contest.name}")
+     self.show_message_box(f"Saved {saves} ADIF records to this contest.")
+diff --git a/test/contest_harness.py b/test/contest_harness.py
+index 4ce716b6..ff0c005a 100644
+--- a/test/contest_harness.py
++++ b/test/contest_harness.py
+@@ -397,7 +397,6 @@ class ContestHarness:
+         self.actionStatistics = Stub()
+         self.statistics_window = Stub()
+         self.score = Stub()
+-        self.mults = Stub()
+         self.progress_dialog = None
+         self._ready = True
+ 

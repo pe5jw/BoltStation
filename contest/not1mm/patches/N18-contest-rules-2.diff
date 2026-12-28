@@ -1,5 +1,5 @@
 diff --git a/not1mm/contest/cqws/K6GTE.json b/not1mm/contest/cqws/K6GTE.json
-index cb8e726..d28bcab 100644
+index cb8e7267..d28bcab8 100644
 --- a/not1mm/contest/cqws/K6GTE.json
 +++ b/not1mm/contest/cqws/K6GTE.json
 @@ -31,8 +31,8 @@
@@ -14,7 +14,7 @@ index cb8e726..d28bcab 100644
    }
  }
 diff --git a/not1mm/contest/cqws/K6GTE.log b/not1mm/contest/cqws/K6GTE.log
-index 89a2c18..00fb8b1 100644
+index 89a2c18d..00fb8b1d 100644
 --- a/not1mm/contest/cqws/K6GTE.log
 +++ b/not1mm/contest/cqws/K6GTE.log
 @@ -11,7 +11,7 @@ CATEGORY-MODE: MIXED
@@ -27,7 +27,7 @@ index 89a2c18..00fb8b1 100644
  NAME: Sample Operator
  ADDRESS: 1 Example Lane
 diff --git a/not1mm/contest/es_field_day/K6GTE.adif b/not1mm/contest/es_field_day/K6GTE.adif
-index a02fb00..873b130 100644
+index a02fb000..873b130c 100644
 --- a/not1mm/contest/es_field_day/K6GTE.adif
 +++ b/not1mm/contest/es_field_day/K6GTE.adif
 @@ -2,7 +2,7 @@ contest log for not1mm tests
@@ -40,7 +40,7 @@ index a02fb00..873b130 100644
  <CALL:8>ES1ABC/P<QSO_DATE:8>20260606<TIME_ON:6>002000<FREQ:5>3.505<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:5>004HM<COUNTRYPREFIX:2>ES<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>0<EOR>
  <CALL:8>ES1ABC/P<QSO_DATE:8>20260606<TIME_ON:6>010000<FREQ:5>3.505<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:3>001<NR:5>005HM<COUNTRYPREFIX:2>ES<STATION_CALLSIGN:5>K6GTE<APP_N1MM_POINTS:1>3<EOR>
 diff --git a/not1mm/contest/es_field_day/K6GTE.json b/not1mm/contest/es_field_day/K6GTE.json
-index 5bdcfda..1aa9bd1 100644
+index 5bdcfdaf..1aa9bd13 100644
 --- a/not1mm/contest/es_field_day/K6GTE.json
 +++ b/not1mm/contest/es_field_day/K6GTE.json
 @@ -32,7 +32,7 @@
@@ -53,7 +53,7 @@ index 5bdcfda..1aa9bd1 100644
    }
  }
 diff --git a/not1mm/contest/es_field_day/K6GTE.log b/not1mm/contest/es_field_day/K6GTE.log
-index 0a7eeb3..33d879a 100644
+index 0a7eeb33..33d879a4 100644
 --- a/not1mm/contest/es_field_day/K6GTE.log
 +++ b/not1mm/contest/es_field_day/K6GTE.log
 @@ -11,7 +11,7 @@ CATEGORY-MODE: MIXED
@@ -66,7 +66,7 @@ index 0a7eeb3..33d879a 100644
  NAME: Sample Operator
  ADDRESS: 1 Example Lane
 diff --git a/not1mm/contest/es_manual_key/K6GTE.json b/not1mm/contest/es_manual_key/K6GTE.json
-index 77e45c3..617293c 100644
+index 77e45c3b..617293c8 100644
 --- a/not1mm/contest/es_manual_key/K6GTE.json
 +++ b/not1mm/contest/es_manual_key/K6GTE.json
 @@ -31,8 +31,8 @@
@@ -81,7 +81,7 @@ index 77e45c3..617293c 100644
    }
  }
 diff --git a/not1mm/contest/es_manual_key/K6GTE.log b/not1mm/contest/es_manual_key/K6GTE.log
-index d37961f..dc90b72 100644
+index d37961f1..dc90b72c 100644
 --- a/not1mm/contest/es_manual_key/K6GTE.log
 +++ b/not1mm/contest/es_manual_key/K6GTE.log
 @@ -11,7 +11,7 @@ CATEGORY-MODE: CW
@@ -94,7 +94,7 @@ index d37961f..dc90b72 100644
  NAME: Sample Operator
  ADDRESS: 1 Example Lane
 diff --git a/not1mm/contest/nac_vhf/DL1ABC.adif b/not1mm/contest/nac_vhf/DL1ABC.adif
-index cb73d8d..bd74b40 100644
+index cb73d8d3..bd74b401 100644
 --- a/not1mm/contest/nac_vhf/DL1ABC.adif
 +++ b/not1mm/contest/nac_vhf/DL1ABC.adif
 @@ -1,9 +1,9 @@
@@ -114,7 +114,7 @@ index cb73d8d..bd74b40 100644
 +<CALL:6>OE1ABC<QSO_DATE:8>20260606<TIME_ON:6>141200<FREQ:7>144.340<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:4>JN58<NR:4>JN78<EXCHANGE1:4>JN78<GRIDSQUARE:4>JN78<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:3>795<EOR>
 +<CALL:6>SP1ABC<QSO_DATE:8>20260606<TIME_ON:6>141500<FREQ:6>50.200<MODE:3>SSB<SNT:2>59<RCV:2>59<SENTNR:4>JN58<NR:4>JO91<EXCHANGE1:4>JO91<GRIDSQUARE:4>JO91<STATION_CALLSIGN:6>DL1ABC<APP_N1MM_POINTS:4>1162<EOR>
 diff --git a/not1mm/contest/nac_vhf/DL1ABC.edi b/not1mm/contest/nac_vhf/DL1ABC.edi
-index 6a97cbe..f53c043 100644
+index 6a97cbe6..f53c043e 100644
 --- a/not1mm/contest/nac_vhf/DL1ABC.edi
 +++ b/not1mm/contest/nac_vhf/DL1ABC.edi
 @@ -26,20 +26,20 @@ SRXEq=
@@ -147,7 +147,7 @@ index 6a97cbe..f53c043 100644
 +260606;1412;OE1ABC;1;59;000;59;000;;JN78;795;; ; ; 
 +260606;1415;SP1ABC;1;59;000;59;000;;JO91;1162;; ; ; 
 diff --git a/not1mm/contest/nac_vhf/DL1ABC.json b/not1mm/contest/nac_vhf/DL1ABC.json
-index 9a723cd..feeca8d 100644
+index 9a723cda..feeca8d9 100644
 --- a/not1mm/contest/nac_vhf/DL1ABC.json
 +++ b/not1mm/contest/nac_vhf/DL1ABC.json
 @@ -32,7 +32,7 @@
@@ -160,7 +160,7 @@ index 9a723cd..feeca8d 100644
    }
  }
 diff --git a/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.adif b/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.adif
-index 115952f..7c53bbd 100644
+index 115952fa..7c53bbdf 100644
 --- a/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.adif
 +++ b/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.adif
 @@ -6,7 +6,7 @@ contest log for not1mm tests
@@ -173,7 +173,7 @@ index 115952f..7c53bbd 100644
  <CALL:6>VE3ABC<QSO_DATE:8>20260314<TIME_ON:6>101400<FREQ:5>7.020<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:1>8<NR:2>88<COUNTRYPREFIX:2>VE<CONTINENT:2>NA<STATION_CALLSIGN:5>G3XYZ<APP_N1MM_POINTS:2>30<EOR>
  <CALL:4>G4HQ<QSO_DATE:8>20260314<TIME_ON:6>101600<FREQ:6>14.020<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:1>9<NR:6>003 HQ<COUNTRYPREFIX:1>G<CONTINENT:2>EU<STATION_CALLSIGN:5>G3XYZ<APP_N1MM_POINTS:2>25<EOR>
 diff --git a/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.json b/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.json
-index 6a7aa6c..75dee62 100644
+index 6a7aa6c4..75dee627 100644
 --- a/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.json
 +++ b/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.json
 @@ -32,7 +32,7 @@
@@ -186,7 +186,7 @@ index 6a7aa6c..75dee62 100644
    }
  }
 diff --git a/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.log b/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.log
-index 9bf5d62..25cb433 100644
+index 9bf5d623..25cb4336 100644
 --- a/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.log
 +++ b/not1mm/contest/rsgb_commonwealth_beru/G3XYZ.log
 @@ -10,7 +10,7 @@ CATEGORY-BAND: ALL
@@ -199,7 +199,7 @@ index 9bf5d62..25cb433 100644
  NAME: Sample Operator
  ADDRESS: 1 Example Lane
 diff --git a/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.adif b/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.adif
-index 7d4e9f0..f406047 100644
+index 7d4e9f00..f4060477 100644
 --- a/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.adif
 +++ b/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.adif
 @@ -3,6 +3,6 @@ contest log for not1mm tests
@@ -211,7 +211,7 @@ index 7d4e9f0..f406047 100644
  <CALL:6>TA2XYZ<QSO_DATE:8>20260704<TIME_ON:6>120600<FREQ:7>432.200<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:4>KN41<NR:4>KN50<EXCHANGE1:4>KN50<GRIDSQUARE:4>KN50<STATION_CALLSIGN:6>TA1ABC<APP_N1MM_POINTS:4>1818<EOR>
  <CALL:6>TA2XYZ<QSO_DATE:8>20260704<TIME_ON:6>120900<FREQ:7>144.300<MODE:2>CW<SNT:3>599<RCV:3>599<SENTNR:4>KN41<NR:4>KN50<EXCHANGE1:4>KN50<GRIDSQUARE:4>KN50<STATION_CALLSIGN:6>TA1ABC<APP_N1MM_POINTS:1>0<EOR>
 diff --git a/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.edi b/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.edi
-index c916a79..acd3cad 100644
+index c916a79a..acd3cad0 100644
 --- a/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.edi
 +++ b/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.edi
 @@ -26,19 +26,19 @@ SRXEq=
@@ -238,7 +238,7 @@ index c916a79..acd3cad 100644
  260704;1206;TA2XYZ;2;599;000;599;000;;KN50;1818;; ; ; 
  260704;1209;TA2XYZ;2;599;000;599;000;;KN50;0;; ; ; 
 diff --git a/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.json b/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.json
-index aabd3d7..bf90af2 100644
+index aabd3d75..bf90af20 100644
 --- a/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.json
 +++ b/not1mm/contest/ta_vhf_uhf_contest/TA1ABC.json
 @@ -32,7 +32,7 @@
@@ -252,7 +252,7 @@ index aabd3d7..bf90af2 100644
  }
 diff --git a/not1mm/contest/wia_remembrance/K6GTE.log b/not1mm/contest/wia_remembrance/K6GTE.log
 deleted file mode 100644
-index 7b631e9..0000000
+index 7b631e9c..00000000
 --- a/not1mm/contest/wia_remembrance/K6GTE.log
 +++ /dev/null
 @@ -1,31 +0,0 @@
@@ -291,7 +291,7 @@ diff --git a/not1mm/contest/wia_remembrance/K6GTE.adif b/not1mm/contest/wia_reme
 similarity index 62%
 rename from not1mm/contest/wia_remembrance/K6GTE.adif
 rename to not1mm/contest/wia_remembrance/VK2XYZ.adif
-index 0dd996c..2dbb9ad 100644
+index 0dd996cb..2dbb9ad9 100644
 --- a/not1mm/contest/wia_remembrance/K6GTE.adif
 +++ b/not1mm/contest/wia_remembrance/VK2XYZ.adif
 @@ -1,11 +1,13 @@
@@ -320,7 +320,7 @@ diff --git a/not1mm/contest/wia_remembrance/K6GTE.json b/not1mm/contest/wia_reme
 similarity index 75%
 rename from not1mm/contest/wia_remembrance/K6GTE.json
 rename to not1mm/contest/wia_remembrance/VK2XYZ.json
-index cdae421..fcf555f 100644
+index cdae421b..fcf555fe 100644
 --- a/not1mm/contest/wia_remembrance/K6GTE.json
 +++ b/not1mm/contest/wia_remembrance/VK2XYZ.json
 @@ -1,19 +1,21 @@
@@ -365,7 +365,7 @@ index cdae421..fcf555f 100644
  }
 diff --git a/not1mm/contest/wia_remembrance/VK2XYZ.log b/not1mm/contest/wia_remembrance/VK2XYZ.log
 new file mode 100644
-index 0000000..d7122b6
+index 00000000..d7122b62
 --- /dev/null
 +++ b/not1mm/contest/wia_remembrance/VK2XYZ.log
 @@ -0,0 +1,33 @@
@@ -403,7 +403,7 @@ index 0000000..d7122b6
 +QSO: 14030 CW 2026-08-08 0830 VK2XYZ        599 001    K6GTE         599 010   
 +END-OF-LOG:
 diff --git a/not1mm/lib/country_lists.py b/not1mm/lib/country_lists.py
-index 9b32cbb..8e8c389 100644
+index 9b32cbb0..8e8c3891 100644
 --- a/not1mm/lib/country_lists.py
 +++ b/not1mm/lib/country_lists.py
 @@ -40,6 +40,8 @@ DXCC_CONTESTS = frozenset(
@@ -416,7 +416,7 @@ index 9b32cbb..8e8c389 100644
          "SAC-SSB",
          "SPDX",
 diff --git a/not1mm/lib/ham_utility.py b/not1mm/lib/ham_utility.py
-index 35ec697..86833e6 100644
+index 35ec6979..86833e61 100644
 --- a/not1mm/lib/ham_utility.py
 +++ b/not1mm/lib/ham_utility.py
 @@ -6,7 +6,7 @@ import socket
@@ -458,7 +458,7 @@ index 35ec697..86833e6 100644
      """
      Takes two maidenhead gridsquares and returns the distance between the two in kilometers.
 diff --git a/not1mm/plugins/cqws.py b/not1mm/plugins/cqws.py
-index ba6d33b..697cdd1 100644
+index ba6d33b3..697cdd10 100644
 --- a/not1mm/plugins/cqws.py
 +++ b/not1mm/plugins/cqws.py
 @@ -3,12 +3,13 @@
@@ -641,7 +641,7 @@ index ba6d33b..697cdd1 100644
      def populate_history_info_line(self):
          """Not used: this contest has no call history entry."""
 diff --git a/not1mm/plugins/darc_schwaben.py b/not1mm/plugins/darc_schwaben.py
-index ea143b9..c43b464 100644
+index ea143b9e..c43b4648 100644
 --- a/not1mm/plugins/darc_schwaben.py
 +++ b/not1mm/plugins/darc_schwaben.py
 @@ -1,6 +1,6 @@
@@ -689,7 +689,7 @@ index ea143b9..c43b464 100644
  
          # Check if Club station (DA0, DF0, DK0, DL0, DP0, DR0 prefix)
 diff --git a/not1mm/plugins/es_field_day.py b/not1mm/plugins/es_field_day.py
-index 48a5da1..307bba2 100644
+index 145b3c26..5ab03f70 100644
 --- a/not1mm/plugins/es_field_day.py
 +++ b/not1mm/plugins/es_field_day.py
 @@ -1,11 +1,11 @@
@@ -761,7 +761,7 @@ index 48a5da1..307bba2 100644
              )
          return super().mult_sql(slot)
 diff --git a/not1mm/plugins/es_ll_kv.py b/not1mm/plugins/es_ll_kv.py
-index 5aaa3fc..6d42bd6 100644
+index 9bf85403..bfb6faf5 100644
 --- a/not1mm/plugins/es_ll_kv.py
 +++ b/not1mm/plugins/es_ll_kv.py
 @@ -1,6 +1,6 @@
@@ -773,7 +773,7 @@ index 5aaa3fc..6d42bd6 100644
  A one-hour contest worked in four 15-minute periods: a station may be worked
  again in each new period.  CW is worth 2 points and SSB 1.  The multiplier is
 diff --git a/not1mm/plugins/es_manual_key.py b/not1mm/plugins/es_manual_key.py
-index ee36f49..a909e5d 100644
+index 700be547..704bf469 100644
 --- a/not1mm/plugins/es_manual_key.py
 +++ b/not1mm/plugins/es_manual_key.py
 @@ -1,23 +1,43 @@
@@ -879,7 +879,7 @@ index ee36f49..a909e5d 100644
  
      def set_contact_vars(self, contact, fields):
          """The reports and the exchange; this contest marks no multipliers."""
-@@ -130,20 +116,15 @@ class Contest(ContestBase):
+@@ -128,20 +114,15 @@ class Contest(ContestBase):
          return {"SentNr": exchange} if exchange else {}
  
      def calc_score(self):
@@ -907,7 +907,7 @@ index ee36f49..a909e5d 100644
          parent = self.parent
          for contact in parent.database.fetch_all_contacts_asc():
 diff --git a/not1mm/plugins/john_moyle_field_day.py b/not1mm/plugins/john_moyle_field_day.py
-index 5c6fa49..8c531c7 100644
+index 5c6fa49b..8c531c78 100644
 --- a/not1mm/plugins/john_moyle_field_day.py
 +++ b/not1mm/plugins/john_moyle_field_day.py
 @@ -7,7 +7,9 @@ Upload logs at: https://vklogchecker.com
@@ -951,7 +951,7 @@ index 5c6fa49..8c531c7 100644
          """Recompute the points, the block and the multiplier in log order.
  
 diff --git a/not1mm/plugins/nac_vhf.py b/not1mm/plugins/nac_vhf.py
-index db3f347..42e0358 100644
+index db3f3474..42e03588 100644
 --- a/not1mm/plugins/nac_vhf.py
 +++ b/not1mm/plugins/nac_vhf.py
 @@ -1,10 +1,10 @@
@@ -1115,7 +1115,7 @@ index db3f347..42e0358 100644
  
      def edi(self):
 diff --git a/not1mm/plugins/rda_contest.py b/not1mm/plugins/rda_contest.py
-index e26a3b6..9c4eeb3 100644
+index 09f0cea3..e0ebde7a 100644
 --- a/not1mm/plugins/rda_contest.py
 +++ b/not1mm/plugins/rda_contest.py
 @@ -16,7 +16,7 @@ QSO Points:
@@ -1140,7 +1140,7 @@ index e26a3b6..9c4eeb3 100644
  SPECIAL_DX = {
      # "HV",
      # "T33",
-@@ -218,7 +218,7 @@ class Contest(ContestBase):
+@@ -216,7 +216,7 @@ class Contest(ContestBase):
              if mycontinent == hiscontinent:
                  return 3  # QSO with a different country on your continent
              if hiscountry in SPECIAL_DX:
@@ -1150,7 +1150,7 @@ index e26a3b6..9c4eeb3 100644
  
          # Non-Russian station
 diff --git a/not1mm/plugins/rsgb_commonwealth_beru.py b/not1mm/plugins/rsgb_commonwealth_beru.py
-index 62ac7bb..3776091 100644
+index 1f08be08..621a500c 100644
 --- a/not1mm/plugins/rsgb_commonwealth_beru.py
 +++ b/not1mm/plugins/rsgb_commonwealth_beru.py
 @@ -6,8 +6,9 @@ Find rules at: https://www.rsgbcc.org/hf/rules/2025/rcwc.shtml
@@ -1230,10 +1230,10 @@ index 62ac7bb..3776091 100644
              # IsMultiplier2 marks a contact earning one of the three
 -            # per-band Commonwealth Call Area bonus contacts.
 +            # bonus contacts of a Commonwealth Call Area on the band.
-             contact["IsMultiplier2"] = int(
-                 self.bonus_count_before_me(contact) < 3
-             )
-@@ -331,6 +347,9 @@ class Contest(ContestBase):
+             contact["IsMultiplier2"] = int(self.bonus_count_before_me(contact) < 3)
+         else:
+             contact["IsMultiplier2"] = 0
+@@ -329,6 +345,9 @@ class Contest(ContestBase):
          """Apply ContactInfo, then mark the per-band bonus contacts."""
          super().mark_multipliers(contact, info)
          self._mark_bonus(contact)
@@ -1243,7 +1243,7 @@ index 62ac7bb..3776091 100644
  
      def points(self, contact):
          """5 within a continent, 10 across it, 20 more for a bonus contact."""
-@@ -344,7 +363,7 @@ class Contest(ContestBase):
+@@ -342,7 +361,7 @@ class Contest(ContestBase):
              contact_points = 10
  
          # Rule 8(c): 20 additional points for each of the first three
@@ -1252,7 +1252,7 @@ index 62ac7bb..3776091 100644
          if int(contact.get("IsMultiplier2", 0)) == 1:
              contact_points += 20
          return contact_points
-@@ -364,11 +383,11 @@ class Contest(ContestBase):
+@@ -362,11 +381,11 @@ class Contest(ContestBase):
              # A duplicate is not a valid contact, so it neither scores nor
              # takes one of the three bonus places on the band.
              if not is_dupe and info is not None and info["eligible"]:
@@ -1268,7 +1268,7 @@ index 62ac7bb..3776091 100644
              contact["IsMultiplier2"] = earns_bonus
              contact["Points"] = 0 if is_dupe else self.points(contact)
 diff --git a/not1mm/plugins/ta_vhf_uhf_contest.py b/not1mm/plugins/ta_vhf_uhf_contest.py
-index 5154878..bbd271f 100644
+index 5154878e..bbd271f0 100644
 --- a/not1mm/plugins/ta_vhf_uhf_contest.py
 +++ b/not1mm/plugins/ta_vhf_uhf_contest.py
 @@ -2,9 +2,11 @@
@@ -1408,7 +1408,7 @@ index 5154878..bbd271f 100644
      def cabrillo_mode(self, mode: str) -> str:
          """FM is its own mode in this VHF contest."""
 diff --git a/not1mm/plugins/trans_tasman.py b/not1mm/plugins/trans_tasman.py
-index 9839b67..6870314 100644
+index 8a5ce3a5..06ad1b91 100644
 --- a/not1mm/plugins/trans_tasman.py
 +++ b/not1mm/plugins/trans_tasman.py
 @@ -22,10 +22,22 @@ from not1mm.lib.plugin_common import contest_time
@@ -1447,7 +1447,7 @@ index 9839b67..6870314 100644
  
  
 diff --git a/not1mm/plugins/wia_remembrance.py b/not1mm/plugins/wia_remembrance.py
-index 1c03ba2..ea2c6ce 100644
+index 1c03ba2a..ea2c6cea 100644
 --- a/not1mm/plugins/wia_remembrance.py
 +++ b/not1mm/plugins/wia_remembrance.py
 @@ -2,7 +2,8 @@
@@ -1525,7 +1525,7 @@ index 1c03ba2..ea2c6ce 100644
              "WHEN Mode IN ('CW','RTTY') THEN 'CW' ELSE Mode END = ? "
              "order by TS DESC;"
 diff --git a/test/gen_contest_fixtures.py b/test/gen_contest_fixtures.py
-index ac16619..7d5fcab 100644
+index ac166197..7d5fcab4 100644
 --- a/test/gen_contest_fixtures.py
 +++ b/test/gen_contest_fixtures.py
 @@ -1491,7 +1491,7 @@ FIXTURES["agcw_qrp"] = {
@@ -1624,7 +1624,7 @@ index ac16619..7d5fcab 100644
                  QSO_DATE="20260314",
 diff --git a/test/plugin_contest_rules_2_tests.py b/test/plugin_contest_rules_2_tests.py
 new file mode 100644
-index 0000000..6e854d4
+index 00000000..6e854d41
 --- /dev/null
 +++ b/test/plugin_contest_rules_2_tests.py
 @@ -0,0 +1,87 @@
@@ -1716,7 +1716,7 @@ index 0000000..6e854d4
 +def test_trans_tasman_prefixes(prefix):
 +    assert _is_vk_zl_prefix(prefix)
 diff --git a/test/plugin_darc_schwaben_tests.py b/test/plugin_darc_schwaben_tests.py
-index 7edd0fb..37161c9 100644
+index 7edd0fb8..37161c96 100644
 --- a/test/plugin_darc_schwaben_tests.py
 +++ b/test/plugin_darc_schwaben_tests.py
 @@ -14,6 +14,10 @@ from not1mm.plugins import darc_schwaben
@@ -1731,7 +1731,7 @@ index 7edd0fb..37161c9 100644
          ("DF3MT", "Z30", 5),
          ("DG1WSK", "T25", 5),
 diff --git a/test/plugin_nac_vhf_tests.py b/test/plugin_nac_vhf_tests.py
-index 26ed127..a6c8ef9 100644
+index 26ed1270..a6c8ef90 100644
 --- a/test/plugin_nac_vhf_tests.py
 +++ b/test/plugin_nac_vhf_tests.py
 @@ -151,7 +151,7 @@ def test_points_band_multiplier_applied():
@@ -1783,7 +1783,7 @@ index 26ed127..a6c8ef9 100644
 +    assert rows[1]["Points"] == 0
 +    assert 0 < rows[2]["Points"] < 500
 diff --git a/test/plugin_rsgb_commonwealth_beru_tests.py b/test/plugin_rsgb_commonwealth_beru_tests.py
-index 3470a52..3b001a6 100644
+index 4d4fb75e..40a8fb18 100644
 --- a/test/plugin_rsgb_commonwealth_beru_tests.py
 +++ b/test/plugin_rsgb_commonwealth_beru_tests.py
 @@ -22,14 +22,20 @@ class FakeDatabase:
@@ -1813,7 +1813,7 @@ index 3470a52..3b001a6 100644
      def fetch_all_contacts_asc(self):
          return self.contacts
  
-@@ -233,7 +239,7 @@ def test_points_hq_in_own_call_area():
+@@ -234,7 +240,7 @@ def test_points_hq_in_own_call_area():
      assert points_of(contest) == 25
  
  
@@ -1822,7 +1822,7 @@ index 3470a52..3b001a6 100644
      parent = make_parent("K6GTE", "VE3ABC", bonus_count=0)
      contest = load_contest("rsgb_commonwealth_beru", parent)
      contest.set_contact_vars(parent.contact, parent.fields)
-@@ -255,6 +261,31 @@ def test_bonus_flag_first_three_per_band():
+@@ -256,6 +262,31 @@ def test_bonus_flag_first_three_per_band():
      assert parent.contact["IsMultiplier2"] == 0
      assert points_of(contest) == 5
  
@@ -1854,7 +1854,7 @@ index 3470a52..3b001a6 100644
  
  def test_no_bonus_for_non_commonwealth():
      parent = make_parent("K6GTE", "JAIABC", bonus_count=0)
-@@ -275,10 +306,9 @@ def test_set_contact_vars_stores_exchange():
+@@ -276,10 +307,9 @@ def test_set_contact_vars_stores_exchange():
      assert parent.contact["SentNr"] == "023"
      assert parent.contact["NR"] == "047"
      assert parent.contact["IsMultiplier2"] == 1
@@ -1866,7 +1866,7 @@ index 3470a52..3b001a6 100644
      parent = make_parent("K6GTE", "VE3ABC")
  
      def make_contact(idx, call, band):
-@@ -297,21 +327,21 @@ def test_recalculate_mults_caps_three_bonuses_per_band():
+@@ -298,21 +328,21 @@ def test_recalculate_mults_caps_three_bonuses_per_band():
          }
  
      parent.database.contacts = [
@@ -1896,7 +1896,7 @@ index 3470a52..3b001a6 100644
  
  def test_show_mults_and_score():
 diff --git a/test/plugin_ta_vhf_uhf_tests.py b/test/plugin_ta_vhf_uhf_tests.py
-index 96b3ff8..6fd687f 100644
+index 96b3ff8f..6fd687fd 100644
 --- a/test/plugin_ta_vhf_uhf_tests.py
 +++ b/test/plugin_ta_vhf_uhf_tests.py
 @@ -41,3 +41,37 @@ def _ctx(band, mode, grid="KN50", my_grid="KN41"):
@@ -1938,7 +1938,7 @@ index 96b3ff8..6fd687f 100644
 +    }
 +    assert contest.points(ctx.contact) == expected
 diff --git a/test/plugin_wia_remembrance_tests.py b/test/plugin_wia_remembrance_tests.py
-index 067797b..e0dea89 100644
+index 067797bd..e0dea897 100644
 --- a/test/plugin_wia_remembrance_tests.py
 +++ b/test/plugin_wia_remembrance_tests.py
 @@ -61,10 +61,13 @@ def test_mode_grouping(mode, group):
