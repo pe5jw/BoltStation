@@ -8,6 +8,7 @@ hier op één pc) en het venster "Opslaan als" zijn vervangen.
 from __future__ import annotations
 
 import faulthandler
+import re
 import socket
 import sys
 import time
@@ -200,8 +201,13 @@ class Operator:
 
     def score(self) -> dict:
         """Wat er in het venster staat: QSO's, multipliers en score."""
-        qsos, _, mults = self.window.mults.text().partition("/")
-        return {"qsos": int(qsos), "mults": int(mults), "score": int(self.window.score.text())}
+        # sinds Not1MM 26.12.26 in één veld: "6 QSO, 4 mult, score: 24"
+        text = self.window.score.text()
+        found = re.fullmatch(r"(\d+) QSO, (\d+) mult, score: (\d+)", text)
+        if not found:
+            raise ValueError(f"scoreveld niet herkend: {text!r}")
+        qsos, mults, score = map(int, found.groups())
+        return {"qsos": qsos, "mults": mults, "score": score}
 
     def do_operator(self, call: str, command: bool = False) -> dict:
         """Operatorwissel met Ctrl+O, of met OPON in het roepnaamveld."""
