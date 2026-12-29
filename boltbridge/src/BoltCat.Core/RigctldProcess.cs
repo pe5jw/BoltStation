@@ -59,6 +59,8 @@ public sealed record RigModel(int Number, string Manufacturer, string Model, str
 public sealed class RigctldProcess : IAsyncDisposable
 {
     private readonly Queue<string> _lastLines = new();
+    private readonly SemaphoreSlim _life = new(1, 1);
+    private volatile bool _wanted;
     private Process? _proc;
 
     public RigctldProcess(RigctldOptions options) => Options = options;
@@ -72,6 +74,8 @@ public sealed class RigctldProcess : IAsyncDisposable
     public bool StartedByUs { get; private set; }
 
     public bool IsRunning => _proc is { HasExited: false };
+
+    public int? ProcessId => _proc?.Id;
 
     /// <summary>Uitvoer van rigctld (stdout + stderr) en eigen statusmeldingen.</summary>
     public event Action<string>? Output;
@@ -115,22 +119,12 @@ public sealed class RigctldProcess : IAsyncDisposable
         return null;
     }
 
-    /// <summary>Accepteert er iets verbindingen op host:port?</summary>
-    public static async Task<bool> IsListeningAsync(string host, int port, TimeSpan timeout, CancellationToken ct = default)
-    {
-        using var tcp = new TcpClient();
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(timeout);
-        try
-        {
-            await tcp.ConnectAsync(host, port, cts.Token).ConfigureAwait(false);
-            return true;
-        }
-        catch (Exception ex) when (ex is SocketException or OperationCanceledException && !ct.IsCancellationRequested)
-        {
-            return false;
-        }
-    }
+    /// <summary>
+    /// Luistert er iets op deze poort? Kijkt in de lijst van het systeem en maakt bewust geen proefverbinding: rigctld
+    /// op Windows stopt soms als een verbinding meteen weer wordt verbroken.
+    /// </summary>
+    public static bool IsListening(int port) =>
+        System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(e => e.Port == port);
 
     // ── Modellen ──────────────────────────────────────────────────────────
 
@@ -231,9 +225,36 @@ public sealed class RigctldProcess : IAsyncDisposable
 
     public async Task StartAsync(CancellationToken ct = default)
     {
+        await _life.WaitAsync(ct).ConfigureAwait(false);
+        try { _wanted = true; await StartCore(ct).ConfigureAwait(false); }
+        catch { _wanted = false; throw; }
+        finally { _life.Release(); }
+    }
+
+    /// <summary>Onze rigctld is uit zichzelf gestopt: opnieuw starten, anders is de radio (en PTT uit) onbereikbaar.</summary>
+    private async Task RestartAsync(Process dead)
+    {
+        for (int i = 1; i <= 5; i++)
+        {
+            await Task.Delay(300 * i).ConfigureAwait(false);
+            await _life.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (!_wanted || (_proc is not null && !ReferenceEquals(_proc, dead))) return;
+                if (_proc is not null) { _proc = null; dead.Dispose(); }
+                await StartCore(CancellationToken.None).ConfigureAwait(false);
+                return;
+            }
+            catch (Exception ex) { Log($"rigctld opnieuw starten mislukt: {ex.Message}"); }
+            finally { _life.Release(); }
+        }
+    }
+
+    private async Task StartCore(CancellationToken ct)
+    {
         if (IsRunning) return;
 
-        if (await IsListeningAsync(Options.ListenHost, Options.TcpPort, TimeSpan.FromMilliseconds(300), ct).ConfigureAwait(false))
+        if (IsListening(Options.TcpPort))
         {
             StartedByUs = false;
             Log($"Er draait al een rigctld op {Options.ListenHost}:{Options.TcpPort} — die wordt gebruikt");
@@ -260,7 +281,12 @@ public sealed class RigctldProcess : IAsyncDisposable
         Log($"Start: {Path.GetFileName(exe)} {string.Join(' ', psi.ArgumentList)}");
 
         var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
-        proc.Exited += (_, _) => { try { Log($"rigctld beëindigd, code {proc.ExitCode}"); } catch (InvalidOperationException) { } };
+proc.Exited += (_, _) =>
+        {
+            if (!_wanted || !StartedByUs || !ReferenceEquals(_proc, proc)) return;
+            Log("rigctld is gestopt; opnieuw starten");
+            _ = RestartAsync(proc);
+        };
         proc.OutputDataReceived += (_, e) => { if (e.Data is { Length: > 0 } d) Log(d); };
         proc.ErrorDataReceived  += (_, e) => { if (e.Data is { Length: > 0 } d) Log(d); };
         if (!proc.Start()) throw new InvalidOperationException($"Kan {exe} niet starten");
@@ -282,7 +308,7 @@ public sealed class RigctldProcess : IAsyncDisposable
                     $"rigctld stopte direct (exit code {code}). Klopt de COM poort, de baudrate en het model?" +
                     (LastOutput.Length > 0 ? Environment.NewLine + LastOutput : ""));
             }
-            if (await IsListeningAsync(Options.ListenHost, Options.TcpPort, TimeSpan.FromMilliseconds(200), ct).ConfigureAwait(false))
+            if (IsListening(Options.TcpPort))
             {
                 StartedByUs = true;
                 Log($"rigctld luistert op {Options.ListenHost}:{Options.TcpPort}");
@@ -291,12 +317,20 @@ public sealed class RigctldProcess : IAsyncDisposable
             await Task.Delay(150, ct).ConfigureAwait(false);
         }
 
-        await StopAsync().ConfigureAwait(false);
+        await StopCore().ConfigureAwait(false);
         throw new TimeoutException($"rigctld luistert na {StartTimeout.TotalSeconds:0} s nog niet op poort {Options.TcpPort}" +
                                    (LastOutput.Length > 0 ? Environment.NewLine + LastOutput : ""));
     }
 
     public async Task StopAsync()
+    {
+        _wanted = false;
+        await _life.WaitAsync().ConfigureAwait(false);
+        try { await StopCore().ConfigureAwait(false); }
+        finally { _life.Release(); }
+    }
+
+    private async Task StopCore()
     {
         var p = _proc;
         _proc = null;

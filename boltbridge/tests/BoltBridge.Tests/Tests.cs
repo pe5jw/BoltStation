@@ -293,6 +293,20 @@ public class Tests
     }
 
     [Fact]
+    public async Task Rigctld_DieVanzelfStopt_StartOpnieuw()
+    {
+        if (RigctldProcess.FindExecutable() is null) return;
+        await using var own = await TestRadio();
+        int first = own.ProcessId!.Value;
+        System.Diagnostics.Process.GetProcessById(first).Kill();
+        Assert.True(await Until(() => own.ProcessId is { } id && id != first && RigctldProcess.IsListening(4633)));
+        await using (var cat = new RigctldClient("127.0.0.1", 4633)) { await cat.ConnectAsync(); Assert.True(await cat.GetFrequencyAsync() > 0); }
+        await own.StopAsync();
+        await Task.Delay(700);
+        Assert.False(RigctldProcess.IsListening(4633));
+    }
+
+    [Fact]
     public async Task RadioZonderPttUitlezen_Werkt()
     {
         if (RigctldProcess.FindExecutable() is null) return;
