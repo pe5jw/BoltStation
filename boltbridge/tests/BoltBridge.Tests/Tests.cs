@@ -214,7 +214,9 @@ public class Tests
 
             await Task.Delay(300);
             while (a.Udp.Available > 0) a.Receive();
-            var iq = a.Iq(9600, 1, 0);
+            List<Complex> iq = [];
+            try { iq = a.Iq(9600, 1, 0); }
+            catch (SocketException) { Assert.Fail($"geen IQ, feed: {feed.Status} {feed.Exception?.InnerException}, {br.Status()}\n{string.Join("\n", br.Status().Log)}"); }
             Assert.True(Level(iq, 1000, 48_000) - Level(iq, -1000, 48_000) > 50);
 
             // split: zenden op een andere frequentie, daarna terug

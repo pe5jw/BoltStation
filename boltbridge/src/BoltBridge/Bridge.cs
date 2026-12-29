@@ -94,7 +94,7 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
 
                 _cts = new CancellationTokenSource();
                 var ct = _cts.Token;
-                _tasks = [Task.Run(() => RxLoop(captured.Reader, ct)), Task.Run(() => RadioLoop(ct)), Task.Run(() => LinkLoop(ct))];
+                _tasks = [Task.Run(() => Guard(() => RxLoop(captured.Reader, ct), ct)), Task.Run(() => Guard(() => RadioLoop(ct), ct)), Task.Run(() => Guard(() => LinkLoop(ct), ct))];
                 Log("Gestart. Verbind je SDR-programma met 127.0.0.1 (Hermes-Lite 2).");
                 return null;
             }
@@ -106,6 +106,19 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
             }
         }
         finally { _gate.Release(); }
+    }
+
+    /// <summary>Een onverwachte fout in een van de lussen mag de zender nooit aan laten staan.</summary>
+    private async Task Guard(Func<Task> loop, CancellationToken ct)
+    {
+        try { await loop(); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            Log($"Gestopt door een fout: {ex.GetType().Name}: {ex.Message}");
+            _acceptTx = false;
+            _ = Task.Run(StopAsync, CancellationToken.None); // zet ook de zender uit
+        }
     }
 
     private Hexa.NET.MiniAudio.MaDeviceId Resolve(string id, string what) =>
