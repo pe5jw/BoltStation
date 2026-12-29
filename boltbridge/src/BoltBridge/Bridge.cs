@@ -14,6 +14,14 @@ public sealed record BridgeStatus(
 /// <summary>Verbindt de nagebootste Hermes-Lite 2 met de radio (Hamlib) en de geluidskaart.</summary>
 public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
 {
+    // Op Windows houdt het lezen van de uitvoer van rigctld threads bezet. Op een pc met weinig kernen bleven er dan
+    // te weinig over en haperden geluid en PTT tot er vanzelf threads bij kwamen.
+    static Bridge()
+    {
+        ThreadPool.GetMinThreads(out int w, out int io);
+        if (Environment.GetEnvironmentVariable("BB_NOMIN") != "1") ThreadPool.SetMinThreads(Math.Max(w, Environment.ProcessorCount + 16), io);
+    }
+
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Queue<string> _log = new();
     private readonly HttpClient _http = new(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(2) };

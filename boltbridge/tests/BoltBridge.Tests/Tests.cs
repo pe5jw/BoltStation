@@ -9,6 +9,11 @@ using BoltCat.Core;
 
 namespace BoltBridge.Tests;
 
+internal sealed class Release(ManualResetEvent free) : IAsyncDisposable
+{
+    public ValueTask DisposeAsync() { free.Set(); return ValueTask.CompletedTask; }
+}
+
 /// <summary>Een SDR-programma: praat protocol 1 tegen de nagebootste Hermes-Lite 2.</summary>
 internal sealed class FakeSdr : IDisposable
 {
@@ -195,6 +200,10 @@ public class Tests
             Assert.True(Environment.GetEnvironmentVariable("BOLTCAT_REQUIRE_RIGCTLD") is null, "rigctld ontbreekt");
             return;
         }
+        // Bezette threads, zoals op Windows bij het lezen van de uitvoer van rigctld: de brug mag daar niet van haperen
+        var free = new ManualResetEvent(false);
+        await using var release = new Release(free);
+        for (int i = 0; i < Environment.ProcessorCount; i++) _ = Task.Run(() => free.WaitOne(60_000));
         await using var own = await TestRadio();
         using var dev = new AudioDevices();
         await using var br = new Bridge(dev) { FakeOutput = true };
@@ -216,14 +225,17 @@ public class Tests
             while (a.Udp.Available > 0) a.Receive();
             List<Complex> iq = [];
             try { iq = a.Iq(9600, 1, 0); }
-            catch (SocketException) { Assert.Fail($"geen IQ, feed: {feed.Status} {feed.Exception?.InnerException}, {br.Status()}\n{string.Join("\n", br.Status().Log)}"); }
+            catch (SocketException) { Assert.Fail($"geen IQ, threads: {ThreadPool.ThreadCount}, wachtend: {ThreadPool.PendingWorkItemCount}, feed: {feed.Status} {feed.Exception?.InnerException}, {br.Status()}\n{string.Join("\n", br.Status().Log)}"); }
             Assert.True(Level(iq, 1000, 48_000) - Level(iq, -1000, 48_000) > 50);
 
             // split: zenden op een andere frequentie, daarna terug
             txHz = 7_160_000; await Task.Delay(100); mox = true;
             Assert.True(await Until(() => br.Status().Ptt), string.Join("\n", br.Status().Log));
             Assert.Equal(7_160_000, await cat.GetFrequencyAsync());
-            Assert.True(await cat.GetPttAsync());
+            // de status staat al op zenden vóór de radio het bevestigt
+            bool keyed = false;
+            for (int i = 0; i < 50 && !(keyed = await cat.GetPttAsync()); i++) await Task.Delay(20);
+            Assert.True(keyed);
             await Until(() => br.Ring.Count > 4800);
             var pcm = new short[4800]; br.Ring.Read(pcm);
             Assert.InRange(Level(pcm.Select(s => new Complex(s / 32768.0, 0)).ToList(), 700, 48_000), -13.5, -11);
