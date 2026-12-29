@@ -38,6 +38,6 @@ jobs:
         env: { BB_NOMIN: "${{ matrix.nomin }}", BOLTCAT_REQUIRE_RIGCTLD: "1" }
         run: |
           dotnet build tests/BoltBridge.Tests --nologo -v q
-          for i in $(seq 12); do
-            if dotnet test tests/BoltBridge.Tests --no-build --nologo --filter "FullyQualifiedName~HeleKeten" > r.txt 2>&1; then echo "DIAG goed"; else echo "DIAG FOUT"; cat r.txt; fi
+          for i in $(seq 14); do
+            if dotnet test tests/BoltBridge.Tests --no-build --nologo --logger "console;verbosity=normal" > r.txt 2>&1; then echo "DIAG goed"; else echo "DIAG FOUT"; cat r.txt; fi
           done
