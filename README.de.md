@@ -35,6 +35,7 @@ Die Oberfläche gibt es auf Deutsch, Englisch und Niederländisch (**Einstellung
 - [BoltStation](docs/handleiding/boltstation.de.md): vom ersten Start bis zum Webzugang
 - [Conteste mit Not1MM-plus und Renfield-plus](docs/handleiding/contest.de.md): allein oder im Team
 - [BoltCluster](contest/boltcluster/LEES-MIJ.de.md): DX-Spots filtern
+- [BoltBridge](boltbridge/LEES-MIJ.de.md): ein anderes Funkgerät als den HL2 benutzen, über Hamlib und Soundkarte (erste Version)
 - [Alle Anleitungen](docs/handleiding/README.de.md)
 
 ## Fenster
@@ -259,6 +260,7 @@ BoltStation/
 │   └── src-tauri/     native Hülle (Rust): Fenster, Infobereich, Engine starten/beenden
 ├── engine-patches/    kleine Anpassungen an der Engine (GPL-2.0-or-later)
 ├── engine.lock        getestete Engine-Version
+├── boltbridge/        BoltBridge: andere Funkgeräte über Hamlib als nachgebildeter HL2 (.NET, MIT)
 ├── contest/           BoltContestSuite: eigene Programme neben BoltStation
 │   ├── not1mm/        Not1MM-plus: Not1MM angepasst für BoltStation (Patches, GPL-3)
 │   ├── renfield/      Renfield-plus: Renfield angepasst für BoltStation (Patches + plus/, GPL-3)

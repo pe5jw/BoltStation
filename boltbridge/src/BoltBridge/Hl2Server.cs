@@ -1,0 +1,180 @@
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Numerics;
+
+namespace BoltBridge;
+
+/// <summary>
+/// De UDP-kant: beantwoordt zoeken, start en stop, ontvangt instellingen en zend-IQ, en verstuurt
+/// ontvangst-IQ. Eén programma tegelijk. Standaard alleen voor programma's op deze pc.
+/// </summary>
+public sealed class Hl2Server : IDisposable
+{
+    public static readonly TimeSpan LinkTimeout = TimeSpan.FromMilliseconds(1000);
+
+    private readonly Socket _socket;
+    private readonly bool _allowLan;
+    private readonly Thread _thread;
+    private readonly Lock _lock = new();
+    private readonly Hl2Commands _cmd = new();
+    private readonly List<Complex> _txIq = new(256);
+    private volatile bool _stop;
+    private IPEndPoint? _client;
+    private long _lastPacket;
+    private HashSet<IPAddress> _own = [];
+    private long _ownRead = -60_000;
+
+    // zendkant van de ontvangst-IQ
+    private Upsampler _up = new(1);
+    private readonly List<Complex> _pending = new(4096);
+    private readonly double[] _phase = new double[Hl2Protocol.MaxReceivers];
+    private readonly byte[] _packet = new byte[Hl2Protocol.PacketLength];
+    private uint _seq;
+
+    /// <summary>Zend-IQ van het programma, 48 kHz, op de ontvangstthread. De lijst wordt hergebruikt.</summary>
+    public event Action<List<Complex>>? TxIq;
+
+    public Hl2Server(bool allowLan, int port = Hl2Protocol.Port)
+    {
+        _allowLan = allowLan;
+        _socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { ReceiveBufferSize = 1 << 20, ReceiveTimeout = 200 };
+        if (OperatingSystem.IsWindows()) _socket.IOControl(-1744830452, [0], null); // SIO_UDP_CONNRESET uit
+        try { _socket.Bind(new IPEndPoint(IPAddress.Any, port)); }
+        catch (SocketException ex)
+        {
+            _socket.Dispose();
+            throw new InvalidOperationException($"UDP-poort {port} is bezet. Draait BoltBridge al, of een ander programma dat een HPSDR-radio nabootst?", ex);
+        }
+        _thread = new Thread(Receive) { IsBackground = true, Name = "hl2-udp" };
+        _thread.Start();
+    }
+
+    public bool Running { get { lock (_lock) return Alive(); } }
+    public string? Client { get { lock (_lock) return Alive() ? _client!.ToString() : null; } }
+    public bool Mox { get { lock (_lock) return Alive() && _cmd.Mox; } }
+    public long RxHz { get { lock (_lock) return Alive() ? _cmd.RxHz[0] : 0; } }
+    public long TxHz { get { lock (_lock) return Alive() ? _cmd.TxHz : 0; } }
+    public int SampleRate { get { lock (_lock) return _cmd.SampleRate; } }
+    public int Receivers { get { lock (_lock) return _cmd.Receivers; } }
+
+    private bool Alive() => _client is not null && Environment.TickCount64 - _lastPacket < LinkTimeout.TotalMilliseconds;
+
+    private void Receive()
+    {
+        var buf = new byte[2048];
+        EndPoint from = new IPEndPoint(IPAddress.Any, 0);
+        while (!_stop)
+        {
+            int n;
+            try { n = _socket.ReceiveFrom(buf, ref from); }
+            catch (SocketException ex) when (ex.SocketErrorCode is SocketError.TimedOut or SocketError.ConnectionReset or SocketError.WouldBlock or SocketError.MessageSize) { continue; }
+            catch (Exception) when (_stop) { return; }
+            catch (SocketException) { Thread.Sleep(50); continue; }
+            var ep = (IPEndPoint)from;
+            if (!Allowed(ep.Address)) continue;
+            Handle(buf.AsSpan(0, n), ep);
+        }
+    }
+
+    private void Handle(ReadOnlySpan<byte> p, IPEndPoint ep)
+    {
+        bool tx = false;
+        lock (_lock)
+        {
+            bool mine = _client is not null && _client.Equals(ep);
+            if (Hl2Protocol.IsDiscovery(p))
+            {
+                Send(Hl2Protocol.DiscoveryReply(Alive() && !mine), ep);
+                return;
+            }
+            if (Hl2Protocol.IsStartStop(p))
+            {
+                if ((p[3] & 1) != 0)
+                {
+                    if (Alive() && !mine) return; // bezet
+                    if (!mine) { _seq = 0; _cmd.Mox = false; _pending.Clear(); }
+                    _client = new IPEndPoint(ep.Address, ep.Port);
+                    _lastPacket = Environment.TickCount64;
+                }
+                else if (mine) { _client = null; _cmd.Mox = false; }
+                return;
+            }
+            // Instellingen komen vaak al vóór het startcommando; pas na start telt het als verbinding
+            if (_client is not null && !mine && Alive()) return;
+            _txIq.Clear();
+            if (!Hl2Protocol.ParseData(p, _cmd, _txIq)) return;
+            if (!mine) { _cmd.Mox = false; return; }
+            _lastPacket = Environment.TickCount64;
+            tx = _txIq.Count > 0;
+        }
+        if (tx) TxIq?.Invoke(_txIq);
+    }
+
+    /// <summary>
+    /// Ontvangst: 48 kHz IQ waarin 0 Hz de frequentie <paramref name="dialHz"/> is. Elke ontvanger van
+    /// het programma krijgt het op de goede plek in zijn eigen spectrum.
+    /// </summary>
+    public void PushRx(ReadOnlySpan<Complex> iq, long dialHz)
+    {
+        lock (_lock)
+        {
+            if (!Alive()) { _pending.Clear(); return; }
+            int factor = _cmd.SampleRate / 48_000;
+            if (_up.Factor != factor) { _up = new Upsampler(factor); _pending.Clear(); }
+            foreach (var x in iq) _up.Next(x, _pending);
+
+            int rx = _cmd.Receivers, per = Hl2Protocol.SamplesPerPacket(rx), used = 0;
+            var block = new Complex[rx * per];
+            while (_pending.Count - used >= per)
+            {
+                for (int r = 0; r < rx; r++)
+                {
+                    long lo = _cmd.RxHz[r];
+                    double offset = dialHz > 0 && lo > 0 ? dialHz - lo : 0;
+                    bool visible = Math.Abs(offset) < _cmd.SampleRate / 2.0;
+                    double step = 2 * Math.PI * offset / _cmd.SampleRate;
+                    for (int s = 0; s < per; s++)
+                    {
+                        block[r * per + s] = visible ? _pending[used + s] * Complex.FromPolarCoordinates(1, _phase[r]) : Complex.Zero;
+                        _phase[r] = Math.IEEERemainder(_phase[r] + step, 2 * Math.PI);
+                    }
+                }
+                Hl2Protocol.BuildRx(_packet, _seq++, rx, block, _cmd.PendingAck);
+                _cmd.PendingAck = null;
+                Send(_packet, _client!);
+                used += per;
+            }
+            _pending.RemoveRange(0, used);
+        }
+    }
+
+    private void Send(byte[] data, IPEndPoint ep)
+    {
+        try { _socket.SendTo(data, ep); }
+        catch (Exception ex) when (ex is SocketException or ObjectDisposedException) { /* programma weg: de timeout ruimt op */ }
+    }
+
+    private bool Allowed(IPAddress ip)
+    {
+        if (_allowLan || IPAddress.IsLoopback(ip)) return true;
+        if (Environment.TickCount64 - _ownRead > 10_000)
+        {
+            _ownRead = Environment.TickCount64;
+            try
+            {
+                _own = NetworkInterface.GetAllNetworkInterfaces()
+                    .SelectMany(i => i.GetIPProperties().UnicastAddresses).Select(a => a.Address).ToHashSet();
+            }
+            catch (NetworkInformationException) { }
+        }
+        return _own.Contains(ip);
+    }
+
+    public void Dispose()
+    {
+        _stop = true;
+        _socket.Dispose();
+        _thread.Join(1000);
+    }
+}
