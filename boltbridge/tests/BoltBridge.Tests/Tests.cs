@@ -184,13 +184,10 @@ public class Tests
         return f();
     }
 
-    private static void Diag(string m) { if (Environment.GetEnvironmentVariable("BB_LOG") is { } f) lock (typeof(Tests)) File.AppendAllText(f, $"{DateTime.Now:HH:mm:ss.fff} {m}\n"); }
-
     /// <summary>Testradio waarvan ook de PTT terug te lezen is.</summary>
     private static async Task<RigctldProcess> TestRadio()
     {
         var p = new RigctldProcess(new RigctldOptions { Model = 1, TcpPort = 4633, ExtraArgs = ["-P", "RIG"] });
-        p.Output += Diag;
         await p.StartAsync();
         return p;
     }
