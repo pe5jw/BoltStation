@@ -19,7 +19,7 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
     static Bridge()
     {
         ThreadPool.GetMinThreads(out int w, out int io);
-        if (Environment.GetEnvironmentVariable("BB_NOMIN") != "1") ThreadPool.SetMinThreads(Math.Max(w, Environment.ProcessorCount + 16), io);
+        ThreadPool.SetMinThreads(Math.Max(w, Environment.ProcessorCount + 16), io);
     }
 
     private readonly SemaphoreSlim _gate = new(1, 1);

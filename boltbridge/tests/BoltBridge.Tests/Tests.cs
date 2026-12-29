@@ -184,10 +184,13 @@ public class Tests
         return f();
     }
 
+    private static void Diag(string m) { if (Environment.GetEnvironmentVariable("BB_LOG") is { } f) lock (typeof(Tests)) File.AppendAllText(f, $"{DateTime.Now:HH:mm:ss.fff} {m}\n"); }
+
     /// <summary>Testradio waarvan ook de PTT terug te lezen is.</summary>
     private static async Task<RigctldProcess> TestRadio()
     {
         var p = new RigctldProcess(new RigctldOptions { Model = 1, TcpPort = 4633, ExtraArgs = ["-P", "RIG"] });
+        p.Output += Diag;
         await p.StartAsync();
         return p;
     }
@@ -282,7 +285,9 @@ public class Tests
         await Until(() => br.Status().RadioMode == "USB");
         using var a = new FakeSdr(); a.Command(1);
         for (int i = 0; i < 400 && !br.Status().Ptt; i++) { a.Send(2, 7_100_000, true); await Task.Delay(5); }
-        Assert.True(await cat.GetPttAsync());
+        bool keyed = false; // de status staat al op zenden vóór de radio het bevestigt; blijf dus pakketten sturen
+        for (int i = 0; i < 200 && !(keyed = await cat.GetPttAsync()); i++) { a.Send(2, 7_100_000, true); await Task.Delay(5); }
+        Assert.True(keyed, $"{br.Status()}\n{string.Join("\n", br.Status().Log)}");
         await br.StopAsync();
         Assert.False(await cat.GetPttAsync());
     }
@@ -294,7 +299,7 @@ public class Tests
         using var dev = new AudioDevices();
         await using var br = new Bridge(dev);
         Assert.Null(await br.StartAsync(Cfg)); // onze eigen rigctld: de testradio geeft dan RPRT -11 op get_ptt
-        Assert.True(await Until(() => br.Status() is { RadioConnected: true, RadioError: null, RadioHz: > 0 }));
+        Assert.True(await Until(() => br.Status() is { RadioConnected: true, RadioError: null, RadioHz: > 0 }), $"{br.Status()}\n{string.Join("\n", br.Status().Log)}");
     }
 
     [Theory]

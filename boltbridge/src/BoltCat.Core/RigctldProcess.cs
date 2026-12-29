@@ -260,6 +260,7 @@ public sealed class RigctldProcess : IAsyncDisposable
         Log($"Start: {Path.GetFileName(exe)} {string.Join(' ', psi.ArgumentList)}");
 
         var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
+        proc.Exited += (_, _) => { try { Log($"rigctld beëindigd, code {proc.ExitCode}"); } catch (InvalidOperationException) { } };
         proc.OutputDataReceived += (_, e) => { if (e.Data is { Length: > 0 } d) Log(d); };
         proc.ErrorDataReceived  += (_, e) => { if (e.Data is { Length: > 0 } d) Log(d); };
         if (!proc.Start()) throw new InvalidOperationException($"Kan {exe} niet starten");
