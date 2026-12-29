@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BoltBridge</title>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BoltSimBridge</title>
 <style>
 :root{color-scheme:dark;--b:#10151c;--p:#19212b;--l:#2c3846;--t:#e4eaf1;--d:#93a1b1;--a:#f5b83d;--g:#4cc38a;--r:#ff6b5e}
 *{box-sizing:border-box}body{margin:0;background:var(--b);color:var(--t);font:15px/1.45 system-ui,sans-serif}
@@ -14,11 +14,11 @@ button.s{background:var(--l);color:var(--t)}:focus-visible{outline:2px solid var
 .st{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.st div{min-width:0}.st span{display:block;color:var(--d);font-size:13px}.st b{font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ok{color:var(--g)}.bad{color:var(--r)}#msg{min-height:22px;margin:10px 0 0}pre{margin:0;max-height:220px;overflow:auto;white-space:pre-wrap;color:var(--d);font-size:13px}p.h{color:var(--d);font-size:13px;margin:10px 0 0}
 </style></head><body><main>
-<header><h1>BoltBridge</h1><div><button id="go">Start</button> <button id="stop" class="s">Stop</button></div></header>
+<header><h1>BoltSimBridge</h1><div><button id="go">Start</button> <button id="stop" class="s">Stop</button></div></header>
 <section><div class="st">
 <div><span>SDR-programma</span><b id="client">–</b></div><div><span>Radio</span><b id="radio">–</b></div>
 <div><span>Frequentie</span><b id="freq">–</b></div><div><span>Mode</span><b id="mode">–</b></div>
-<div><span>Zender</span><b id="tx">–</b></div><div><span>BoltStation</span><b id="link">–</b></div>
+<div><span>Zender</span><b id="tx">–</b></div><div><span>Mode en VFO</span><b id="link">–</b></div>
 <div><span>Ontvangst, piek</span><b id="rxp">–</b></div><div><span>Zendaudio, piek</span><b id="txp">–</b></div></div>
 <p id="msg" role="status"></p></section>
 <form id="f">
@@ -38,18 +38,19 @@ button.s{background:var(--l);color:var(--t)}:focus-visible{outline:2px solid var
 <section><h2>Zenden en koppeling</h2><div class="grid">
 <label class="c"><input type="checkbox" name="txAllowed"> Zenden toestaan</label>
 <label>Maximale zendtijd (seconden)<input name="maxTxSeconds" type="number" min="5" max="3600" data-n></label>
-<label class="c"><input type="checkbox" name="boltStation"> Mode en VFO-knop uitwisselen met BoltStation</label>
-<label>Poort van BoltStation<input name="boltStationPort" type="number" data-n></label>
-<label class="c"><input type="checkbox" name="followTx"> Ander SDR-programma: radio volgt de VFO, niet het midden van het spectrum (uit bij split)</label>
+<label class="c"><input type="checkbox" name="link"> Mode en VFO uitwisselen met het SDR-programma</label>
+<label>Poort van BoltStation (deze pc)<input name="boltStationPort" type="number" data-n></label>
+<label>TCI-poort van het SDR-programma (andere pc)<input name="tciPort" type="number" data-n></label>
+<label class="c"><input type="checkbox" name="followTx"> Zonder koppeling: radio volgt de VFO, niet het midden van het spectrum (uit bij split)</label>
 <label class="c"><input type="checkbox" name="dataMode"> Datamode gebruiken (PKTUSB/PKTLSB)</label>
 <label class="c"><input type="checkbox" name="allowLan"> Ook programma's op andere computers toelaten</label>
 <label class="c"><input type="checkbox" name="autoStart"> Direct starten bij openen</label></div>
-<p class="h">Toelaten vanaf andere computers geeft iedereen in je netwerk toegang tot de zender: HPSDR kent geen wachtwoord.</p></section>
+<p class="h">Toelaten vanaf andere computers geeft iedereen in je netwerk toegang tot de zender: HPSDR kent geen wachtwoord. Zet voor mode en VFO in BoltStation op de andere pc TCI aan, met "ook bereikbaar vanaf het LAN".</p></section>
 <button>Opslaan</button></form>
 <section style="margin-top:14px"><h2>Meldingen</h2><pre id="log"></pre></section>
 </main><script>
 const $=i=>document.getElementById(i),f=$('f');let rigs=[],cfg={};
-const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-BoltBridge':'1'},body:JSON.stringify(b??{})}).then(r=>r.json());
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-BoltSimBridge':'1'},body:JSON.stringify(b??{})}).then(r=>r.json());
 const say=(t,bad)=>{$('msg').textContent=t||'';$('msg').className=bad?'bad':'ok'};
 const opt=(s,l,v)=>{s.replaceChildren(...l.map(([a,b])=>new Option(b,a)));if(v!=null&&!l.some(x=>String(x[0])===String(v)))s.add(new Option('niet gevonden: '+v,v));s.value=v};
 const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -65,13 +66,13 @@ async function load(){cfg=await(await fetch('/api/config')).json();const o=await
 async function save(){const c={...cfg};for(const e of f.elements)if(e.name)c[e.name]=e.type==='checkbox'?e.checked:'n'in e.dataset?Number(e.value):e.value;
  const r=await post('/api/config',c);if(r.error){say(r.error,1);return false}cfg=c;return true}
 f.onsubmit=async e=>{e.preventDefault();if(await save())say('Opgeslagen. Druk op Start om de instellingen te gebruiken.')};
-$('go').onclick=async()=>{if(!await save())return;say('Bezig met starten…');const r=await post('/api/start');say(r.error||'Gestart. Verbind je SDR-programma met 127.0.0.1.',r.error)};
+$('go').onclick=async()=>{if(!await save())return;say('Bezig met starten…');const r=await post('/api/start');say(r.error||'Gestart. Het adres voor je SDR-programma staat bij Meldingen.',r.error)};
 $('stop').onclick=async()=>{await post('/api/stop');say('Gestopt')};
 const hz=v=>v?(v/1e6).toFixed(6)+' MHz':'–',db=v=>v<=-119?'–':v+' dB';
 async function tick(){try{const s=await(await fetch('/api/status')).json();const set=(i,t,c='')=>{$(i).textContent=t;$(i).className=c};
  set('client',s.client?s.client+', '+s.sampleRate/1000+' kHz':s.active?'wacht op verbinding':'uit',s.client?'ok':'');
  set('radio',s.radioError||(s.radioConnected?'verbonden':'–'),s.radioError?'bad':s.radioConnected?'ok':'');set('freq',hz(s.radioHz));set('mode',s.radioMode||'–');
- set('tx',s.ptt?'ZENDT':s.txBlocked||'uit',s.ptt||s.txBlocked?'bad':'');set('link',s.boltStationLinked?'gekoppeld':'–',s.boltStationLinked?'ok':'');
- set('rxp',db(s.rxPeakDb));set('txp',db(s.txPeakDb),s.txPeakDb>=-0.1?'bad':'');$('log').textContent=s.log.slice().reverse().join('\n')}catch{$('client').textContent='BoltBridge is gestopt'}setTimeout(tick,500)}
+ set('tx',s.ptt?'ZENDT':s.txBlocked||'uit',s.ptt||s.txBlocked?'bad':'');set('link',s.linked?'gekoppeld':s.client?'niet gekoppeld':'–',s.linked?'ok':s.client?'bad':'');
+ set('rxp',db(s.rxPeakDb));set('txp',db(s.txPeakDb),s.txPeakDb>=-0.1?'bad':'');$('log').textContent=s.log.slice().reverse().join('\n')}catch{$('client').textContent='BoltSimBridge is gestopt'}setTimeout(tick,500)}
 load();tick();
 </script></body></html>

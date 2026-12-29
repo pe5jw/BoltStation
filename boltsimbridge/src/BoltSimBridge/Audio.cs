@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Hexa.NET.MiniAudio;
 
-namespace BoltBridge;
+namespace BoltSimBridge;
 
 public sealed record AudioDeviceInfo(string Id, string Name, bool IsDefault);
 
@@ -140,11 +140,14 @@ public sealed unsafe class AudioStream : IDisposable
 }
 
 /// <summary>Buffer naar de geluidskaart: begint pas bij genoeg voorraad en laat bij te veel de nieuwste samples vallen.</summary>
-public sealed class SampleRing(int prime = 1440, int max = 9600)
+public sealed class SampleRing(int max = 9600)
 {
     private readonly Lock _lock = new();
     private readonly Queue<short> _q = new(max);
     private bool _playing, _draining;
+
+    /// <summary>Zoveel samples verzamelen voor het afspelen begint.</summary>
+    public int Prime { get; set; } = 1440;
 
     public int Count { get { lock (_lock) return _q.Count; } }
 
@@ -161,7 +164,7 @@ public sealed class SampleRing(int prime = 1440, int max = 9600)
     {
         lock (_lock)
         {
-            if (!_playing && (_q.Count >= prime || _draining)) _playing = true;
+            if (!_playing && (_q.Count >= Prime || _draining)) _playing = true;
             int i = 0;
             if (_playing) for (; i < o.Length && _q.Count > 0; i++) o[i] = _q.Dequeue();
             if (i < o.Length) _playing = false;

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.IO.Ports;
 using System.Reflection;
-using BoltBridge;
+using BoltSimBridge;
 using BoltCat.Core;
 
 int port = 4060;
@@ -11,10 +11,10 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--port" && i + 1 < args.Length && int.TryParse(args[++i], out var p)) port = p;
     else if (args[i] == "--no-browser") browser = false;
     else if (args[i] == "--start") start = true;
-    else { Console.WriteLine("BoltBridge [--port 4060] [--no-browser] [--start]"); return 2; }
+    else { Console.WriteLine("BoltSimBridge [--port 4060] [--no-browser] [--start]"); return 2; }
 }
 
-var store = new ConfigStore(Environment.GetEnvironmentVariable("BOLTBRIDGE_DATA") ?? Path.Combine(AppContext.BaseDirectory, "data"));
+var store = new ConfigStore(Environment.GetEnvironmentVariable("BOLTSIMBRIDGE_DATA") ?? Path.Combine(AppContext.BaseDirectory, "data"));
 using var devices = new AudioDevices();
 await using var bridge = new Bridge(devices);
 
@@ -30,7 +30,7 @@ app.Use(async (ctx, next) =>
     var host = ctx.Request.Host.Host;
     var origin = ctx.Request.Headers.Origin.ToString();
     if (host is not ("localhost" or "127.0.0.1" or "[::1]") || origin.Length > 0 && origin != $"http://{ctx.Request.Host}"
-        || HttpMethods.IsPost(ctx.Request.Method) && ctx.Request.Headers["X-BoltBridge"] != "1")
+        || HttpMethods.IsPost(ctx.Request.Method) && ctx.Request.Headers["X-BoltSimBridge"] != "1")
     {
         ctx.Response.StatusCode = 403;
         return;
@@ -62,10 +62,10 @@ app.MapPost("/api/start", async () => new { error = await bridge.StartAsync(stor
 app.MapPost("/api/stop", async () => { await bridge.StopAsync(); return new { error = (string?)null }; });
 
 try { await app.StartAsync(); }
-catch (IOException) { Console.Error.WriteLine($"Poort {port} is bezet. Draait BoltBridge al?"); return 1; }
+catch (IOException) { Console.Error.WriteLine($"Poort {port} is bezet. Draait BoltSimBridge al?"); return 1; }
 
 var url = $"http://127.0.0.1:{port}/";
-Console.WriteLine($"BoltBridge: {url}  (stoppen met Ctrl+C)");
+Console.WriteLine($"BoltSimBridge: {url}  (stoppen met Ctrl+C)");
 if (start || store.Current.AutoStart)
     if (await bridge.StartAsync(store.Current) is { } error) Console.Error.WriteLine(error);
 if (browser)

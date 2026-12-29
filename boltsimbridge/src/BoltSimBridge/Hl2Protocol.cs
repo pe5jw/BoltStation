@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Numerics;
 
-namespace BoltBridge;
+namespace BoltSimBridge;
 
 /// <summary>Wat het SDR-programma de "Hermes-Lite 2" heeft opgedragen.</summary>
 public sealed class Hl2Commands
@@ -27,7 +27,8 @@ public static class Hl2Protocol
     public const int PacketLength = 1032;
     public const int MaxReceivers = 12;
     private const byte FirmwareVersion = 74;
-    private static readonly byte[] Mac = [0x02, 0x4A, 0x57, 0x00, 0x00, 0x01]; // zelf gekozen (lokaal beheerd) adres
+    // Lokaal beheerd adres, per computer anders: een SDR-programma houdt twee radio's met hetzelfde MAC-adres voor één
+    private static readonly byte[] Mac = [0x02, 0x4A, 0x57, .. System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Environment.MachineName)).AsSpan(0, 3)];
 
     public static bool IsDiscovery(ReadOnlySpan<byte> p) => p.Length >= 3 && p[0] == 0xEF && p[1] == 0xFE && p[2] == 0x02;
     public static bool IsStartStop(ReadOnlySpan<byte> p) => p.Length >= 4 && p[0] == 0xEF && p[1] == 0xFE && p[2] == 0x04;

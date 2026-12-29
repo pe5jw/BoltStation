@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace BoltBridge;
+namespace BoltSimBridge;
 
 public sealed record BridgeConfig
 {
@@ -21,12 +21,13 @@ public sealed record BridgeConfig
     public bool TxAllowed { get; init; }
     public int MaxTxSeconds { get; init; } = 180;
     public bool AllowLan { get; init; }
-    /// <summary>Knop van de radio en mode uitwisselen met BoltStation.</summary>
-    public bool BoltStation { get; init; } = true;
+    /// <summary>Mode en VFO uitwisselen: met BoltStation op deze pc, of via TCI met het programma dat verbonden is.</summary>
+    public bool Link { get; init; } = true;
+    public int TciPort { get; init; } = 40001;
     public int BoltStationPort { get; init; } = 4040;
     /// <summary>PKTUSB en PKTLSB in plaats van USB en LSB.</summary>
     public bool DataMode { get; init; }
-    /// <summary>Zonder BoltStation: de radio volgt de VFO (zendfrequentie) in plaats van het midden van het spectrum.</summary>
+    /// <summary>Zonder koppeling: de radio volgt de VFO (zendfrequentie) in plaats van het midden van het spectrum.</summary>
     public bool FollowTx { get; init; } = true;
     public bool AutoStart { get; init; }
 
@@ -34,6 +35,7 @@ public sealed record BridgeConfig
         RigModel < 1 ? "Kies een radio."
         : RigctldPort is < 1024 or > 65535 ? "Ongeldige poort voor rigctld."
         : BoltStationPort is < 1 or > 65535 ? "Ongeldige poort voor BoltStation."
+        : TciPort is < 1 or > 65535 ? "Ongeldige poort voor TCI."
         : Ptt is not ("cat" or "rts" or "dtr") ? "Onbekende PTT-soort."
         : RxSource is not ("audio" or "test") ? "Onbekende ontvangstbron."
         : MaxTxSeconds is < 5 or > 3600 ? "Maximale zendtijd: 5 tot 3600 seconden."

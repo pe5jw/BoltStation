@@ -1,14 +1,14 @@
-# BoltBridge (andere radio's via Hamlib, als nagebootste Hermes-Lite 2): tests en een gebouwd pakket
+# BoltSimBridge (andere radio's via Hamlib, als nagebootste Hermes-Lite 2): tests en een gebouwd pakket
 # voor Windows en Linux. De pakketten zijn artifacts van deze run, geen release.
-name: boltbridge
+name: boltsimbridge
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [boltbridge/**, .github/workflows/boltbridge.yml]
+    paths: [boltsimbridge/**, .github/workflows/boltsimbridge.yml]
   pull_request:
-    paths: [boltbridge/**, .github/workflows/boltbridge.yml]
+    paths: [boltsimbridge/**, .github/workflows/boltsimbridge.yml]
 
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: boltbridge
+        working-directory: boltsimbridge
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -58,36 +58,36 @@ jobs:
       - name: Tests
         env:
           BOLTCAT_REQUIRE_RIGCTLD: "1"
-        run: dotnet test tests/BoltBridge.Tests --nologo
+        run: dotnet test tests/BoltSimBridge.Tests --nologo
 
       - name: Bouwen
         run: |
-          dotnet publish src/BoltBridge -c Release -r ${{ matrix.rid }} --self-contained -o uit/BoltBridge --nologo
-          rm -f uit/BoltBridge/*.pdb
-          cp LEES-MIJ*.md ../LICENSE uit/BoltBridge/
-          p=~/.nuget/packages; l=uit/BoltBridge/licenses; mkdir -p "$l"
+          dotnet publish src/BoltSimBridge -c Release -r ${{ matrix.rid }} --self-contained -o uit/BoltSimBridge --nologo
+          rm -f uit/BoltSimBridge/*.pdb
+          cp LEES-MIJ*.md ../LICENSE uit/BoltSimBridge/
+          p=~/.nuget/packages; l=uit/BoltSimBridge/licenses; mkdir -p "$l"
           cp $p/hexa.net.miniaudio/*/LICENSE.txt "$l/Hexa.NET.MiniAudio.txt"
           cp $p/hexagen.runtime/*/LICENSE.txt "$l/HexaGen.Runtime.txt"
           cp $p/microsoft.netcore.app.runtime.${{ matrix.rid }}/*/LICENSE.TXT "$l/dotnet.txt"
           cp $p/microsoft.netcore.app.runtime.${{ matrix.rid }}/*/THIRD-PARTY-NOTICES.TXT "$l/dotnet-derden.txt"
           cp $p/microsoft.aspnetcore.app.runtime.${{ matrix.rid }}/*/THIRD-PARTY-NOTICES.TXT "$l/aspnetcore-derden.txt"
-          if [ -d hamlib ]; then cp -r hamlib uit/BoltBridge/; fi
+          if [ -d hamlib ]; then cp -r hamlib uit/BoltSimBridge/; fi
 
       - name: Starttest van het pakket
         run: |
           unset BOLTCAT_RIGCTLD   # het pakket moet zijn eigen Hamlib vinden
-          export BOLTBRIDGE_DATA="$RUNNER_TEMP/bbdata"
-          uit/BoltBridge/BoltBridge --no-browser > start.log 2>&1 & pid=$!
+          export BOLTSIMBRIDGE_DATA="$RUNNER_TEMP/bbdata"
+          uit/BoltSimBridge/BoltSimBridge --no-browser > start.log 2>&1 & pid=$!
           for i in $(seq 30); do curl -sf http://127.0.0.1:4060/api/options > o.json && break; sleep 1; done
           kill $pid || true
           cat start.log
           n=$(jq '.rigs | length' o.json); echo "radio's: $n"; [ "$n" -gt 200 ]
 
       - name: Inpakken
-        run: tar -C uit -czf "BoltBridge-${{ matrix.rid }}.tar.gz" BoltBridge
+        run: tar -C uit -czf "BoltSimBridge-${{ matrix.rid }}.tar.gz" BoltSimBridge
         if: runner.os == 'Linux'
       - uses: actions/upload-artifact@v4
         with:
-          name: BoltBridge-${{ matrix.rid }}
-          path: ${{ runner.os == 'Linux' && format('boltbridge/BoltBridge-{0}.tar.gz', matrix.rid) || 'boltbridge/uit' }}
+          name: BoltSimBridge-${{ matrix.rid }}
+          path: ${{ runner.os == 'Linux' && format('boltsimbridge/BoltSimBridge-{0}.tar.gz', matrix.rid) || 'boltsimbridge/uit' }}
           if-no-files-found: error

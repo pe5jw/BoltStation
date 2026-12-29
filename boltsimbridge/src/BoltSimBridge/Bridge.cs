@@ -5,11 +5,11 @@ using System.Text.Json;
 using System.Threading.Channels;
 using BoltCat.Core;
 
-namespace BoltBridge;
+namespace BoltSimBridge;
 
 public sealed record BridgeStatus(
     bool Active, string? Client, int SampleRate, int Receivers, long RxHz, long TxHz, long? RadioHz, string? RadioMode, bool RadioConnected,
-    string? RadioError, bool Ptt, bool Mox, string? TxBlocked, bool BoltStationLinked, double RxPeakDb, double TxPeakDb, string[] Log);
+    string? RadioError, bool Ptt, bool Mox, string? TxBlocked, bool Linked, double RxPeakDb, double TxPeakDb, string[] Log);
 
 /// <summary>Verbindt de nagebootste Hermes-Lite 2 met de radio (Hamlib) en de geluidskaart.</summary>
 public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
@@ -32,9 +32,10 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
     private SampleRing _ring = new();
     private CancellationTokenSource? _cts;
     private Task[] _tasks = [];
-    private volatile bool _pttOn, _acceptTx, _linked;
+    private volatile bool _pttOn, _acceptTx, _linked, _viaTci;
+    private volatile TciLink? _tci;
     private volatile string? _txBlocked;
-    private volatile string? _wantedMode;
+    private volatile string? _wantedMode, _progMode;
     private long _linkTarget;    // VFO van BoltStation bij CTUN, 0 = afstemming van de HL2 volgen
     private long _linkOffset;    // verschil tussen VFO en afstemming (CW-toonhoogte)
     private long _commanded;     // laatst door het programma gevraagde frequentie
@@ -103,7 +104,7 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
                 _cts = new CancellationTokenSource();
                 var ct = _cts.Token;
                 _tasks = [Task.Run(() => Guard(() => RxLoop(captured.Reader, ct), ct)), Task.Run(() => Guard(() => RadioLoop(ct), ct)), Task.Run(() => Guard(() => LinkLoop(ct), ct))];
-                Log("Gestart. Verbind je SDR-programma met 127.0.0.1 (Hermes-Lite 2).");
+                Log("Gestart. Verbind je SDR-programma met " + (cfg.AllowLan ? string.Join(" of ", Hl2Server.LanAddresses().Prepend("127.0.0.1 (deze pc)")) : "127.0.0.1") + " (Hermes-Lite 2).");
                 return null;
             }
             catch (Exception ex)
@@ -240,7 +241,7 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
     /// <summary>Waarom zenden nu niet mag, of null.</summary>
     private string? Blocked(RigController rig)
     {
-        if (!_cfg.TxAllowed) return "Zenden staat uit in BoltBridge";
+        if (!_cfg.TxAllowed) return "Zenden staat uit in BoltSimBridge";
         if (_out is null && !FakeOutput) return "Geen geluidsuitgang gekozen";
         if (!rig.State.Connected || rig.State.Error is not null) return "Radio reageert niet";
         var want = _wantedMode;
@@ -271,6 +272,7 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
         long since = 0, knobPushed = 0, txOn = 0;
         bool tried = false;                   // deze zendbeurt is al geprobeerd of afgebroken
         string? modeSent = null;
+        bool modeAgreed = false;
         while (true)
         {
             ct.ThrowIfCancellationRequested();
@@ -301,6 +303,8 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
                     if (!hl2.Mox) { _commanded = 0; tried = false; continue; }
                     txOn = tx;
                     _ring.Clear();
+                    // Over het netwerk (wifi) komen de pakketten minder regelmatig binnen: dan 60 ms voorraad in plaats van 30
+                    _ring.Prime = hl2.ClientAddress is { } ca && !Hl2Server.IsOwn(ca) ? 2880 : 1440;
                     _pttOn = true;            // eerst onthouden: ook na een half gelukt commando moet hij uit
                     if (await rig.SetPttAsync(true)) { _acceptTx = true; since = Environment.TickCount64; }
                     else { _txBlocked = "De radio weigert PTT; probeer PTT via RTS of DTR"; Log(_txBlocked); await PttOff(5); }
@@ -347,8 +351,19 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
                     }
                 }
                 var want = _wantedMode is "USB" or "LSB" ? (_cfg.DataMode ? "PKT" : "") + _wantedMode : null;
-                if (want is not null && want != modeSent) { modeSent = want; await rig.SetModeAsync(want); }
-                if (want is null) modeSent = null;
+                if (want is null) { modeSent = null; modeAgreed = false; }
+                else if (want != modeSent) { modeSent = want; modeAgreed = false; await rig.SetModeAsync(want); }
+                else if (rig.State is { Connected: true, Error: null, Mode: { } now } && Ssb(now) is { } radio)
+                {
+                    // Stond de radio al goed en nu in de andere zijband? Dan is er aan de radio zelf gedraaid
+                    if (want.EndsWith(radio, StringComparison.Ordinal)) modeAgreed = true;
+                    else if (modeAgreed && _progMode is { } prog)
+                    {
+                        modeAgreed = false;
+                        if (await PushMode(OtherSideband(prog), ct)) modeSent = (_cfg.DataMode ? "PKT" : "") + radio;
+                        await Task.Delay(300, ct); // tot het programma de nieuwe mode terugmeldt
+                    }
+                }
             }
             await Task.Delay(10, ct);
         }
@@ -370,10 +385,11 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
         return false;
     }
 
-    // ── BoltStation (alleen als die met deze brug verbonden is) ──────────
+    // ── Koppeling met het SDR-programma: BoltStation op deze pc rechtstreeks, anders via TCI ──
 
     private async Task<bool> PushVfo(long hz, CancellationToken ct)
     {
+        if (_tci is { } t && _viaTci) return await t.SetVfoAsync(hz, ct);
         try
         {
             using var r = await _http.PostAsJsonAsync($"http://127.0.0.1:{_cfg.BoltStationPort}/api/vfo", new { hz, receiver = 0 }, ct);
@@ -382,39 +398,102 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested) { return false; }
     }
 
+    private async Task<bool> PushMode(string mode, CancellationToken ct)
+    {
+        if (_tci is { } t && _viaTci) return await t.SetModeAsync(mode, ct);
+        try
+        {
+            using var r = await _http.PostAsJsonAsync($"http://127.0.0.1:{_cfg.BoltStationPort}/api/mode", new { mode }, ct);
+            return r.IsSuccessStatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested) { return false; }
+    }
+
+    private static string? Ssb(string mode) => mode.EndsWith("USB", StringComparison.OrdinalIgnoreCase) ? "USB"
+        : mode.EndsWith("LSB", StringComparison.OrdinalIgnoreCase) ? "LSB" : null;
+
+    /// <summary>Dezelfde soort mode in de andere zijband.</summary>
+    internal static string OtherSideband(string mode) => mode.ToUpperInvariant() switch
+    {
+        "USB" => "LSB", "LSB" => "USB", "DIGU" => "DIGL", "DIGL" => "DIGU", "CWU" or "CW" => "CWL", "CWL" => "CWU", _ => "LSB",
+    };
+
     private async Task LinkLoop(CancellationToken ct)
     {
-        while (_cfg.BoltStation)
+        if (!_cfg.Link) return;
+        TciTracker track = new();
+        try
         {
-            bool ok = false;
-            if (_hl2!.Running)
+            while (true)
             {
-                try
+                var client = _hl2!.ClientAddress;
+                bool ok = false;
+                if (client is not null)
                 {
-                    using var doc = JsonDocument.Parse(await _http.GetStringAsync($"http://127.0.0.1:{_cfg.BoltStationPort}/api/state", ct));
-                    var s = doc.RootElement;
-                    if (s.GetProperty("status").GetString() == "Connected" && IsUs(s.GetProperty("endpoint").GetString()))
+                    if (!_viaTci && Hl2Server.IsOwn(client)) ok = await FromBoltStation(ct);
+                    if (ok) await CloseTci();
+                    else
                     {
-                        ok = true;
-                        long vfo = s.GetProperty("vfoHz").GetInt64(), lo = s.GetProperty("radioLoHz").GetInt64();
-                        bool ctun = s.GetProperty("ctunEnabled").GetBoolean();
-                        Interlocked.Exchange(ref _linkTarget, ctun ? vfo : 0);
-                        Interlocked.Exchange(ref _linkOffset, ctun || lo <= 0 || Math.Abs(lo - vfo) > 2000 ? 0 : lo - vfo);
-                        _wantedMode = s.GetProperty("mode").GetString() switch
-                        {
-                            "USB" or "DIGU" or "CWU" or "FreeDv" => "USB",
-                            "LSB" or "DIGL" or "CWL" => "LSB",
-                            var m => m,
-                        };
+                        if (_tci is null || !_tci.Address.Equals(client)) { await CloseTci(); track = new(); _tci = new TciLink(client, _cfg.TciPort); }
+                        var (vfo, dds, mode) = _tci.State;
+                        // Tijdens zenden staat de ontvangstfrequentie van het programma soms op die van de zender (split)
+                        var r = _hl2.Mox && _viaTci ? new(true, Interlocked.Read(ref _linkTarget), Interlocked.Read(ref _linkOffset))
+                            : track.Update(vfo, dds, mode, _hl2.RxHz, _hl2.TxHz, Environment.TickCount64);
+                        ok = r.Linked && vfo > 0;
+                        if (ok) SetLink(r.Target, r.Offset, mode);
+                        _viaTci = ok;
                     }
                 }
-                catch (Exception ex) when (ex is HttpRequestException or JsonException or KeyNotFoundException or InvalidOperationException
-                                           || ex is TaskCanceledException && !ct.IsCancellationRequested) { }
+                else await CloseTci();
+                if (ok != _linked)
+                {
+                    _linked = ok;
+                    Log(!ok ? "Koppeling met het SDR-programma weg: mode en VFO-knop gaan niet meer mee"
+                        : _viaTci ? $"Mode en VFO gekoppeld via TCI met {_tci!.Address}" : "Mode en VFO gekoppeld met BoltStation");
+                }
+                if (!ok) { _wantedMode = null; Interlocked.Exchange(ref _linkTarget, 0); }
+                await Task.Delay(ok && !_viaTci ? 150 : _tci is not null && _tci.State.Vfo > 0 ? 30 : 500, ct);
             }
-            if (ok != _linked) { _linked = ok; Log(ok ? "Gekoppeld met BoltStation" : "Koppeling met BoltStation weg"); }
-            if (!ok) { _wantedMode = null; Interlocked.Exchange(ref _linkTarget, 0); }
-            await Task.Delay(ok ? 150 : 1000, ct);
         }
+        finally { await CloseTci(); }
+    }
+
+    private async Task CloseTci()
+    {
+        _viaTci = false;
+        if (_tci is { } t) { _tci = null; await t.DisposeAsync(); }
+    }
+
+    private void SetLink(long target, long offset, string? mode)
+    {
+        Interlocked.Exchange(ref _linkTarget, target);
+        Interlocked.Exchange(ref _linkOffset, offset);
+        _progMode = mode;
+        _wantedMode = SsbMode(mode);
+    }
+
+    /// <summary>USB of LSB voor de radio; andere modes blijven zoals ze zijn.</summary>
+    internal static string? SsbMode(string? mode) => mode?.ToUpperInvariant() switch
+    {
+        "USB" or "DIGU" or "CWU" or "CW" or "FREEDV" => "USB",
+        "LSB" or "DIGL" or "CWL" => "LSB",
+        var m => m,
+    };
+
+    private async Task<bool> FromBoltStation(CancellationToken ct)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(await _http.GetStringAsync($"http://127.0.0.1:{_cfg.BoltStationPort}/api/state", ct));
+            var s = doc.RootElement;
+            if (s.GetProperty("status").GetString() != "Connected" || !IsUs(s.GetProperty("endpoint").GetString())) return false;
+            long vfo = s.GetProperty("vfoHz").GetInt64(), lo = s.GetProperty("radioLoHz").GetInt64();
+            bool ctun = s.GetProperty("ctunEnabled").GetBoolean();
+            SetLink(ctun ? vfo : 0, ctun || lo <= 0 || Math.Abs(lo - vfo) > 2000 ? 0 : lo - vfo, s.GetProperty("mode").GetString());
+            return true;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or KeyNotFoundException or InvalidOperationException
+                                   || ex is TaskCanceledException && !ct.IsCancellationRequested) { return false; }
     }
 
     private static bool IsUs(string? endpoint) =>

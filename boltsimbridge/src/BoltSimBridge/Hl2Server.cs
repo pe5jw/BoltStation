@@ -3,7 +3,7 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Numerics;
 
-namespace BoltBridge;
+namespace BoltSimBridge;
 
 /// <summary>
 /// De UDP-kant: beantwoordt zoeken, start en stop, ontvangt instellingen en zend-IQ, en verstuurt
@@ -22,8 +22,9 @@ public sealed class Hl2Server : IDisposable
     private volatile bool _stop;
     private IPEndPoint? _client;
     private long _lastPacket;
-    private HashSet<IPAddress> _own = [];
-    private long _ownRead = -60_000;
+    private static readonly Lock OwnLock = new();
+    private static HashSet<IPAddress> _own = [];
+    private static long _ownRead = -60_000;
 
     // zendkant van de ontvangst-IQ
     private Upsampler _up = new(1);
@@ -44,7 +45,7 @@ public sealed class Hl2Server : IDisposable
         catch (SocketException ex)
         {
             _socket.Dispose();
-            throw new InvalidOperationException($"UDP-poort {port} is bezet. Draait BoltBridge al, of een ander programma dat een HPSDR-radio nabootst?", ex);
+            throw new InvalidOperationException($"UDP-poort {port} is bezet. Draait BoltSimBridge al, of een ander programma dat een HPSDR-radio nabootst?", ex);
         }
         _thread = new Thread(Receive) { IsBackground = true, Name = "hl2-udp" };
         _thread.Start();
@@ -52,6 +53,7 @@ public sealed class Hl2Server : IDisposable
 
     public bool Running { get { lock (_lock) return Alive(); } }
     public string? Client { get { lock (_lock) return Alive() ? _client!.ToString() : null; } }
+    public IPAddress? ClientAddress { get { lock (_lock) return Alive() ? _client!.Address : null; } }
     public bool Mox { get { lock (_lock) return Alive() && _cmd.Mox; } }
     public long RxHz { get { lock (_lock) return Alive() ? _cmd.RxHz[0] : 0; } }
     public long TxHz { get { lock (_lock) return Alive() ? _cmd.TxHz : 0; } }
@@ -155,20 +157,35 @@ public sealed class Hl2Server : IDisposable
         catch (Exception ex) when (ex is SocketException or ObjectDisposedException) { /* programma weg: de timeout ruimt op */ }
     }
 
-    private bool Allowed(IPAddress ip)
+    private bool Allowed(IPAddress ip) => _allowLan || IsOwn(ip);
+
+    /// <summary>Is dit adres van deze pc zelf?</summary>
+    public static bool IsOwn(IPAddress ip)
     {
-        if (_allowLan || IPAddress.IsLoopback(ip)) return true;
-        if (Environment.TickCount64 - _ownRead > 10_000)
+        if (IPAddress.IsLoopback(ip)) return true;
+        lock (OwnLock)
         {
-            _ownRead = Environment.TickCount64;
-            try
+            if (Environment.TickCount64 - _ownRead > 10_000)
             {
-                _own = NetworkInterface.GetAllNetworkInterfaces()
-                    .SelectMany(i => i.GetIPProperties().UnicastAddresses).Select(a => a.Address).ToHashSet();
+                _ownRead = Environment.TickCount64;
+                try { _own = [.. Addresses()]; } catch (NetworkInformationException) { }
             }
-            catch (NetworkInformationException) { }
+            return _own.Contains(ip);
         }
-        return _own.Contains(ip);
+    }
+
+    private static IEnumerable<IPAddress> Addresses() => NetworkInterface.GetAllNetworkInterfaces()
+        .Where(i => i.OperationalStatus == OperationalStatus.Up).SelectMany(i => i.GetIPProperties().UnicastAddresses).Select(a => a.Address);
+
+    /// <summary>IPv4-adressen waarop andere computers deze pc kunnen bereiken.</summary>
+    public static string[] LanAddresses()
+    {
+        try
+        {
+            return [.. Addresses().Where(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a)
+                && a.GetAddressBytes() is not [169, 254, ..]).Select(a => a.ToString()).Distinct()];
+        }
+        catch (NetworkInformationException) { return []; }
     }
 
     public void Dispose()

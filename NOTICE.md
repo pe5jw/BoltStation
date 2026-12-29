@@ -64,7 +64,7 @@ en openbaar op crates.io).
 Een volledige lijst met versies en licentieteksten wordt bij elke release automatisch gemaakt
 (`scripts/ci/third-party.mjs`) en staat in het pakket als `THIRD-PARTY-NOTICES.txt`.
 
-## BoltBridge (map `boltbridge/`)
+## BoltSimBridge (map `boltsimbridge/`)
 
 Los programma, geen onderdeel van de BoltStation-app. Eigen code (deels uit BoltCatControl, © Joeri, PE5JW): **MIT**.
 
@@ -72,7 +72,7 @@ Los programma, geen onderdeel van de BoltStation-app. Eigen code (deels uit Bolt
 - **.NET** en **System.IO.Ports** (© .NET Foundation e.a., MIT).
 - **Hamlib** (© Hamlib Group e.a.; bibliotheek LGPL-2.1-or-later, `rigctld` GPL-2.0-or-later) draait als apart, ongewijzigd
   programma. Het Windows-pakket bevat de officiële Hamlib-build in `hamlib/`, met licentieteksten en versie; de broncode
-  staat bij dezelfde versie op https://github.com/Hamlib/Hamlib/releases. Komt BoltBridge in een release, zet die broncode er dan bij.
+  staat bij dezelfde versie op https://github.com/Hamlib/Hamlib/releases. Komt BoltSimBridge in een release, zet die broncode er dan bij.
 
 ## BoltContestSuite (map `contest/`)
 

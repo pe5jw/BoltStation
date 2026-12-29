@@ -1,0 +1,90 @@
+# BoltSimBridge: andere Funkgeräte in BoltStation
+
+[Nederlands](https://github.com/pe5jw/BoltStation/blob/main/boltsimbridge/LEES-MIJ.md) · [English](https://github.com/pe5jw/BoltStation/blob/main/boltsimbridge/LEES-MIJ.en.md) · **Deutsch**
+
+BoltSimBridge ist ein eigenständiges Programm, das sich als Hermes-Lite 2 ausgibt, aber einen gewöhnlichen Transceiver steuert: CAT und
+PTT laufen über [Hamlib](https://hamlib.github.io/), der Ton über die Soundkarte. BoltStation und andere SDR-Programme für den
+Hermes-Lite 2 (openHPSDR-Protokoll 1) sehen also ein Funkgerät, das sie schon kennen.
+
+**Erste Version.** Getestet mit BoltStation v0.4.4 und Quisk 4.2, mit dem Testgerät von Hamlib und einer virtuellen Soundkarte,
+auch mit BoltStation und Funkgerät auf zwei (nachgebildeten) Computern. Noch nicht mit einem echten Funkgerät getestet. Beginne das Senden an einer Dummyload mit kleiner Leistung.
+
+## Was du brauchst
+
+- Ein Funkgerät, das Hamlib kennt, mit CAT-Verbindung (USB, seriell oder Netzwerk).
+- Ton vom und zum Funkgerät: die eingebaute USB-Soundkarte oder ein Interface wie ein SignaLink.
+- Linux: `sudo apt install libhamlib-utils`. Im Windows-Paket ist Hamlib schon enthalten.
+
+## Einrichten
+
+Die Oberfläche gibt es nur auf Niederländisch; die Namen der Schaltflächen stehen unten.
+
+1. Starte `BoltSimBridge`. Die Seite http://127.0.0.1:4060 öffnet sich im Browser.
+2. Wähle unter **Radio (Hamlib)** dein Modell und den Port. Baudrate 0 ist der Standard von Hamlib; sie muss zum Menü des
+   Funkgeräts passen. Verweigert das Gerät PTT über CAT, wähle RTS oder DTR.
+3. Wähle unter **Audio** den Eingang (**Ingang**) und Ausgang (**Uitgang**) des Funkgeräts. Nicht den normalen Lautsprecher wählen.
+4. Klicke auf **Opslaan** (Speichern) und dann auf **Start**.
+5. BoltStation: Trage bei **IP-Adresse HL2** `127.0.0.1` ein und verbinde. Startest du BoltSimBridge neu, verbinde auch neu.
+6. Stelle den Pegel ein: **Ontvangst, piek** (Empfang, Spitze) etwa -20 dB und nie nahe 0 dB.
+
+## Senden
+
+Senden ist aus, bis du **Zenden toestaan** (Senden erlauben) einschaltest. Stelle den Sendepegel so ein, dass die ALC des Funkgeräts
+kaum ausschlägt, und schalte den Kompressor des Geräts aus, wenn du den von BoltStation benutzt. Kommt kein Ton aus dem Gerät,
+nutze den Datenmodus (**Datamode gebruiken**) oder wähle im Menü des Geräts USB als Modulationsquelle.
+
+BoltSimBridge schaltet den Sender aus, wenn das SDR-Programm stoppt oder wegfällt, und nach der **Maximale zendtijd** (maximale
+Sendezeit). Stelle auch den eigenen Time-out-Timer (TOT) des Funkgeräts ein: Hängt der PC selbst, kann BoltSimBridge nichts mehr abschalten.
+
+## Betriebsart und VFO
+
+BoltSimBridge tauscht Betriebsart und VFO in beide Richtungen aus. Du kannst also im Programm und am Funkgerät selbst abstimmen
+oder das Seitenband wechseln. Auch Split und CTUN funktionieren. **Mode en VFO** auf der Seite zeigt, ob die Kopplung steht.
+
+- **BoltStation auf demselben PC:** geht von selbst.
+- **BoltStation auf einem anderen PC oder ein anderes Programm:** über TCI, siehe unten.
+- **Programm ohne TCI:** Die Frequenz geht vom Programm an das Funkgerät, aber USB oder LSB stellst du selbst am Gerät ein, und der
+  Knopf des Geräts wird nicht zurückgemeldet. Das Gerät folgt dem VFO, auch wenn dieser nicht in der Mitte des Spektrums steht.
+  Bei Split innerhalb des sichtbaren Spektrums schalte **Zonder koppeling: radio volgt de VFO** (ohne Kopplung: Gerät folgt dem VFO) aus.
+
+## Im Netzwerk, wie ein HL2
+
+Der PC mit Funkgerät und BoltSimBridge kann ein anderer sein als der mit BoltStation:
+
+1. Schalte in BoltSimBridge **Ook programma's op andere computers toelaten** (andere Computer zulassen) ein und drücke **Start**.
+   Die Adresse steht unter Meldingen (Meldungen).
+2. Lass BoltSimBridge in der Firewall dieses PCs zu (UDP-Port 1024), nur für dein privates Netzwerk.
+3. Schalte in BoltStation unter **Einstellungen → Verbindungen** TCI mit **auch aus dem LAN erreichbar** ein und klicke auf **Engine neu starten**. Auch dort muss die
+   Firewall den Port (TCP 40001) durchlassen. Einen anderen Port trägst du bei **TCI-poort van het SDR-programma** ein.
+4. Suche das Funkgerät in BoltStation oder trage die Adresse bei **IP-Adresse HL2** ein. Es erscheint als Hermes-Lite 2.
+
+Empfang, Sendeton und PTT laufen über die HL2-Verbindung. Fällt das Netzwerk beim Senden aus, geht der Sender nach etwa einer
+Sekunde aus. Nimm möglichst ein Netzwerkkabel; WLAN kann stocken. HPSDR und TCI kennen kein Passwort: Jeder in deinem Netzwerk
+hat Zugang. Öffne diese Ports nie zum Internet.
+
+## Andere SDR-Programme
+
+Wähle einen Hermes-Lite 2 mit der Adresse `127.0.0.1` oder der Adresse des PCs mit dem Funkgerät. Es kann nur ein Programm
+gleichzeitig verbunden sein. Nur Quisk ist getestet, ohne TCI; in Quisk muss **IP change** (`rx_udp_ip`) leer sein.
+
+## Grenzen
+
+- Du siehst nur, was das Funkgerät als Ton liefert, etwa 3 kHz breit. Ein breites Spektrum braucht Empfang auf der
+  Zwischenfrequenz, zum Beispiel mit einem RTL-SDR; das ist noch nicht enthalten.
+- Filter und AGC des Funkgeräts liegen vor BoltStation. Stelle das Filter breit und die NR des Geräts aus, um die beste NR in BoltStation zu bekommen.
+- Senden geht in SSB und in Digimodes über SSB. Nicht in CW, AM oder FM.
+- Empfang geht nur mit dem Gerät in USB, LSB, CW oder einem Datenmodus davon; in AM und FM bleibt es still.
+- PureSignal sowie Leistungs- und SWR-Messung über den HL2 funktionieren nicht.
+- Was über CAT geht, ist je nach Funkgerät verschieden.
+
+## Technik
+
+.NET 10. Einstellungen: `data/config.json` neben dem Programm oder im Ordner aus `BOLTSIMBRIDGE_DATA`.
+Optionen: `--port 4060`, `--no-browser`, `--start`. BoltSimBridge benutzt UDP-Port 1024 und startet selbst `rigctld` auf Port 4632.
+
+    cd boltsimbridge
+    dotnet test tests/BoltSimBridge.Tests
+    dotnet publish src/BoltSimBridge -c Release -r win-x64 --self-contained -o uit
+
+`src/BoltCat.Core` stammt aus [BoltCatControl](https://github.com/pe5jw/BoltCatControl). Lizenz: MIT; Teile von Dritten stehen in
+[NOTICE.md](https://github.com/pe5jw/BoltStation/blob/main/NOTICE.md).

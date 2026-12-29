@@ -2,12 +2,12 @@ using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 using System.Numerics;
-using BoltBridge;
+using BoltSimBridge;
 using BoltCat.Core;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
-namespace BoltBridge.Tests;
+namespace BoltSimBridge.Tests;
 
 internal sealed class Release(ManualResetEvent free) : IAsyncDisposable
 {
@@ -176,7 +176,7 @@ public class Tests
         Assert.Equal(0x80 | 0x3F << 1, a.Receive()[8 + 3]);
     }
 
-    private static readonly BridgeConfig Cfg = new() { RxSource = "test", TxAllowed = true, BoltStation = false, TxGainDb = 0, RigctldPort = 4633, MaxTxSeconds = 5 };
+    private static readonly BridgeConfig Cfg = new() { RxSource = "test", TxAllowed = true, Link = false, TxGainDb = 0, RigctldPort = 4633, MaxTxSeconds = 5 };
 
     private static async Task<bool> Until(Func<bool> f, int ms = 4000)
     {
@@ -318,6 +318,43 @@ public class Tests
     [InlineData(7_100_000, 7_180_000, 48_000, 7_100_000)]   // ver weg: split
     [InlineData(7_100_000, 0, 48_000, 7_100_000)]
     public void Radio_VolgtDeVfo(long rx, long tx, int rate, long dial) => Assert.Equal(dial, Bridge.Dial(rx, tx, rate));
+
+    [Fact]
+    public async Task Tci_LeestEnZetModeEnVfo()
+    {
+        int port; using (var u = new TcpListener(IPAddress.Loopback, 0)) { u.Start(); port = ((IPEndPoint)u.LocalEndpoint).Port; }
+        using var http = new HttpListener(); http.Prefixes.Add($"http://127.0.0.1:{port}/"); http.Start();
+        await using var link = new TciLink(IPAddress.Loopback, port);
+        using var ws = (await (await http.GetContextAsync().WaitAsync(TimeSpan.FromSeconds(10))).AcceptWebSocketAsync(null)).WebSocket;
+        await ws.SendAsync("protocol:x,2.0;dds:0,7100000;vfo:0,0,7101000;vfo:0,1,1;vfo:1,0,2;modulation:0,digu;modulation:1,am;ready;"u8.ToArray(),
+            System.Net.WebSockets.WebSocketMessageType.Text, true, default);
+        Assert.True(await Until(() => link.State == (7_101_000, 7_100_000, "DIGU")));
+        Assert.True(await link.SetVfoAsync(7_123_456, default)); Assert.True(await link.SetModeAsync("DIGL", default));
+        var buf = new byte[200]; var got = "";
+        while (!got.Contains("DIGL")) got += System.Text.Encoding.UTF8.GetString(buf, 0, (await ws.ReceiveAsync(buf, default).WaitAsync(TimeSpan.FromSeconds(5))).Count);
+        Assert.Equal("vfo:0,0,7123456;modulation:0,DIGL;", got);
+    }
+
+    [Fact]
+    public void Tci_VfoCwEnCtun()
+    {
+        var t = new TciTracker();
+        // ander programma (andere frequentie): geen koppeling
+        Assert.False(t.Update(14_000_000, 14_000_000, "USB", 7_100_000, 7_100_000, 0).Linked);
+        Assert.Equal(new(true, 0, 0), t.Update(7_100_000, 7_100_000, "USB", 7_100_000, 7_100_000, 100));
+        // draaien: midden al nieuw, VFO nog oud. De radio mag niet terugspringen naar de oude VFO
+        Assert.Equal(new(true, 0, 0), t.Update(7_100_000, 7_101_000, "USB", 7_101_000, 7_101_000, 1000));
+        Assert.Equal(new(true, 0, 0), t.Update(7_101_000, 7_101_000, "USB", 7_101_000, 7_101_000, 1050));
+        // CW: toonhoogte telt als verschil
+        Assert.Equal(new(true, 0, -600), t.Update(7_010_600, 7_010_000, "CWU", 7_010_000, 7_010_600, 2000));
+        // CTUN: midden blijft staan
+        t.Update(7_120_000, 7_100_000, "USB", 7_100_000, 7_120_000, 3000);
+        Assert.Equal(new(true, 7_120_000, 0), t.Update(7_120_000, 7_100_000, "USB", 7_100_000, 7_120_000, 3200));
+        Assert.Equal(new(true, 7_121_000, 0), t.Update(7_121_000, 7_100_000, "USB", 7_100_000, 7_121_000, 3230));
+        // programma gaat naar een andere radio
+        t.Update(14_000_000, 14_000_000, "USB", 7_100_000, 7_100_000, 5000);
+        Assert.False(t.Update(14_000_000, 14_000_000, "USB", 7_100_000, 7_100_000, 8100).Linked);
+    }
 
     [Fact]
     public void Instellingen_WordenGecontroleerd()

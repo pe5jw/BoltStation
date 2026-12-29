@@ -9,6 +9,6 @@
     <PackageReference Include="Hexa.NET.MiniAudio" Version="1.0.1" />
     <PackageReference Include="System.IO.Ports" Version="10.0.0" />
     <EmbeddedResource Include="index.html" LogicalName="index.html" />
-    <InternalsVisibleTo Include="BoltBridge.Tests" />
+    <InternalsVisibleTo Include="BoltSimBridge.Tests" />
   </ItemGroup>
 </Project>

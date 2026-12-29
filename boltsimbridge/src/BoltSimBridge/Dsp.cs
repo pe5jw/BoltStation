@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace BoltBridge;
+namespace BoltSimBridge;
 
 /// <summary>Maakt van gewone audio een signaal met alleen positieve frequenties (complex banddoorlaat, 48 kHz).</summary>
 public sealed class AnalyticFilter
