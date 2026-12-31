@@ -94,6 +94,11 @@ des laufenden wird abgelehnt. Die Taste `s` (`own_station.py`) speichert den eig
 solange kein Not1MM-Master sie meldet. Der N1MM-Port wird nie mit einem anderen Programm geteilt: Ist er belegt, steht das
 auf dem Bildschirm.
 
+## Laufende Nummern auf null (0.10.2)
+
+Die Taste `Z` setzt die laufenden Nummern für alle Arbeitsplätze zurück, nach einer Rückfrage; die nächste Nummer ist dann 1. Im
+originalen Renfield tut diese Taste nichts.
+
 ## Contest-Monitor (0.4.0)
 
 `renfield-plus --monitor` startet neben dem Bildschirm eine Webseite auf `http://localhost:8100`

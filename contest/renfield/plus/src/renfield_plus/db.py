@@ -511,6 +511,10 @@ class SafeDataBase(DataBase):
             log.error("get_next_sn: %s", exception)
             return None
 
+    def last_serial(self) -> int:
+        """Het laatst uitgegeven volgnummer, 0 als er nog geen is."""
+        return self._one_uncached("select max(SerialNumber) as m from SN;").get("m") or 0
+
     # ------------------------------------------------------------ plain reads
 
     def fetch_all_contacts_asc(self) -> list:

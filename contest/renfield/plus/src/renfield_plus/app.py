@@ -30,7 +30,7 @@ from renfield_plus.footer import WrapFooter
 from renfield_plus.network import interface_ip, tolerant_socket
 from renfield_plus.resume import Resume
 from renfield_plus.scoring import load_contest
-from renfield_plus.screens import ImportScreen, StationScreen
+from renfield_plus.screens import ImportScreen, StationScreen, ZeroSerialScreen
 
 log = logging.getLogger("renfield_plus.app")
 
@@ -319,6 +319,24 @@ class PlusApplication(Application):
         if self.resume is not None:
             self.resume.recheck()  # misschien zit er een vorige keer bij
         self._pending_refresh |= {"contest", "contacts", "scoring"}
+
+    def action_zero_sn(self) -> None:
+        """Toets Z: volgnummers op nul, na een vraag. In het origineel ontbreekt deze actie en doet de toets niets."""
+
+        def done(values: dict | None) -> None:
+            if values is None:
+                return
+            self.database.wipe_sn_table()  # het origineel slikt een fout in, dus kijken of het gelukt is
+            if self.database.last_serial():
+                self.log_info("Volgnummers niet op nul gezet: de database was bezet. Probeer het opnieuw.")
+            else:
+                self.log_info("Volgnummers staan op nul: het volgende nummer is 1.")
+
+        last = self.database.last_serial()
+        if last:
+            self.push_screen(ZeroSerialScreen(last), done)
+        else:
+            self.log_info("De volgnummers staan al op nul.")
 
     def action_own_station(self) -> None:
         """Toets s: eigen locator en vermogen, voor gebruik zonder Not1MM-plus."""

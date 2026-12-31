@@ -1,4 +1,5 @@
-"""Invulvensters: ADIF inlezen (toets i) en eigen locator en vermogen (toets s)."""
+"""Invulvensters: ADIF inlezen (toets i) en eigen locator en vermogen (toets s),
+en de vraag voordat de volgnummers op nul gaan (toets Z)."""
 
 from __future__ import annotations
 
@@ -100,3 +101,21 @@ class StationScreen(_Form):
     def problem(self, values):
         values.update({name: value.upper() for name, value in values.items()})
         return own_station.valid(values["grid"], values["power"])
+
+
+class ZeroSerialScreen(_Form):
+    """Alleen een vraag, zonder velden. Annuleren is de eerste knop, dus Enter wist niets."""
+
+    heading = "Volgnummers op nul zetten?"
+    button = "Op nul zetten"
+
+    def __init__(self, last: int):
+        super().__init__()
+        self.explanation = (
+            f"Het laatst uitgegeven volgnummer is {last}. Na op nul zetten begint Renfield-plus "
+            "voor alle werkplekken weer bij 1. Doe dit alleen voor een nieuwe contest, anders worden nummers dubbel "
+            "gegeven. De QSO's in het log blijven staan."
+        )
+
+    def fields(self):
+        return []

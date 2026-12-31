@@ -94,6 +94,11 @@ de lopende wordt geweigerd. Toets `s` (`own_station.py`) bewaart de eigen locato
 zolang geen Not1MM-master ze meldt. De N1MM-poort wordt nooit gedeeld met een ander programma: is hij bezet, dan staat dat
 in het scherm.
 
+## Volgnummers op nul (0.10.2)
+
+Toets `Z` zet de volgnummers voor alle werkplekken terug, na een bevestigingsvraag; het volgende nummer is dan 1. In het
+originele Renfield doet deze toets niets.
+
 ## Contest-monitor (0.4.0)
 
 `renfield-plus --monitor` start naast het scherm een webpagina op `http://localhost:8100`
