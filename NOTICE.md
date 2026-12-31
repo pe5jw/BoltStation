@@ -72,7 +72,7 @@ Los programma, geen onderdeel van de BoltStation-app. Eigen code (deels uit Bolt
 - **.NET** en **System.IO.Ports** (© .NET Foundation e.a., MIT).
 - **Hamlib** (© Hamlib Group e.a.; bibliotheek LGPL-2.1-or-later, `rigctld` GPL-2.0-or-later) draait als apart, ongewijzigd
   programma. Het Windows-pakket bevat de officiële Hamlib-build in `hamlib/`, met licentieteksten en versie; de broncode
-  staat bij dezelfde versie op https://github.com/Hamlib/Hamlib/releases. Komt BoltSimBridge in een release, zet die broncode er dan bij.
+  van dezelfde versie staat bij elke BoltStation-release (`hamlib-…-source.tar.gz`) en op https://github.com/Hamlib/Hamlib/releases.
 
 ## BoltContestSuite (map `contest/`)
 
