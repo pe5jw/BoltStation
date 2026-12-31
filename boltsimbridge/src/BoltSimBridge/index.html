@@ -58,6 +58,7 @@ button.s{background:var(--l);color:var(--t)}:focus-visible{outline:2px solid var
 <label>Maximale zendtijd (seconden)<input name="maxTxSeconds" type="number" min="5" max="3600" data-n></label>
 <label class="c"><input type="checkbox" name="link"> Mode en VFO uitwisselen met het SDR-programma</label>
 <label>Poort van BoltStation (deze pc)<input name="boltStationPort" type="number" data-n></label>
+<label>CAT-poort van het SDR-programma (SparkSDR; 0 = geen)<input name="catPort" type="number" min="0" max="65535" data-n></label>
 <label>TCI-poort van het SDR-programma (andere pc)<input name="tciPort" type="number" data-n></label>
 <label class="c"><input type="checkbox" name="followTx"> Zonder koppeling: radio volgt de VFO, niet het midden van het spectrum (uit bij split)</label>
 <label class="c"><input type="checkbox" name="dataMode"> Datamode gebruiken (PKTUSB/PKTLSB)</label>

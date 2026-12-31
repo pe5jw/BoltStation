@@ -34,7 +34,6 @@ void Log(string m) { lock (log) { log.Enqueue($"{DateTime.Now:HH:mm:ss} {m}"); w
 
 var radio = new SimRadio();
 radio.Changed += Log;
-if (model is not null) radio.Select(model);
 var data = Environment.GetEnvironmentVariable("BOLTTRXSIM_DATA") ?? Path.Combine(AppContext.BaseDirectory, "data");
 var ifFile = Path.Combine(data, "if.json");
 try
@@ -44,6 +43,10 @@ try
         foreach (var (id, v) in JsonSerializer.Deserialize<Dictionary<string, IfSettings>>(File.ReadAllText(ifFile)) ?? []) if (v is not null) radio.SetIf(v, id);
 }
 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { Log($"IF-instellingen niet gelezen: {ex.Message}"); }
+var radioFile = Path.Combine(data, "radio.json");
+try { if (File.Exists(radioFile) && JsonSerializer.Deserialize<Choice>(File.ReadAllText(radioFile)) is { } ch) { radio.Select(ch.Model); radio.UsbIf = ch.UsbIf; } }
+catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { Log($"Gekozen radio niet gelezen: {ex.Message}"); }
+if (model is not null) radio.Select(model);
 var levelFile = Path.Combine(data, "niveau.json");
 try { if (File.Exists(levelFile) && JsonSerializer.Deserialize<Levels>(File.ReadAllText(levelFile)) is { } lv) { radio.OutputDb = Math.Clamp(lv.OutputDb, -40, 40); radio.SignalDb = Math.Clamp(lv.SignalDb, -40, 40); } }
 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { Log($"Niveaus niet gelezen: {ex.Message}"); }
@@ -119,6 +122,9 @@ app.MapPost("/api/set", (Change c) =>
     if (c.RefusePtt is { } r) { radio.RefusePtt = r; Log(r ? "Storing: PTT weigeren aan" : "Storing: PTT weigeren uit"); }
     if (c.CatDead is { } d) { radio.CatDead = d; Log(d ? "Storing: CAT antwoordt niet" : "CAT antwoordt weer"); }
     if (c.UsbIf is { } ui) radio.UsbIf = ui;
+    if (c.Model is not null || c.UsbIf is not null)
+        try { File.WriteAllText(radioFile, JsonSerializer.Serialize(new Choice(radio.Model.Id, radio.UsbIf))); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log($"Gekozen radio niet bewaard: {ex.Message}"); }
     if (c.IfError is { } e) radio.IfErrorHz = Math.Clamp(e, -20_000, 20_000);
     if (c.OutputDb is not null || c.SignalDb is not null)
     {
@@ -146,4 +152,5 @@ await app.WaitForShutdownAsync();
 return 0;
 
 internal sealed record Change(string? Model, long? Freq, string? Mode, bool? VfoB, bool? Split, bool? Ptt, bool? RefusePtt, bool? CatDead, int? IfError, bool? UsbIf, IfSettings? If, int? OutputDb, int? SignalDb);
+internal sealed record Choice(string Model, bool UsbIf);
 internal sealed record Levels(int OutputDb, int SignalDb);

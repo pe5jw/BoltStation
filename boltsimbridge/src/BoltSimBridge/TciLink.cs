@@ -9,7 +9,7 @@ namespace BoltSimBridge;
 /// Mode en VFO uitwisselen via TCI (WebSocket) met het SDR-programma dat met ons verbonden is, ook op een andere pc.
 /// De HPSDR-verbinding zelf kent geen mode en kan de VFO van het programma niet verzetten.
 /// </summary>
-public sealed class TciLink : IAsyncDisposable
+public sealed class TciLink : ISdrLink
 {
     private readonly CancellationTokenSource _cts = new();
     private readonly SemaphoreSlim _sending = new(1, 1);
@@ -28,6 +28,7 @@ public sealed class TciLink : IAsyncDisposable
 
     public IPAddress Address { get; }
     public int Port { get; }
+    public string Name => "TCI";
     /// <summary>VFO en midden van het spectrum van ontvanger 1 (0 = nog onbekend), en de mode.</summary>
     public (long Vfo, long Dds, string? Mode) State { get { lock (_lock) return (_vfo, _dds, _mode); } }
 

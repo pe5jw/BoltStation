@@ -50,6 +50,8 @@ public sealed record BridgeConfig
     /// <summary>Mode en VFO uitwisselen: met BoltStation op deze pc, of via TCI met het programma dat verbonden is.</summary>
     public bool Link { get; init; } = true;
     public int TciPort { get; init; } = 40001;
+    /// <summary>CAT-poort (rigctl) van het SDR-programma, zoals bij SparkSDR; 0 = niet gebruiken.</summary>
+    public int CatPort { get; init; }
     public int BoltStationPort { get; init; } = 4040;
     /// <summary>PKTUSB en PKTLSB in plaats van USB en LSB.</summary>
     public bool DataMode { get; init; }
@@ -62,6 +64,8 @@ public sealed record BridgeConfig
         : RigctldPort is < 1024 or > 65535 ? "Ongeldige poort voor rigctld."
         : BoltStationPort is < 1 or > 65535 ? "Ongeldige poort voor BoltStation."
         : TciPort is < 1 or > 65535 ? "Ongeldige poort voor TCI."
+        : CatPort is < 0 or > 65535 ? "Ongeldige CAT-poort van het SDR-programma."
+        : CatPort > 0 && CatPort == RigctldPort ? $"Poort {RigctldPort} gebruikt BoltSimBridge zelf. Vul de CAT-poort van het SDR-programma in."
         : Ptt is not ("cat" or "rts" or "dtr") ? "Onbekende PTT-soort."
         : RxSource is not ("audio" or "test" or "rtl" or "usbif") ? "Onbekende ontvangstbron."
         : Level is not ("volg" or "vast") ? "Onbekende keuze voor de signaalsterkte."

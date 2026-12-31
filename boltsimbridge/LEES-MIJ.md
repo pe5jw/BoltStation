@@ -41,7 +41,9 @@ radio zelf. Ook split en CTUN werken. Bij **Mode en VFO** op de pagina staat of 
 
 - **BoltStation op dezelfde pc:** werkt vanzelf.
 - **BoltStation op een andere pc, of een ander programma:** via TCI, zie hieronder.
-- **Programma zonder TCI:** de frequentie gaat van het programma naar de radio, maar USB of LSB zet je zelf op de radio en
+- **SparkSDR, of een ander programma met een CAT-poort (rigctl):** zet in SparkSDR bij de instellingen van de ontvanger CAT aan. SparkSDR
+  toont dan het poortnummer; vul dat in bij **CAT-poort van het SDR-programma**. Nog niet met SparkSDR zelf getest.
+- **Programma zonder TCI of CAT-poort:** de frequentie gaat van het programma naar de radio, maar USB of LSB zet je zelf op de radio en
   de knop van de radio wordt niet teruggemeld. De radio volgt de VFO, ook als die niet in het midden van het spectrum staat.
   Werk je met split binnen het zichtbare spectrum, zet dan **Zonder koppeling: radio volgt de VFO** uit.
 

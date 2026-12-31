@@ -43,7 +43,9 @@ oder das Seitenband wechseln. Auch Split und CTUN funktionieren. **Mode en VFO**
 
 - **BoltStation auf demselben PC:** geht von selbst.
 - **BoltStation auf einem anderen PC oder ein anderes Programm:** über TCI, siehe unten.
-- **Programm ohne TCI:** Die Frequenz geht vom Programm an das Funkgerät, aber USB oder LSB stellst du selbst am Gerät ein, und der
+- **SparkSDR oder ein anderes Programm mit CAT-Port (rigctl):** Schalte in SparkSDR in den Einstellungen des Empfängers CAT ein. SparkSDR zeigt dann
+  die Portnummer; trage sie bei **CAT-poort van het SDR-programma** (CAT-Port des SDR-Programms) ein. Mit SparkSDR selbst noch nicht getestet.
+- **Programm ohne TCI oder CAT-Port:** Die Frequenz geht vom Programm an das Funkgerät, aber USB oder LSB stellst du selbst am Gerät ein, und der
   Knopf des Geräts wird nicht zurückgemeldet. Das Gerät folgt dem VFO, auch wenn dieser nicht in der Mitte des Spektrums steht.
   Bei Split innerhalb des sichtbaren Spektrums schalte **Zonder koppeling: radio volgt de VFO** (ohne Kopplung: Gerät folgt dem VFO) aus.
 
