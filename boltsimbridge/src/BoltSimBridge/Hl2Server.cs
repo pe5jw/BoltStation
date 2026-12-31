@@ -32,6 +32,8 @@ public sealed class Hl2Server : IDisposable
     private readonly double[] _phase = new double[Hl2Protocol.MaxReceivers];
     private readonly byte[] _packet = new byte[Hl2Protocol.PacketLength];
     private uint _seq;
+    private Ddc[] _ddc = [];
+    private List<Complex>[] _wide = [];
 
     /// <summary>Zend-IQ van het programma, 48 kHz, op de ontvangstthread. De lijst wordt hergebruikt.</summary>
     public event Action<List<Complex>>? TxIq;
@@ -126,6 +128,7 @@ public sealed class Hl2Server : IDisposable
             if (_up.Factor != factor) { _up = new Upsampler(factor); _pending.Clear(); }
             foreach (var x in iq) _up.Next(x, _pending);
 
+            foreach (var w in _wide) w.Clear(); // resten van voor de RTL-SDR wegviel
             int rx = _cmd.Receivers, per = Hl2Protocol.SamplesPerPacket(rx), used = 0;
             var block = new Complex[rx * per];
             while (_pending.Count - used >= per)
@@ -148,6 +151,41 @@ public sealed class Hl2Server : IDisposable
                 used += per;
             }
             _pending.RemoveRange(0, used);
+        }
+    }
+
+    /// <summary>
+    /// Ontvangst van een breed spectrum (RTL-SDR op de middenfrequentie, blokken van 10 ms). <paramref name="place"/>
+    /// geeft voor een ontvangstfrequentie de plek in dat spectrum.
+    /// </summary>
+    public void PushWide(ReadOnlySpan<byte> iq, Func<long, double> place, bool mirror, double gain)
+    {
+        lock (_lock)
+        {
+            _pending.Clear();
+            if (!Alive()) { foreach (var w in _wide) w.Clear(); return; }
+            int rx = _cmd.Receivers, per = Hl2Protocol.SamplesPerPacket(rx), rate = _cmd.SampleRate, used = 0;
+            if (_ddc.Length != rx || _ddc[0].OutRate != rate)
+            {
+                _ddc = [.. Enumerable.Range(0, rx).Select(_ => new Ddc(rate))];
+                _wide = [.. Enumerable.Range(0, rx).Select(_ => new List<Complex>())];
+            }
+            for (int r = 0; r < rx; r++)
+            {
+                double hz = _cmd.RxHz[r] > 0 ? place(_cmd.RxHz[r]) : double.NaN;
+                bool visible = Math.Abs(hz) < RtlClient.Rate / 2.0;
+                _ddc[r].Run(iq, visible ? hz : 0, mirror, visible ? gain : 0, _wide[r]);
+            }
+            var block = new Complex[rx * per];
+            while (_wide[0].Count - used >= per)
+            {
+                for (int r = 0; r < rx; r++) _wide[r].CopyTo(used, block, r * per, per);
+                Hl2Protocol.BuildRx(_packet, _seq++, rx, block, _cmd.PendingAck);
+                _cmd.PendingAck = null;
+                Send(_packet, _client!);
+                used += per;
+            }
+            foreach (var w in _wide) w.RemoveRange(0, used);
         }
     }
 

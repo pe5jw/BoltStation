@@ -34,6 +34,7 @@ BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. 
 - [Contesten met Not1MM-plus en Renfield-plus](docs/handleiding/contest.md): alleen of met een team
 - [BoltCluster](contest/boltcluster/LEES-MIJ.md): DX-spots filteren
 - [BoltSimBridge](boltsimbridge/LEES-MIJ.md): een andere radio dan de HL2 gebruiken, via Hamlib en geluidskaart (eerste versie)
+- [BoltTRXsim](boltsimbridge/BoltTRXsim.md): een FT-897, FT-950 of IC-7300 nabootsen om BoltSimBridge te testen
 - [Alle handleidingen](docs/handleiding/README.md)
 
 ## Schermen

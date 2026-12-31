@@ -67,10 +67,29 @@ network has access. Never open these ports to the internet.
 Choose a Hermes-Lite 2 at address `127.0.0.1`, or at the address of the PC with the radio. One program can be connected at a
 time. Only Quisk has been tested, without TCI; in Quisk, **IP change** (`rx_udp_ip`) must be empty.
 
+## RTL-SDR on the intermediate frequency
+
+With an RTL-SDR on the intermediate frequency (IF) of the radio you see a wide spectrum, up to 384 kHz. Filter, AGC and NR then
+come from BoltStation; transmitting still uses audio. Tested only with the simulated RTL-SDR of BoltTRXsim.
+
+1. Connect the RTL-SDR to the IF of the radio (through a buffer or a small capacitor) and start `rtl_tcp`.
+2. In BoltSimBridge set **Ontvangst van** (receive from) to **RTL-SDR op de middenfrequentie**, and pick your radio under
+   **Voorinstelling** (preset): 68.33 MHz for the FT-897, 69.45 MHz for the FT-950. For another radio enter the first IF yourself.
+3. If USB appears where LSB should be, toggle **Spectrum staat gespiegeld** (spectrum is mirrored). This has not been measured on a real radio yet.
+4. If signals are off frequency, fill in the **Correctie** (correction). It can differ per sideband.
+
+The IC-7300 has no analogue IF. Choose **Aan de antenne** (on the antenna): the RTL-SDR then receives the frequency itself.
+Disconnect it from the antenna while transmitting, or it will be destroyed. Below 24 MHz BoltSimBridge switches it to direct sampling.
+
+## Testing without a radio: BoltTRXsim
+
+BoltTRXsim simulates an FT-897, FT-950 and IC-7300, with CAT, audio and an RTL-SDR on the IF. See
+[BoltTRXsim](https://github.com/pe5jw/BoltStation/blob/main/boltsimbridge/BoltTRXsim.en.md).
+
 ## Limits
 
-- You only see what the radio delivers as audio, about 3 kHz wide. A wide spectrum needs reception at the intermediate
-  frequency, for example with an RTL-SDR; that is not included yet.
+- You only see what the radio delivers as audio, about 3 kHz wide, unless you use an RTL-SDR
+  on the intermediate frequency.
 - The radio's filter and AGC come before BoltStation. Set a wide filter and switch off the radio's NR for the best NR in BoltStation.
 - Transmitting works in SSB and in digital modes over SSB. Not in CW, AM or FM.
 - Receiving only works with the radio in USB, LSB, CW or a data mode of those; AM and FM stay silent.

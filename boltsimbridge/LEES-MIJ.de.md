@@ -67,10 +67,29 @@ hat Zugang. Öffne diese Ports nie zum Internet.
 Wähle einen Hermes-Lite 2 mit der Adresse `127.0.0.1` oder der Adresse des PCs mit dem Funkgerät. Es kann nur ein Programm
 gleichzeitig verbunden sein. Nur Quisk ist getestet, ohne TCI; in Quisk muss **IP change** (`rx_udp_ip`) leer sein.
 
+## RTL-SDR auf der Zwischenfrequenz
+
+Mit einem RTL-SDR auf der Zwischenfrequenz (ZF) des Funkgeräts siehst du ein breites Spektrum, bis 384 kHz. Filter, AGC und NR
+kommen dann von BoltStation; gesendet wird weiterhin über Audio. Nur mit dem simulierten RTL-SDR von BoltTRXsim getestet.
+
+1. Schließe den RTL-SDR an die ZF des Funkgeräts an (über einen Puffer oder einen kleinen Kondensator) und starte `rtl_tcp`.
+2. Wähle in BoltSimBridge bei **Ontvangst van** (Empfang von) **RTL-SDR op de middenfrequentie** und bei **Voorinstelling**
+   (Voreinstellung) dein Gerät: 68,33 MHz für das FT-897, 69,45 MHz für das FT-950. Bei anderen Geräten trägst du die erste ZF selbst ein.
+3. Erscheint USB, wo LSB sein sollte, schalte **Spectrum staat gespiegeld** (Spektrum gespiegelt) um. Am echten Gerät ist das noch nicht nachgemessen.
+4. Liegen Signale neben ihrer Frequenz, trage die **Correctie** (Korrektur) ein. Sie kann je Seitenband verschieden sein.
+
+Der IC-7300 hat keine analoge ZF. Wähle dann **Aan de antenne** (an der Antenne): Der RTL-SDR empfängt die Frequenz selbst.
+Trenne ihn beim Senden von der Antenne, sonst geht er kaputt. Unter 24 MHz schaltet BoltSimBridge ihn auf Direktempfang.
+
+## Testen ohne Funkgerät: BoltTRXsim
+
+BoltTRXsim bildet ein FT-897, ein FT-950 und einen IC-7300 nach, mit CAT, Audio und einem RTL-SDR auf der ZF. Siehe
+[BoltTRXsim](https://github.com/pe5jw/BoltStation/blob/main/boltsimbridge/BoltTRXsim.de.md).
+
 ## Grenzen
 
-- Du siehst nur, was das Funkgerät als Ton liefert, etwa 3 kHz breit. Ein breites Spektrum braucht Empfang auf der
-  Zwischenfrequenz, zum Beispiel mit einem RTL-SDR; das ist noch nicht enthalten.
+- Du siehst nur, was das Funkgerät als Ton liefert, etwa 3 kHz breit, außer mit einem RTL-SDR
+  auf der Zwischenfrequenz.
 - Filter und AGC des Funkgeräts liegen vor BoltStation. Stelle das Filter breit und die NR des Geräts aus, um die beste NR in BoltStation zu bekommen.
 - Senden geht in SSB und in Digimodes über SSB. Nicht in CW, AM oder FM.
 - Empfang geht nur mit dem Gerät in USB, LSB, CW oder einem Datenmodus davon; in AM und FM bleibt es still.

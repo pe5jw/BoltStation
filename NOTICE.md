@@ -66,7 +66,7 @@ Een volledige lijst met versies en licentieteksten wordt bij elke release automa
 
 ## BoltSimBridge (map `boltsimbridge/`)
 
-Los programma, geen onderdeel van de BoltStation-app. Eigen code (deels uit BoltCatControl, © Joeri, PE5JW): **MIT**.
+Los programma, geen onderdeel van de BoltStation-app. Eigen code (deels uit BoltCatControl, © Joeri, PE5JW), ook die van de radiosimulator BoltTRXsim: **MIT**.
 
 - **Hexa.NET.MiniAudio** en **HexaGen.Runtime** (© Juna Meinhold, MIT), met **miniaudio** (David Reid, publiek domein of MIT-0).
 - **.NET** en **System.IO.Ports** (© .NET Foundation e.a., MIT).

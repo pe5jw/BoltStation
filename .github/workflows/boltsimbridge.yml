@@ -72,6 +72,11 @@ jobs:
           cp $p/microsoft.netcore.app.runtime.${{ matrix.rid }}/*/THIRD-PARTY-NOTICES.TXT "$l/dotnet-derden.txt"
           cp $p/microsoft.aspnetcore.app.runtime.${{ matrix.rid }}/*/THIRD-PARTY-NOTICES.TXT "$l/aspnetcore-derden.txt"
           if [ -d hamlib ]; then cp -r hamlib uit/BoltSimBridge/; fi
+          t=uit-trx/BoltTRXsim
+          dotnet publish src/BoltTRXsim -c Release -r ${{ matrix.rid }} --self-contained -o $t --nologo
+          rm -f $t/*.pdb
+          cp BoltTRXsim*.md ../LICENSE $t/
+          mkdir -p $t/licenses && cp "$l"/dotnet*.txt "$l"/aspnetcore-derden.txt $t/licenses/
 
       - name: Starttest van het pakket
         run: |
@@ -82,12 +87,23 @@ jobs:
           kill $pid || true
           cat start.log
           n=$(jq '.rigs | length' o.json); echo "radio's: $n"; [ "$n" -gt 200 ]
+          uit-trx/BoltTRXsim/BoltTRXsim --no-browser > trx.log 2>&1 & pid=$!
+          for i in $(seq 30); do curl -sf http://127.0.0.1:4061/api/status > t.json && break; sleep 1; done
+          kill $pid || true
+          cat trx.log; jq -e '.models | length == 3' t.json
 
       - name: Inpakken
-        run: tar -C uit -czf "BoltSimBridge-${{ matrix.rid }}.tar.gz" BoltSimBridge
+        run: |
+          tar -C uit -czf "BoltSimBridge-${{ matrix.rid }}.tar.gz" BoltSimBridge
+          tar -C uit-trx -czf "BoltTRXsim-${{ matrix.rid }}.tar.gz" BoltTRXsim
         if: runner.os == 'Linux'
       - uses: actions/upload-artifact@v4
         with:
           name: BoltSimBridge-${{ matrix.rid }}
           path: ${{ runner.os == 'Linux' && format('boltsimbridge/BoltSimBridge-{0}.tar.gz', matrix.rid) || 'boltsimbridge/uit' }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BoltTRXsim-${{ matrix.rid }}
+          path: ${{ runner.os == 'Linux' && format('boltsimbridge/BoltTRXsim-{0}.tar.gz', matrix.rid) || 'boltsimbridge/uit-trx' }}
           if-no-files-found: error

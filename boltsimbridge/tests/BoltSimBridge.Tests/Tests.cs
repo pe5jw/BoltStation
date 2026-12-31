@@ -72,7 +72,7 @@ internal sealed class FakeSdr : IDisposable
 public class Tests
 {
     /// <summary>Sterkte in dB van één frequentie.</summary>
-    private static double Level(IReadOnlyList<Complex> x, double hz, double rate)
+    internal static double Level(IReadOnlyList<Complex> x, double hz, double rate)
     {
         Complex s = 0; double w = 0;
         for (int i = 0; i < x.Count; i++)

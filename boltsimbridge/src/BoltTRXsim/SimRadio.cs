@@ -1,0 +1,108 @@
+namespace BoltTRXsim;
+
+/// <summary>Gegevens van een nagebootste radio. IfHz = 0: geen IF-uitgang, de RTL-SDR hangt dan aan de antenne-ingang.</summary>
+public sealed record RadioModel(string Id, string Name, int Hamlib, int Baud, long IfHz, bool IfInverted, int StepHz, int DelayMs);
+
+/// <summary>De toestand van de radio: wat CAT, de knoppen op de pagina, audio en de IF samen delen.</summary>
+public sealed class SimRadio
+{
+    public static readonly RadioModel[] Models =
+    [
+        // Eerste middenfrequenties uit de specificaties; de FT-897 stemt af in stappen van 10 Hz en is traag via CAT
+        new("ft897", "Yaesu FT-897", 1023, 4800, 68_330_000, true, 10, 40),
+        new("ft950", "Yaesu FT-950", 1028, 38400, 69_450_000, true, 1, 5),
+        new("ic7300", "Icom IC-7300", 3073, 115200, 0, false, 1, 5),
+    ];
+
+    private readonly Lock _lock = new();
+    private RadioModel _model = Models[0];
+    private long _a = 7_150_000, _b = 14_150_000;
+    private string _modeA = "LSB", _modeB = "USB";
+    private bool _onB, _split, _ptt, _data;
+    private long _pttAt;
+
+    public event Action<string>? Changed;
+
+    public RadioModel Model { get { lock (_lock) return _model; } }
+    public bool RefusePtt { get; set; }
+    /// <summary>De radio geeft geen antwoord meer op CAT, alsof hij uit staat of de kabel los zit.</summary>
+    public bool CatDead { get; set; }
+    /// <summary>Extra afwijking op de IF in Hz, om de correctie in BoltSimBridge te oefenen.</summary>
+    public int IfErrorHz { get; set; }
+    public int TotSeconds { get; set; } = 180;
+
+    public long Freq { get { lock (_lock) return _onB ? _b : _a; } }
+    public long Other { get { lock (_lock) return _onB ? _a : _b; } }
+    public string Mode { get { lock (_lock) return _onB ? _modeB : _modeA; } }
+    public bool Split { get { lock (_lock) return _split; } }
+    public bool VfoB { get { lock (_lock) return _onB; } }
+    public bool Data { get { lock (_lock) return _data; } }
+    public long TxFreq { get { lock (_lock) return _split != _onB ? _b : _a; } }
+
+    public bool Ptt
+    {
+        get
+        {
+            lock (_lock)
+            {
+                if (_ptt && Environment.TickCount64 - _pttAt > TotSeconds * 1000L) { _ptt = false; Say("Time-out: zender uit"); }
+                return _ptt;
+            }
+        }
+    }
+
+    private void Say(string m) => Changed?.Invoke(m);
+
+    public void Select(string id)
+    {
+        if (Models.FirstOrDefault(m => m.Id == id) is not { } n) return;
+        lock (_lock) { _model = n; _ptt = _split = _onB = _data = false; _a = Round(_a); _b = Round(_b); }
+        Say($"Radio: {n.Name}");
+    }
+
+    private long Round(long hz) => Math.Clamp((hz + _model.StepHz / 2) / _model.StepHz * _model.StepHz, 30_000, 470_000_000);
+
+    public void SetFreq(long hz, bool? vfoB = null, string by = "CAT")
+    {
+        lock (_lock)
+        {
+            hz = Round(hz);
+            bool b = vfoB ?? _onB;
+            if ((b ? _b : _a) == hz) return;
+            if (b) _b = hz; else _a = hz;
+        }
+        if (by != "CAT") Say($"{by}: {hz / 1e6:0.000000} MHz");
+    }
+
+    public void SetMode(string mode, string by = "CAT", bool? data = null)
+    {
+        lock (_lock)
+        {
+            if (data is { } d) _data = d;
+            if ((_onB ? _modeB : _modeA) == mode) return;
+            if (_onB) _modeB = mode; else _modeA = mode;
+        }
+        Say($"{by}: {mode}");
+    }
+
+    public void SetData(bool on) { lock (_lock) _data = on; }
+    public void SetSplit(bool on) { lock (_lock) { if (_split == on) return; _split = on; } Say(on ? "Split aan" : "Split uit"); }
+    public void SelectVfo(bool b) { lock (_lock) { if (_onB == b) return; _onB = b; } Say(b ? "VFO B" : "VFO A"); }
+    public void Swap() { lock (_lock) { (_a, _b) = (_b, _a); (_modeA, _modeB) = (_modeB, _modeA); } }
+
+    public bool SetPtt(bool on, string by = "CAT")
+    {
+        lock (_lock)
+        {
+            if (on && RefusePtt) { Say($"{by}: PTT geweigerd"); return false; }
+            if (_ptt == on) return true;
+            _ptt = on;
+            _pttAt = Environment.TickCount64;
+        }
+        Say($"{by}: {(on ? $"ZENDT op {TxFreq / 1e6:0.000000} MHz, {Mode}" : "zender uit")}");
+        return true;
+    }
+
+    /// <summary>+1 = USB-kant, -1 = LSB-kant, 0 = geen SSB of CW.</summary>
+    public int Side => Mode switch { "USB" or "CW" or "RTTYR" => 1, "LSB" or "CWR" or "RTTY" => -1, _ => 0 };
+}

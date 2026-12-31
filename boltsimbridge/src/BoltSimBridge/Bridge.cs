@@ -29,6 +29,8 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
     private Hl2Server? _hl2;
     private RigController? _rig;
     private AudioStream? _in, _out;
+    private NetAudio? _net;
+    private RtlClient? _rtl;
     private SampleRing _ring = new();
     private CancellationTokenSource? _cts;
     private Task[] _tasks = [];
@@ -96,9 +98,13 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
                     }))
                     throw new InvalidOperationException(_rig.State.Error ?? "Radio verbinden mislukt");
 
-                if (cfg.RxSource == "audio" && cfg.AudioIn.Length > 0)
+                bool netIn = cfg.RxSource == "audio" && cfg.AudioIn == NetAudio.Id, netOut = cfg.AudioOut == NetAudio.Id;
+                if (netIn || netOut)
+                    _net = new NetAudio(cfg.AudioNet, x => { if (netIn) captured.Writer.TryWrite(x); }, netOut ? _ring : new SampleRing(), Log);
+                if (cfg.RxSource == "rtl") _rtl = new RtlClient(cfg.RtlAddress, cfg.RtlGainDb, RtlCenter(cfg, 14_100_000), Log);
+                if (cfg.RxSource == "audio" && cfg.AudioIn.Length > 0 && !netIn)
                     _in = new AudioStream(Resolve(cfg.AudioIn, "ingang"), x => captured.Writer.TryWrite(x), null);
-                if (cfg.AudioOut.Length > 0)
+                if (cfg.AudioOut.Length > 0 && !netOut)
                     _out = new AudioStream(Resolve(cfg.AudioOut, "uitgang"), null, _ring);
 
                 _cts = new CancellationTokenSource();
@@ -150,6 +156,8 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
         if (_rig is not null && _pttOn) await PttOff(5);
         _in?.Dispose(); _in = null;
         _out?.Dispose(); _out = null;
+        _net?.Dispose(); _net = null;
+        _rtl?.Dispose(); _rtl = null;
         _hl2?.Dispose(); _hl2 = null;
         if (_rig is not null) await _rig.DisposeAsync();
         _rig = null;
@@ -179,7 +187,17 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
         while (true)
         {
             short[]? x = null;
-            if (_in is not null)
+            if (_rtl is { } rtl)
+            {
+                using var wait = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                wait.CancelAfter(50);
+                byte[]? b = null;
+                try { b = await rtl.Blocks.ReadAsync(wait.Token); lastAudio = Environment.TickCount64; }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
+                if (b is not null) { WideBlock(rtl, b); continue; }
+                if (Environment.TickCount64 - lastAudio < 500) continue; // daarna stilte, zodat het programma verbonden blijft
+            }
+            if (_in is not null || _net is not null && _cfg is { RxSource: "audio", AudioIn: NetAudio.Id })
             {
                 using var wait = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 wait.CancelAfter(50);
@@ -220,6 +238,36 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// De RTL-SDR staat naast het signaal: in het midden van zijn spectrum zit altijd een streepje. 288 kHz ernaast past
+    /// ook het breedste spectrum (384 kHz) er nog helemaal bij.
+    /// </summary>
+    internal const int RtlOffset = 288_000;
+
+    internal static long RtlCenter(BridgeConfig c, long dial) => (c.IfHz > 0 ? c.IfHz : dial) + RtlOffset;
+
+    /// <summary>Plek in het spectrum van de RTL-SDR van ontvangstfrequentie <paramref name="hz"/>, als de radio op <paramref name="dial"/> staat.</summary>
+    internal static double IfPlace(BridgeConfig c, long hz, long dial, int side, long center)
+    {
+        int shift = side < 0 ? c.IfShiftLsb : c.IfShiftUsb;
+        if (c.IfHz == 0) return hz - shift - center;
+        return c.IfHz + (c.IfInverted ? -1 : 1) * (hz - shift - dial) - center;
+    }
+
+    private void WideBlock(RtlClient rtl, byte[] b)
+    {
+        long dial = _rig!.DisplayFrequency ?? 0;
+        int side = Sideband(_rig.State.Mode, dial);
+        // Aan de antenne moet de RTL-SDR zelf mee afstemmen; op de middenfrequentie blijft hij staan
+        if (_cfg.IfHz == 0 && dial > 0 && Math.Abs(RtlCenter(_cfg, dial) - rtl.CenterHz) > 90_000) rtl.Tune(RtlCenter(_cfg, dial));
+        int peak = 0;
+        for (int i = 0; i < b.Length; i += 7) peak = Math.Max(peak, Math.Abs(2 * b[i] - 255));
+        _rxPeak = Math.Max(peak / 255.0, _rxPeak * 0.95);
+        bool mute = _pttOn || _hl2!.Mox || dial == 0;
+        long center = rtl.CenterHz;
+        _hl2!.PushWide(b, hz => IfPlace(_cfg, hz, dial, side, center), _cfg.IfHz > 0 && _cfg.IfInverted, mute ? 0 : Math.Pow(10, _cfg.RxGainDb / 20));
+    }
+
     // ── Zenden ───────────────────────────────────────────────────────────
 
     private void OnTxIq(List<Complex> iq)
@@ -242,7 +290,7 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
     private string? Blocked(RigController rig)
     {
         if (!_cfg.TxAllowed) return "Zenden staat uit in BoltSimBridge";
-        if (_out is null && !FakeOutput) return "Geen geluidsuitgang gekozen";
+        if (_out is null && !FakeOutput && !(_net is not null && _cfg.AudioOut == NetAudio.Id)) return "Geen geluidsuitgang gekozen";
         if (!rig.State.Connected || rig.State.Error is not null) return "Radio reageert niet";
         var want = _wantedMode;
         if (want is not null && want != "USB" && want != "LSB") return $"Zenden in {want} kan nog niet, alleen SSB en digimodes";
@@ -271,6 +319,8 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
         long? settled = null;
         long since = 0, knobPushed = 0, txOn = 0;
         bool tried = false;                   // deze zendbeurt is al geprobeerd of afgebroken
+        bool pttReadable = false;             // Yaesu's weigeren PTT zonder het te melden; alleen teruglezen laat dat zien
+        long pttSeen = 0;
         string? modeSent = null;
         bool modeAgreed = false;
         while (true)
@@ -306,19 +356,23 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
                     // Over het netwerk (wifi) komen de pakketten minder regelmatig binnen: dan 60 ms voorraad in plaats van 30
                     _ring.Prime = hl2.ClientAddress is { } ca && !Hl2Server.IsOwn(ca) ? 2880 : 1440;
                     _pttOn = true;            // eerst onthouden: ook na een half gelukt commando moet hij uit
-                    if (await rig.SetPttAsync(true)) { _acceptTx = true; since = Environment.TickCount64; }
+                    if (await rig.SetPttAsync(true)) { _acceptTx = true; since = pttSeen = Environment.TickCount64; }
                     else { _txBlocked = "De radio weigert PTT; probeer PTT via RTS of DTR"; Log(_txBlocked); await PttOff(5); }
                 }
             }
             else if (_pttOn)
             {
                 if (mox && hl2.TxHz is > 0 and var now && now != txOn) { txOn = now; rig.TuneTo(now); }
-                bool late = Environment.TickCount64 - since > _cfg.MaxTxSeconds * 1000L;
-                if (!mox || late)
+                long on = Environment.TickCount64 - since;
+                // De eerste halve seconde kan Hamlib nog zijn eigen opdracht teruggeven in plaats van de radio
+                if (rig.State.Ptt && on > 500) { pttReadable = true; pttSeen = Environment.TickCount64; }
+                bool late = on > _cfg.MaxTxSeconds * 1000L, refused = pttReadable && Environment.TickCount64 - pttSeen > 1500;
+                if (!mox || late || refused)
                 {
                     _acceptTx = false;
                     if (late) { _txBlocked = $"Zender uit: langer dan {_cfg.MaxTxSeconds} s"; Log(_txBlocked); }
-                    if (hl2.Running && !late)
+                    else if (refused && mox) { _txBlocked = "De radio zendt niet (meer)"; Log(_txBlocked); }
+                    if (hl2.Running && !late && !refused)
                     {
                         _ring.Drain();        // laatste audio nog uitzenden
                         for (int i = 0; i < 50 && _ring.Count > 0; i++) await Task.Delay(10, ct);
@@ -326,7 +380,7 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
                     }
                     _ring.Clear();
                     await PttOff(5);
-                    if (!late) tried = false; // snel opnieuw zenden mag
+                    if (!mox) tried = false; // snel opnieuw zenden mag
                     _commanded = 0;           // na split terug naar de ontvangstfrequentie
                 }
             }

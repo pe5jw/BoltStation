@@ -6,7 +6,7 @@ BoltSimBridge is een los programma dat zich voordoet als een Hermes-Lite 2, maar
 CAT en PTT gaan via [Hamlib](https://hamlib.github.io/) en het geluid via de geluidskaart. BoltStation en andere
 SDR-programma's voor de Hermes-Lite 2 (openHPSDR protocol 1) zien dus een radio die ze al kennen.
 
-**Eerste versie.** Getest met BoltStation v0.4.4 en Quisk 4.2, met de testradio van Hamlib en een virtuele
+**Eerste versie.** Getest met BoltStation v0.4.4 en Quisk 4.2, met de testradio van Hamlib, de radio's van BoltTRXsim en een virtuele
 geluidskaart, ook met BoltStation en radio op twee (nagebootste) computers. Nog niet getest met een echte radio. Begin met zenden op een dummyload en met laag vermogen.
 
 ## Wat je nodig hebt
@@ -64,10 +64,29 @@ iedereen in je netwerk kan erbij. Zet deze poorten nooit open naar internet.
 Kies een Hermes-Lite 2 op adres `127.0.0.1`, of op het adres van de pc met de radio. Er kan één programma tegelijk verbonden
 zijn. Alleen Quisk is getest, zonder TCI; in Quisk moet **IP change** (`rx_udp_ip`) leeg zijn.
 
+## RTL-SDR op de middenfrequentie
+
+Met een RTL-SDR op de middenfrequentie (IF) van de radio zie je een breed spectrum, tot 384 kHz. Filter, AGC en NR komen dan
+van BoltStation; zenden gaat nog steeds via de audio. Alleen getest met de nagebootste RTL-SDR van BoltTRXsim.
+
+1. Sluit de RTL-SDR aan op de IF van de radio (via een buffer of een kleine condensator) en start `rtl_tcp`.
+2. Kies in BoltSimBridge bij **Ontvangst van** **RTL-SDR op de middenfrequentie**, en bij **Voorinstelling** je radio:
+   68,33 MHz voor de FT-897 en 69,45 MHz voor de FT-950. Voor een andere radio vul je de eerste middenfrequentie zelf in.
+3. Staat USB waar LSB hoort, zet dan **Spectrum staat gespiegeld** om. Of een echte radio spiegelt, is nog niet nagemeten.
+4. Staan signalen naast hun frequentie, vul dan de **Correctie** in. Die kan per zijband verschillen.
+
+De IC-7300 heeft geen analoge middenfrequentie. Kies dan **Aan de antenne**: de RTL-SDR ontvangt de frequentie zelf. Schakel
+hem bij het zenden los van de antenne, anders gaat hij stuk. Onder 24 MHz zet BoltSimBridge hem op directe ontvangst.
+
+## Testen zonder radio: BoltTRXsim
+
+BoltTRXsim bootst een FT-897, FT-950 en IC-7300 na, met CAT, audio en een RTL-SDR op de middenfrequentie. Zie
+[BoltTRXsim](https://github.com/pe5jw/BoltStation/blob/main/boltsimbridge/BoltTRXsim.md).
+
 ## Grenzen
 
-- Je ziet alleen wat de radio als audio geeft, ongeveer 3 kHz breed. Een breed spectrum vraagt ontvangst op de
-  middenfrequentie, bijvoorbeeld met een RTL-SDR; dat zit hier nog niet in.
+- Je ziet alleen wat de radio als audio geeft, ongeveer 3 kHz breed, tenzij je een RTL-SDR
+  op de middenfrequentie gebruikt.
 - Filter en AGC van de radio zitten vóór BoltStation. Zet het filter breed en de NR van de radio uit voor de beste NR in BoltStation.
 - Zenden kan in SSB en digimodes via SSB. Niet in CW, AM of FM.
 - Ontvangen kan alleen met de radio in USB, LSB, CW of een datamode daarvan; in AM en FM blijft het stil.

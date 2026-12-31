@@ -12,10 +12,21 @@ public sealed record BridgeConfig
     /// <summary>cat, rts of dtr.</summary>
     public string Ptt { get; init; } = "cat";
     public string PttPort { get; init; } = "";
-    /// <summary>Ontvangstbron: audio of test (toon van 1000 Hz).</summary>
+    /// <summary>Ontvangstbron: audio, rtl (RTL-SDR op de middenfrequentie, via rtl_tcp) of test (toon van 1000 Hz).</summary>
     public string RxSource { get; init; } = "audio";
     public string AudioIn { get; init; } = "";
     public string AudioOut { get; init; } = "";
+    /// <summary>Adres van BoltTRXsim, voor de keuze "BoltTRXsim (netwerk)" bij in- en uitgang.</summary>
+    public string AudioNet { get; init; } = "127.0.0.1:4710";
+    public string RtlAddress { get; init; } = "127.0.0.1:1234";
+    /// <summary>Middenfrequentie waar de RTL-SDR op zit; 0 = hij hangt aan de antenne en ontvangt de frequentie zelf.</summary>
+    public long IfHz { get; init; } = 68_330_000;
+    public bool IfInverted { get; init; } = true;
+    /// <summary>Correctie in Hz per zijband: positief als alles te laag in het spectrum staat.</summary>
+    public int IfShiftUsb { get; init; }
+    public int IfShiftLsb { get; init; }
+    /// <summary>Versterking van de RTL-SDR in dB, 0 = automatisch.</summary>
+    public double RtlGainDb { get; init; }
     public double RxGainDb { get; init; }
     public double TxGainDb { get; init; } = -6;
     public bool TxAllowed { get; init; }
@@ -37,9 +48,13 @@ public sealed record BridgeConfig
         : BoltStationPort is < 1 or > 65535 ? "Ongeldige poort voor BoltStation."
         : TciPort is < 1 or > 65535 ? "Ongeldige poort voor TCI."
         : Ptt is not ("cat" or "rts" or "dtr") ? "Onbekende PTT-soort."
-        : RxSource is not ("audio" or "test") ? "Onbekende ontvangstbron."
+        : RxSource is not ("audio" or "test" or "rtl") ? "Onbekende ontvangstbron."
         : MaxTxSeconds is < 5 or > 3600 ? "Maximale zendtijd: 5 tot 3600 seconden."
         : !double.IsFinite(RxGainDb) || Math.Abs(RxGainDb) > 60 || !double.IsFinite(TxGainDb) || Math.Abs(TxGainDb) > 60 ? "Versterking: -60 tot 60 dB."
+        : RxSource == "rtl" && RtlAddress.Length == 0 ? "Vul het adres van rtl_tcp in."
+        : IfHz != 0 && IfHz is < 100_000 or > 1_700_000_000 ? "Middenfrequentie: 0,1 tot 1700 MHz, of 0 voor de antenne."
+        : Math.Abs((long)IfShiftUsb) > 50_000 || Math.Abs((long)IfShiftLsb) > 50_000 ? "Correctie van de middenfrequentie: hoogstens 50 000 Hz."
+        : !double.IsFinite(RtlGainDb) || RtlGainDb is < 0 or > 60 ? "Versterking van de RTL-SDR: 0 tot 60 dB."
         : RigPort.StartsWith('-') || PttPort.StartsWith('-') ? "Ongeldige poortnaam."
         : null;
 }

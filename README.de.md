@@ -36,6 +36,7 @@ Die Oberfläche gibt es auf Deutsch, Englisch und Niederländisch (**Einstellung
 - [Conteste mit Not1MM-plus und Renfield-plus](docs/handleiding/contest.de.md): allein oder im Team
 - [BoltCluster](contest/boltcluster/LEES-MIJ.de.md): DX-Spots filtern
 - [BoltSimBridge](boltsimbridge/LEES-MIJ.de.md): ein anderes Funkgerät als den HL2 benutzen, über Hamlib und Soundkarte (erste Version)
+- [BoltTRXsim](boltsimbridge/BoltTRXsim.de.md): bildet ein FT-897, FT-950 oder einen IC-7300 nach, um BoltSimBridge zu testen
 - [Alle Anleitungen](docs/handleiding/README.de.md)
 
 ## Fenster
