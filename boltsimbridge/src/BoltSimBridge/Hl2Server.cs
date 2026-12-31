@@ -62,6 +62,8 @@ public sealed class Hl2Server : IDisposable
     public int SampleRate { get { lock (_lock) return _cmd.SampleRate; } }
     public int Receivers { get { lock (_lock) return _cmd.Receivers; } }
 
+    private double Lna => Math.Pow(10, (_cmd.LnaDb - Hl2Commands.DefaultLnaDb) / 20.0);
+
     private bool Alive() => _client is not null && Environment.TickCount64 - _lastPacket < LinkTimeout.TotalMilliseconds;
 
     private void Receive()
@@ -126,7 +128,8 @@ public sealed class Hl2Server : IDisposable
             if (!Alive()) { _pending.Clear(); return; }
             int factor = _cmd.SampleRate / 48_000;
             if (_up.Factor != factor) { _up = new Upsampler(factor); _pending.Clear(); }
-            foreach (var x in iq) _up.Next(x, _pending);
+            double lna = Lna;
+            foreach (var x in iq) _up.Next(x * lna, _pending);
 
             foreach (var w in _wide) w.Clear(); // resten van voor de RTL-SDR wegviel
             int rx = _cmd.Receivers, per = Hl2Protocol.SamplesPerPacket(rx), used = 0;
@@ -170,6 +173,7 @@ public sealed class Hl2Server : IDisposable
                 _ddc = [.. Enumerable.Range(0, rx).Select(_ => new Ddc(rate))];
                 _wide = [.. Enumerable.Range(0, rx).Select(_ => new List<Complex>())];
             }
+            gain *= Lna;
             for (int r = 0; r < rx; r++)
             {
                 double hz = _cmd.RxHz[r] > 0 ? place(_cmd.RxHz[r]) : double.NaN;

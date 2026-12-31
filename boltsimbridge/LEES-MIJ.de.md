@@ -67,6 +67,19 @@ hat Zugang. Öffne diese Ports nie zum Internet.
 Wähle einen Hermes-Lite 2 mit der Adresse `127.0.0.1` oder der Adresse des PCs mit dem Funkgerät. Es kann nur ein Programm
 gleichzeitig verbunden sein. Nur Quisk ist getestet, ohne TCI; in Quisk muss **IP change** (`rx_udp_ip`) leer sein.
 
+## S-Meter und Signalstärke
+
+Das S-Meter und das Spektrum in BoltStation zeigen die Stärke, die das Funkgerät selbst anzeigt. Bei **Signaalsterkte** (Signalstärke) wählst du wie:
+
+- **S-meter van de radio volgen** (S-Meter des Geräts folgen, Standard): BoltSimBridge liest das S-Meter über CAT und passt den Pegel selbst an. Das ist
+  die beste Wahl beim Empfang über Audio, denn die AGC des Geräts macht alles gleich laut.
+- **Vaste ijking** (feste Kalibrierung): Stimme auf ein konstantes Signal ab und klicke auf **Gelijkzetten met de radio** (an das Gerät angleichen). Das ist beim
+  Empfang auf der ZF ruhiger und nötig, wenn das Gerät kein S-Meter über CAT liefert (trage die Kalibrierung dann selbst ein). Stelle die Verstärkung des RTL-SDR dann nicht auf automatisch.
+
+Mit dem Regler **Inkomende signalen versterken of verzwakken** (ankommende Signale verstärken oder abschwächen) änderst du den Pegel beim Hören, von -40 bis
++40 dB. S-Meter und Spektrum in BoltStation gehen mit. Der Abschwächer in BoltStation selbst lässt das S-Meter gleich, wie bei einem echten HL2. Die Genauigkeit
+hängt vom S-Meter des Geräts ab; oft weicht es einige dB ab.
+
 ## Empfang auf der Zwischenfrequenz (ZF)
 
 Empfängst du die Zwischenfrequenz statt Audio, dann kommen Filter, AGC und NR von BoltStation. Gesendet wird weiterhin über Audio.

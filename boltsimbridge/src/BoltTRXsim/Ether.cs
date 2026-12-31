@@ -12,6 +12,26 @@ public sealed class Ether
     private static readonly string Cw = Morse("CQ CQ TEST DE BOLTSIM BOLTSIM K   ");
     private readonly double _t0 = Environment.TickCount64 / 1000.0;
 
+    /// <summary>Amplitude 1 in dBm. S9 = -73 dBm; de sterkste signalen zijn S9+10, de zwakste S5.</summary>
+    public const double FullScaleDbm = -29;
+    /// <summary>Bandruis: S5 is -97 dBm, gemeten in een SSB-filter van 2600 Hz.</summary>
+    public const double NoiseDbm = -97, NoiseBandHz = 2600;
+
+    public static double Db(double db) => Math.Pow(10, db / 20);
+
+    /// <summary>Ruis per component (I en Q) voor een ontvanger met deze bandbreedte.</summary>
+    public static float Noise(double rate) => (float)(Db(NoiseDbm - FullScaleDbm) * Math.Sqrt(rate / NoiseBandHz / 2));
+
+    /// <summary>Alles bij elkaar tussen twee frequenties, in dBm.</summary>
+    public static double PowerDbm(double lowHz, double highHz, double t, double signalDb)
+    {
+        var l = new List<Tone>();
+        Tones(lowHz, highHz, t, 0, l);
+        double p = Math.Pow(10, (NoiseDbm - FullScaleDbm) / 10) * (highHz - lowHz) / NoiseBandHz, g = Math.Pow(10, signalDb / 10);
+        foreach (var x in l) p += (double)x.To * x.To * g;
+        return 10 * Math.Log10(p) + FullScaleDbm;
+    }
+
     /// <summary>Eén toon op een echte frequentie, met sterkte aan het begin en het eind van het blok.</summary>
     public readonly record struct Tone(double Hz, float From, float To, long Key);
 
@@ -22,7 +42,7 @@ public sealed class Ether
         for (long k = (long)Math.Ceiling((lowHz - 3000) / Grid); k * Grid <= highHz + 3000; k++)
         {
             double f = k * Grid;
-            float a = 0.02f * (float)Math.Pow(10, -(k * 7 % 5) * 6 / 20.0); // vijf sterktes, stappen van 6 dB
+            float a = 0.02f * (float)Math.Pow(10, -(k * 7 % 5) * 8 / 20.0); // vijf sterktes, stappen van 8 dB
             switch ((k % 4 + 4) % 4)
             {
                 case 0: Add(f, a, a, 0); break;
@@ -87,12 +107,14 @@ public sealed class Mixer(double rate, int seed)
     private uint _rng = (uint)seed | 1;
 
     /// <param name="hz">Van echte frequentie naar frequentie in dit blok; ook de spiegeling zit hierin.</param>
-    public void Render(List<Ether.Tone> tones, Func<double, double> hz, Span<float> re, Span<float> im, float noise)
+    public void Render(List<Ether.Tone> tones, Func<double, double> hz, Span<float> re, Span<float> im, float noise, double signalDb = 0)
     {
         for (int i = 0; i < re.Length; i++) { re[i] = noise * Gauss(); im[i] = noise * Gauss(); }
         _next.Clear();
-        foreach (var t in tones)
+        float level = (float)Ether.Db(signalDb);
+        foreach (var tone in tones)
         {
+            var t = tone with { From = tone.From * level, To = tone.To * level };
             double step = 2 * Math.PI * hz(t.Hz) / rate;
             _phase.TryGetValue(t.Key, out double p);
             _next[t.Key] = Math.IEEERemainder(p + step * re.Length, 2 * Math.PI);

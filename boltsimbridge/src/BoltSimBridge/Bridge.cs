@@ -9,7 +9,8 @@ namespace BoltSimBridge;
 
 public sealed record BridgeStatus(
     bool Active, string? Client, int SampleRate, int Receivers, long RxHz, long TxHz, long? RadioHz, string? RadioMode, bool RadioConnected,
-    string? RadioError, bool Ptt, bool Mox, string? TxBlocked, bool Linked, double RxPeakDb, double TxPeakDb, string[] Log);
+    string? RadioError, bool Ptt, bool Mox, string? TxBlocked, bool Linked, double RxPeakDb, double TxPeakDb, string[] Log,
+    int? RadioS, double? SignalDbm, double RxCalDb, double RxGainDb);
 
 /// <summary>Verbindt de nagebootste Hermes-Lite 2 met de radio (Hamlib) en de geluidskaart.</summary>
 public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
@@ -42,6 +43,36 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
     private long _linkOffset;    // verschil tussen VFO en afstemming (CW-toonhoogte)
     private long _commanded;     // laatst door het programma gevraagde frequentie
     private double _rxPeak, _txPeak;
+    private double _rxGainDb;
+    private LevelControl? _level;
+    private readonly BandMeter _band = new();
+    private Ddc _probe = new(48_000);
+    private readonly List<Complex> _probeIq = [];
+
+    /// <summary>Inkomende signalen versterken of verzwakken, ook tijdens gebruik.</summary>
+    public void SetRxGain(double db) => Volatile.Write(ref _rxGainDb, db);
+
+    /// <summary>Zet de vaste ijking gelijk aan de S-meter van de radio. Geeft de ijking, of een foutmelding.</summary>
+    public (double? CalDb, string? Error) Calibrate()
+    {
+        if (_level is not { } l || _rig?.State is not { Connected: true } s) return (null, "Druk eerst op Start.");
+        if (_pttOn) return (null, "De radio zendt.");
+        if (s.StrengthDb is not { } db) return (null, "Deze radio geeft geen S-meter door via CAT.");
+        if (l.Calibrate(db) is not { } cal) return (null, "Er komt geen signaal binnen.");
+        cal = Math.Round(cal, 1);
+        l.Set(cal);
+        _cfg = _cfg with { Level = "vast", RxCalDb = cal };
+        Log($"Gelijkgezet met de S-meter van de radio (ijking {cal} dB)");
+        return (cal, null);
+    }
+
+    /// <summary>Meet het blok en geeft de versterking tot het niveau van een HL2.</summary>
+    private double Gain(double power, bool mute)
+    {
+        // De testtoon hoort niet bij wat de radio ontvangt; tijdens zenden meet de radio zijn eigen signaal
+        if (!mute) _level!.Update(power, _rig!.State.StrengthDb, _cfg.Level == "volg" && _cfg.RxSource != "test", _cfg.RxSource == "audio" ? 0.05 : 0.002);
+        return Math.Pow(10, (_level!.CalDb + Volatile.Read(ref _rxGainDb)) / 20);
+    }
 
     /// <summary>Alleen voor tests: zenden zonder geluidskaart, de test leest <see cref="Ring"/> zelf leeg.</summary>
     internal bool FakeOutput { get; init; }
@@ -54,7 +85,8 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
         var h = _hl2; var r = _rig; var s = r?.State;
         string[] log; lock (_log) log = [.. _log];
         return new(Active, h?.Client, h?.SampleRate ?? 0, h?.Receivers ?? 0, h?.RxHz ?? 0, h?.TxHz ?? 0, r?.DisplayFrequency, s?.Mode,
-            s?.Connected == true, s?.Error, _pttOn, h?.Mox == true, _txBlocked, _linked, Db(_rxPeak), Db(_txPeak), log);
+            s?.Connected == true, s?.Error, _pttOn, h?.Mox == true, _txBlocked, _linked, Db(_rxPeak), Db(_txPeak), log,
+            s?.Connected == true ? s.StrengthDb : null, _level is { InputDb: > -150 } l && h is not null ? Math.Round(l.SignalDbm(_rxGainDb), 1) : null, Math.Round(_level?.CalDb ?? 0, 1), _rxGainDb);
     }
 
     private static double Db(double v) => v <= 1e-6 ? -120 : Math.Round(20 * Math.Log10(v), 1);
@@ -80,6 +112,8 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
             _commanded = _linkTarget = _linkOffset = 0;
             _wantedMode = _txBlocked = null;
             _ring = new SampleRing();
+            _rxGainDb = cfg.RxGainDb;
+            _level = new LevelControl(cfg.Level == "vast" ? cfg.RxCalDb : 0);
             try
             {
                 var captured = Channel.CreateBounded<short[]>(new BoundedChannelOptions(20) { FullMode = BoundedChannelFullMode.DropOldest });
@@ -164,6 +198,7 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
         _cts?.Dispose(); _cts = null;
         _linked = false;
         _rxPeak = _txPeak = 0;
+        _level = null;
     }
 
     // ── Ontvangen ────────────────────────────────────────────────────────
@@ -183,7 +218,6 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
         bool usbIf = _cfg.RxSource == "usbif";
         var filter = usbIf ? new AnalyticFilter(Math.Max(200, _cfg.IfHz - _cfg.UsbIfWidthHz / 2.0), Math.Min(23_800, _cfg.IfHz + _cfg.UsbIfWidthHz / 2.0)) : new AnalyticFilter();
         double ifPhase = 0, ifStep = 2 * Math.PI * _cfg.IfHz / 48_000;
-        var gain = Math.Pow(10, _cfg.RxGainDb / 20) / 32768;
         long clock = Environment.TickCount64, lastAudio = clock;
         double tone = 0;
         bool missing = false;
@@ -231,20 +265,30 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
             double peak = 0;
             for (int i = 0; i < x.Length; i++)
             {
-                double v = x[i] * gain;
+                double v = x[i] / 32768.0;
                 peak = Math.Max(peak, Math.Abs(v));
                 var z = filter.Next((float)v);
                 if (usbIf)
                 {
                     z *= Complex.FromPolarCoordinates(1, -ifPhase);
                     ifPhase = (ifPhase + ifStep) % (2 * Math.PI);
-                    iq[i] = mute ? Complex.Zero : _cfg.IfInverted ? Complex.Conjugate(z) : z;
+                    iq[i] = _cfg.IfInverted ? Complex.Conjugate(z) : z;
                     continue;
                 }
-                iq[i] = mute ? Complex.Zero : side > 0 ? z : Complex.Conjugate(z);
+                iq[i] = side > 0 ? z : Complex.Conjugate(z);
             }
             _rxPeak = Math.Max(peak, _rxPeak * 0.95);
-            _hl2!.PushRx(iq, usbIf && dial > 0 ? dial + (side < 0 ? _cfg.IfShiftLsb : _cfg.IfShiftUsb) : dial);
+            int shift = side < 0 ? _cfg.IfShiftLsb : _cfg.IfShiftUsb;
+            double power = 0;
+            if (usbIf)
+            {
+                var (low, high) = LevelControl.Passband(rig.State.Mode, side);
+                power = _band.Measure(iq, low - shift, high - shift);
+            }
+            else foreach (var z in iq) power += (z.Real * z.Real + z.Imaginary * z.Imaginary) / iq.Length;
+            double g = Gain(power, mute);
+            for (int i = 0; i < iq.Length; i++) iq[i] = mute ? Complex.Zero : iq[i] * g;
+            _hl2!.PushRx(iq, usbIf && dial > 0 ? dial + shift : dial);
         }
     }
 
@@ -275,7 +319,13 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
         _rxPeak = Math.Max(peak / 255.0, _rxPeak * 0.95);
         bool mute = _pttOn || _hl2!.Mox || dial == 0;
         long center = rtl.CenterHz;
-        _hl2!.PushWide(b, hz => IfPlace(_cfg, hz, dial, side, center), _cfg.IfHz > 0 && _cfg.IfInverted, mute ? 0 : Math.Pow(10, _cfg.RxGainDb / 20));
+        bool mirror = _cfg.IfHz > 0 && _cfg.IfInverted;
+        _probeIq.Clear();
+        double at = IfPlace(_cfg, dial, dial, side, center);
+        if (Math.Abs(at) < RtlClient.Rate / 2.0) _probe.Run(b, at, mirror, 1, _probeIq);
+        var (low, high) = LevelControl.Passband(_rig.State.Mode, side);
+        double gain = Gain(_band.Measure(_probeIq, low, high), mute);
+        _hl2!.PushWide(b, hz => IfPlace(_cfg, hz, dial, side, center), mirror, mute ? 0 : gain);
     }
 
     // ── Zenden ───────────────────────────────────────────────────────────

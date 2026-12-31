@@ -19,7 +19,7 @@ public class SimTests
         public Sim(string id)
         {
             var ether = new Ether();
-            Radio.Select(id);
+            Radio.Select(id); Radio.Connect(ether);
             CatS = new(Radio, Cat, false); AudioS = new(Radio, ether, Meter, Audio, false); RtlS = new(Radio, ether, Rtl, false);
         }
         public void Dispose() { CatS.Dispose(); AudioS.Dispose(); RtlS.Dispose(); }
@@ -124,6 +124,39 @@ public class SimTests
             sim.Radio.RefusePtt = true; await Task.Delay(200); mox = true;
             Assert.True(await Until(() => br.Status().TxBlocked is not null), Info());
             Assert.False(sim.Radio.Ptt);
+        }
+        finally { on = false; await feed; }
+    }
+
+    /// <summary>Een signaal van -87 dBm (S7) hoort bij een HL2 op -88 dBFS te staan, wat de radio ook aan niveau levert.</summary>
+    [Theory]
+    [InlineData("ic7300", "audio")]
+    [InlineData("ft950", "rtl")]
+    public async Task Signaalsterkte_IsGelijkAanDeSMeterVanDeRadio(string id, string source)
+    {
+        if (RigctldProcess.FindExecutable() is null) return;
+        using var sim = new Sim(id);
+        sim.Radio.SetMode("USB");
+        using var dev = new AudioDevices();
+        await using var br = new Bridge(dev);
+        Assert.Null(await br.StartAsync(Cfg(sim.Radio, source)));
+        using var a = new FakeSdr();
+        bool on = true; uint lna = 0x40 | 31; // +19 dB, de gewone stand
+        a.Send(2, 14_098_000); a.Command(1);
+        var feed = Task.Run(async () => { while (on) { a.Send(1, 14_098_000); a.Send(2, 14_098_000); a.Send(0x0A, lna); await Task.Delay(5); } });
+        double Db() => Tests.Level(Fresh(a), 2000, 48_000);
+        try
+        {
+            Assert.True(await Until(() => sim.Radio.Freq == 14_098_000)); await Task.Delay(2500);
+            if (source == "rtl") Assert.Null(br.Calibrate().Error);
+            await Task.Delay(300);
+            Assert.InRange(Db(), -92, -84);
+            lna = 0x40 | 11; await Task.Delay(300);        // 20 dB demping in het programma
+            Assert.InRange(Db(), -112, -104);
+            lna = 0x40 | 31; br.SetRxGain(10); await Task.Delay(300);
+            Assert.InRange(Db(), -82, -74);
+            br.SetRxGain(0);
+            if (source == "audio") { sim.Radio.OutputDb = -20; await Task.Delay(2500); Assert.InRange(Db(), -92, -84); }
         }
         finally { on = false; await feed; }
     }

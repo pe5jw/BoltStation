@@ -191,35 +191,35 @@ public sealed class RxAudio(SimRadio radio, Ether ether)
     private readonly Mixer _mix = new(48_000, 7);
     private readonly List<Ether.Tone> _tones = [];
     private readonly float[] _re = new float[480], _im = new float[480];
-    private double _dc;
+    private double _dc, _agc = 0.01;
 
     public void Next(Span<short> pcm)
     {
         if (radio.Ptt) { pcm.Clear(); return; }
-        double f = radio.Freq, t = ether.Now;
+        double f = radio.Freq, t = ether.Now, outGain = Ether.Db(radio.OutputDb);
         if (radio.UsbIf && radio.Model.UsbIf)
         {
             var x = radio.If;
             double half = x.WidthHz / 2.0, c = x.Hz + radio.IfErrorHz;
             int dir = x.Inverted ? -1 : 1;
             Ether.Tones(f - half, f + half, t, 0.01, _tones);
-            _mix.Render(_tones, hz => c + dir * (hz - f), _re, _im, 0.0008f);
-            for (int i = 0; i < pcm.Length; i++) pcm[i] = (short)Math.Clamp(_re[i] * 8 * 32767, -32767, 32767);
+            _mix.Render(_tones, hz => c + dir * (hz - f), _re, _im, Ether.Noise(48_000), radio.SignalDb);
+            for (int i = 0; i < pcm.Length; i++) pcm[i] = (short)Math.Clamp(_re[i] * 8 * outGain * 32767, -32767, 32767);
             return;
         }
-        string mode = radio.Mode;
         int side = radio.Side;
-        // SSB en RTTY: 200-2800 Hz in de eigen zijband. CW: de getoonde frequentie klinkt als 700 Hz.
-        double shift = mode is "CW" or "CWR" ? 700 : 0;
-        double a = side == 0 ? f - 4000 : side > 0 ? f + 200 - shift : f - 2800 + shift;
-        double b = side == 0 ? f + 4000 : side > 0 ? f + 2800 - shift : f - 200 + shift;
+        double shift = radio.Mode is "CW" or "CWR" ? 700 : 0;
+        var (a, b) = radio.Passband;
         Ether.Tones(a, b, t, 0.01, _tones);
-        _mix.Render(_tones, hz => side == 0 ? hz - f : side * (hz - f) + shift, _re, _im, 0.0008f);
+        _mix.Render(_tones, hz => side == 0 ? hz - f : side * (hz - f) + shift, _re, _im, Ether.Noise(48_000), radio.SignalDb);
         for (int i = 0; i < pcm.Length; i++)
         {
             double v = _re[i];
             if (side == 0) { v = Math.Sqrt(v * v + _im[i] * _im[i]); _dc += (v - _dc) * 0.001; v -= _dc; } // AM; FM wordt niet nagebootst
-            pcm[i] = (short)Math.Clamp(v * 8 * 32767, -32767, 32767);
+            // AGC: snel omlaag, langzaam terug; sterke en zwakke signalen klinken dus even hard
+            double abs = Math.Abs(v);
+            _agc = abs > _agc ? _agc + (abs - _agc) * 0.02 : Math.Max(1e-4, _agc * 0.99996);
+            pcm[i] = (short)Math.Clamp(v / _agc * 0.1 * outGain * 32767, -32767, 32767);
         }
     }
 }
@@ -345,7 +345,9 @@ public sealed class RtlServer(SimRadio radio, Ether ether, int port, bool lan) :
         double low = Math.Min(a, b), high = Math.Max(a, b);
         if (!ant && x.WidthHz > 0) { low = Math.Max(low, dial - x.WidthHz / 2.0); high = Math.Min(high, dial + x.WidthHz / 2.0); }
         if (radio.Ptt || low >= high) tones.Clear(); else Ether.Tones(low, high, t, 0.01, tones);
-        mix.Render(tones, map, re, im, 0.008f);
+        float g = (float)Ether.Db(radio.OutputDb), band = Ether.Noise(rate) * g;
+        // De RTL-SDR ruist zelf ook, een halve stap van zijn 8 bits: bij een zwak signaal wint die ruis
+        mix.Render(tones, map, re, im, MathF.Sqrt(band * band + 0.004f * 0.004f), radio.SignalDb + radio.OutputDb);
         for (int i = 0; i < re.Length; i++) { re[i] += 0.01f; im[i] += 0.01f; } // het bekende streepje in het midden
     }
 

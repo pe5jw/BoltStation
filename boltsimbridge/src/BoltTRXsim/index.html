@@ -13,6 +13,7 @@ button{padding:9px 16px;border:0;border-radius:6px;background:var(--l);color:var
 button.on{background:var(--a);color:#1b1404}#ptt.on{background:var(--r);color:#fff}:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 [hidden]{display:none!important}label{display:flex;gap:8px;align-items:center}input[type=number]{width:110px;padding:8px;background:var(--b);color:var(--t);border:1px solid var(--l);border-radius:6px;font:inherit}
 .st{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.st span{display:block;color:var(--d);font-size:13px}.st b{font-weight:600;overflow-wrap:anywhere}
+.sl{margin-top:12px;flex-wrap:wrap}.sl input{flex:1;min-width:160px;accent-color:var(--a)}.sl b{width:64px;text-align:right}
 .ok{color:var(--g)}a{color:var(--a)}p{margin:10px 0 0;color:var(--d);font-size:13px}pre{margin:0;max-height:200px;overflow:auto;white-space:pre-wrap;color:var(--d);font-size:13px}
 </style></head><body><main><h1>BoltTRXsim</h1>
 <section><div class="row" id="models" style="margin-top:0"></div>
@@ -20,6 +21,10 @@ button.on{background:var(--a);color:#1b1404}#ptt.on{background:var(--r);color:#f
 <div class="row" style="justify-content:center" id="modes"></div>
 <div class="row" style="justify-content:center"><button id="ab">A/B</button><button id="split">Split</button><button id="ptt">PTT</button></div>
 <p>Draai met het muiswiel op een cijfer, of klik op de bovenste of onderste helft ervan.</p></section>
+<section><h2>Niveaus</h2><div class="st"><div><span>S-meter</span><b id="sm"></b></div></div>
+<label class="sl">Uitgangsniveau (audio en IF) <input type="range" id="outputDb" min="-40" max="40"><b id="outputDbV"></b></label>
+<label class="sl">Sterkte van de signalen uit de ether <input type="range" id="signalDb" min="-40" max="40"><b id="signalDbV"></b></label>
+<p>Bij de signaalsterkte beweegt de S-meter mee, bij het uitgangsniveau niet. Dubbelklik op een schuif voor 0 dB.</p></section>
 <section><h2>Aansluitingen</h2><div class="st">
 <div><span>CAT</span><b id="cat"></b></div><div><span>Audio</span><b id="audio"></b></div><div><span>RTL-SDR (rtl_tcp)</span><b id="rtl"></b></div><div><span>Middenfrequentie</span><b id="if"></b></div></div>
 <div class="row"><label id="ul"><input type="checkbox" id="usbIf"> USB geeft IF in plaats van audio (menu ACC/USB Output Select)</label></div>
@@ -54,12 +59,15 @@ async function tick(){s=await(await fetch('/api/status')).json();draw();$('vfo')
  $('ul').hidden=!m.usbIf;$('wt').textContent=m.usbIf?'Breedte (Hz)':'Breedte (Hz, 0 = onbeperkt)';if(shown!==s.model)showIf(s.ifs);$('usbIf').checked=s.usbIf;
  $('peak').textContent=s.txPeak<=-99?'–':s.txPeak+' dB';$('tone').textContent=s.txTone?s.txTone+' Hz':'–';
  if(!s.txSeconds)$('rec').textContent='–';else{$('rec').innerHTML='<a href="/api/tx.wav"></a>';$('rec').firstChild.textContent=s.txSeconds+' s, beluisteren'}
+const x=s.sMeter+73;$('sm').textContent=(x>0?'S9+'+x:'S'+Math.max(0,Math.round(9+x/6)))+' ('+s.sMeter+' dBm)';
+ for(const k of ['outputDb','signalDb']){if(document.activeElement!==$(k)||$(k).value==s[k])$(k).value=s[k];$(k+'V').textContent=(s[k]>0?'+':'')+s[k]+' dB'}
  $('catDead').checked=s.catDead;$('refusePtt').checked=s.refusePtt;if(document.activeElement!==$('ifError'))$('ifError').value=s.ifError;
  $('log').textContent=s.log.slice().reverse().join('\n')}
 $('ab').onclick=()=>set({vfoB:!s.vfoB});$('split').onclick=()=>set({split:!s.split});$('ptt').onclick=()=>set({ptt:!s.ptt});
 const saveIf=v=>fetch('/api/set',{method:'POST',headers:{'Content-Type':'application/json','X-BoltTRXsim':'1'},body:JSON.stringify({if:v})}).then(r=>r.json()).then(r=>{$('ifMsg').textContent=r.error||'Toegepast en bewaard. Vul in BoltSimBridge dezelfde frequentie en spiegeling in.';if(!r.error)showIf(v)});
 $('iff').onsubmit=e=>{e.preventDefault();saveIf({hz:Number($('ifHz').value),widthHz:Number($('ifW').value),inverted:$('ifInv').checked})};
 $('ifStd').onclick=()=>saveIf(s.models.find(m=>m.id===s.model).if);
+for(const k of ['outputDb','signalDb']){$(k).oninput=e=>set({[k]:Number(e.target.value)});$(k).ondblclick=()=>{$(k).value=0;set({[k]:0})}}
 $('usbIf').onchange=e=>set({usbIf:e.target.checked});
 $('catDead').onchange=e=>set({catDead:e.target.checked});$('refusePtt').onchange=e=>set({refusePtt:e.target.checked});$('ifError').onchange=e=>set({ifError:Number(e.target.value)||0});
 (async function loop(){try{await tick()}catch{$('sub').textContent='BoltTRXsim is gestopt'}setTimeout(loop,400)})();

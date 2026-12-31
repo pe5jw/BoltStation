@@ -51,11 +51,21 @@ public sealed class Cat897(SimRadio r) : ICat
             case 0x02: r.SetSplit(true); return [0];
             case 0x82: r.SetSplit(false); return [0];
             case 0x81: r.SelectVfo(!r.VfoB); return [0];
-            case 0xE7: return [0x07];                                                         // S7, squelch open
+            case 0xE7: return [(byte)Meter(r.SMeterDbm, [(-54, 0), (0, 9), (60, 15)])];       // 0-15, squelch open
             case 0xF7: return [r.Ptt ? (byte)(r.Split ? 0x05 : 0x25) : (byte)0xFF];           // bit 7 = ontvangst, bit 5 = geen split
             case 0xBB: return [0, 0];
             default: return [0];
         }
+    }
+
+    /// <summary>S-meter in dBm naar de schaal van de radio; punten in dB ten opzichte van S9 (-73 dBm).</summary>
+    internal static int Meter(double dbm, (int Db, int Value)[] scale)
+    {
+        double x = Math.Clamp(dbm + 73, scale[0].Db, scale[^1].Db);
+        int i = 1;
+        while (scale[i].Db < x) i++;
+        var (a, b) = (scale[i - 1], scale[i]);
+        return (int)Math.Round(a.Value + (x - a.Db) * (b.Value - a.Value) / (b.Db - a.Db));
     }
 
     internal static long FromBcd(ReadOnlySpan<byte> b) { long v = 0; foreach (var x in b) v = v * 100 + (x >> 4) * 10 + (x & 15); return v; }
@@ -80,6 +90,7 @@ public sealed class Cat950(SimRadio r) : ICat
         if (input.Count > 200) input.Clear();
     }
 
+    private static readonly (int, int)[] Scale = [(-54, 0), (-42, 27), (-30, 55), (-18, 80), (-6, 112), (0, 130), (10, 150), (20, 172), (40, 220), (60, 255)];
     private char _narrow = '0';
     private string _width = "16";
 
@@ -120,7 +131,8 @@ public sealed class Cat950(SimRadio r) : ICat
             case "PS": return a.Length == 0 ? "PS1;" : null;
             case "NA": if (a.Length <= 1) return $"NA0{_narrow};"; _narrow = a[1]; return null;
             case "SH": if (a.Length <= 1) return $"SH0{_width};"; _width = a[1..]; return null;
-            case "SM": return "SM0120;";
+            case "SM": return $"SM0{Cat897.Meter(r.SMeterDbm, Scale):000};";
+            case "RM": return a.Length > 0 && a[0] == '1' ? $"RM1{Cat897.Meter(r.SMeterDbm, Scale):000};" : "?;";
             case "IF": return $"IF001{r.Freq:00000000}+000000{ModeCode()}00000;";
             default: return "?;";
         }
@@ -174,7 +186,10 @@ public sealed class CatIcom(SimRadio r) : ICat
                 if (c.Length == 1) return [0x0F, r.Split ? (byte)1 : (byte)0];
                 r.SetSplit(sub == 1); return Ok;
             case 0x14: return c.Length == 2 ? [0x14, sub, 0x01, 0x28] : Ok;
-            case 0x15: return sub == 0x02 ? [0x15, 0x02, 0x01, 0x20] : [0x15, sub, 0, 0];
+            case 0x15: 
+                if (sub != 0x02) return [0x15, sub, 0, 0];
+                int v = Cat897.Meter(r.SMeterDbm, [(-54, 0), (0, 120), (60, 241)]);
+                return [0x15, 0x02, (byte)(v / 100), (byte)(v / 10 % 10 << 4 | v % 10)];
             case 0x18: return c.Length == 1 ? [0x18, 1] : Ok;
             case 0x19: return [0x19, 0, Me];
             case 0x1A when sub == 0x06:
