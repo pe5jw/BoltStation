@@ -78,6 +78,7 @@ Nur mit BoltTRXsim getestet. Du siehst nur den Teil, den das Funkgerät durchlä
 2. Wähle in BoltSimBridge bei **Ontvangst van** (Empfang von) **IF via USB-geluidskaart (IC-7300)** und bei **Ingang** (Eingang) die Soundkarte des Geräts.
 
 Wie breit diese ZF ist und ob das Gerätefilter mitwirkt, steht nicht in der Icom-Anleitung und ist noch nicht nachgemessen.
+Stelle **Breedte van de IF** (Breite der ZF) bei Bedarf selbst ein.
 
 **FT-897, FT-950 und andere Geräte, mit einem RTL-SDR**
 

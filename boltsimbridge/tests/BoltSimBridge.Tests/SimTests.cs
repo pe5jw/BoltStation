@@ -35,7 +35,7 @@ public class SimTests
     {
         RigModel = r.Model.Hamlib, RigPort = $"127.0.0.1:{Cat}", RigctldPort = 4633, Link = false, TxAllowed = true, TxGainDb = 0,
         RxSource = source, AudioIn = NetAudio.Id, AudioOut = NetAudio.Id, AudioNet = $"127.0.0.1:{Audio}",
-        RtlAddress = $"127.0.0.1:{Rtl}", IfHz = source == "usbif" ? SimRadio.UsbIfHz : r.Model.IfHz, IfInverted = r.Model.IfInverted,
+        RtlAddress = $"127.0.0.1:{Rtl}", IfHz = source == "rtl" && r.Model.UsbIf ? 0 : r.If.Hz, IfInverted = r.If.Inverted,
     };
 
     private static List<Complex> Fresh(FakeSdr a)
@@ -64,6 +64,7 @@ public class SimTests
         if (RigctldProcess.FindExecutable() is null) return;
         using var sim = new Sim(id);
         sim.Radio.SetMode("USB"); sim.Radio.UsbIf = source == "usbif";
+        if (source == "usbif") Assert.Null(sim.Radio.SetIf(new(11_000, 12_000, true))); // andere instelling dan standaard
         using var dev = new AudioDevices();
         await using var br = new Bridge(dev);
         var cfg = Cfg(sim.Radio, source);
@@ -95,12 +96,12 @@ public class SimTests
                 Assert.True(Above(a, -10_000) > 25, Info());
 
                 // De IF is smal: RTTY op 14 075 kHz valt er bij een RTL-SDR op de IF alleen in als hij breed is afgetakt
-                if (sim.Radio.Model.IfHz > 0)
+                if (!sim.Radio.Model.UsbIf)
                 {
                     rx = 14_090_000; await Task.Delay(400);
                     double Rtty() { var iq = Fresh(a); return Math.Max(Tests.Level(iq, -14_915, 48_000), Tests.Level(iq, -15_085, 48_000)); }
-                    double narrow = Rtty(); sim.Radio.WideTap = true; await Task.Delay(400);
-                    double wide = Rtty(); sim.Radio.WideTap = false;
+                    double narrow = Rtty(); sim.Radio.SetIf(sim.Radio.If with { WidthHz = 0 }); await Task.Delay(400);
+                    double wide = Rtty(); sim.Radio.SetIf(sim.Radio.Model.If);
                     Assert.True(wide - narrow > 15, $"breed {wide:0} dB, smal {narrow:0} dB");
                 }
 

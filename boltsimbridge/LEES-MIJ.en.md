@@ -78,6 +78,7 @@ audio. Tested only with BoltTRXsim. You only see the part the radio lets through
 2. In BoltSimBridge set **Ontvangst van** (receive from) to **IF via USB-geluidskaart (IC-7300)**, and **Ingang** (input) to the sound card of the radio.
 
 The Icom manual does not say how wide this IF is or whether the radio filter applies; it has not been measured yet.
+Adjust **Breedte van de IF** (width of the IF) yourself if needed.
 
 **FT-897, FT-950 and other radios, with an RTL-SDR**
 

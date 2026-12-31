@@ -179,9 +179,9 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
 
     private async Task RxLoop(ChannelReader<short[]> audio, CancellationToken ct)
     {
-        // De USB-IF is ruim 10 kHz breed; de rest van het geluid (brom, spiegel) blijft buiten het filter
+        // Alleen de ingestelde breedte rond de IF; de rest van het geluid (brom, spiegel) blijft buiten het filter
         bool usbIf = _cfg.RxSource == "usbif";
-        var filter = usbIf ? new AnalyticFilter(_cfg.IfHz - 8000, _cfg.IfHz + 8000) : new AnalyticFilter();
+        var filter = usbIf ? new AnalyticFilter(Math.Max(200, _cfg.IfHz - _cfg.UsbIfWidthHz / 2.0), Math.Min(23_800, _cfg.IfHz + _cfg.UsbIfWidthHz / 2.0)) : new AnalyticFilter();
         double ifPhase = 0, ifStep = 2 * Math.PI * _cfg.IfHz / 48_000;
         var gain = Math.Pow(10, _cfg.RxGainDb / 20) / 32768;
         long clock = Environment.TickCount64, lastAudio = clock;

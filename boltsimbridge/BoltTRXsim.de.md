@@ -36,9 +36,13 @@ Mit **Storingen** (Störungen) fällt CAT aus, wird PTT verweigert oder verschie
 ## Die Zwischenfrequenz (ZF)
 
 - **FT-897 (68,33 MHz) und FT-950 (69,45 MHz):** über einen simulierten RTL-SDR, der als `rtl_tcp` auf Port 1234 arbeitet. Er lässt 15 kHz rund um
-  den VFO durch, wie hinter einem Roofingfilter. Mit **IF vóór het roofingfilter afgetakt** (Abgriff vor dem Roofingfilter) wird das Spektrum breit. Die 15 kHz und das gespiegelte Spektrum sind Annahmen.
-- **IC-7300:** eine ZF von 12 kHz über das USB-Audio, 10 kHz breit. Diese Breite ist eine Annahme. Ein RTL-SDR hat hier keine ZF zum Anschließen;
+  den VFO durch, wie hinter einem Roofingfilter, mit gespiegeltem Spektrum.
+- **IC-7300:** eine ZF von 12 kHz über das USB-Audio, 10 kHz breit. Ein RTL-SDR hat hier keine ZF zum Anschließen;
   er empfängt dann die Antenne.
+
+Breite und Spiegelung sind Annahmen. Unter **Middenfrequentie (IF)** stellst du je Gerät Frequenz, Breite (**Breedte**) und Spiegelung
+(**Spectrum gespiegeld**) ein; Breite 0 ist unbegrenzt, wie beim Abgriff vor dem Roofingfilter. Die Einstellungen bleiben in `data/if.json`
+gespeichert. Trage in BoltSimBridge dieselbe Frequenz und Spiegelung ein.
 
 ## Grenzen
 

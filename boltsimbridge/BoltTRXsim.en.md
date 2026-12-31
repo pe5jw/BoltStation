@@ -36,9 +36,13 @@ The signals repeat every 100 kHz on every band, also outside the amateur bands:
 ## The intermediate frequency (IF)
 
 - **FT-897 (68.33 MHz) and FT-950 (69.45 MHz):** through a simulated RTL-SDR that works as `rtl_tcp` on port 1234. It passes 15 kHz around the
-  VFO, as after a roofing filter. **IF vóór het roofingfilter afgetakt** (tapped before the roofing filter) makes the spectrum wide. The 15 kHz and the mirrored spectrum are assumptions.
-- **IC-7300:** a 12 kHz IF through the USB audio, 10 kHz wide. That width is an assumption. An RTL-SDR has no IF to connect to here; it
+  VFO, as after a roofing filter, with a mirrored spectrum.
+- **IC-7300:** a 12 kHz IF through the USB audio, 10 kHz wide. An RTL-SDR has no IF to connect to here; it
   receives the antenna instead.
+
+Width and mirroring are assumptions. Under **Middenfrequentie (IF)** you set the frequency, width (**Breedte**) and mirroring (**Spectrum gespiegeld**)
+per radio; width 0 is unlimited, as when tapping before the roofing filter. The settings are kept in `data/if.json`. Enter the same frequency and
+mirroring in BoltSimBridge.
 
 ## Limits
 

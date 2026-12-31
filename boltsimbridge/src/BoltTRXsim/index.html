@@ -22,8 +22,11 @@ button.on{background:var(--a);color:#1b1404}#ptt.on{background:var(--r);color:#f
 <p>Draai met het muiswiel op een cijfer, of klik op de bovenste of onderste helft ervan.</p></section>
 <section><h2>Aansluitingen</h2><div class="st">
 <div><span>CAT</span><b id="cat"></b></div><div><span>Audio</span><b id="audio"></b></div><div><span>RTL-SDR (rtl_tcp)</span><b id="rtl"></b></div><div><span>Middenfrequentie</span><b id="if"></b></div></div>
-<div class="row"><label id="wl"><input type="checkbox" id="wideTap"> IF vóór het roofingfilter afgetakt (breed)</label><label id="ul"><input type="checkbox" id="usbIf"> USB geeft IF in plaats van audio (menu ACC/USB Output Select)</label></div>
+<div class="row"><label id="ul"><input type="checkbox" id="usbIf"> USB geeft IF in plaats van audio (menu ACC/USB Output Select)</label></div>
 <p>Op elke band staan signalen: op 0 kHz een draaggolf, op 25 kHz CW, op 50 kHz spraakachtig SSB en op 75 kHz RTTY, en zo elke 100 kHz opnieuw.</p></section>
+<section><h2>Middenfrequentie (IF)</h2><form id="iff" class="row" style="margin-top:0"><label>Frequentie (Hz) <input type="number" id="ifHz" required></label>
+<label><span id="wt"></span> <input type="number" id="ifW" min="0" required></label><label><input type="checkbox" id="ifInv"> Spectrum gespiegeld</label>
+<button>Toepassen</button><button type="button" id="ifStd">Standaard</button></form><p id="ifMsg" role="status">Per radio bewaard. Vul in BoltSimBridge dezelfde frequentie en spiegeling in.</p></section>
 <section><h2>Zender</h2><div class="st"><div><span>Piek</span><b id="peak"></b></div><div><span>Sterkste toon</span><b id="tone"></b></div>
 <div><span>Laatste zending</span><b id="rec"></b></div></div></section>
 <section><h2>Storingen</h2><div class="row" style="margin-top:0"><label><input type="checkbox" id="catDead"> CAT antwoordt niet</label>
@@ -37,6 +40,7 @@ const turn=(e,d)=>{const p=e.target.dataset?.p;if(p!==undefined){s.freq+=d*10**p
 $('vfo').onwheel=e=>{e.preventDefault();turn(e,e.deltaY<0?1:-1)};
 $('vfo').onclick=e=>{const r=e.target.getBoundingClientRect();turn(e,e.clientY<r.top+r.height/2?1:-1)};
 function draw(){const t=String(s.freq).padStart(digits,'0');cells.forEach((c,i)=>{c.textContent=t[i];c.style.opacity=i<t.search(/[1-9]/)?.25:1})}
+let shown='';function showIf(v){shown=s.model;$('ifHz').value=v.hz;$('ifW').value=v.widthHz;$('ifInv').checked=v.inverted}
 const MHz=v=>(v/1e6).toFixed(6)+' MHz';
 function btns(box,l,on,f){if(box.children.length!==l.length)box.replaceChildren(...l.map(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>f(k);return b}));
  for(const b of box.children)b.className=b.dataset.k===on?'on':''}
@@ -46,14 +50,17 @@ async function tick(){s=await(await fetch('/api/status')).json();draw();$('vfo')
  $('split').className=s.split?'on':'';$('ptt').className=s.ptt?'on':'';
  const m=s.models.find(x=>x.id===s.model);const c=(i,p,on,x)=>{$(i).textContent='127.0.0.1:'+p+(on?', verbonden':'')+(x||'');$(i).className=on?'ok':''};
  c('cat',s.catPort,s.cat,s.serial?', '+s.serial:'');c('audio',s.audioPort,s.audio);c('rtl',s.rtlPort,s.rtl,s.rtl?' op '+MHz(s.rtlHz):'');
- $('if').textContent=m.ifHz?MHz(m.ifHz)+(s.wideTap?', breed':', 15 kHz breed'):s.usbIf?'12 kHz via USB, 10 kHz breed':'uit, USB geeft audio';
- $('wl').hidden=!m.ifHz;$('ul').hidden=!!m.ifHz;$('wideTap').checked=s.wideTap;$('usbIf').checked=s.usbIf;
+ $('if').textContent=m.usbIf&&!s.usbIf?'uit, USB geeft audio':(m.usbIf?s.ifs.hz/1e3+' kHz via USB':MHz(s.ifs.hz))+', '+(s.ifs.widthHz?s.ifs.widthHz/1e3+' kHz breed':'onbeperkt breed')+(s.ifs.inverted?', gespiegeld':'');
+ $('ul').hidden=!m.usbIf;$('wt').textContent=m.usbIf?'Breedte (Hz)':'Breedte (Hz, 0 = onbeperkt)';if(shown!==s.model)showIf(s.ifs);$('usbIf').checked=s.usbIf;
  $('peak').textContent=s.txPeak<=-99?'–':s.txPeak+' dB';$('tone').textContent=s.txTone?s.txTone+' Hz':'–';
  if(!s.txSeconds)$('rec').textContent='–';else{$('rec').innerHTML='<a href="/api/tx.wav"></a>';$('rec').firstChild.textContent=s.txSeconds+' s, beluisteren'}
  $('catDead').checked=s.catDead;$('refusePtt').checked=s.refusePtt;if(document.activeElement!==$('ifError'))$('ifError').value=s.ifError;
  $('log').textContent=s.log.slice().reverse().join('\n')}
 $('ab').onclick=()=>set({vfoB:!s.vfoB});$('split').onclick=()=>set({split:!s.split});$('ptt').onclick=()=>set({ptt:!s.ptt});
-$('wideTap').onchange=e=>set({wideTap:e.target.checked});$('usbIf').onchange=e=>set({usbIf:e.target.checked});
+const saveIf=v=>fetch('/api/set',{method:'POST',headers:{'Content-Type':'application/json','X-BoltTRXsim':'1'},body:JSON.stringify({if:v})}).then(r=>r.json()).then(r=>{$('ifMsg').textContent=r.error||'Toegepast en bewaard. Vul in BoltSimBridge dezelfde frequentie en spiegeling in.';if(!r.error)showIf(v)});
+$('iff').onsubmit=e=>{e.preventDefault();saveIf({hz:Number($('ifHz').value),widthHz:Number($('ifW').value),inverted:$('ifInv').checked})};
+$('ifStd').onclick=()=>saveIf(s.models.find(m=>m.id===s.model).if);
+$('usbIf').onchange=e=>set({usbIf:e.target.checked});
 $('catDead').onchange=e=>set({catDead:e.target.checked});$('refusePtt').onchange=e=>set({refusePtt:e.target.checked});$('ifError').onchange=e=>set({ifError:Number(e.target.value)||0});
 (async function loop(){try{await tick()}catch{$('sub').textContent='BoltTRXsim is gestopt'}setTimeout(loop,400)})();
 </script></body></html>

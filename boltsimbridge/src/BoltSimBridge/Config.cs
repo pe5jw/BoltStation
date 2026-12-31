@@ -24,6 +24,8 @@ public sealed record BridgeConfig
     public string RtlAddress { get; init; } = "127.0.0.1:1234";
     /// <summary>Middenfrequentie waar de RTL-SDR op zit; 0 = hij hangt aan de antenne en ontvangt de frequentie zelf. Bij usbif: de IF in het geluid.</summary>
     public long IfHz { get; init; } = 68_330_000;
+    /// <summary>Breedte van de IF via de geluidskaart (usbif); alles daarbuiten wordt weggefilterd.</summary>
+    public int UsbIfWidthHz { get; init; } = 16_000;
     public bool IfInverted { get; init; } = true;
     /// <summary>Correctie in Hz per zijband: positief als alles te laag in het spectrum staat.</summary>
     public int IfShiftUsb { get; init; }
@@ -56,6 +58,7 @@ public sealed record BridgeConfig
         : !double.IsFinite(RxGainDb) || Math.Abs(RxGainDb) > 60 || !double.IsFinite(TxGainDb) || Math.Abs(TxGainDb) > 60 ? "Versterking: -60 tot 60 dB."
         : RxSource == "rtl" && RtlAddress.Length == 0 ? "Vul het adres van rtl_tcp in."
         : RxSource == "usbif" && (IfHz is < 9_000 or > 15_000) ? "Middenfrequentie via USB: 9000 tot 15 000 Hz (bij Icom 12 000)."
+        : UsbIfWidthHz is < 500 or > 18_000 ? "Breedte van de IF via USB: 500 tot 18 000 Hz."
         : RxSource == "rtl" && IfHz != 0 && (IfHz is < 100_000 or > 1_700_000_000) ? "Middenfrequentie: 0,1 tot 1700 MHz, of 0 voor de antenne."
         : Math.Abs((long)IfShiftUsb) > 50_000 || Math.Abs((long)IfShiftLsb) > 50_000 ? "Correctie van de middenfrequentie: hoogstens 50 000 Hz."
         : !double.IsFinite(RtlGainDb) || RtlGainDb is < 0 or > 60 ? "Versterking van de RTL-SDR: 0 tot 60 dB."

@@ -75,6 +75,7 @@ audio. Dit is alleen getest met BoltTRXsim. Je ziet alleen het stuk dat de radio
 2. Kies in BoltSimBridge bij **Ontvangst van** **IF via USB-geluidskaart (IC-7300)**, en bij **Ingang** de geluidskaart van de radio.
 
 Hoe breed die IF is en of het radiofilter meetelt, staat niet in de handleiding van Icom en is nog niet nagemeten.
+Stel daarom zo nodig **Breedte van de IF** zelf in.
 
 **FT-897, FT-950 en andere radio's, met een RTL-SDR**
 

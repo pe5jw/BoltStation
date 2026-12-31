@@ -39,6 +39,7 @@ button.s{background:var(--l);color:var(--t)}:focus-visible{outline:2px solid var
 <label data-r>Voorinstelling<select id="ifp"><option value="">kies een radio</option><option value="68330000">Yaesu FT-897</option><option value="69450000">Yaesu FT-950</option><option value="0">Geen IF: RTL-SDR aan een antenne</option></select></label>
 <label data-r>Adres van rtl_tcp<input name="rtlAddress"></label>
 <label>Middenfrequentie (Hz)<input name="ifHz" type="number" min="0" data-n></label>
+<label data-u>Breedte van de IF (Hz)<input name="usbIfWidthHz" type="number" min="500" max="18000" data-n></label>
 <label data-r>Versterking RTL-SDR (dB, 0 = automatisch)<input name="rtlGainDb" type="number" min="0" max="60" step="0.1" data-n></label>
 <label>Correctie bij USB en CW (Hz)<input name="ifShiftUsb" type="number" data-n></label>
 <label>Correctie bij LSB (Hz)<input name="ifShiftLsb" type="number" data-n></label>

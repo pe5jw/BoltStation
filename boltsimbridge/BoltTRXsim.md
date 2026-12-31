@@ -36,9 +36,13 @@ Met **Storingen** laat je CAT wegvallen, PTT weigeren of de middenfrequentie ver
 ## De middenfrequentie (IF)
 
 - **FT-897 (68,33 MHz) en FT-950 (69,45 MHz):** via een nagebootste RTL-SDR, die werkt als `rtl_tcp` op poort 1234. Hij laat 15 kHz rond de VFO
-  door, zoals achter een roofingfilter. Met **IF vóór het roofingfilter afgetakt** wordt het spectrum breed. De 15 kHz en het gespiegelde spectrum zijn aannames.
-- **IC-7300:** een IF van 12 kHz via de USB-audio, 10 kHz breed. Die breedte is een aanname. Een RTL-SDR heeft hier geen IF om op te zitten; die
+  door, zoals achter een roofingfilter, met gespiegeld spectrum.
+- **IC-7300:** een IF van 12 kHz via de USB-audio, 10 kHz breed. Een RTL-SDR heeft hier geen IF om op te zitten; die
   ontvangt dan de antenne.
+
+Breedte en spiegeling zijn aannames. Onder **Middenfrequentie (IF)** stel je per radio de frequentie, de breedte en de spiegeling in; breedte 0 is
+onbeperkt, zoals bij aftakken vóór het roofingfilter. De instellingen blijven bewaard in `data/if.json`. Vul in BoltSimBridge dezelfde frequentie en
+spiegeling in.
 
 ## Grenzen
 
