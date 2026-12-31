@@ -40,12 +40,12 @@ BoltStation-Ordner erstellt dann die Verknüpfungen, mit den Pfaden, wo alles st
 Du bekommst eine Verknüpfung pro Programm und drei, die mehrere Programme in der richtigen Reihenfolge starten:
 
 - **BoltContest:** BoltStation, BoltCluster und Not1MM-plus.
-- **BoltMMContest:** zuerst Renfield-plus (Webseite und Contest-Monitor), dann dasselbe wie BoltContest.
+- **BoltMMContest:** zuerst Renfield-plus (in einem eigenen Fenster, mit dem Contest-Monitor im Browser), dann dasselbe wie BoltContest.
 - **BoltTest:** zuerst BoltTRXsim und BoltSimBridge, dann dasselbe wie BoltMMContest.
 
-Was schon läuft oder nicht da ist, wird übersprungen. **Achtung bei BoltMMContest und BoltTest:** Renfield-plus läuft, solange
-seine Webseite (http://127.0.0.1:8000) offen ist. Schließe sie nicht, lade sie nicht neu und öffne sie nicht zweimal. Der Monitor
-(Port 8100, auch für andere Computer) darf geschlossen werden.
+Was schon läuft oder nicht da ist, wird übersprungen. Lass das Fenster von Renfield-plus offen: Das ist der Logserver. Der Monitor
+(Port 8100, auch für andere Computer) darf geschlossen werden. Starte Renfield-plus während eines Contests nicht mit `--web`: Dann
+stoppt der Logserver, sobald du die Webseite schließt oder neu lädst.
 
 Im Menü steht auch **Renfield-plus (N1MM)**: der Contest-Monitor für ein N1MM-Logger+-Netzwerk.
 Sind BoltSimBridge und BoltTRXsim auch da, bekommen sie eine eigene Verknüpfung.

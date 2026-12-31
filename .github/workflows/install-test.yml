@@ -142,7 +142,7 @@ jobs:
           using System; using System.IO; using System.Net; using System.Net.Sockets; using System.Threading;
           class P { static void Main(string[] a) {
             string n = Path.GetFileNameWithoutExtension(Environment.GetCommandLineArgs()[0]);
-            int[] p = n == "BoltTRXsim" ? new[]{4061} : n == "BoltSimBridge" ? new[]{4060} : n == "renfield-plus" ? new[]{8000, 8100} : n == "BoltStation" ? new[]{4040} : new int[0];
+            int[] p = n == "BoltTRXsim" ? new[]{4061} : n == "BoltSimBridge" ? new[]{4060} : n == "renfield-plus" ? new[]{8100} : n == "BoltStation" ? new[]{4040} : new int[0];
             if (p.Length > 0) Thread.Sleep(2000);
             File.AppendAllText(Environment.GetEnvironmentVariable("STARTLOG"), (n + " " + string.Join(" ", a)).Trim() + "\r\n");
             foreach (int x in p) new TcpListener(IPAddress.Loopback, x).Start();
@@ -156,7 +156,7 @@ jobs:
             New-Item -ItemType Directory -Force "$d\$m" | Out-Null; Copy-Item "$d\nep.exe" "$d\$m\$a.exe"
           }
           .\scripts\snelkoppelingen.ps1 -Dir $d
-          $rf = "renfield-plus --web 127.0.0.1 8000 --monitor 0.0.0.0 8100"
+          $rf = "renfield-plus --monitor 0.0.0.0 8100"
           $want = [ordered]@{
             BoltContest = @("BoltStation"); BoltMMContest = @($rf, "BoltStation")
             BoltTest = @("BoltTRXsim", "BoltSimBridge --start", $rf, "BoltStation")

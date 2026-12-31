@@ -40,12 +40,12 @@ BoltStation folder then makes the shortcuts, with the paths of where everything 
 You get a shortcut per program, and three that start several programs in the right order:
 
 - **BoltContest:** BoltStation, BoltCluster and Not1MM-plus.
-- **BoltMMContest:** first Renfield-plus (web screen and contest monitor), then the same as BoltContest.
+- **BoltMMContest:** first Renfield-plus (in its own window, with the contest monitor in the browser), then the same as BoltContest.
 - **BoltTest:** first BoltTRXsim and BoltSimBridge, then the same as BoltMMContest.
 
-Whatever is already running or not there is skipped. **Note for BoltMMContest and BoltTest:** Renfield-plus runs as long as
-its web page (http://127.0.0.1:8000) is open. Do not close it, do not refresh it and do not open it twice. The monitor
-(port 8100, also for other computers) can be closed.
+Whatever is already running or not there is skipped. Keep the window of Renfield-plus open: that is the log server. The monitor
+(port 8100, also for other computers) can be closed. Do not start Renfield-plus with `--web` during a contest: the
+log server then stops as soon as you close or refresh the web page.
 
 The menu also has **Renfield-plus (N1MM)**: the contest monitor for an N1MM Logger+ network.
 If BoltSimBridge and BoltTRXsim are there too, they get their own shortcut.

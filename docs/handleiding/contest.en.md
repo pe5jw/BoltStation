@@ -14,8 +14,8 @@ Unpack the zips in one folder, next to or inside the BoltStation folder. Everyth
 `data` folder next to it. To update, unpack the new version over it; `data` stays.
 
 The script `snelkoppelingen` (Dutch for shortcuts) makes shortcuts. It is in the packages of BoltStation, Not1MM-plus and Renfield-plus. **BoltContest** opens BoltStation,
-BoltCluster and Not1MM-plus in one go. **BoltMMContest** (multi-op) first starts Renfield-plus with web screen and monitor. Do not close or
-refresh the web page of Renfield-plus during the contest: that stops Renfield-plus. **BoltTest** also starts BoltTRXsim and BoltSimBridge.
+BoltCluster and Not1MM-plus in one go. **BoltMMContest** (multi-op) first starts Renfield-plus in its own window, with the
+monitor in the browser. Keep the window of Renfield-plus open: that is the log server. **BoltTest** also starts BoltTRXsim and BoltSimBridge.
 
 You recognise the icons like this: Not1MM-plus has green log lines behind the lightning bolt, Renfield-plus red bat wings and
 BoltCluster a blue ring of spots.

@@ -144,7 +144,7 @@ EOF
 
 # Meer programma's in één keer, telkens in de volgorde waarin ze elkaar nodig hebben:
 #   BoltContest    BoltStation, BoltCluster, Not1MM-plus
-#   BoltMMContest  eerst Renfield-plus (webscherm en monitor), dan BoltContest
+#   BoltMMContest  eerst Renfield-plus (terminalvenster, met monitor), dan BoltContest
 #   BoltTest       eerst BoltTRXsim en BoltSimBridge, dan BoltMMContest
 # Controle op de procesnaam (pgrep -x), niet op de opdrachtregel: pkill/pgrep -f raakt ook dit script.
 PORT="$(grep -o '"port": *[0-9]*' "$DIR/config/engine.json" 2>/dev/null | grep -o '[0-9]*$' || true)"
@@ -163,10 +163,8 @@ wacht() {   # max. 20 s tot de poort luistert, anders vinden de volgende program
     sleep 1
   done
 }
-renfield() {   # Renfield draait pas als zijn webpagina open is; daarna pas is de monitor er
-  start_app "\$(basename "\$RF")" "\$RF" "\$BIN/renfield-terminal.sh" --web 127.0.0.1 8000 --monitor 0.0.0.0 8100 || return 0
-  wacht 8000
-  setsid xdg-open http://127.0.0.1:8000/ >/dev/null 2>&1 &
+renfield() {   # niet met --web: dan stopt de logserver zodra iemand de webpagina sluit of ververst
+  start_app "\$(basename "\$RF")" "\$RF" "\$BIN/renfield-terminal.sh" --monitor 0.0.0.0 8100 || return 0
   wacht 8100
   setsid xdg-open http://127.0.0.1:8100/ >/dev/null 2>&1 &
 }
@@ -210,7 +208,7 @@ if [[ $programs -ge 2 ]]; then   # met één programma valt er niets samen te st
   write_desktop boltcontest-start "BoltContest" "BoltStation, BoltCluster en Not1MM-plus in één keer" "$START" "$ICON_BS" "$DIR" contest
 fi
 if [[ -n "$RF" && $programs -ge 1 ]]; then
-  write_desktop boltcontest-mm "BoltMMContest" "Multi-op: Renfield-plus (web en monitor), BoltStation, BoltCluster en Not1MM-plus" "$START" "$ICON_RF" "$DIR" mm
+  write_desktop boltcontest-mm "BoltMMContest" "Multi-op: Renfield-plus (met monitor), BoltStation, BoltCluster en Not1MM-plus" "$START" "$ICON_RF" "$DIR" mm
 fi
 if [[ -n "$SB$TS" && $programs -ge 1 ]]; then
   ICON_TEST="$ICON_TS"; [[ -n "$TS" ]] || ICON_TEST="$ICON_SB"
