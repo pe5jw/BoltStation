@@ -59,6 +59,16 @@ jobs:
           bron="$(basename "$zip" .zip | sed 's/-w64//').tar.gz"
           gh release download --repo Hamlib/Hamlib --pattern "$bron" --dir bron
           mv "bron/$bron" "../${bron%.tar.gz}-source.tar.gz"
+          # Hamlib levert libusb als DLL mee (LGPL): ook daarvan de broncode, van de versie uit hun bouwscript
+          usb=$(tar -xzOf "../${bron%.tar.gz}-source.tar.gz" "${bron%.tar.gz}/scripts/build-w64.sh" | sed -n 's/^LIBUSB_VER=libusb-//p' | tr -d '\r')
+          dll=$(powershell -NoProfile -Command "(Get-Item hamlib/libusb-1.0.dll).VersionInfo.FileVersion" | tr -d '\r')
+          echo "libusb: bouwscript $usb, DLL $dll"
+          case "$dll" in "$usb".*) ;; *) echo "FOUT: broncode van libusb hoort niet bij de DLL"; exit 1;; esac
+          curl -sSfL --retry 3 -o "../libusb-$usb-source.tar.bz2" "https://github.com/libusb/libusb/releases/download/v$usb/libusb-$usb.tar.bz2"
+          cp hamlib-licenses/*.txt hamlib/licenses/
+          # komt er bij Hamlib een DLL bij, kijk dan eerst naar de licentie en vul THIRD-PARTY-NOTICES.txt aan
+          onbekend=$(ls hamlib | grep -i '\.dll$' | grep -vE '^(libhamlib-4|libusb-1\.0|libwinpthread-1|libgcc_s_seh-1)\.dll$' || true)
+          [ -z "$onbekend" ] || { echo "FOUT: onbekende DLL bij Hamlib: $onbekend"; exit 1; }
           basename "$zip" .zip | tee hamlib/VERSIE.txt >> "$GITHUB_STEP_SUMMARY"
           hamlib/rigctld.exe --version
           echo "BOLTCAT_RIGCTLD=$(cygpath -w "$PWD/hamlib/rigctld.exe")" >> "$GITHUB_ENV"
@@ -72,7 +82,7 @@ jobs:
         run: |
           dotnet publish src/BoltSimBridge -c Release -r ${{ matrix.rid }} --self-contained -o uit/BoltSimBridge --nologo
           rm -f uit/BoltSimBridge/*.pdb
-          cp LEES-MIJ*.md ../LICENSE uit/BoltSimBridge/
+          cp LEES-MIJ*.md ../LICENSE THIRD-PARTY-NOTICES.txt uit/BoltSimBridge/
           p=~/.nuget/packages; l=uit/BoltSimBridge/licenses; mkdir -p "$l"
           cp $p/hexa.net.miniaudio/*/LICENSE.txt "$l/Hexa.NET.MiniAudio.txt"
           cp $p/hexagen.runtime/*/LICENSE.txt "$l/HexaGen.Runtime.txt"
@@ -83,7 +93,7 @@ jobs:
           t=uit-trx/BoltTRXsim
           dotnet publish src/BoltTRXsim -c Release -r ${{ matrix.rid }} --self-contained -o $t --nologo
           rm -f $t/*.pdb
-          cp BoltTRXsim*.md ../LICENSE $t/
+          cp BoltTRXsim*.md ../LICENSE THIRD-PARTY-NOTICES.txt $t/
           mkdir -p $t/licenses && cp "$l"/dotnet*.txt "$l"/aspnetcore-derden.txt $t/licenses/
 
       - name: Starttest van het pakket
@@ -125,5 +135,7 @@ jobs:
         if: runner.os == 'Windows'
         with:
           name: hamlib-source
-          path: hamlib-*-source.tar.gz
+          path: |
+            hamlib-*-source.tar.gz
+            libusb-*-source.tar.bz2
           if-no-files-found: error
