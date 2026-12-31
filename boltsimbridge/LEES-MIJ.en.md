@@ -95,11 +95,23 @@ Adjust **Breedte van de IF** (width of the IF) yourself if needed.
 
 **FT-897, FT-950 and other radios, with an RTL-SDR**
 
-1. Connect the RTL-SDR to the first IF of the radio (through a buffer or a small capacitor) and start `rtl_tcp`.
+1. Connect the RTL-SDR to the first IF of the radio (through a buffer or a small capacitor).
 2. Set **Ontvangst van** to **IF via RTL-SDR** and pick your radio under **Voorinstelling** (preset): 68.33 MHz for the FT-897,
    69.45 MHz for the FT-950. For another radio enter the first IF yourself.
 
 The width depends on the tap point: before the roofing filter you see a wide range, after it about as much as the filter passes.
+
+**Driver for the RTL-SDR.** The program `rtl_tcp` is in the package and BoltSimBridge starts it by itself. Needed once:
+
+- **Windows:** get [Zadig](https://zadig.akeo.ie/), plug in the stick and turn on **Options > List All Devices** in Zadig. Choose
+  **Bulk-In, Interface (Interface 0)** (sometimes **RTL2838UHIDIR**), choose **WinUSB** on the right and click **Replace Driver**. Take care not to pick another device.
+- **Linux:** in the BoltSimBridge folder, copy the permissions and plug the stick in again:
+  `sudo cp rtl-sdr/rtl-sdr.rules /etc/udev/rules.d/ && sudo udevadm control --reload`. The Linux TV driver moves aside by itself.
+  If you get a message about libusb: `sudo apt install libusb-1.0-0`.
+
+Then click **Sticks zoeken** (find sticks). With more than one stick, pick one. **Afwijking van de stick (ppm)** (stick deviation) removes the crystal error: at
+69 MHz, 1 ppm is 69 Hz. Close other SDR programs that use the stick. If the stick is in another PC, start `rtl_tcp -a 0.0.0.0` there and
+choose **BoltTRXsim, of rtl_tcp in het netwerk** (BoltTRXsim, or rtl_tcp on the network).
 
 **Spectrum not right?** If USB appears where LSB should be, toggle **Spectrum staat gespiegeld** (spectrum is mirrored); this has not been
 measured on a real radio yet. If signals are off frequency, fill in the **Correctie** (correction). It can differ per sideband.

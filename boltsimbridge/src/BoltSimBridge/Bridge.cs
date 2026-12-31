@@ -79,6 +79,8 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
     internal SampleRing Ring => _ring;
 
     public bool Active => _hl2 is not null;
+    /// <summary>De RTL-SDR in deze pc is in gebruik; dan kan er niet naar sticks worden gezocht.</summary>
+    public bool UsesStick => _rtl is not null && _cfg.RtlAddress.Length == 0;
 
     public BridgeStatus Status()
     {
@@ -135,7 +137,7 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
                 bool sound = cfg.RxSource is "audio" or "usbif", netIn = sound && cfg.AudioIn == NetAudio.Id, netOut = cfg.AudioOut == NetAudio.Id;
                 if (netIn || netOut)
                     _net = new NetAudio(cfg.AudioNet, x => { if (netIn) captured.Writer.TryWrite(x); }, netOut ? _ring : new SampleRing(), Log);
-                if (cfg.RxSource == "rtl") _rtl = new RtlClient(cfg.RtlAddress, cfg.RtlGainDb, RtlCenter(cfg, 14_100_000), Log);
+                if (cfg.RxSource == "rtl") _rtl = new RtlClient(cfg.RtlAddress, cfg.RtlStick, cfg.RtlGainDb, cfg.RtlPpm, RtlCenter(cfg, 14_100_000), Log);
                 if (sound && cfg.AudioIn.Length > 0 && !netIn)
                     _in = new AudioStream(Resolve(cfg.AudioIn, "ingang"), x => captured.Writer.TryWrite(x), null);
                 if (cfg.AudioOut.Length > 0 && !netOut)

@@ -92,11 +92,23 @@ Stel daarom zo nodig **Breedte van de IF** zelf in.
 
 **FT-897, FT-950 en andere radio's, met een RTL-SDR**
 
-1. Sluit de RTL-SDR aan op de eerste IF van de radio (via een buffer of een kleine condensator) en start `rtl_tcp`.
+1. Sluit de RTL-SDR aan op de eerste IF van de radio (via een buffer of een kleine condensator).
 2. Kies bij **Ontvangst van** **IF via RTL-SDR**, en bij **Voorinstelling** je radio: 68,33 MHz voor de FT-897 en 69,45 MHz
    voor de FT-950. Voor een andere radio vul je de eerste IF zelf in.
 
 De breedte hangt af van het aftakpunt: vóór het roofingfilter zie je een breed stuk, erachter ongeveer zoveel als het filter doorlaat.
+
+**Driver voor de RTL-SDR.** Het programma `rtl_tcp` zit in het pakket en BoltSimBridge start het zelf. Eén keer nodig:
+
+- **Windows:** haal [Zadig](https://zadig.akeo.ie/), steek de stick in de pc en zet in Zadig **Options > List All Devices** aan. Kies
+  **Bulk-In, Interface (Interface 0)** (soms **RTL2838UHIDIR**), kies rechts **WinUSB** en klik op **Replace Driver**. Kies niet per ongeluk een ander apparaat.
+- **Linux:** kopieer in de map van BoltSimBridge de rechten en steek de stick opnieuw in:
+  `sudo cp rtl-sdr/rtl-sdr.rules /etc/udev/rules.d/ && sudo udevadm control --reload`. De tv-driver van Linux gaat vanzelf opzij.
+  Komt er een melding over libusb: `sudo apt install libusb-1.0-0`.
+
+Klik daarna op **Sticks zoeken**. Bij meer sticks kies je er een. **Afwijking van de stick (ppm)** haalt de fout van het kristal eruit: op
+69 MHz is 1 ppm 69 Hz. Sluit andere SDR-programma's die de stick gebruiken. Zit de stick in een andere pc, start daar dan `rtl_tcp -a 0.0.0.0` en
+kies **BoltTRXsim, of rtl_tcp in het netwerk**.
 
 **Klopt het spectrum niet?** Staat USB waar LSB hoort, zet dan **Spectrum staat gespiegeld** om; of een echte radio spiegelt, is nog niet
 nagemeten. Staan signalen naast hun frequentie, vul dan de **Correctie** in. Die kan per zijband verschillen.

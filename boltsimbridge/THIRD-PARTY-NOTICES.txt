@@ -21,5 +21,12 @@ BoltSimBridge start rigctld als apart programma.
 - libgcc: (c) Free Software Foundation, GPL versie 3 of later met GCC Runtime Library Exception
   (GPL-3.0.txt, GCC-RUNTIME-EXCEPTION.txt)
 
-Broncode van Hamlib en libusb: hamlib-...-source.tar.gz en libusb-...-source.tar.bz2, op de releasepagina
+Alleen in BoltSimBridge, map rtl-sdr (ongewijzigd, versie in rtl-sdr/VERSIE.txt, licentieteksten in rtl-sdr/licenses)
+BoltSimBridge start rtl_tcp als apart programma.
+- rtl_tcp uit rtl-sdr: (c) Steve Markgraf, Dimitri Stolnikov en bijdragers (osmocom), GPL versie 2 of later
+- alleen voor Windows, in rtl_tcp: libusb, (c) de makers van libusb, LGPL versie 2.1 of later
+- alleen voor Windows, in rtl_tcp: winpthreads, (c) mingw-w64 project, MIT-achtig
+
+Broncode van Hamlib, libusb en rtl_tcp: hamlib-...-source.tar.gz, libusb-...-source.tar.bz2 en
+rtl_tcp-...-source.tar.gz (met de libusb van rtl_tcp erbij), op de releasepagina
 waar dit pakket vandaan komt: https://github.com/pe5jw/BoltStation/releases

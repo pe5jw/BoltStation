@@ -75,6 +75,9 @@ Los programma, geen onderdeel van de BoltStation-app. Eigen code (deels uit Bolt
   **libusb** (LGPL-2.1-or-later), **winpthreads** (mingw-w64, MIT-achtig) en **libgcc** (GPL-3.0-or-later met GCC Runtime
   Library Exception) bij. De broncode van Hamlib en libusb staat bij elke BoltStation-release met BoltSimBridge
   (`hamlib-…-source.tar.gz` en `libusb-…-source.tar.bz2`).
+- **rtl_tcp** uit **rtl-sdr** (© Steve Markgraf, Dimitri Stolnikov e.a., osmocom; GPL-2.0-or-later) draait als apart, ongewijzigd
+  programma, in de map `rtl-sdr/` van het pakket. In de Windows-versie zitten **libusb** (LGPL-2.1-or-later) en **winpthreads**
+  (mingw-w64, MIT-achtig). `boltsimbridge/scripts/rtl-sdr.sh` bouwt het; de broncode staat bij de release als `rtl_tcp-…-source.tar.gz`.
 
 Het overzicht zit in elk pakket als `THIRD-PARTY-NOTICES.txt`.
 

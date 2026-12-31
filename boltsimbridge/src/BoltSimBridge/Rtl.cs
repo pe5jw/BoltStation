@@ -5,15 +5,20 @@ using System.Threading.Channels;
 
 namespace BoltSimBridge;
 
-/// <summary>Een RTL-SDR via het programma rtl_tcp. Verbindt vanzelf opnieuw als de verbinding wegvalt.</summary>
+/// <summary>
+/// Een RTL-SDR in deze pc (via het meegeleverde rtl_tcp) of via een rtl_tcp ergens in het netwerk. Verbindt vanzelf
+/// opnieuw als de verbinding wegvalt.
+/// </summary>
 public sealed class RtlClient : IDisposable
 {
     /// <summary>Past door 3, 6, 12 en 24 op 384, 192, 96 en 48 kHz.</summary>
     public const int Rate = 1_152_000;
     public const int Block = Rate / 100;
 
-    private readonly string _host;
-    private readonly int _port;
+    private readonly string _address, _stick;
+    private readonly int _ppm;
+    private readonly Task _run;
+    private bool _v4;
     private readonly double _gainDb;
     private readonly Action<string> _log;
     private readonly CancellationTokenSource _stop = new();
@@ -22,13 +27,17 @@ public sealed class RtlClient : IDisposable
     private NetworkStream? _stream;
     private long _center;
 
-    public RtlClient(string address, double gainDb, long centerHz, Action<string> log)
+    /// <param name="address">Adres van rtl_tcp, of leeg voor een stick in deze pc.</param>
+    /// <param name="stick">Welke stick, of leeg voor de eerste.</param>
+    public RtlClient(string address, string stick, double gainDb, int ppm, long centerHz, Action<string> log)
     {
-        (_host, _port) = Net.Split(address, 1234);
+        _address = address;
+        _stick = stick;
+        _ppm = ppm;
         _gainDb = gainDb;
         _center = centerHz;
         _log = log;
-        _ = Task.Run(Run);
+        _run = Task.Run(Run);
     }
 
     /// <summary>Blokken van 10 ms: I en Q om en om, 8 bit zonder teken.</summary>
@@ -48,7 +57,7 @@ public sealed class RtlClient : IDisposable
     private void SendTune(NetworkStream s)
     {
         // Onder 24 MHz kan de tuner niet: dan direct op de Q-ingang (RTL-SDR Blog V3 en dergelijke)
-        Send(s, 0x09, CenterHz < 24_000_000 ? 2u : 0u);
+        Send(s, 0x09, CenterHz < 24_000_000 && !_v4 ? 2u : 0u);
         Send(s, 0x01, (uint)CenterHz);
     }
 
@@ -67,17 +76,22 @@ public sealed class RtlClient : IDisposable
         while (!ct.IsCancellationRequested)
         {
             string error;
+            RtlProcess? own = null;
             try
             {
+                if (_address.Length == 0) own = await RtlProcess.StartAsync(_stick, ct);
+                var (host, port) = own is null ? Net.Split(_address, 1234) : ("127.0.0.1", own.Port);
                 using var tcp = new TcpClient { NoDelay = true };
-                using (var t = CancellationTokenSource.CreateLinkedTokenSource(ct)) { t.CancelAfter(3000); await tcp.ConnectAsync(_host, _port, t.Token); }
+                using (var t = CancellationTokenSource.CreateLinkedTokenSource(ct)) { t.CancelAfter(3000); await tcp.ConnectAsync(host, port, t.Token); }
                 var s = tcp.GetStream();
                 var head = new byte[12];
                 using (var t = CancellationTokenSource.CreateLinkedTokenSource(ct)) { t.CancelAfter(3000); await s.ReadExactlyAsync(head, t.Token); }
                 if (!head.AsSpan(0, 4).SequenceEqual("RTL0"u8)) throw new IOException("dit is geen rtl_tcp");
                 lock (_lock)
                 {
+                    _v4 = own?.IsV4 == true;
                     Send(s, 0x02, Rate);
+                    if (_ppm != 0) Send(s, 0x05, unchecked((uint)_ppm));
                     Send(s, 0x03, _gainDb > 0 ? 1u : 0u);
                     if (_gainDb > 0) Send(s, 0x04, (uint)Math.Round(_gainDb * 10));
                     Send(s, 0x08, 0);
@@ -100,16 +114,25 @@ public sealed class RtlClient : IDisposable
             {
                 error = ex is OperationCanceledException ? "geen antwoord" : ex.Message;
             }
-            lock (_lock) _stream = null;
-            Connected = false;
+            finally
+            {
+                lock (_lock) _stream = null;
+                Connected = false;
+                own?.Dispose();
+            }
             if (ct.IsCancellationRequested) return;
-            if (error != last) _log($"RTL-SDR ({_host}:{_port}) niet bereikbaar: {error}. Draait rtl_tcp?");
+            if (error != last) _log(_address.Length == 0 ? $"RTL-SDR: {error}" : $"RTL-SDR ({_address}) niet bereikbaar: {error}. Draait rtl_tcp?");
             last = error;
             try { await Task.Delay(2000, ct); } catch (OperationCanceledException) { return; }
         }
     }
 
-    public void Dispose() => _stop.Cancel();
+    /// <summary>Wacht tot rtl_tcp gestopt is: anders is de stick bij een nieuwe start nog bezet.</summary>
+    public void Dispose()
+    {
+        _stop.Cancel();
+        _run.Wait(4000);
+    }
 }
 
 public static class Net

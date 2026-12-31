@@ -42,14 +42,17 @@ button.s{background:var(--l);color:var(--t)}:focus-visible{outline:2px solid var
 <label>Versterking zenden (dB)<input name="txGainDb" type="number" step="1" min="-60" max="60" data-n></label></div></section>
 <section id="ifs"><h2>Middenfrequentie (IF)</h2><div class="grid">
 <label data-r>Voorinstelling<select id="ifp"><option value="">kies een radio</option><option value="68330000">Yaesu FT-897</option><option value="69450000">Yaesu FT-950</option><option value="0">Geen IF: RTL-SDR aan een antenne</option></select></label>
-<label data-r>Adres van rtl_tcp<input name="rtlAddress"></label>
+<label data-r>Waar zit de RTL-SDR?<select id="rl"><option value="pc">in deze pc</option><option value="net">BoltTRXsim, of rtl_tcp in het netwerk</option></select></label>
+<label data-r id="rn">Adres (BoltTRXsim: 127.0.0.1:1234)<input name="rtlAddress"></label>
+<label data-r id="rp">Stick<select name="rtlStick"></select></label>
 <label>Middenfrequentie (Hz)<input name="ifHz" type="number" min="0" data-n></label>
 <label data-u>Breedte van de IF (Hz)<input name="usbIfWidthHz" type="number" min="500" max="18000" data-n></label>
 <label data-r>Versterking RTL-SDR (dB, 0 = automatisch)<input name="rtlGainDb" type="number" min="0" max="60" step="0.1" data-n></label>
+<label data-r>Afwijking van de stick (ppm)<input name="rtlPpm" type="number" min="-200" max="200" data-n></label>
 <label>Correctie bij USB en CW (Hz)<input name="ifShiftUsb" type="number" data-n></label>
 <label>Correctie bij LSB (Hz)<input name="ifShiftLsb" type="number" data-n></label>
 <label class="c"><input type="checkbox" name="ifInverted"> Spectrum staat gespiegeld</label></div>
-<p class="h" data-r>Start eerst rtl_tcp.</p><p class="h" data-u>Zet op de IC-7300 het menu ACC/USB Output Select op IF, en kies bij Ingang de USB-geluidskaart van de radio.</p><p class="h">Staan signalen te laag in het spectrum, dan is de correctie positief.</p></section>
+<p class="h" data-r id="rh"><button type="button" class="s" id="rz">Sticks zoeken</button> <span id="rm" role="status"></span><br>Windows: zet één keer met <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener" style="color:var(--a)">Zadig</a> de WinUSB-driver op de stick (Bulk-In, Interface 0). Linux: kopieer rtl-sdr.rules naar /etc/udev/rules.d. Zie de handleiding.</p><p class="h" data-u>Zet op de IC-7300 het menu ACC/USB Output Select op IF, en kies bij Ingang de USB-geluidskaart van de radio.</p><p class="h">Staan signalen te laag in het spectrum, dan is de correctie positief.</p></section>
 <section><h2>Zenden en koppeling</h2><div class="grid">
 <label class="c"><input type="checkbox" name="txAllowed"> Zenden toestaan</label>
 <label>Maximale zendtijd (seconden)<input name="maxTxSeconds" type="number" min="5" max="3600" data-n></label>
@@ -76,11 +79,14 @@ async function load(){cfg=await(await fetch('/api/config')).json();const o=await
  rigs=o.rigs.sort((a,b)=>(a.manufacturer+a.model).localeCompare(b.manufacturer+b.model));showRigs();
  const dev=l=>[['','geen'],['net','BoltTRXsim (netwerk)'],...l.map(d=>[d.id,d.name+(d.isDefault?' (standaard)':'')])];opt(f.audioIn,dev(o.inputs),cfg.audioIn);opt(f.audioOut,dev(o.outputs),cfg.audioOut);
  $('ports').replaceChildren(...o.ports.map(p=>new Option(p,p)));
- for(const e of f.elements)if(e.name&&e.tagName!=='BUTTON'&&!['rigModel','audioIn','audioOut'].includes(e.name))e.type==='checkbox'?e.checked=cfg[e.name]:e.value=cfg[e.name];showIf();$('gain').value=cfg.rxGainDb;showGain();
+ for(const e of f.elements)if(e.name&&e.tagName!=='BUTTON'&&!['rigModel','audioIn','audioOut','rtlStick'].includes(e.name))e.type==='checkbox'?e.checked=cfg[e.name]:e.value=cfg[e.name];sticks([],cfg.rtlStick);$('rl').value=cfg.rtlAddress?'net':'pc';showIf();$('gain').value=cfg.rxGainDb;showGain();
  if(!o.hamlib)say('Hamlib (rigctld) niet gevonden. Op Linux: sudo apt install libhamlib-utils',1);else if(o.audioError)say(o.audioError,1)}
 async function save(){const c={...cfg};for(const e of f.elements)if(e.name)c[e.name]=e.type==='checkbox'?e.checked:'n'in e.dataset?Number(e.value):e.value;
  const r=await post('/api/config',c);if(r.error){say(r.error,1);return false}cfg=c;return true}
-const showIf=()=>{const r=f.rxSource.value;$('ifs').hidden=r!=='rtl'&&r!=='usbif';$('ifs').querySelectorAll('[data-r]').forEach(e=>e.hidden=r!=='rtl');$('ifs').querySelectorAll('[data-u]').forEach(e=>e.hidden=r!=='usbif')};
+const showIf=()=>{const r=f.rxSource.value;$('ifs').hidden=r!=='rtl'&&r!=='usbif';$('ifs').querySelectorAll('[data-r]').forEach(e=>e.hidden=r!=='rtl');$('ifs').querySelectorAll('[data-u]').forEach(e=>e.hidden=r!=='usbif');const n=$('rl').value==='net';if(r==='rtl'){$('rn').hidden=!n;$('rp').hidden=$('rh').hidden=n}};
+const sticks=(l,v)=>opt(f.rtlStick,[['','de eerste'],...l.map(s=>[s.id,s.name])],v);
+$('rl').onchange=()=>{f.rtlAddress.value=$('rl').value==='net'?'127.0.0.1:1234':'';showIf()};
+$('rz').onclick=async()=>{$('rm').textContent='Bezig met zoeken…';const r=await(await fetch('/api/rtl')).json();$('rm').textContent=r.error||(r.sticks.length?r.sticks.length+' gevonden':'Geen RTL-SDR gevonden. Zit de stick in deze pc?');if(!r.error)sticks(r.sticks,f.rtlStick.value)};
 const setIf=(hz,inv)=>{f.ifHz.value=hz;f.ifInverted.checked=inv;f.ifShiftUsb.value=f.ifShiftLsb.value=0};
 f.rxSource.onchange=()=>{const r=f.rxSource.value,hz=Number(f.ifHz.value);if(r==='usbif'&&(hz<9000||hz>15000))setIf(12000,false);if(r==='rtl'&&hz>0&&hz<100000)setIf(68330000,true);showIf()};
 $('ifp').onchange=e=>{if(e.target.value==='')return;setIf(e.target.value,e.target.value!=='0');e.target.value=''};

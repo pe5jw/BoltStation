@@ -16,6 +16,7 @@ It does not transmit anything. The screens are in Dutch only.
    - **Zenden toestaan** (allow transmitting): on.
 3. To test the intermediate frequency (IF):
    - FT-897 and FT-950: set **Ontvangst van** to **IF via RTL-SDR** and pick the same radio under **Voorinstelling**.
+     Set **Waar zit de RTL-SDR?** (where is the RTL-SDR?) to **BoltTRXsim, of rtl_tcp in het netwerk**.
    - IC-7300: switch on **USB geeft IF in plaats van audio** (USB delivers IF instead of audio) in BoltTRXsim, and set **Ontvangst van** to **IF via USB-geluidskaart (IC-7300)**.
 4. Click **Opslaan** (save) and **Start**, and connect BoltStation to `127.0.0.1`.
 
