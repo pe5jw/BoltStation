@@ -20,10 +20,13 @@ from time import gmtime, monotonic, strftime
 import renfield.__main__ as original
 from renfield.__main__ import Application, doimp
 from renfield.lib import fsutils
+from textual.app import ComposeResult
+from textual.widgets import Footer
 
 from renfield_plus import adif, adif_import, own_station, stations
 from renfield_plus.db import SafeDataBase
 from renfield_plus.dispatch import Outcome, PacketHandler
+from renfield_plus.footer import WrapFooter
 from renfield_plus.network import interface_ip, tolerant_socket
 from renfield_plus.resume import Resume
 from renfield_plus.scoring import load_contest
@@ -137,6 +140,11 @@ class PlusApplication(Application):
         self.stations: stations.StationServer | None = None  # Not1MM-plus op afstand, via TCP
         self._lines: queue.SimpleQueue = queue.SimpleQueue()  # meldingen uit andere threads
         self.n1mm = None  # ontvanger voor de UDP-broadcast van N1MM Logger+
+
+    def compose(self) -> ComposeResult:
+        """Het scherm van het origineel, met een voetregel waar alle toetsen op passen."""
+        for widget in super().compose():
+            yield WrapFooter() if isinstance(widget, Footer) else widget
 
     def on_mount(self) -> None:
         """Titel "Renfield-plus" (Textual roept ook de on_mount van het origineel aan,
