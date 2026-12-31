@@ -40,12 +40,12 @@ BoltStation-map maakt dan de snelkoppelingen, met de paden van waar alles staat:
 Je krijgt een snelkoppeling per programma, en drie die meer programma's in de juiste volgorde starten:
 
 - **BoltContest:** BoltStation, BoltCluster en Not1MM-plus.
-- **BoltMMContest:** eerst Renfield-plus (webscherm en contest-monitor), dan hetzelfde als BoltContest.
+- **BoltMMContest:** eerst Renfield-plus (in een eigen venster, met de contest-monitor in de browser), dan hetzelfde als BoltContest.
 - **BoltTest:** eerst BoltTRXsim en BoltSimBridge, dan hetzelfde als BoltMMContest.
 
-Wat al draait of er niet staat, wordt overgeslagen. **Let op bij BoltMMContest en BoltTest:** Renfield-plus draait zolang
-zijn webpagina (http://127.0.0.1:8000) open is. Sluit die niet, ververs hem niet en open hem niet twee keer. De monitor
-(poort 8100, ook voor andere computers) mag wel dicht.
+Wat al draait of er niet staat, wordt overgeslagen. Laat het venster van Renfield-plus open: dat is de logserver. De monitor
+(poort 8100, ook voor andere computers) mag dicht. Start Renfield-plus tijdens een contest niet met `--web`: dan stopt de
+logserver zodra je de webpagina sluit of ververst.
 
 In het menu staat ook **Renfield-plus (N1MM)**: de contest-monitor voor een N1MM Logger+-netwerk.
 Staan BoltSimBridge en BoltTRXsim er ook, dan krijgen die een eigen snelkoppeling.

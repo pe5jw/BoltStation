@@ -77,7 +77,7 @@ if (-not ($BS -or $N1 -or $RF -or $BC -or $SB -or $TS)) { throw "Geen BoltStatio
 
 # Meer programma's in één keer, telkens in de volgorde waarin ze elkaar nodig hebben:
 #   BoltContest    BoltStation, BoltCluster, Not1MM-plus
-#   BoltMMContest  eerst Renfield-plus (webscherm en monitor), dan BoltContest
+#   BoltMMContest  eerst Renfield-plus (eigen venster, met monitor), dan BoltContest
 #   BoltTest       eerst BoltTRXsim en BoltSimBridge, dan BoltMMContest
 # Wat al draait (zelfde exe-naam) wordt overgeslagen. Elk programma krijgt max. 20 s tot zijn poort luistert
 # (BoltStation: poort uit config\engine.json), anders vinden de volgende het niet.
@@ -101,10 +101,8 @@ call :start $(if ($N1) { Split-Path -Leaf $N1 } else { "not1mm.exe" }) "$N1"
 exit /b 0
 
 :renfield
-rem Renfield draait pas als zijn webpagina open is; daarna pas is de monitor er
-call :start $(if ($RF) { Split-Path -Leaf $RF } else { "renfield.exe" }) "$RF" "--web 127.0.0.1 8000 --monitor 0.0.0.0 8100" || exit /b 0
-call :wacht 8000
-start "" http://127.0.0.1:8000/
+rem Niet met --web: dan stopt de logserver zodra iemand de webpagina sluit of ververst
+call :start $(if ($RF) { Split-Path -Leaf $RF } else { "renfield.exe" }) "$RF" "--monitor 0.0.0.0 8100" || exit /b 0
 call :wacht 8100
 start "" http://127.0.0.1:8100/
 exit /b 0
@@ -148,7 +146,7 @@ $basis = @($BS, $N1, $BC | Where-Object { $_ }).Count
 $icon = if ($BS) { $BS } elseif ($N1) { $N1 } else { $BC }
 # met één programma valt er niets samen te starten
 if ($basis -ge 2) { Samen "BoltContest" "contest" $icon "BoltStation, BoltCluster en Not1MM-plus in één keer" }
-if ($RF -and $basis) { Samen "BoltMMContest" "mm" $RF "Multi-op: Renfield-plus (web en monitor), BoltStation, BoltCluster en Not1MM-plus" }
+if ($RF -and $basis) { Samen "BoltMMContest" "mm" $RF "Multi-op: Renfield-plus (met monitor), BoltStation, BoltCluster en Not1MM-plus" }
 if (($SB -or $TS) -and $basis) { Samen "BoltTest" "test" $(if ($TS) { $TS } else { $SB }) "Alle programma's in de juiste volgorde, met BoltTRXsim en BoltSimBridge" }
 if ($N1) { Link "Not1MM-plus" $N1 $null (Split-Path $N1) $N1 "Contestlogger (BoltStation-build)" $false }
 if ($RF) { Link "Renfield-plus" $RF $null (Split-Path $RF) $RF "Multi-op logserver (Renfield met BoltStation-verbeteringen)" $false }
