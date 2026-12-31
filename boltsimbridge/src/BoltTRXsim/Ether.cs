@@ -97,7 +97,7 @@ public sealed class Mixer(double rate, int seed)
             _phase.TryGetValue(t.Key, out double p);
             _next[t.Key] = Math.IEEERemainder(p + step * re.Length, 2 * Math.PI);
             if (t.From == 0 && t.To == 0) continue;
-            int ramp = Math.Min(re.Length, (int)(rate * 0.004)); // korte overgang aan het begin van het blok, tegen klikken
+            int ramp = t.From == t.To ? 0 : Math.Min(re.Length, (int)(rate * 0.002)); // korte overgang, tegen klikken
             for (int i = 0; i < ramp; i++)
             {
                 float a = t.From + (t.To - t.From) * i / ramp;
