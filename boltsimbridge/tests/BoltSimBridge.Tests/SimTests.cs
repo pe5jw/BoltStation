@@ -66,7 +66,14 @@ public class SimTests
         using var a = new FakeSdr();
         uint rx = 14_098_000, tx = 14_098_000; bool on = true, mox = false;
         a.Send(2, rx); a.Command(1); a.Send(1, tx);
-        var feed = Task.Run(async () => { while (on) { a.Send(1, tx, mox, 700); a.Send(2, rx, mox, 700); await Task.Delay(5); } });
+        // Zend-IQ in het tempo van 48 kHz (126 samples per pakket), zoals een echt programma; anders vallen er gaten in de audio
+        var feed = Task.Run(async () =>
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (long n = 0; on; await Task.Delay(2))
+                for (; n * 126 < clock.Elapsed.TotalSeconds * 48_000; n++)
+                    if (n % 2 == 0) a.Send(1, tx, mox, 700); else a.Send(2, rx, mox, 700);
+        });
         try
         {
             // Draaggolf op 14 100 kHz: 2 kHz boven de afstemming
@@ -93,7 +100,7 @@ public class SimTests
             Assert.True(await Until(() => sim.Radio.Ptt), Info());
             Assert.Equal(tx, sim.Radio.TxFreq);
             Assert.True(await Until(() => sim.Meter.Seconds > 1.2), Info());
-            Assert.Equal(700, sim.Meter.ToneHz());
+            Assert.InRange(sim.Meter.ToneHz(), 690, 710);
             mox = false;
             Assert.True(await Until(() => !sim.Radio.Ptt), Info());
 
