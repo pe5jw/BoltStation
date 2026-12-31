@@ -1,14 +1,42 @@
+use std::fs;
+
+/// De eigen commando's: precies wat lib.rs in generate_handler! zet.
+fn commands() -> Vec<&'static str> {
+    let src = fs::read_to_string("src/lib.rs").expect("src/lib.rs");
+    let list = src
+        .split_once("generate_handler![")
+        .and_then(|(_, r)| r.split_once(']'))
+        .expect("generate_handler! niet gevonden in src/lib.rs")
+        .0;
+    list.split(',')
+        .filter_map(|c| c.rsplit("::").next())
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .map(|c| &*c.to_string().leak())
+        .collect()
+}
+
+/// Een commando zonder recht in capabilities/default.json bouwt gewoon, maar geeft pas
+/// bij de gebruiker "not allowed by ACL" (zo werkte de firewall-knop niet). Liever hier stoppen.
+fn check_capabilities(commands: &[&str]) {
+    let caps = fs::read_to_string("capabilities/default.json").expect("capabilities/default.json");
+    let missing: Vec<String> = commands
+        .iter()
+        .map(|c| format!("\"allow-{}\"", c.replace('_', "-")))
+        .filter(|p| !caps.contains(p.as_str()))
+        .collect();
+    assert!(missing.is_empty(), "zet in capabilities/default.json: {}", missing.join(", "));
+}
+
 fn main() {
+    println!("cargo:rerun-if-changed=src/lib.rs");
+    println!("cargo:rerun-if-changed=capabilities");
     // Eigen commando's als permissies, zodat ze ook werken vanaf de interface
     // die de engine serveert (http://127.0.0.1:<poort>).
+    let commands = commands();
+    check_capabilities(&commands);
     tauri_build::try_build(
-        tauri_build::Attributes::new().app_manifest(
-            tauri_build::AppManifest::new().commands(&["engine_info", "engine_restart", "web_config", "web_config_set", "web_certs_open", "web_ca_install", "app_config", "app_config_set", "close_choice", "open_url", "set_ui_lang", "tts_status", "tts_install_piper", "tts_install_voice", "tts_remove_voice", "tts_synth", "tts_settings", "tts_set_settings", "tts_open_dir", "engine_ready", "open_panel", "selftest_done",
-                "midi_devices", "midi_config", "midi_set_config", "midi_status", "midi_learn", "midi_cancel_learn",
-                "log_list", "log_load", "log_save_meta", "log_put_qso", "log_delete_qso", "log_delete", "log_export", "log_settings", "log_set_settings", "n1mm_send",
-                "dvk_list", "dvk_save", "recording_save", "recordings_open_dir", "dvk_letter_save", "dvk_letters_status", "sstv_save", "sstv_open_dir", "dvk_load", "dvk_delete", "dvk_labels", "dvk_set_labels", "dvk_rec_start", "dvk_rec_status", "dvk_rec_stop", "wsjtx_status", "wsjtx_apply", "wsjtx_decodes", "wsjtx_reply", "wsjtx_halt", "wsjtx_run_status", "wsjtx_run_config", "wsjtx_start", "wsjtx_stop", "bridge_devices", "bridge_get", "bridge_set", "bridge_status", "ntp_query", "clock_status", "clock_setup", "clock_resync", "winkey_get", "winkey_set", "winkey_status", "cwkey_config", "cwkey_status",
-            ]),
-        ),
+        tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(commands.leak())),
     )
     .expect("tauri build-config");
 }

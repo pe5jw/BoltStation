@@ -226,6 +226,10 @@ async function runSelftest() {
     await openPanel("audio");
     await openPanel("dsp");
     await wait(4000);
+    // rechten: deze gaven "not allowed by ACL" vanaf de pagina van de engine
+    await invoke("dvk_operator");
+    await invoke("firewall_suite_status");
+    note += " opdrachten=ok";
   } catch (e) {
     note += ` fout=${e}`;
   }

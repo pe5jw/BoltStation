@@ -136,6 +136,7 @@ jobs:
           $r = Get-Content "$data\selftest.txt" -Raw
           Write-Host "== resultaat =="; Write-Host $r
           if ($r -notmatch "audio" -or $r -notmatch "dsp") { Write-Host "FOUT: paneelvensters niet geopend"; exit 1 }
+          if ($r -notmatch "opdrachten=ok") { Write-Host "FOUT: een opdracht van de app werkt niet"; exit 1 }
 
       - uses: actions/upload-artifact@v4
         with:
