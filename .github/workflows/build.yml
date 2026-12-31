@@ -148,7 +148,9 @@ jobs:
           Copy-Item frontend\src-tauri\target\release\boltstation.exe "$d\frontend\BoltStation.exe"
           Copy-Item -Recurse engine-publish "$d\engine\publish"
           Copy-Item -Recurse frontend\dist "$d\frontend\dist"
+          # begin met een regel voor een andere kopie van de engine
           Get-NetFirewallRule -DisplayName "ZeusSDR (HPSDR receive)" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+          New-NetFirewallRule -DisplayName "ZeusSDR (HPSDR receive)" -Direction Inbound -Action Allow -Program "C:\Elders\StationEngine.exe" | Out-Null
           powershell -NoProfile -File scripts\firewall-suite.ps1 -Dir $d
           $app = Start-Process "$d\frontend\BoltStation.exe" -PassThru
           $st = $null
