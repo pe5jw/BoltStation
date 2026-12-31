@@ -115,6 +115,17 @@ Klicke danach auf **Sticks zoeken** (Sticks suchen). Bei mehreren Sticks wählst
 Quarzes aus: Auf 69 MHz ist 1 ppm 69 Hz. Schließe andere SDR-Programme, die den Stick benutzen. Steckt der Stick in einem anderen PC, starte dort `rtl_tcp -a 0.0.0.0` und
 wähle **BoltTRXsim, of rtl_tcp in het netwerk** (BoltTRXsim oder rtl_tcp im Netzwerk).
 
+**Steht das Rauschen in BoltStation hoch im Bild?** Die ZF ist schmal, und außerhalb davon ist das Spektrum leer. **Auto** und **folgen** im Spektrummenü
+von BoltStation legen den Boden dann auf diesen leeren Teil, und die ZF steigt als hoher Block auf. Schalte **folgen** aus und stelle **Boden** selbst ein, auf etwa -120 dB.
+Das S-Meter stimmt auch ohne diese Änderung.
+
+**Siehst du ein abgeschnittenes oder seltsames Spektrum?** Dann liefert das Gerät wahrscheinlich Audio, während BoltSimBridge ZF erwartet, oder umgekehrt. Zusammen gehören:
+
+| Gerät (USB-Ausgang) | BoltSimBridge, Ontvangst van (Empfang von) |
+|---|---|
+| Audio (**AF**) | **Geluidskaart** (Soundkarte) |
+| ZF (in BoltTRXsim: **USB geeft IF in plaats van audio** ein) | **IF via USB-geluidskaart (IC-7300)** |
+
 **Stimmt das Spektrum nicht?** Erscheint USB, wo LSB sein sollte, schalte **Spectrum staat gespiegeld** (Spektrum gespiegelt) um; am echten
 Gerät ist das noch nicht nachgemessen. Liegen Signale neben ihrer Frequenz, trage die **Correctie** (Korrektur) ein. Sie kann je Seitenband verschieden sein.
 

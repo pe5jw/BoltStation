@@ -115,6 +115,17 @@ Then click **Sticks zoeken** (find sticks). With more than one stick, pick one. 
 69 MHz, 1 ppm is 69 Hz. Close other SDR programs that use the stick. If the stick is in another PC, start `rtl_tcp -a 0.0.0.0` there and
 choose **BoltTRXsim, of rtl_tcp in het netwerk** (BoltTRXsim, or rtl_tcp on the network).
 
+**Is the noise high on the screen in BoltStation?** The IF is narrow and the spectrum outside it is empty. **Auto** and **follow** in BoltStation's
+spectrum menu then put the floor at that empty part, and the IF rises as a high block. Switch **follow** off and set **floor** yourself, to about -120 dB.
+The S-meter is right without this change too.
+
+**Do you see a cut-off or strange spectrum?** Then the radio probably delivers audio while BoltSimBridge expects IF, or the other way round. These belong together:
+
+| Radio (USB output) | BoltSimBridge, Ontvangst van (receive from) |
+|---|---|
+| audio (**AF**) | **Geluidskaart** (sound card) |
+| IF (in BoltTRXsim: **USB geeft IF in plaats van audio** on) | **IF via USB-geluidskaart (IC-7300)** |
+
 **Spectrum not right?** If USB appears where LSB should be, toggle **Spectrum staat gespiegeld** (spectrum is mirrored); this has not been
 measured on a real radio yet. If signals are off frequency, fill in the **Correctie** (correction). It can differ per sideband.
 

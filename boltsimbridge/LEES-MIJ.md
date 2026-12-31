@@ -112,6 +112,17 @@ Klik daarna op **Sticks zoeken**. Bij meer sticks kies je er een. **Afwijking va
 69 MHz is 1 ppm 69 Hz. Sluit andere SDR-programma's die de stick gebruiken. Zit de stick in een andere pc, start daar dan `rtl_tcp -a 0.0.0.0` en
 kies **BoltTRXsim, of rtl_tcp in het netwerk**.
 
+**Staat de ruis hoog in beeld in BoltStation?** De IF is smal, en daarbuiten is het spectrum leeg. **Auto** en **volg** in het spectrummenu van
+BoltStation leggen de vloer dan bij dat lege deel, en de IF komt als een hoog blok omhoog. Zet **volg** uit en stel **vloer** zelf in, op ongeveer -120 dB.
+De S-meter klopt ook zonder deze aanpassing.
+
+**Zie je een afgekapt of vreemd spectrum?** Dan geeft de radio waarschijnlijk audio, terwijl BoltSimBridge IF verwacht, of andersom. Bij elkaar horen:
+
+| Radio (USB-uitgang) | BoltSimBridge, Ontvangst van |
+|---|---|
+| audio (**AF**) | **Geluidskaart** |
+| IF (bij BoltTRXsim **USB geeft IF in plaats van audio** aan) | **IF via USB-geluidskaart (IC-7300)** |
+
 **Klopt het spectrum niet?** Staat USB waar LSB hoort, zet dan **Spectrum staat gespiegeld** om; of een echte radio spiegelt, is nog niet
 nagemeten. Staan signalen naast hun frequentie, vul dan de **Correctie** in. Die kan per zijband verschillen.
 
