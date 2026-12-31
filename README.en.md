@@ -45,7 +45,7 @@ The interface is available in English, German and Dutch (**Settings → Appearan
 | **Decoder** | Analysis (USB/LSB/AM/FM: spectrum, signal identification with characteristics and confidence, wideband analysis up to 10 kHz with IQ spectrum, SSB tuning aid), CW (classic and DeepCW), RTTY (classic and smart), PSK31/63/125 and QPSK31, Hell (Feld Hell, Slow Hell, x5, x9, FSK Hell, Hell 80), SSTV (Martin, Scottie, Robot, PD; receive and transmit), WSPR, FT8/FT4 via WSJT-X |
 | **Log** | Logbook with contest mode, ADIF export, macros and F keys |
 | **Band map** | DX spots of one band as a list next to the VFO (open it at Settings → Appearance) |
-| **Settings** | Station, Audio (with the delay per step), DSP, Hardware, Memory, MIDI, Links, Web, DVK, Macros, CW, Appearance, About |
+| **Settings** | Station, Audio (with the delay per step), DSP, PureSignal, Hardware, Memory, MIDI, Links, Web, DVK, Macros, CW, Appearance, About |
 
 > Status: in development. See [Roadmap](#roadmap).
 

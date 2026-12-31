@@ -84,7 +84,7 @@ Buchstaben buchstabiert; erstelle sie in BoltStation mit *DVK → Buchstaben und
 6. Mach ein paar Test-QSOs auf jedem PC und schau, ob sie in Renfield-plus erscheinen. Lösche sie vor dem Contest: `R` in
    Renfield-plus leert die Datenbank.
 
-Kommt nichts an, prüfe die Firewall. Unter Windows stellt `firewall-renfield.cmd` im Ordner von Renfield-plus sie richtig ein. Die Programme sprechen über Multicast (239.1.1.1, UDP 2239), und das geht
+Kommt nichts an, prüfe die Firewall. Unter Windows stellt BoltStation sie für alle Programme richtig ein, mit *Einstellungen → Web → alle Ports öffnen*. Ohne BoltStation auf diesem PC: `firewall-renfield.cmd` im Ordner von Renfield-plus. Die Programme sprechen über Multicast (239.1.1.1, UDP 2239), und das geht
 nicht über ein VPN oder ein Gastnetzwerk. Für eine entfernte Station gibt es den nächsten Abschnitt.
 
 ### Stationen über ein VPN

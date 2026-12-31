@@ -85,7 +85,7 @@ letters; maak die in BoltStation met *DVK → Letters en cijfers maken*. Voorbee
 6. Maak een paar proef-QSO's op elke pc en kijk of ze in Renfield-plus verschijnen. Wis ze voor de contest: `R` in
    Renfield-plus maakt de database leeg.
 
-Komt er niets aan, kijk dan naar de firewall. Op Windows zet `firewall-renfield.cmd` in de map van Renfield-plus die goed. De programma's praten via multicast (239.1.1.1, UDP 2239), en dat gaat
+Komt er niets aan, kijk dan naar de firewall. Op Windows zet BoltStation die goed voor alle programma's, met *Instellingen → Web → alle poorten openzetten*. Zonder BoltStation op die pc: `firewall-renfield.cmd` in de map van Renfield-plus. De programma's praten via multicast (239.1.1.1, UDP 2239), en dat gaat
 niet over een VPN of een gastnetwerk. Voor een station op afstand is er de volgende paragraaf.
 
 ### Stations via een VPN

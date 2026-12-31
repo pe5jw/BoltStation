@@ -95,7 +95,7 @@ DX-Cluster / RBN  →  zentraler BoltCluster  →  Port 7373 im LAN  →  BoltCl
 2. Setze bei **Telnet-Cluster für Logger** das Häkchen **auch für andere PCs im LAN**.
 3. Halte die Filter weit und lass *nur das Band des Radios* aus. Ein Spot, der hier aufgehalten wird, kommt bei keiner Station an.
 4. Hängt an diesem PC kein Funkgerät, schalte bei **Station und Radio** das Kästchen hinter *TCI des Radios* aus.
-5. Klicke auf **Speichern**. Lass BoltCluster in der Firewall auf TCP-Port 7373 zu; unter Windows kommt diese Frage meist von selbst.
+5. Klicke auf **Speichern**. Lass BoltCluster in der Firewall auf TCP-Port 7373 zu; unter Windows kommt diese Frage meist von selbst, oder nimm in BoltStation *Einstellungen → Web → alle Ports öffnen*.
 
 **Auf jeder Station:**
 

@@ -95,7 +95,7 @@ DX cluster / RBN  →  central BoltCluster  →  port 7373 on the LAN  →  Bolt
 2. At **Telnet cluster for loggers**, tick **also for other PCs on the LAN**.
 3. Keep the filters wide and leave *only the radio's band* off. A spot that is stopped here does not reach any station.
 4. If there is no radio on this PC, switch off the box behind *Radio TCI* at **Station and radio**.
-5. Click **Save**. Allow BoltCluster through the firewall on TCP port 7373; on Windows that question usually comes by itself.
+5. Click **Save**. Allow BoltCluster through the firewall on TCP port 7373; on Windows that question usually comes by itself, or use *Settings → Web → open all ports* in BoltStation.
 
 **On every station:**
 
