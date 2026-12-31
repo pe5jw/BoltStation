@@ -19,7 +19,7 @@ public class SimTests
         public Sim(string id)
         {
             var ether = new Ether();
-            Radio.Select(id);
+            Radio.Select(id); Radio.Connect(ether);
             CatS = new(Radio, Cat, false); AudioS = new(Radio, ether, Meter, Audio, false); RtlS = new(Radio, ether, Rtl, false);
         }
         public void Dispose() { CatS.Dispose(); AudioS.Dispose(); RtlS.Dispose(); }
@@ -126,6 +126,98 @@ public class SimTests
             Assert.False(sim.Radio.Ptt);
         }
         finally { on = false; await feed; }
+    }
+
+    /// <summary>Een signaal van -87 dBm (S7) hoort bij een HL2 op -88 dBFS te staan, wat de radio ook aan niveau levert.</summary>
+    [Theory]
+    [InlineData("ic7300", "audio")]
+    [InlineData("ft950", "rtl")]
+    public async Task Signaalsterkte_IsGelijkAanDeSMeterVanDeRadio(string id, string source)
+    {
+        if (RigctldProcess.FindExecutable() is null) return;
+        using var sim = new Sim(id);
+        sim.Radio.SetMode("USB");
+        using var dev = new AudioDevices();
+        await using var br = new Bridge(dev);
+        Assert.Null(await br.StartAsync(Cfg(sim.Radio, source)));
+        using var a = new FakeSdr();
+        bool on = true; uint lna = 0x40 | 31; // +19 dB, de gewone stand
+        a.Send(2, 14_098_000); a.Command(1);
+        var feed = Task.Run(async () => { while (on) { a.Send(1, 14_098_000); a.Send(2, 14_098_000); a.Send(0x0A, lna); await Task.Delay(5); } });
+        double Db() => Tests.Level(Fresh(a), 2000, 48_000);
+        try
+        {
+            Assert.True(await Until(() => sim.Radio.Freq == 14_098_000)); await Task.Delay(2500);
+            if (source == "rtl") Assert.Null(br.Calibrate().Error);
+            await Task.Delay(300);
+            Assert.InRange(Db(), -92, -84);
+            lna = 0x40 | 11; await Task.Delay(300);        // 20 dB demping in het programma
+            Assert.InRange(Db(), -112, -104);
+            lna = 0x40 | 31; br.SetRxGain(10); await Task.Delay(300);
+            Assert.InRange(Db(), -82, -74);
+            br.SetRxGain(0);
+            if (source == "audio") { sim.Radio.OutputDb = -20; await Task.Delay(2500); Assert.InRange(Db(), -92, -84); }
+        }
+        finally { on = false; await feed; }
+    }
+
+    /// <summary>Een programma zonder TCI maar met een CAT-poort, zoals SparkSDR. rigctld met de testradio speelt die poort.</summary>
+    [Fact]
+    public async Task CatPoortVanHetProgramma_KoppeltModeEnVfo()
+    {
+        if (RigctldProcess.FindExecutable() is null) return;
+        const int port = 4634;
+        await using var own = new RigctldProcess(new RigctldOptions { Model = 1, TcpPort = port });
+        await own.StartAsync();
+        await using var spark = new RigctldClient("127.0.0.1", port);
+        await spark.ConnectAsync();
+        await spark.SetFrequencyAsync(14_098_000); await spark.SetModeAsync("USB", 2400);
+        using var sim = new Sim("ic7300");
+        using var dev = new AudioDevices();
+        await using var br = new Bridge(dev);
+        Assert.Null(await br.StartAsync(Cfg(sim.Radio, "audio") with { Link = true, CatPort = port, BoltStationPort = 4699 }));
+        string Info() => string.Join("\n", br.Status().Log);
+        using var a = new FakeSdr();
+        bool on = true;
+        a.Send(2, 14_098_000); a.Command(1);
+        var feed = Task.Run(async () => { while (on) { a.Send(2, 14_098_000); await Task.Delay(10); } });
+        try
+        {
+            Assert.True(await Until(() => br.Status().Linked && sim.Radio.Freq == 14_098_000 && sim.Radio.Mode == "USB"), Info());
+            await spark.SetFrequencyAsync(14_103_000);                      // in het programma, het spectrum blijft staan
+            Assert.True(await Until(() => sim.Radio.Freq == 14_103_000), Info());
+            await Task.Delay(1000);
+            sim.Radio.SetFreq(14_107_000, by: "Knop");                      // aan de radio
+            long f = 0;
+            for (int i = 0; i < 50 && f != 14_107_000; i++) { await Task.Delay(100); f = await spark.GetFrequencyAsync(); }
+            Assert.True(f == 14_107_000, $"{f}\n{Info()}");
+            await Task.Delay(1000);
+            Assert.Equal(14_107_000, sim.Radio.Freq);                       // en hij springt niet terug
+            await spark.SetModeAsync("LSB", 2400);
+            Assert.True(await Until(() => sim.Radio.Mode == "LSB"), Info());
+            await Task.Delay(1000);
+            sim.Radio.SetMode("USB", "Knop");
+            string m = "";
+            for (int i = 0; i < 50 && m != "USB"; i++) { await Task.Delay(100); m = (await spark.GetModeAsync()).Mode; }
+            Assert.True(m == "USB", $"{m}\n{Info()}");
+        }
+        finally { on = false; await feed; }
+    }
+
+    [Fact]
+    public async Task RadioPasLaterAan_HamlibHerstelt()
+    {
+        if (RigctldProcess.FindExecutable() is null) return;
+        using var sim = new Sim("ft897");                                   // nog de verkeerde radio
+        using var dev = new AudioDevices();
+        await using var br = new Bridge(dev);
+        Assert.Null(await br.StartAsync(Cfg(sim.Radio, "audio") with { RigModel = 3073 }));
+        await Task.Delay(1000);
+        sim.Radio.Select("ic7300"); sim.Radio.SetFreq(14_074_000);
+        Assert.True(await Until(() => br.Status() is { RadioError: null, RadioHz: 14_074_000 }, 25_000), string.Join("\n", br.Status().Log));
+        await Task.Delay(4000);
+        sim.Radio.SetFreq(14_075_000);
+        Assert.True(await Until(() => br.Status() is { RadioError: null, RadioHz: 14_075_000 }, 2000), string.Join("\n", br.Status().Log));
     }
 
     [Fact]

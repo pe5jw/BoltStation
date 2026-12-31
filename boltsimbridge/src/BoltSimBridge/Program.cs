@@ -64,6 +64,27 @@ app.MapPost("/api/config", (BridgeConfig c) =>
     store.Save(c);
     return Results.Ok(new { error = (string?)null });
 });
+app.MapGet("/api/rtl", async (CancellationToken ct) =>
+{
+    if (bridge.UsesStick) return new { error = (string?)"De stick is in gebruik. Druk op Stop om opnieuw te zoeken.", sticks = new List<RtlStick>() };
+    try { return new { error = (string?)null, sticks = await RtlProcess.ListAsync(ct) }; }
+    catch (IOException ex) { return new { error = (string?)ex.Message, sticks = new List<RtlStick>() }; }
+});
+// Direct werkzaam, zonder opnieuw te starten
+app.MapPost("/api/gain", (GainChange g) =>
+{
+    var c = store.Current with { RxGainDb = g.RxGainDb };
+    if (c.Validate() is { } e) return Results.BadRequest(new { error = e });
+    bridge.SetRxGain(g.RxGainDb);
+    if (g.Save) store.Save(c);
+    return Results.Ok(new { error = (string?)null });
+});
+app.MapPost("/api/calibrate", () =>
+{
+    var (cal, error) = bridge.Calibrate();
+    if (cal is { } db) store.Save(store.Current with { Level = "vast", RxCalDb = db });
+    return new { error, calDb = cal };
+});
 app.MapPost("/api/start", async () => new { error = await bridge.StartAsync(store.Current) });
 app.MapPost("/api/stop", async () => { await bridge.StopAsync(); return new { error = (string?)null }; });
 
@@ -96,3 +117,5 @@ static string[] Ports()
     var byId = Directory.Exists("/dev/serial/by-id") ? Directory.GetFiles("/dev/serial/by-id") : [];
     return [.. byId, .. Directory.GetFiles("/dev", "ttyUSB*"), .. Directory.GetFiles("/dev", "ttyACM*")];
 }
+
+internal sealed record GainChange(double RxGainDb, bool Save);

@@ -21,7 +21,12 @@ public sealed record BridgeConfig
     public string AudioOut { get; init; } = "";
     /// <summary>Adres van BoltTRXsim, voor de keuze "BoltTRXsim (netwerk)" bij in- en uitgang.</summary>
     public string AudioNet { get; init; } = "127.0.0.1:4710";
-    public string RtlAddress { get; init; } = "127.0.0.1:1234";
+    /// <summary>Adres van rtl_tcp of BoltTRXsim in het netwerk; leeg = een RTL-SDR in deze pc.</summary>
+    public string RtlAddress { get; init; } = "";
+    /// <summary>Serienummer van de stick, of "#n"; leeg = de eerste.</summary>
+    public string RtlStick { get; init; } = "";
+    /// <summary>Afwijking van het kristal in de stick, in delen per miljoen.</summary>
+    public int RtlPpm { get; init; }
     /// <summary>Middenfrequentie waar de RTL-SDR op zit; 0 = hij hangt aan de antenne en ontvangt de frequentie zelf. Bij usbif: de IF in het geluid.</summary>
     public long IfHz { get; init; } = 68_330_000;
     /// <summary>Breedte van de IF via de geluidskaart (usbif); alles daarbuiten wordt weggefilterd.</summary>
@@ -32,6 +37,11 @@ public sealed record BridgeConfig
     public int IfShiftLsb { get; init; }
     /// <summary>Versterking van de RTL-SDR in dB, 0 = automatisch.</summary>
     public double RtlGainDb { get; init; }
+    /// <summary>Signaalsterkte: volg = de S-meter van de radio volgen, vast = de ijking <see cref="RxCalDb"/>.</summary>
+    public string Level { get; init; } = "volg";
+    /// <summary>Vaste ijking in dB, gezet met de knop "Gelijkzetten met de radio".</summary>
+    public double RxCalDb { get; init; }
+    /// <summary>Inkomende signalen versterken of verzwakken; werkt direct en schuift ook de S-meter.</summary>
     public double RxGainDb { get; init; }
     public double TxGainDb { get; init; } = -6;
     public bool TxAllowed { get; init; }
@@ -40,6 +50,8 @@ public sealed record BridgeConfig
     /// <summary>Mode en VFO uitwisselen: met BoltStation op deze pc, of via TCI met het programma dat verbonden is.</summary>
     public bool Link { get; init; } = true;
     public int TciPort { get; init; } = 40001;
+    /// <summary>CAT-poort (rigctl) van het SDR-programma, zoals bij SparkSDR; 0 = niet gebruiken.</summary>
+    public int CatPort { get; init; }
     public int BoltStationPort { get; init; } = 4040;
     /// <summary>PKTUSB en PKTLSB in plaats van USB en LSB.</summary>
     public bool DataMode { get; init; }
@@ -52,11 +64,15 @@ public sealed record BridgeConfig
         : RigctldPort is < 1024 or > 65535 ? "Ongeldige poort voor rigctld."
         : BoltStationPort is < 1 or > 65535 ? "Ongeldige poort voor BoltStation."
         : TciPort is < 1 or > 65535 ? "Ongeldige poort voor TCI."
+        : CatPort is < 0 or > 65535 ? "Ongeldige CAT-poort van het SDR-programma."
+        : CatPort > 0 && CatPort == RigctldPort ? $"Poort {RigctldPort} gebruikt BoltSimBridge zelf. Vul de CAT-poort van het SDR-programma in."
         : Ptt is not ("cat" or "rts" or "dtr") ? "Onbekende PTT-soort."
         : RxSource is not ("audio" or "test" or "rtl" or "usbif") ? "Onbekende ontvangstbron."
+        : Level is not ("volg" or "vast") ? "Onbekende keuze voor de signaalsterkte."
+        : !double.IsFinite(RxCalDb) || Math.Abs(RxCalDb) > 100 ? "IJking: -100 tot 100 dB."
         : MaxTxSeconds is < 5 or > 3600 ? "Maximale zendtijd: 5 tot 3600 seconden."
         : !double.IsFinite(RxGainDb) || Math.Abs(RxGainDb) > 60 || !double.IsFinite(TxGainDb) || Math.Abs(TxGainDb) > 60 ? "Versterking: -60 tot 60 dB."
-        : RxSource == "rtl" && RtlAddress.Length == 0 ? "Vul het adres van rtl_tcp in."
+        : Math.Abs((long)RtlPpm) > 200 ? "Afwijking van de RTL-SDR: -200 tot 200 ppm."
         : RxSource == "usbif" && (IfHz is < 9_000 or > 15_000) ? "Middenfrequentie via USB: 9000 tot 15 000 Hz (bij Icom 12 000)."
         : UsbIfWidthHz is < 500 or > 18_000 ? "Breedte van de IF via USB: 500 tot 18 000 Hz."
         : RxSource == "rtl" && IfHz != 0 && (IfHz is < 100_000 or > 1_700_000_000) ? "Middenfrequentie: 0,1 tot 1700 MHz, of 0 voor de antenne."

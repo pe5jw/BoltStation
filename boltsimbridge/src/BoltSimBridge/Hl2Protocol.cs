@@ -10,6 +10,9 @@ public sealed class Hl2Commands
     public int Receivers = 1;
     public bool Mox;
     public long TxHz;
+    /// <summary>Voorversterking (-12 tot +48 dB). Het programma telt die van de S-meter af, dus het signaal moet ermee veranderen.</summary>
+    public int LnaDb = DefaultLnaDb;
+    public const int DefaultLnaDb = 19;
     public readonly long[] RxHz = new long[Hl2Protocol.MaxReceivers];
     /// <summary>Antwoord dat het programma met het RQST-bit vroeg (C0..C4), of null.</summary>
     public byte[]? PendingAck;
@@ -66,6 +69,9 @@ public static class Hl2Protocol
                     c.Receivers = Math.Clamp((int)((data >> 3) & 0x0F) + 1, 1, MaxReceivers);
                     break;
                 case 0x01: c.TxHz = data; break;
+                case 0x0A: // bit 6: versterking zoals de HL2; anders de stapverzwakker van de Hermes, aan met bit 5
+                    c.LnaDb = (u[7] & 0x40) != 0 ? (u[7] & 0x3F) - 12 : Hl2Commands.DefaultLnaDb - ((u[7] & 0x20) != 0 ? u[7] & 0x1F : 0);
+                    break;
                 case >= 0x02 and <= 0x08: c.RxHz[addr - 0x02] = data; break;
                 case >= 0x12 and <= 0x16: c.RxHz[addr - 0x12 + 7] = data; break;
             }

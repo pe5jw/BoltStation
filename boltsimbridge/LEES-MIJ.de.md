@@ -43,7 +43,9 @@ oder das Seitenband wechseln. Auch Split und CTUN funktionieren. **Mode en VFO**
 
 - **BoltStation auf demselben PC:** geht von selbst.
 - **BoltStation auf einem anderen PC oder ein anderes Programm:** über TCI, siehe unten.
-- **Programm ohne TCI:** Die Frequenz geht vom Programm an das Funkgerät, aber USB oder LSB stellst du selbst am Gerät ein, und der
+- **SparkSDR oder ein anderes Programm mit CAT-Port (rigctl):** Schalte in SparkSDR in den Einstellungen des Empfängers CAT ein. SparkSDR zeigt dann
+  die Portnummer; trage sie bei **CAT-poort van het SDR-programma** (CAT-Port des SDR-Programms) ein. Mit SparkSDR selbst noch nicht getestet.
+- **Programm ohne TCI oder CAT-Port:** Die Frequenz geht vom Programm an das Funkgerät, aber USB oder LSB stellst du selbst am Gerät ein, und der
   Knopf des Geräts wird nicht zurückgemeldet. Das Gerät folgt dem VFO, auch wenn dieser nicht in der Mitte des Spektrums steht.
   Bei Split innerhalb des sichtbaren Spektrums schalte **Zonder koppeling: radio volgt de VFO** (ohne Kopplung: Gerät folgt dem VFO) aus.
 
@@ -67,6 +69,19 @@ hat Zugang. Öffne diese Ports nie zum Internet.
 Wähle einen Hermes-Lite 2 mit der Adresse `127.0.0.1` oder der Adresse des PCs mit dem Funkgerät. Es kann nur ein Programm
 gleichzeitig verbunden sein. Nur Quisk ist getestet, ohne TCI; in Quisk muss **IP change** (`rx_udp_ip`) leer sein.
 
+## S-Meter und Signalstärke
+
+Das S-Meter und das Spektrum in BoltStation zeigen die Stärke, die das Funkgerät selbst anzeigt. Bei **Signaalsterkte** (Signalstärke) wählst du wie:
+
+- **S-meter van de radio volgen** (S-Meter des Geräts folgen, Standard): BoltSimBridge liest das S-Meter über CAT und passt den Pegel selbst an. Das ist
+  die beste Wahl beim Empfang über Audio, denn die AGC des Geräts macht alles gleich laut.
+- **Vaste ijking** (feste Kalibrierung): Stimme auf ein konstantes Signal ab und klicke auf **Gelijkzetten met de radio** (an das Gerät angleichen). Das ist beim
+  Empfang auf der ZF ruhiger und nötig, wenn das Gerät kein S-Meter über CAT liefert (trage die Kalibrierung dann selbst ein). Stelle die Verstärkung des RTL-SDR dann nicht auf automatisch.
+
+Mit dem Regler **Inkomende signalen versterken of verzwakken** (ankommende Signale verstärken oder abschwächen) änderst du den Pegel beim Hören, von -40 bis
++40 dB. S-Meter und Spektrum in BoltStation gehen mit. Der Abschwächer in BoltStation selbst lässt das S-Meter gleich, wie bei einem echten HL2. Die Genauigkeit
+hängt vom S-Meter des Geräts ab; oft weicht es einige dB ab.
+
 ## Empfang auf der Zwischenfrequenz (ZF)
 
 Empfängst du die Zwischenfrequenz statt Audio, dann kommen Filter, AGC und NR von BoltStation. Gesendet wird weiterhin über Audio.
@@ -82,11 +97,34 @@ Stelle **Breedte van de IF** (Breite der ZF) bei Bedarf selbst ein.
 
 **FT-897, FT-950 und andere Geräte, mit einem RTL-SDR**
 
-1. Schließe den RTL-SDR an die erste ZF des Geräts an (über einen Puffer oder einen kleinen Kondensator) und starte `rtl_tcp`.
+1. Schließe den RTL-SDR an die erste ZF des Geräts an (über einen Puffer oder einen kleinen Kondensator).
 2. Wähle bei **Ontvangst van** **IF via RTL-SDR** und bei **Voorinstelling** (Voreinstellung) dein Gerät: 68,33 MHz für das FT-897,
    69,45 MHz für das FT-950. Bei anderen Geräten trägst du die erste ZF selbst ein.
 
 Die Breite hängt vom Abgriff ab: vor dem Roofingfilter siehst du einen breiten Bereich, dahinter etwa so viel, wie das Filter durchlässt.
+
+**Treiber für den RTL-SDR.** Das Programm `rtl_tcp` ist im Paket und BoltSimBridge startet es selbst. Einmal nötig:
+
+- **Windows:** Hole [Zadig](https://zadig.akeo.ie/), stecke den Stick ein und schalte in Zadig **Options > List All Devices** ein. Wähle
+  **Bulk-In, Interface (Interface 0)** (manchmal **RTL2838UHIDIR**), wähle rechts **WinUSB** und klicke auf **Replace Driver**. Wähle nicht versehentlich ein anderes Gerät.
+- **Linux:** Kopiere im Ordner von BoltSimBridge die Rechte und stecke den Stick neu ein:
+  `sudo cp rtl-sdr/rtl-sdr.rules /etc/udev/rules.d/ && sudo udevadm control --reload`. Der TV-Treiber von Linux macht von selbst Platz.
+  Bei einer Meldung über libusb: `sudo apt install libusb-1.0-0`.
+
+Klicke danach auf **Sticks zoeken** (Sticks suchen). Bei mehreren Sticks wählst du einen aus. **Afwijking van de stick (ppm)** (Abweichung des Sticks) gleicht den Fehler des
+Quarzes aus: Auf 69 MHz ist 1 ppm 69 Hz. Schließe andere SDR-Programme, die den Stick benutzen. Steckt der Stick in einem anderen PC, starte dort `rtl_tcp -a 0.0.0.0` und
+wähle **BoltTRXsim, of rtl_tcp in het netwerk** (BoltTRXsim oder rtl_tcp im Netzwerk).
+
+**Steht das Rauschen in BoltStation hoch im Bild?** Die ZF ist schmal, und außerhalb davon ist das Spektrum leer. **Auto** und **folgen** im Spektrummenü
+von BoltStation legen den Boden dann auf diesen leeren Teil, und die ZF steigt als hoher Block auf. Schalte **folgen** aus und stelle **Boden** selbst ein, auf etwa -120 dB.
+Das S-Meter stimmt auch ohne diese Änderung.
+
+**Siehst du ein abgeschnittenes oder seltsames Spektrum?** Dann liefert das Gerät wahrscheinlich Audio, während BoltSimBridge ZF erwartet, oder umgekehrt. Zusammen gehören:
+
+| Gerät (USB-Ausgang) | BoltSimBridge, Ontvangst van (Empfang von) |
+|---|---|
+| Audio (**AF**) | **Geluidskaart** (Soundkarte) |
+| ZF (in BoltTRXsim: **USB geeft IF in plaats van audio** ein) | **IF via USB-geluidskaart (IC-7300)** |
 
 **Stimmt das Spektrum nicht?** Erscheint USB, wo LSB sein sollte, schalte **Spectrum staat gespiegeld** (Spektrum gespiegelt) um; am echten
 Gerät ist das noch nicht nachgemessen. Liegen Signale neben ihrer Frequenz, trage die **Correctie** (Korrektur) ein. Sie kann je Seitenband verschieden sein.

@@ -16,6 +16,7 @@ It does not transmit anything. The screens are in Dutch only.
    - **Zenden toestaan** (allow transmitting): on.
 3. To test the intermediate frequency (IF):
    - FT-897 and FT-950: set **Ontvangst van** to **IF via RTL-SDR** and pick the same radio under **Voorinstelling**.
+     Set **Waar zit de RTL-SDR?** (where is the RTL-SDR?) to **BoltTRXsim, of rtl_tcp in het netwerk**.
    - IC-7300: switch on **USB geeft IF in plaats van audio** (USB delivers IF instead of audio) in BoltTRXsim, and set **Ontvangst van** to **IF via USB-geluidskaart (IC-7300)**.
 4. Click **Opslaan** (save) and **Start**, and connect BoltStation to `127.0.0.1`.
 
@@ -29,6 +30,11 @@ The signals repeat every 100 kHz on every band, also outside the amateur bands:
 | x25 kHz | CW, 20 words per minute |
 | x50 kHz | speech-like SSB (LSB below 10 MHz, USB above) |
 | x75 kHz | RTTY, 170 Hz |
+
+The signals have five strengths, from S5 to S9+10, with band noise at S5. Under **Niveaus** (levels) you see the S-meter and set:
+
+- **Uitgangsniveau** (output level): how strong audio and IF go to BoltSimBridge. The S-meter does not change, so this tests the calibration.
+- **Sterkte van de signalen uit de ether** (strength of the signals on the air): all stations stronger or weaker. The S-meter follows.
 
 **Zender** (transmitter) shows the level and the strongest tone of what you transmit, and lets you play back the last transmission.
 **Storingen** (faults) makes CAT go silent, refuses PTT or shifts the IF.
@@ -46,8 +52,8 @@ mirroring in BoltSimBridge.
 
 ## Limits
 
-- Only the CAT commands Hamlib uses for frequency, mode, VFO, split and PTT. The S-meter is fixed.
-- FM gives noise only. Filter width, AGC and power are not simulated.
+- Only the CAT commands Hamlib uses for frequency, mode, VFO, split, PTT and S-meter.
+- FM gives noise only. Filter width and transmit power are not simulated.
 - A test with BoltTRXsim does not replace a test with the real radio: cables, RF pickup and timing are not covered.
 
 ## Options

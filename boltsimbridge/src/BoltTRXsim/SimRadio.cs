@@ -54,6 +54,48 @@ public sealed class SimRadio
             return null;
         }
     }
+    /// <summary>Sterkte van de signalen uit de ether (niet de ruis) in dB: de S-meter gaat mee.</summary>
+    public int SignalDb { get; set; }
+    /// <summary>Uitgangsniveau van audio en IF in dB: de S-meter gaat niet mee.</summary>
+    public int OutputDb { get; set; }
+
+    private Ether? _ether;
+    private double _s = Ether.NoiseDbm, _sAt;
+    public void Connect(Ether e) => _ether = e;
+
+    /// <summary>Wat er door het filter van de radio komt.</summary>
+    public (double Low, double High) Passband
+    {
+        get
+        {
+            // SSB en RTTY: 200-2800 Hz in de eigen zijband. CW: de getoonde frequentie klinkt als 700 Hz.
+            double f = Freq, shift = Mode is "CW" or "CWR" ? 700 : 0;
+            int side = Side;
+            return side == 0 ? (f - 4000, f + 4000) : side > 0 ? (f + 200 - shift, f + 2800 - shift) : (f - 2800 + shift, f - 200 + shift);
+        }
+    }
+
+    /// <summary>De S-meter in dBm: snel omhoog, langzaam terug.</summary>
+    public double SMeterDbm
+    {
+        get
+        {
+            if (_ether is null || Ptt) return -127;
+            var (low, high) = Passband;
+            int signal = SignalDb;
+            lock (_lock)
+            {
+                double now = _ether.Now;
+                for (_sAt = Math.Max(_sAt, now - 1); _sAt < now; _sAt += 0.02)
+                {
+                    double p = Ether.PowerDbm(low, high, _sAt, signal);
+                    _s = p > _s ? _s + (p - _s) * 0.5 : Math.Max(p, _s - 0.8); // terug met 40 dB per seconde
+                }
+                return _s;
+            }
+        }
+    }
+
     public int TotSeconds { get; set; } = 180;
 
     public long Freq { get { lock (_lock) return _onB ? _b : _a; } }

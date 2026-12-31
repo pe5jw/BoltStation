@@ -20,7 +20,7 @@ public sealed class Hl2Server : IDisposable
     private readonly Hl2Commands _cmd = new();
     private readonly List<Complex> _txIq = new(256);
     private volatile bool _stop;
-    private IPEndPoint? _client;
+    private IPEndPoint? _client, _sender;
     private long _lastPacket;
     private static readonly Lock OwnLock = new();
     private static HashSet<IPAddress> _own = [];
@@ -61,6 +61,8 @@ public sealed class Hl2Server : IDisposable
     public long TxHz { get { lock (_lock) return Alive() ? _cmd.TxHz : 0; } }
     public int SampleRate { get { lock (_lock) return _cmd.SampleRate; } }
     public int Receivers { get { lock (_lock) return _cmd.Receivers; } }
+
+    private double Lna => Math.Pow(10, (_cmd.LnaDb - Hl2Commands.DefaultLnaDb) / 20.0);
 
     private bool Alive() => _client is not null && Environment.TickCount64 - _lastPacket < LinkTimeout.TotalMilliseconds;
 
@@ -106,6 +108,8 @@ public sealed class Hl2Server : IDisposable
             }
             // Instellingen komen vaak al vóór het startcommando; pas na start telt het als verbinding
             if (_client is not null && !mine && Alive()) return;
+            // Een ander programma begint met de gewone voorversterking, niet met die van het vorige
+            if (Hl2Protocol.IsData(p) && !ep.Equals(_sender)) { _sender = new IPEndPoint(ep.Address, ep.Port); _cmd.LnaDb = Hl2Commands.DefaultLnaDb; }
             _txIq.Clear();
             if (!Hl2Protocol.ParseData(p, _cmd, _txIq)) return;
             if (!mine) { _cmd.Mox = false; return; }
@@ -126,7 +130,8 @@ public sealed class Hl2Server : IDisposable
             if (!Alive()) { _pending.Clear(); return; }
             int factor = _cmd.SampleRate / 48_000;
             if (_up.Factor != factor) { _up = new Upsampler(factor); _pending.Clear(); }
-            foreach (var x in iq) _up.Next(x, _pending);
+            double lna = Lna;
+            foreach (var x in iq) _up.Next(x * lna, _pending);
 
             foreach (var w in _wide) w.Clear(); // resten van voor de RTL-SDR wegviel
             int rx = _cmd.Receivers, per = Hl2Protocol.SamplesPerPacket(rx), used = 0;
@@ -170,6 +175,7 @@ public sealed class Hl2Server : IDisposable
                 _ddc = [.. Enumerable.Range(0, rx).Select(_ => new Ddc(rate))];
                 _wide = [.. Enumerable.Range(0, rx).Select(_ => new List<Complex>())];
             }
+            gain *= Lna;
             for (int r = 0; r < rx; r++)
             {
                 double hz = _cmd.RxHz[r] > 0 ? place(_cmd.RxHz[r]) : double.NaN;

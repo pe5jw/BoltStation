@@ -16,6 +16,7 @@ Es sendet nichts aus. Die Oberfläche gibt es nur auf Niederländisch.
    - **Zenden toestaan** (Senden erlauben): ein.
 3. Um die Zwischenfrequenz (ZF) zu testen:
    - FT-897 und FT-950: Wähle bei **Ontvangst van** **IF via RTL-SDR** und bei **Voorinstelling** dasselbe Gerät.
+     Wähle bei **Waar zit de RTL-SDR?** (Wo steckt der RTL-SDR?) **BoltTRXsim, of rtl_tcp in het netwerk**.
    - IC-7300: Schalte in BoltTRXsim **USB geeft IF in plaats van audio** (USB liefert ZF statt Audio) ein und wähle bei **Ontvangst van** **IF via USB-geluidskaart (IC-7300)**.
 4. Klicke auf **Opslaan** (Speichern) und **Start** und verbinde BoltStation mit `127.0.0.1`.
 
@@ -29,6 +30,11 @@ Die Signale wiederholen sich auf jedem Band alle 100 kHz, auch außerhalb der Am
 | x25 kHz | CW, 20 Wörter pro Minute |
 | x50 kHz | sprachähnliches SSB (LSB unter 10 MHz, sonst USB) |
 | x75 kHz | RTTY, 170 Hz |
+
+Die Signale haben fünf Stärken, von S5 bis S9+10, mit Bandrauschen bei S5. Unter **Niveaus** (Pegel) siehst du das S-Meter und stellst ein:
+
+- **Uitgangsniveau** (Ausgangspegel): wie stark Audio und ZF zu BoltSimBridge gehen. Das S-Meter ändert sich nicht, so testest du die Kalibrierung.
+- **Sterkte van de signalen uit de ether** (Stärke der Signale aus dem Äther): alle Stationen stärker oder schwächer. Das S-Meter geht mit.
 
 Bei **Zender** (Sender) siehst du Pegel und stärksten Ton deiner Aussendung und kannst die letzte Sendung anhören.
 Mit **Storingen** (Störungen) fällt CAT aus, wird PTT verweigert oder verschiebt sich die ZF.
@@ -46,8 +52,8 @@ gespeichert. Trage in BoltSimBridge dieselbe Frequenz und Spiegelung ein.
 
 ## Grenzen
 
-- Nur die CAT-Befehle, die Hamlib für Frequenz, Betriebsart, VFO, Split und PTT benutzt. Das S-Meter steht fest.
-- FM liefert nur Rauschen. Filterbreite, AGC und Leistung werden nicht nachgebildet.
+- Nur die CAT-Befehle, die Hamlib für Frequenz, Betriebsart, VFO, Split, PTT und S-Meter benutzt.
+- FM liefert nur Rauschen. Filterbreite und Sendeleistung werden nicht nachgebildet.
 - Ein Test mit BoltTRXsim ersetzt keinen Test mit dem echten Gerät: Kabel, Einstrahlung und Timing bleiben außen vor.
 
 ## Optionen

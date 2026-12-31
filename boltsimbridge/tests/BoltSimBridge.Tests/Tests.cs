@@ -167,6 +167,30 @@ public class Tests
         }
     }
 
+    /// <summary>Wisselen van SDR-programma: de versterking van het vorige programma mag niet blijven hangen.</summary>
+    [Fact]
+    public void Voorversterking_PerProgramma()
+    {
+        using var srv = new Hl2Server(false);
+        double Db(FakeSdr s, uint? lna)
+        {
+            s.Send(2, 7_100_000); s.Command(1); s.Send(2, 7_100_000);
+            if (lna is { } v) s.Send(0x0A, v);
+            Thread.Sleep(100);
+            var x = new Complex[480]; Array.Fill(x, 0.01);
+            for (int i = 0; i < 4; i++) srv.PushRx(x, 7_100_000);
+            var y = s.Iq(1000, 1, 0);
+            s.Command(0); Thread.Sleep(50);
+            return Level(y.Skip(500).ToList(), 0, 48_000);
+        }
+        using var a = new FakeSdr(); using var b = new FakeSdr(); using var c = new FakeSdr();
+        Assert.Equal(-20, Db(a, 0x40 | 51), 0.5); // HL2-stand, +39 dB
+        Assert.Equal(-40, Db(b, null), 0.5);      // stuurt niets
+        Assert.Equal(-60, Db(c, 0x20 | 20), 0.5); // verzwakker van de Hermes, 20 dB
+        using var d = new FakeSdr();
+        Assert.Equal(-40, Db(d, 20), 0.5);        // verzwakker uit
+    }
+
     [Fact]
     public void I2cVraag_KrijgtFout()
     {

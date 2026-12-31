@@ -43,7 +43,9 @@ itself. Split and CTUN work too. **Mode en VFO** on the page shows whether the l
 
 - **BoltStation on the same PC:** works by itself.
 - **BoltStation on another PC, or another program:** through TCI, see below.
-- **Program without TCI:** the frequency goes from the program to the radio, but you set USB or LSB on the radio yourself and
+- **SparkSDR, or another program with a CAT port (rigctl):** switch on CAT in the receiver settings of SparkSDR. SparkSDR then shows the port
+  number; enter it at **CAT-poort van het SDR-programma** (CAT port of the SDR program). Not yet tested with SparkSDR itself.
+- **Program without TCI or a CAT port:** the frequency goes from the program to the radio, but you set USB or LSB on the radio yourself and
   the radio's knob is not reported back. The radio follows the VFO, even when that is not in the centre of the spectrum. If you
   work split within the visible spectrum, untick **Zonder koppeling: radio volgt de VFO** (without link: radio follows the VFO).
 
@@ -67,6 +69,19 @@ network has access. Never open these ports to the internet.
 Choose a Hermes-Lite 2 at address `127.0.0.1`, or at the address of the PC with the radio. One program can be connected at a
 time. Only Quisk has been tested, without TCI; in Quisk, **IP change** (`rx_udp_ip`) must be empty.
 
+## S-meter and signal strength
+
+The S-meter and the spectrum in BoltStation show the strength the radio itself reports. Choose how under **Signaalsterkte** (signal strength):
+
+- **S-meter van de radio volgen** (follow the radio's S-meter, default): BoltSimBridge reads the S-meter through CAT and adjusts the level by itself.
+  This is the best choice when receiving through audio, because the radio's AGC makes everything equally loud.
+- **Vaste ijking** (fixed calibration): tune to a steady signal and click **Gelijkzetten met de radio** (match the radio). This is steadier when
+  receiving on the IF, and needed if the radio has no S-meter through CAT (then enter the calibration yourself). Do not leave the RTL-SDR gain on automatic in that case.
+
+The slider **Inkomende signalen versterken of verzwakken** (amplify or attenuate incoming signals) changes the level while listening, from -40 to +40 dB.
+The S-meter and spectrum in BoltStation move along. The attenuator in BoltStation itself leaves the S-meter unchanged, as with a real HL2. The accuracy depends
+on the radio's S-meter, which is often a few dB off.
+
 ## Receiving on the intermediate frequency (IF)
 
 If you receive the intermediate frequency instead of audio, filter, AGC and NR come from BoltStation. Transmitting still uses
@@ -82,11 +97,34 @@ Adjust **Breedte van de IF** (width of the IF) yourself if needed.
 
 **FT-897, FT-950 and other radios, with an RTL-SDR**
 
-1. Connect the RTL-SDR to the first IF of the radio (through a buffer or a small capacitor) and start `rtl_tcp`.
+1. Connect the RTL-SDR to the first IF of the radio (through a buffer or a small capacitor).
 2. Set **Ontvangst van** to **IF via RTL-SDR** and pick your radio under **Voorinstelling** (preset): 68.33 MHz for the FT-897,
    69.45 MHz for the FT-950. For another radio enter the first IF yourself.
 
 The width depends on the tap point: before the roofing filter you see a wide range, after it about as much as the filter passes.
+
+**Driver for the RTL-SDR.** The program `rtl_tcp` is in the package and BoltSimBridge starts it by itself. Needed once:
+
+- **Windows:** get [Zadig](https://zadig.akeo.ie/), plug in the stick and turn on **Options > List All Devices** in Zadig. Choose
+  **Bulk-In, Interface (Interface 0)** (sometimes **RTL2838UHIDIR**), choose **WinUSB** on the right and click **Replace Driver**. Take care not to pick another device.
+- **Linux:** in the BoltSimBridge folder, copy the permissions and plug the stick in again:
+  `sudo cp rtl-sdr/rtl-sdr.rules /etc/udev/rules.d/ && sudo udevadm control --reload`. The Linux TV driver moves aside by itself.
+  If you get a message about libusb: `sudo apt install libusb-1.0-0`.
+
+Then click **Sticks zoeken** (find sticks). With more than one stick, pick one. **Afwijking van de stick (ppm)** (stick deviation) removes the crystal error: at
+69 MHz, 1 ppm is 69 Hz. Close other SDR programs that use the stick. If the stick is in another PC, start `rtl_tcp -a 0.0.0.0` there and
+choose **BoltTRXsim, of rtl_tcp in het netwerk** (BoltTRXsim, or rtl_tcp on the network).
+
+**Is the noise high on the screen in BoltStation?** The IF is narrow and the spectrum outside it is empty. **Auto** and **follow** in BoltStation's
+spectrum menu then put the floor at that empty part, and the IF rises as a high block. Switch **follow** off and set **floor** yourself, to about -120 dB.
+The S-meter is right without this change too.
+
+**Do you see a cut-off or strange spectrum?** Then the radio probably delivers audio while BoltSimBridge expects IF, or the other way round. These belong together:
+
+| Radio (USB output) | BoltSimBridge, Ontvangst van (receive from) |
+|---|---|
+| audio (**AF**) | **Geluidskaart** (sound card) |
+| IF (in BoltTRXsim: **USB geeft IF in plaats van audio** on) | **IF via USB-geluidskaart (IC-7300)** |
 
 **Spectrum not right?** If USB appears where LSB should be, toggle **Spectrum staat gespiegeld** (spectrum is mirrored); this has not been
 measured on a real radio yet. If signals are off frequency, fill in the **Correctie** (correction). It can differ per sideband.
