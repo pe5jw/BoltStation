@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- CAT-kern uit pe5jw/BoltCatControl (src/BoltCat.Core). Afwijkingen: mode en PTT mogen
+       onleesbaar zijn, SetPttAsync geeft terug of het lukte. -->
+</Project>

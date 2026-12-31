@@ -33,6 +33,8 @@ BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. 
 - [BoltStation](docs/handleiding/boltstation.md): van eerste start tot webtoegang
 - [Contesten met Not1MM-plus en Renfield-plus](docs/handleiding/contest.md): alleen of met een team
 - [BoltCluster](contest/boltcluster/LEES-MIJ.md): DX-spots filteren
+- [BoltSimBridge](boltsimbridge/LEES-MIJ.md): een andere radio dan de HL2 gebruiken, via Hamlib en geluidskaart (eerste versie)
+- [BoltTRXsim](boltsimbridge/BoltTRXsim.md): een FT-897, FT-950 of IC-7300 nabootsen om BoltSimBridge te testen
 - [Alle handleidingen](docs/handleiding/README.md)
 
 ## Schermen
@@ -257,6 +259,7 @@ BoltStation/
 │   └── src-tauri/     native shell (Rust): vensters, tray, engine starten/stoppen
 ├── engine-patches/    kleine aanpassingen op de engine (GPL-2.0-or-later)
 ├── engine.lock        geteste engine-versie
+├── boltsimbridge/     BoltSimBridge: andere radio's via Hamlib als nagebootste HL2 (.NET, MIT)
 ├── contest/           BoltContestSuite: losse programma's naast BoltStation
 │   ├── not1mm/        Not1MM-plus: Not1MM aangepast voor BoltStation (patches, GPL-3)
 │   ├── renfield/      Renfield-plus: Renfield aangepast voor BoltStation (patches + plus/, GPL-3)

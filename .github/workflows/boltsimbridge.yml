@@ -1,0 +1,109 @@
+# BoltSimBridge (andere radio's via Hamlib, als nagebootste Hermes-Lite 2): tests en een gebouwd pakket
+# voor Windows en Linux. De pakketten zijn artifacts van deze run, geen release.
+name: boltsimbridge
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [boltsimbridge/**, .github/workflows/boltsimbridge.yml]
+  pull_request:
+    paths: [boltsimbridge/**, .github/workflows/boltsimbridge.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64 }
+          - { os: ubuntu-22.04, rid: linux-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: boltsimbridge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Hamlib (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q libhamlib-utils
+
+      # Zelfde aanpak als BoltCatControl: de officiële zip van de nieuwste Hamlib-release
+      - name: Hamlib (Windows)
+        if: runner.os == 'Windows'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo Hamlib/Hamlib --pattern 'hamlib-w64-*.zip' --dir dl
+          zip=$(ls dl/hamlib-w64-*.zip | head -1)
+          7z x -odl "$zip" > /dev/null
+          src=$(dirname "$(find dl -name rigctld.exe | head -1)")
+          mkdir -p hamlib/licenses
+          cp "$src/rigctld.exe" "$src"/*.dll hamlib/
+          find "$src/.." -maxdepth 2 \( -iname 'COPYING*' -o -iname 'LICENSE*' \) -exec cp {} hamlib/licenses/ \;
+          test -n "$(ls hamlib/licenses)"
+          basename "$zip" .zip | tee hamlib/VERSIE.txt >> "$GITHUB_STEP_SUMMARY"
+          hamlib/rigctld.exe --version
+          echo "BOLTCAT_RIGCTLD=$(cygpath -w "$PWD/hamlib/rigctld.exe")" >> "$GITHUB_ENV"
+
+      - name: Tests
+        env:
+          BOLTCAT_REQUIRE_RIGCTLD: "1"
+        run: dotnet test tests/BoltSimBridge.Tests --nologo
+
+      - name: Bouwen
+        run: |
+          dotnet publish src/BoltSimBridge -c Release -r ${{ matrix.rid }} --self-contained -o uit/BoltSimBridge --nologo
+          rm -f uit/BoltSimBridge/*.pdb
+          cp LEES-MIJ*.md ../LICENSE uit/BoltSimBridge/
+          p=~/.nuget/packages; l=uit/BoltSimBridge/licenses; mkdir -p "$l"
+          cp $p/hexa.net.miniaudio/*/LICENSE.txt "$l/Hexa.NET.MiniAudio.txt"
+          cp $p/hexagen.runtime/*/LICENSE.txt "$l/HexaGen.Runtime.txt"
+          cp $p/microsoft.netcore.app.runtime.${{ matrix.rid }}/*/LICENSE.TXT "$l/dotnet.txt"
+          cp $p/microsoft.netcore.app.runtime.${{ matrix.rid }}/*/THIRD-PARTY-NOTICES.TXT "$l/dotnet-derden.txt"
+          cp $p/microsoft.aspnetcore.app.runtime.${{ matrix.rid }}/*/THIRD-PARTY-NOTICES.TXT "$l/aspnetcore-derden.txt"
+          if [ -d hamlib ]; then cp -r hamlib uit/BoltSimBridge/; fi
+          t=uit-trx/BoltTRXsim
+          dotnet publish src/BoltTRXsim -c Release -r ${{ matrix.rid }} --self-contained -o $t --nologo
+          rm -f $t/*.pdb
+          cp BoltTRXsim*.md ../LICENSE $t/
+          mkdir -p $t/licenses && cp "$l"/dotnet*.txt "$l"/aspnetcore-derden.txt $t/licenses/
+
+      - name: Starttest van het pakket
+        run: |
+          unset BOLTCAT_RIGCTLD   # het pakket moet zijn eigen Hamlib vinden
+          export BOLTSIMBRIDGE_DATA="$RUNNER_TEMP/bbdata"
+          uit/BoltSimBridge/BoltSimBridge --no-browser > start.log 2>&1 & pid=$!
+          for i in $(seq 30); do curl -sf http://127.0.0.1:4060/api/options > o.json && break; sleep 1; done
+          kill $pid || true
+          cat start.log
+          n=$(jq '.rigs | length' o.json); echo "radio's: $n"; [ "$n" -gt 200 ]
+          uit-trx/BoltTRXsim/BoltTRXsim --no-browser > trx.log 2>&1 & pid=$!
+          for i in $(seq 30); do curl -sf http://127.0.0.1:4061/api/status > t.json && break; sleep 1; done
+          kill $pid || true
+          cat trx.log; jq -e '.models | length == 3' t.json
+
+      - name: Inpakken
+        run: |
+          tar -C uit -czf "BoltSimBridge-${{ matrix.rid }}.tar.gz" BoltSimBridge
+          tar -C uit-trx -czf "BoltTRXsim-${{ matrix.rid }}.tar.gz" BoltTRXsim
+        if: runner.os == 'Linux'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BoltSimBridge-${{ matrix.rid }}
+          path: ${{ runner.os == 'Linux' && format('boltsimbridge/BoltSimBridge-{0}.tar.gz', matrix.rid) || 'boltsimbridge/uit' }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BoltTRXsim-${{ matrix.rid }}
+          path: ${{ runner.os == 'Linux' && format('boltsimbridge/BoltTRXsim-{0}.tar.gz', matrix.rid) || 'boltsimbridge/uit-trx' }}
+          if-no-files-found: error

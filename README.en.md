@@ -35,6 +35,8 @@ The interface is available in English, German and Dutch (**Settings → Appearan
 - [BoltStation](docs/handleiding/boltstation.en.md): from first start to web access
 - [Contesting with Not1MM-plus and Renfield-plus](docs/handleiding/contest.en.md): alone or with a team
 - [BoltCluster](contest/boltcluster/LEES-MIJ.en.md): filtering DX spots
+- [BoltSimBridge](boltsimbridge/LEES-MIJ.en.md): using a radio other than the HL2, through Hamlib and the sound card (first version)
+- [BoltTRXsim](boltsimbridge/BoltTRXsim.en.md): simulates an FT-897, FT-950 or IC-7300 to test BoltSimBridge
 - [All manuals](docs/handleiding/README.en.md)
 
 ## Screens
@@ -259,6 +261,7 @@ BoltStation/
 │   └── src-tauri/     native shell (Rust): windows, tray, starting/stopping the engine
 ├── engine-patches/    small changes to the engine (GPL-2.0-or-later)
 ├── engine.lock        tested engine version
+├── boltsimbridge/     BoltSimBridge: other radios through Hamlib as an emulated HL2 (.NET, MIT)
 ├── contest/           BoltContestSuite: separate programs next to BoltStation
 │   ├── not1mm/        Not1MM-plus: Not1MM adapted for BoltStation (patches, GPL-3)
 │   ├── renfield/      Renfield-plus: Renfield adapted for BoltStation (patches + plus/, GPL-3)
