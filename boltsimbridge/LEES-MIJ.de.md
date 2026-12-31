@@ -43,7 +43,9 @@ oder das Seitenband wechseln. Auch Split und CTUN funktionieren. **Mode en VFO**
 
 - **BoltStation auf demselben PC:** geht von selbst.
 - **BoltStation auf einem anderen PC oder ein anderes Programm:** über TCI, siehe unten.
-- **Programm ohne TCI:** Die Frequenz geht vom Programm an das Funkgerät, aber USB oder LSB stellst du selbst am Gerät ein, und der
+- **SparkSDR oder ein anderes Programm mit CAT-Port (rigctl):** Schalte in SparkSDR in den Einstellungen des Empfängers CAT ein. SparkSDR zeigt dann
+  die Portnummer; trage sie bei **CAT-poort van het SDR-programma** (CAT-Port des SDR-Programms) ein. Mit SparkSDR selbst noch nicht getestet.
+- **Programm ohne TCI oder CAT-Port:** Die Frequenz geht vom Programm an das Funkgerät, aber USB oder LSB stellst du selbst am Gerät ein, und der
   Knopf des Geräts wird nicht zurückgemeldet. Das Gerät folgt dem VFO, auch wenn dieser nicht in der Mitte des Spektrums steht.
   Bei Split innerhalb des sichtbaren Spektrums schalte **Zonder koppeling: radio volgt de VFO** (ohne Kopplung: Gerät folgt dem VFO) aus.
 
@@ -112,6 +114,17 @@ Die Breite hängt vom Abgriff ab: vor dem Roofingfilter siehst du einen breiten 
 Klicke danach auf **Sticks zoeken** (Sticks suchen). Bei mehreren Sticks wählst du einen aus. **Afwijking van de stick (ppm)** (Abweichung des Sticks) gleicht den Fehler des
 Quarzes aus: Auf 69 MHz ist 1 ppm 69 Hz. Schließe andere SDR-Programme, die den Stick benutzen. Steckt der Stick in einem anderen PC, starte dort `rtl_tcp -a 0.0.0.0` und
 wähle **BoltTRXsim, of rtl_tcp in het netwerk** (BoltTRXsim oder rtl_tcp im Netzwerk).
+
+**Steht das Rauschen in BoltStation hoch im Bild?** Die ZF ist schmal, und außerhalb davon ist das Spektrum leer. **Auto** und **folgen** im Spektrummenü
+von BoltStation legen den Boden dann auf diesen leeren Teil, und die ZF steigt als hoher Block auf. Schalte **folgen** aus und stelle **Boden** selbst ein, auf etwa -120 dB.
+Das S-Meter stimmt auch ohne diese Änderung.
+
+**Siehst du ein abgeschnittenes oder seltsames Spektrum?** Dann liefert das Gerät wahrscheinlich Audio, während BoltSimBridge ZF erwartet, oder umgekehrt. Zusammen gehören:
+
+| Gerät (USB-Ausgang) | BoltSimBridge, Ontvangst van (Empfang von) |
+|---|---|
+| Audio (**AF**) | **Geluidskaart** (Soundkarte) |
+| ZF (in BoltTRXsim: **USB geeft IF in plaats van audio** ein) | **IF via USB-geluidskaart (IC-7300)** |
 
 **Stimmt das Spektrum nicht?** Erscheint USB, wo LSB sein sollte, schalte **Spectrum staat gespiegeld** (Spektrum gespiegelt) um; am echten
 Gerät ist das noch nicht nachgemessen. Liegen Signale neben ihrer Frequenz, trage die **Correctie** (Korrektur) ein. Sie kann je Seitenband verschieden sein.

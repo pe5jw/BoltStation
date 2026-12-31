@@ -31,12 +31,13 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
     private RigController? _rig;
     private AudioStream? _in, _out;
     private NetAudio? _net;
+    private RigConnectionSettings? _rigSettings;
     private RtlClient? _rtl;
     private SampleRing _ring = new();
     private CancellationTokenSource? _cts;
     private Task[] _tasks = [];
     private volatile bool _pttOn, _acceptTx, _linked, _viaTci;
-    private volatile TciLink? _tci;
+    private volatile ISdrLink? _tci;     // TCI, of de CAT-poort van het programma
     private volatile string? _txBlocked;
     private volatile string? _wantedMode, _progMode;
     private long _linkTarget;    // VFO van BoltStation bij CTUN, 0 = afstemming van de HL2 volgen
@@ -127,11 +128,12 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
                 _rig.RigctldOutput += Log;
                 var extra = new List<string>();
                 if (cfg.Ptt != "cat") extra.AddRange(["-P", cfg.Ptt.ToUpperInvariant(), "-p", cfg.PttPort.Length > 0 ? cfg.PttPort : cfg.RigPort]);
-                if (!await _rig.ConnectAsync(new RigConnectionSettings
-                    {
-                        Model = cfg.RigModel, SerialPort = cfg.RigPort, Baud = cfg.Baud > 0 ? cfg.Baud : null,
-                        TcpPort = cfg.RigctldPort, ExtraArgs = extra,
-                    }))
+                _rigSettings = new RigConnectionSettings
+                {
+                    Model = cfg.RigModel, SerialPort = cfg.RigPort, Baud = cfg.Baud > 0 ? cfg.Baud : null,
+                    TcpPort = cfg.RigctldPort, ExtraArgs = extra,
+                };
+                if (!await _rig.ConnectAsync(_rigSettings))
                     throw new InvalidOperationException(_rig.State.Error ?? "Radio verbinden mislukt");
 
                 bool sound = cfg.RxSource is "audio" or "usbif", netIn = sound && cfg.AudioIn == NetAudio.Id, netOut = cfg.AudioOut == NetAudio.Id;
@@ -385,9 +387,25 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
         long pttSeen = 0;
         string? modeSent = null;
         bool modeAgreed = false;
+        long badSince = 0, goodSince = Environment.TickCount64, nextRestart = 0;
+        int restarts = 0;
         while (true)
         {
             ct.ThrowIfCancellationRequested();
+            // Was de radio bij het starten uit (of BoltTRXsim nog een andere radio), dan blijft Hamlib soms voorgoed fouten
+            // geven, met af en toe een verzonnen antwoord ertussen. Alleen opnieuw starten helpt.
+            long at = Environment.TickCount64;
+            if (rig.State is { Connected: true, Error: null }) { if (badSince != 0 && at - goodSince > 3000) { badSince = 0; restarts = 0; } }
+            else { goodSince = at; if (badSince == 0) badSince = at; }
+            if (badSince != 0 && at - badSince > 5000 && at > nextRestart && !_pttOn && rig.State.Error is not null)
+            {
+                Log("De radio reageert niet; Hamlib start opnieuw. Staat de radio aan, en klopt het model?");
+                await rig.ConnectAsync(_rigSettings!, ct);
+                nextRestart = Environment.TickCount64 + Math.Min(60, 10 << Math.Min(restarts++, 3)) * 1000;
+                badSince = goodSince = Environment.TickCount64;
+                _commanded = 0; settled = null; modeSent = null;
+                continue;
+            }
             bool mox = hl2.Mox;               // false zodra het programma een seconde niets stuurt
             if (!mox && !_pttOn) { tried = false; _txBlocked = null; }
 
@@ -538,6 +556,8 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
     {
         if (!_cfg.Link) return;
         TciTracker track = new();
+        long alone = Environment.TickCount64;
+        bool told = false;
         try
         {
             while (true)
@@ -550,7 +570,7 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
                     if (ok) await CloseTci();
                     else
                     {
-                        if (_tci is null || !_tci.Address.Equals(client)) { await CloseTci(); track = new(); _tci = new TciLink(client, _cfg.TciPort); }
+                        if (_tci is null || !_tci.Address.Equals(client)) { await CloseTci(); track = new(); _tci = _cfg.CatPort > 0 ? new RigctlLink(client, _cfg.CatPort) : new TciLink(client, _cfg.TciPort); }
                         var (vfo, dds, mode) = _tci.State;
                         // Tijdens zenden staat de ontvangstfrequentie van het programma soms op die van de zender (split)
                         var r = _hl2.Mox && _viaTci ? new(true, Interlocked.Read(ref _linkTarget), Interlocked.Read(ref _linkOffset))
@@ -561,11 +581,18 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
                     }
                 }
                 else await CloseTci();
+                if (client is null || ok) alone = Environment.TickCount64;
+                else if (!told && Environment.TickCount64 - alone > 6000)
+                {
+                    told = true;
+                    Log(_cfg.CatPort > 0 ? $"Geen antwoord op CAT-poort {_cfg.CatPort} van het SDR-programma. Staat CAT daar aan, en klopt de poort?"
+                        : $"Mode en VFO zijn niet gekoppeld: het SDR-programma heeft geen TCI op poort {_cfg.TciPort}. Vul bij SparkSDR de CAT-poort in.");
+                }
                 if (ok != _linked)
                 {
                     _linked = ok;
                     Log(!ok ? "Koppeling met het SDR-programma weg: mode en VFO-knop gaan niet meer mee"
-                        : _viaTci ? $"Mode en VFO gekoppeld via TCI met {_tci!.Address}" : "Mode en VFO gekoppeld met BoltStation");
+                        : _viaTci ? $"Mode en VFO gekoppeld via {_tci!.Name} met {_tci.Address}" : "Mode en VFO gekoppeld met BoltStation");
                 }
                 if (!ok) { _wantedMode = null; Interlocked.Exchange(ref _linkTarget, 0); }
                 await Task.Delay(ok && !_viaTci ? 150 : _tci is not null && _tci.State.Vfo > 0 ? 30 : 500, ct);
