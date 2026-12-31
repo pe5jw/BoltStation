@@ -109,3 +109,21 @@ jobs:
           if ($s.Arguments -ne "--n1mm --monitor 0.0.0.0 8100" -or -not (Test-Path $s.TargetPath)) { throw "snelkoppeling klopt niet" }
           if (Test-Path "$menu\Contest starten.lnk") { throw "Contest starten hoort er niet te zijn" }
           if (Test-Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "Renfield-plus (N1MM).lnk")) { throw "hoort niet op het bureaublad" }
+          # BoltSimBridge en BoltTRXsim: alleen een snelkoppeling als ze er staan
+          if (Test-Path "$menu\BoltSimBridge.lnk") { throw "BoltSimBridge staat er niet, dus geen snelkoppeling" }
+          foreach ($n in "BoltSimBridge", "BoltTRXsim") {
+            New-Item -ItemType Directory -Force "$d\$n" | Out-Null
+            Copy-Item "$env:WINDIR\System32\ping.exe" "$d\$n\$n.exe"
+          }
+          & "$d\renfield-plus\snelkoppelingen.ps1"
+          $desk = [Environment]::GetFolderPath("Desktop")
+          foreach ($n in "BoltSimBridge", "BoltTRXsim") {
+            foreach ($lnk in "$menu\$n.lnk", "$desk\$n.lnk") {
+              if (-not (Test-Path $lnk)) { throw "ontbreekt: $lnk" }
+              $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+              Write-Host "$($s.TargetPath) icoon $($s.IconLocation)"
+              if ((Split-Path -Leaf $s.TargetPath) -ne "$n.exe" -or $s.IconLocation -notlike "*\$n.exe,0") { throw "snelkoppeling klopt niet: $lnk" }
+            }
+          }
+          & "$d\renfield-plus\snelkoppelingen.ps1" -Verwijder
+          if ((Test-Path $menu) -or (Test-Path "$desk\BoltTRXsim.lnk")) { throw "niet alles verwijderd" }

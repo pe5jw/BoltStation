@@ -35,11 +35,12 @@ BoltStation-Ordner erstellt dann die Verknüpfungen, mit den Pfaden, wo alles st
   bekommt sie von selbst).
   Startmenü-Ordner *BoltContestSuite* und der Desktop.
 - **Linux:** `./snelkoppelingen.sh` in einem dieser Ordner (oder `--dir ORDNER`). Menüeinträge und der Desktop,
-  nur in deinem eigenen Profil. Renfield-plus öffnet sich in einem Terminalfenster.
+  nur in deinem eigenen Profil. Renfield-plus, BoltSimBridge und BoltTRXsim öffnen sich in einem Terminalfenster.
 
 Du bekommst BoltStation, Not1MM-plus, Renfield-plus, BoltCluster und **Contest starten**: Das startet BoltStation,
 wartet, bis die Engine lauscht, und startet dann BoltCluster und Not1MM-plus. Was schon läuft, wird übersprungen.
 Im Menü steht auch **Renfield-plus (N1MM)**: der Contest-Monitor für ein N1MM-Logger+-Netzwerk.
+Sind BoltSimBridge und BoltTRXsim auch da, bekommen sie eine eigene Verknüpfung.
 `-GeenBureaublad` / `--geen-bureaublad`: nur das Menü, kein Desktop. `-Verwijder` / `--verwijder`: alles wieder entfernen.
 
 ## Not1MM mit BoltStation

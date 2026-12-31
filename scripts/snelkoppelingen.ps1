@@ -9,6 +9,8 @@
 #   not1mm\not1mm.exe               Not1MM
 #   renfield\renfield.exe           Renfield (Renfield-plus, opent een terminalvenster)
 #   boltcluster\boltcluster.exe     BoltCluster
+#   BoltSimBridge\BoltSimBridge.exe BoltSimBridge
+#   BoltTRXsim\BoltTRXsim.exe       BoltTRXsim
 #
 # Maakt in het Startmenu de map "BoltContestSuite" met een snelkoppeling per gevonden programma
 # plus "Contest starten" (BoltStation, BoltCluster en Not1MM in één keer; wat al draait wordt niet
@@ -23,7 +25,7 @@ $ErrorActionPreference = "Stop"
 $Programs = [Environment]::GetFolderPath("Programs")
 $Desktop  = [Environment]::GetFolderPath("Desktop")      # ook als die "Bureaublad" heet of in OneDrive staat
 $Folder   = Join-Path $Programs "BoltContestSuite"
-$Names    = "BoltStation", "Contest starten", "Not1MM-plus", "Renfield-plus", "Renfield-plus (N1MM)", "BoltCluster", "Not1MM", "Renfield"   # laatste twee: oude namen
+$Names    = "BoltStation", "Contest starten", "Not1MM-plus", "Renfield-plus", "Renfield-plus (N1MM)", "BoltCluster", "BoltSimBridge", "BoltTRXsim", "Not1MM", "Renfield"   # laatste twee: oude namen
 
 if ($Verwijder) {
     if (Test-Path $Folder) { Remove-Item -Recurse -Force $Folder }
@@ -43,6 +45,7 @@ if (-not $Dir) {
     }
     foreach ($d in $here, "C:\BoltStation") {
         if ((Test-Path (Join-Path $d "frontend\BoltStation.exe")) -or (Test-Path (Join-Path $d "boltcluster\boltcluster.exe")) -or
+            (Test-Path (Join-Path $d "BoltSimBridge\BoltSimBridge.exe")) -or (Test-Path (Join-Path $d "BoltTRXsim\BoltTRXsim.exe")) -or
             (Test-Path (Join-Path $d "not1mm*")) -or (Test-Path (Join-Path $d "renfield*"))) { $Dir = $d; break }
     }
     if (-not $Dir) { throw "Geen BoltStation-map gevonden. Geef hem op met -Dir." }
@@ -68,7 +71,9 @@ $BS = Find "frontend\BoltStation.exe"
 $N1 = Find "not1mm-plus\not1mm-plus.exe", "not1mm-plus\not1mm.exe", "not1mm\not1mm-plus.exe", "not1mm\not1mm.exe"
 $RF = Find "renfield-plus\renfield-plus.exe", "renfield-plus\renfield.exe", "renfield\renfield-plus.exe", "renfield\renfield.exe"
 $BC = Find "boltcluster\boltcluster.exe"
-if (-not ($BS -or $N1 -or $RF -or $BC)) { throw "Geen BoltStation of contest-programma's gevonden in $Dir" }
+$SB = Find "BoltSimBridge\BoltSimBridge.exe"
+$TS = Find "BoltTRXsim\BoltTRXsim.exe"
+if (-not ($BS -or $N1 -or $RF -or $BC -or $SB -or $TS)) { throw "Geen BoltStation of contest-programma's gevonden in $Dir" }
 
 # Contest starten: BoltStation eerst (Not1MM en BoltCluster praten via TCI met de engine).
 # Wat al draait (zelfde exe-naam) wordt overgeslagen. Wacht na het starten van BoltStation tot de
@@ -127,6 +132,8 @@ if ($RF) { Link "Renfield-plus" $RF $null (Split-Path $RF) $RF "Multi-op logserv
 # Alleen in het Startmenu: wie geen N1MM gebruikt heeft hem niet nodig op het bureaublad
 if ($RF) { Link "Renfield-plus (N1MM)" $RF "--n1mm --monitor 0.0.0.0 8100" (Split-Path $RF) $RF "Contest-monitor voor een N1MM Logger+-netwerk" $false }
 if ($BC) { Link "BoltCluster" $BC $null (Split-Path $BC) $BC "DX-spots naar BoltStation en Not1MM-plus" $false }
+if ($SB) { Link "BoltSimBridge" $SB $null (Split-Path $SB) $SB "Een andere radio dan de HL2 in BoltStation, via Hamlib" $false }
+if ($TS) { Link "BoltTRXsim" $TS $null (Split-Path $TS) $TS "Radiosimulator om BoltSimBridge te testen" $false }
 
 # De oude losse snelkoppeling uit install.ps1 zit nu in de map; oude namen zonder -plus weg
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $Programs "BoltStation.lnk")

@@ -35,11 +35,12 @@ BoltStation folder then makes the shortcuts, with the paths of where everything 
   gets them automatically).
   Start menu folder *BoltContestSuite* and the desktop.
 - **Linux:** `./snelkoppelingen.sh` in one of those folders (or `--dir FOLDER`). Menu items and the desktop,
-  only in your own profile. Renfield-plus opens in a terminal window.
+  only in your own profile. Renfield-plus, BoltSimBridge and BoltTRXsim open in a terminal window.
 
 You get BoltStation, Not1MM-plus, Renfield-plus, BoltCluster and **Contest starten** (start contest): that starts BoltStation,
 waits until the engine is listening, and then starts BoltCluster and Not1MM-plus. Whatever is already running is skipped.
 The menu also has **Renfield-plus (N1MM)**: the contest monitor for an N1MM Logger+ network.
+If BoltSimBridge and BoltTRXsim are there too, they get their own shortcut.
 `-GeenBureaublad` / `--geen-bureaublad`: only the menu, no desktop. `-Verwijder` / `--verwijder`: remove everything again.
 
 ## Not1MM with BoltStation
