@@ -14,6 +14,8 @@ public sealed class LevelControl
     /// </summary>
     public const double FullScaleDbm = 1;
     public const double S9 = -73;
+    /// <summary>IJking zolang de radio nog geen S-meter gaf: audio van -23 dBFS staat dan op S9, niet op S9+50.</summary>
+    public const double StartCalDb = -50;
     public const double MinCal = -80, MaxCal = 60;
 
     private double _env = -200;

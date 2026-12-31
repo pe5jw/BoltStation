@@ -20,7 +20,7 @@ public sealed class Hl2Server : IDisposable
     private readonly Hl2Commands _cmd = new();
     private readonly List<Complex> _txIq = new(256);
     private volatile bool _stop;
-    private IPEndPoint? _client;
+    private IPEndPoint? _client, _sender;
     private long _lastPacket;
     private static readonly Lock OwnLock = new();
     private static HashSet<IPAddress> _own = [];
@@ -108,6 +108,8 @@ public sealed class Hl2Server : IDisposable
             }
             // Instellingen komen vaak al vóór het startcommando; pas na start telt het als verbinding
             if (_client is not null && !mine && Alive()) return;
+            // Een ander programma begint met de gewone voorversterking, niet met die van het vorige
+            if (Hl2Protocol.IsData(p) && !ep.Equals(_sender)) { _sender = new IPEndPoint(ep.Address, ep.Port); _cmd.LnaDb = Hl2Commands.DefaultLnaDb; }
             _txIq.Clear();
             if (!Hl2Protocol.ParseData(p, _cmd, _txIq)) return;
             if (!mine) { _cmd.Mox = false; return; }

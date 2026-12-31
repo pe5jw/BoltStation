@@ -113,7 +113,7 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
             _wantedMode = _txBlocked = null;
             _ring = new SampleRing();
             _rxGainDb = cfg.RxGainDb;
-            _level = new LevelControl(cfg.Level == "vast" ? cfg.RxCalDb : 0);
+            _level = new LevelControl(cfg.Level == "vast" ? cfg.RxCalDb : cfg.RxSource == "test" ? 0 : LevelControl.StartCalDb);
             try
             {
                 var captured = Channel.CreateBounded<short[]>(new BoundedChannelOptions(20) { FullMode = BoundedChannelFullMode.DropOldest });
