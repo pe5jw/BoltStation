@@ -1,8 +1,10 @@
 # BoltSimBridge (andere radio's via Hamlib, als nagebootste Hermes-Lite 2): tests en een gebouwd pakket
-# voor Windows en Linux. De pakketten zijn artifacts van deze run, geen release.
+# voor Windows en Linux. De pakketten zijn artifacts van deze run; release.yml neemt ze mee in elke release.
 name: boltsimbridge
 
 on:
+  # vanuit release.yml: alleen bouwen, de BoltStation-release neemt de pakketten mee
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [main]
@@ -22,6 +24,8 @@ jobs:
           - { os: windows-latest, rid: win-x64 }
           - { os: ubuntu-22.04, rid: linux-x64 }
     runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.rid == 'win-x64' && 'windows-x64' || 'linux-x64' }}
     timeout-minutes: 20
     defaults:
       run:
@@ -51,6 +55,20 @@ jobs:
           cp "$src/rigctld.exe" "$src"/*.dll hamlib/
           find "$src/.." -maxdepth 2 \( -iname 'COPYING*' -o -iname 'LICENSE*' \) -exec cp {} hamlib/licenses/ \;
           test -n "$(ls hamlib/licenses)"
+          # GPL/LGPL: de broncode van dezelfde versie gaat mee in de release
+          bron="$(basename "$zip" .zip | sed 's/-w64//').tar.gz"
+          gh release download --repo Hamlib/Hamlib --pattern "$bron" --dir bron
+          mv "bron/$bron" "../${bron%.tar.gz}-source.tar.gz"
+          # Hamlib levert libusb als DLL mee (LGPL): ook daarvan de broncode, van de versie uit hun bouwscript
+          usb=$(tar -xzOf "../${bron%.tar.gz}-source.tar.gz" "${bron%.tar.gz}/scripts/build-w64.sh" | sed -n 's/^LIBUSB_VER=libusb-//p' | tr -d '\r')
+          dll=$(powershell -NoProfile -Command "(Get-Item hamlib/libusb-1.0.dll).VersionInfo.FileVersion" | tr -d '\r')
+          echo "libusb: bouwscript $usb, DLL $dll"
+          case "$dll" in "$usb".*) ;; *) echo "FOUT: broncode van libusb hoort niet bij de DLL"; exit 1;; esac
+          curl -sSfL --retry 3 -o "../libusb-$usb-source.tar.bz2" "https://github.com/libusb/libusb/releases/download/v$usb/libusb-$usb.tar.bz2"
+          cp hamlib-licenses/*.txt hamlib/licenses/
+          # komt er bij Hamlib een DLL bij, kijk dan eerst naar de licentie en vul THIRD-PARTY-NOTICES.txt aan
+          onbekend=$(ls hamlib | grep -i '\.dll$' | grep -vE '^(libhamlib-4|libusb-1\.0|libwinpthread-1|libgcc_s_seh-1)\.dll$' || true)
+          [ -z "$onbekend" ] || { echo "FOUT: onbekende DLL bij Hamlib: $onbekend"; exit 1; }
           basename "$zip" .zip | tee hamlib/VERSIE.txt >> "$GITHUB_STEP_SUMMARY"
           hamlib/rigctld.exe --version
           echo "BOLTCAT_RIGCTLD=$(cygpath -w "$PWD/hamlib/rigctld.exe")" >> "$GITHUB_ENV"
@@ -72,7 +90,7 @@ jobs:
         run: |
           dotnet publish src/BoltSimBridge -c Release -r ${{ matrix.rid }} --self-contained -o uit/BoltSimBridge --nologo
           rm -f uit/BoltSimBridge/*.pdb
-          cp LEES-MIJ*.md ../LICENSE uit/BoltSimBridge/
+          cp LEES-MIJ*.md ../LICENSE THIRD-PARTY-NOTICES.txt uit/BoltSimBridge/
           p=~/.nuget/packages; l=uit/BoltSimBridge/licenses; mkdir -p "$l"
           cp $p/hexa.net.miniaudio/*/LICENSE.txt "$l/Hexa.NET.MiniAudio.txt"
           cp $p/hexagen.runtime/*/LICENSE.txt "$l/HexaGen.Runtime.txt"
@@ -84,7 +102,7 @@ jobs:
           t=uit-trx/BoltTRXsim
           dotnet publish src/BoltTRXsim -c Release -r ${{ matrix.rid }} --self-contained -o $t --nologo
           rm -f $t/*.pdb
-          cp BoltTRXsim*.md ../LICENSE $t/
+          cp BoltTRXsim*.md ../LICENSE THIRD-PARTY-NOTICES.txt $t/
           mkdir -p $t/licenses && cp "$l"/dotnet*.txt "$l"/aspnetcore-derden.txt $t/licenses/
 
       - name: Starttest van het pakket
@@ -104,9 +122,15 @@ jobs:
 
       - name: Inpakken
         run: |
-          tar -C uit -czf "BoltSimBridge-${{ matrix.rid }}.tar.gz" BoltSimBridge
-          tar -C uit-trx -czf "BoltTRXsim-${{ matrix.rid }}.tar.gz" BoltTRXsim
-        if: runner.os == 'Linux'
+          v=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props); [ -n "$v" ]
+          pak() {   # pak <map> <programma> <pakketnaam>
+            local name="$3-$v-boltstation-$TARGET"
+            if [ "$RUNNER_OS" = Windows ]; then (cd "$1" && 7z a -bd -tzip -mx=7 "../../$name.zip" "$2" > /dev/null)
+            else tar -C "$1" -czf "../$name.tar.gz" "$2"; fi
+          }
+          pak uit BoltSimBridge boltsimbridge
+          pak uit-trx BoltTRXsim bolttrxsim
+          ls -la ../bolt*-boltstation-*
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'   # met libusb erbij, dus ook goed voor Linux
         with:
@@ -116,10 +140,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: BoltSimBridge-${{ matrix.rid }}
-          path: ${{ runner.os == 'Linux' && format('boltsimbridge/BoltSimBridge-{0}.tar.gz', matrix.rid) || 'boltsimbridge/uit' }}
+          path: boltsimbridge-*-boltstation-*
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: BoltTRXsim-${{ matrix.rid }}
-          path: ${{ runner.os == 'Linux' && format('boltsimbridge/BoltTRXsim-{0}.tar.gz', matrix.rid) || 'boltsimbridge/uit-trx' }}
+          path: bolttrxsim-*-boltstation-*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: hamlib-source
+          path: |
+            hamlib-*-source.tar.gz
+            libusb-*-source.tar.bz2
           if-no-files-found: error

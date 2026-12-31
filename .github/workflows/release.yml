@@ -184,8 +184,12 @@ jobs:
   cluster:
     uses: ./.github/workflows/cluster.yml
 
+  # BoltSimBridge (andere radio's als nagebootste HL2) en BoltTRXsim (radiosimulator), map boltsimbridge/
+  simbridge:
+    uses: ./.github/workflows/boltsimbridge.yml
+
   release:
-    needs: [package, contest, cluster]
+    needs: [package, contest, cluster, simbridge]
     if: github.event.inputs.dry_run != 'true'
     runs-on: ubuntu-22.04
     steps:
@@ -219,6 +223,13 @@ jobs:
             echo "## BoltCluster"
             echo
             echo "**BoltCluster $bc** (bestanden \`boltcluster-…-boltstation-…\`): los programma dat DX-spots van een DX-cluster, het RBN/een skimmer of een cluster op je LAN filtert en via TCI in het BoltStation-spectrum zet. Bronnen staan standaard uit; BoltCluster maakt alleen verbinding met de servers die je zelf invult. Uitpakken, starten, instellen in de browser op http://127.0.0.1:8075. Uitleg: [contest/boltcluster/LEES-MIJ.md](https://github.com/${{ github.repository }}/blob/main/contest/boltcluster/LEES-MIJ.md)."
+          } >> "$NOTES"
+          sb=$(ls dist | grep -o '^boltsimbridge-[^-]*' | head -1 | cut -d- -f2)
+          {
+            echo
+            echo "## BoltSimBridge en BoltTRXsim"
+            echo
+            echo "**BoltSimBridge $sb** (bestanden \`boltsimbridge-…-boltstation-…\`): los programma waarmee BoltStation een andere radio dan de Hermes-Lite 2 bedient, via Hamlib en de geluidskaart. **BoltTRXsim $sb** (bestanden \`bolttrxsim-…-boltstation-…\`): radiosimulator om dat zonder radio te testen. Uitleg: LEES-MIJ.md en BoltTRXsim.md in de pakketten."
           } >> "$NOTES"
           (cd dist && sha256sum * > SHA256SUMS.txt)
           PRE=""; [ "${{ github.event.inputs.prerelease }}" = "true" ] && PRE="--prerelease"

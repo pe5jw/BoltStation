@@ -8,6 +8,8 @@
 | [Contesten](contest.md) | Not1MM-plus en Renfield-plus: alleen of met een team, van instellen tot inzenden |
 | [BoltCluster](../../contest/boltcluster/LEES-MIJ.md) | DX-spots filteren en in het spectrum en je logger zetten |
 | [BoltVoice](../../contest/boltvoice/LEES-MIJ.md) | Spraakmacro's maken met je eigen stem (optie) |
+| [BoltSimBridge](../../boltsimbridge/LEES-MIJ.md) | Een andere radio dan de HL2 gebruiken, via Hamlib en de geluidskaart (eerste versie) |
+| [BoltTRXsim](../../boltsimbridge/BoltTRXsim.md) | Een radio nabootsen om BoltSimBridge te testen |
 | [N1MM Logger+ koppelen](../../contest/renfield/N1MM-KOPPELEN.md) | De contest-monitor van Renfield-plus gebruiken bij een N1MM-team |
 
 Naslag: [alle aanpassingen aan Not1MM en Renfield](../../contest/LEES-MIJ.md) ·

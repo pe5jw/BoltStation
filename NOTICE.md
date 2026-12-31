@@ -71,11 +71,15 @@ Los programma, geen onderdeel van de BoltStation-app. Eigen code (deels uit Bolt
 - **Hexa.NET.MiniAudio** en **HexaGen.Runtime** (© Juna Meinhold, MIT), met **miniaudio** (David Reid, publiek domein of MIT-0).
 - **.NET** en **System.IO.Ports** (© .NET Foundation e.a., MIT).
 - **Hamlib** (© Hamlib Group e.a.; bibliotheek LGPL-2.1-or-later, `rigctld` GPL-2.0-or-later) draait als apart, ongewijzigd
-  programma. Het Windows-pakket bevat de officiële Hamlib-build in `hamlib/`, met licentieteksten en versie; de broncode
-  staat bij dezelfde versie op https://github.com/Hamlib/Hamlib/releases. Komt BoltSimBridge in een release, zet die broncode er dan bij.
+  programma. Het Windows-pakket bevat de officiële Hamlib-build in `hamlib/`, met licentieteksten en versie. Daar zitten ook
+  **libusb** (LGPL-2.1-or-later), **winpthreads** (mingw-w64, MIT-achtig) en **libgcc** (GPL-3.0-or-later met GCC Runtime
+  Library Exception) bij. De broncode van Hamlib en libusb staat bij elke BoltStation-release met BoltSimBridge
+  (`hamlib-…-source.tar.gz` en `libusb-…-source.tar.bz2`).
 - **rtl_tcp** uit **rtl-sdr** (© Steve Markgraf, Dimitri Stolnikov e.a., osmocom; GPL-2.0-or-later) draait als apart, ongewijzigd
   programma, in de map `rtl-sdr/` van het pakket. In de Windows-versie zitten **libusb** (LGPL-2.1-or-later) en **winpthreads**
-  (mingw-w64, MIT-achtig). `boltsimbridge/scripts/rtl-sdr.sh` bouwt het; de broncode staat bij het pakket als `rtl_tcp-…-source.tar.gz`.
+  (mingw-w64, MIT-achtig). `boltsimbridge/scripts/rtl-sdr.sh` bouwt het; de broncode staat bij de release als `rtl_tcp-…-source.tar.gz`.
+
+Het overzicht zit in elk pakket als `THIRD-PARTY-NOTICES.txt`.
 
 ## BoltContestSuite (map `contest/`)
 

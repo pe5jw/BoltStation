@@ -379,7 +379,7 @@ neue Funktion dabei heraus. Kein Kaffee? Auch gut: Ein QSO, eine Fehlermeldung o
 
 ## Lizenz
 
-- **BoltStation** (Frontend, Skripte), **BoltCluster** und **BoltVoice**: **MIT** — siehe [LICENSE](LICENSE).
+- **BoltStation** (Frontend, Skripte), **BoltCluster**, **BoltVoice**, **BoltSimBridge** und **BoltTRXsim**: **MIT** — siehe [LICENSE](LICENSE).
 - **`engine-patches/`** ändern GPL-Code und fallen unter **GPL-2.0-or-later**.
 - **Release-Pakete** enthalten auch eine gebaute Engine. Sie wird unter **GPL-3.0-or-later**
   (Linux) oder **GPL-3.0-only** (Windows, wegen der ASIO-Brücke) verbreitet. Die Lizenztexte stehen im Paket in
@@ -388,6 +388,7 @@ neue Funktion dabei heraus. Kein Kaffee? Auch gut: Ein QSO, eine Fehlermeldung o
 - **Not1MM-plus** und **Renfield-plus** (der Rest von `contest/`): **GPL-3.0-or-later** — siehe [contest/LICENSE](contest/LICENSE).
   Das gebaute Not1MM-plus fällt als Ganzes unter GPL-3.0-only, wegen PyQt6. Der vollständige Quellcode liegt jedem
   Release bei (`…-boltstation-source.tar.gz`).
+- Das Windows-Paket von BoltSimBridge enthält **Hamlib** (LGPL/GPL) als eigenes Programm; der Quellcode steht beim Release.
 - Komponenten Dritter in der App (npm-Pakete, Rust-Crates, DeepCW, libopus): siehe [NOTICE.md](NOTICE.md) (niederländisch) und
   `THIRD-PARTY-NOTICES.txt` in jedem Release-Paket.
 
