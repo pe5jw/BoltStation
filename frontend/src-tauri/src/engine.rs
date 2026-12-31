@@ -102,7 +102,9 @@ impl Engine {
             .or_else(|| {
                 let p = dir.join("../engine/publish").join(engine_file_name());
                 p.is_file().then_some(p)
-            });
+            })
+            // zonder "..": de engine zoekt zijn eigen pad letterlijk terug in de firewallregel
+            .map(|p| std::path::absolute(&p).unwrap_or(p));
 
         let webroot = std::env::var_os("BOLTSTATION_WEBROOT")
             .map(PathBuf::from)
