@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [scripts/install.ps1, scripts/install.sh, scripts/snelkoppelingen.ps1, scripts/linux/snelkoppelingen.sh, scripts/firewall-renfield.ps1, .github/workflows/install-test.yml]
+    paths: [scripts/install.ps1, scripts/install.sh, scripts/snelkoppelingen.ps1, scripts/linux/snelkoppelingen.sh, scripts/firewall-renfield.ps1, scripts/firewall-suite.ps1, .github/workflows/install-test.yml]
 
 permissions:
   contents: read
@@ -52,10 +52,17 @@ jobs:
       - name: Tweede run slaat over wat niet veranderd is
         shell: powershell
         run: |
+          # de engineregel hoort bij een andere kopie: ook zonder nieuwe engine herstellen
+          $n = "ZeusSDR (HPSDR receive)"
+          Get-NetFirewallRule -DisplayName $n | Remove-NetFirewallRule
+          New-NetFirewallRule -DisplayName $n -Direction Inbound -Action Allow -Program "C:\Elders\StationEngine.exe" | Out-Null
           $out = .\scripts\install.ps1 -Dir "$env:RUNNER_TEMP\bs" *>&1 | Out-String
           Write-Host $out
           if ($out -notmatch "engine.lock en patches ongewijzigd") { throw "engine niet overgeslagen" }
           if (($out | Select-String "ongewijzigd, overgeslagen" -AllMatches).Matches.Count -ne 5) { throw "niet alles overgeslagen" }
+          $prog = @(Get-NetFirewallRule -DisplayName $n | Get-NetFirewallApplicationFilter).Program
+          Write-Host "regel voor: $prog"
+          if ("$prog" -ne [IO.Path]::GetFullPath("$env:RUNNER_TEMP\bs\engine\publish\StationEngine.exe")) { throw "firewallregel van de engine niet hersteld" }
       - name: BoltSimBridge start, en opnieuw bouwen bewaart data
         shell: powershell
         run: |
