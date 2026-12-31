@@ -95,7 +95,7 @@ DX-cluster / RBN  →  centrale BoltCluster  →  poort 7373 op het LAN  →  Bo
 2. Zet bij **Telnet-cluster voor loggers** het vakje **ook voor andere pc's op het LAN** aan.
 3. Houd de filters ruim en laat *alleen de band van de radio* uit. Een spot die hier wordt tegengehouden, komt bij geen enkel station.
 4. Hangt er geen radio aan deze pc, zet dan bij **Station en radio** het vakje achter *TCI van de radio* uit.
-5. Klik op **Opslaan**. Laat de firewall BoltCluster toe op TCP-poort 7373; op Windows komt die vraag meestal vanzelf.
+5. Klik op **Opslaan**. Laat de firewall BoltCluster toe op TCP-poort 7373; op Windows komt die vraag meestal vanzelf, of gebruik in BoltStation *Instellingen → Web → alle poorten openzetten*.
 
 **Op elk station:**
 

@@ -9,10 +9,11 @@
 #   <map>/not1mm/not1mm           Not1MM
 #   <map>/renfield/renfield       Renfield (terminalprogramma: start in een terminalvenster)
 #   <map>/boltcluster/boltcluster BoltCluster
+#   <map>/BoltSimBridge/BoltSimBridge en <map>/BoltTRXsim/BoltTRXsim (ook in een terminalvenster)
 # (de contest-mappen mogen ook naast de BoltStation-map staan).
 #
-# Maakt een menu-item per gevonden programma plus "Contest starten" (BoltStation, BoltCluster en
-# Not1MM in één keer; wat al draait wordt niet nog eens gestart), en dezelfde snelkoppelingen op
+# Maakt een menu-item per gevonden programma plus BoltContest, BoltMMContest en BoltTest (meer
+# programma's in één keer; wat al draait wordt niet nog eens gestart), en dezelfde snelkoppelingen op
 # het bureaublad. Alles in je eigen profiel, geen sudo nodig. Opnieuw draaien mag altijd.
 set -euo pipefail
 
@@ -34,12 +35,12 @@ ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
 BIN_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/boltstation"
 DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || true)"
 [[ -n "$DESKTOP_DIR" && "$DESKTOP_DIR" != "$HOME" ]] || DESKTOP_DIR="$HOME/Desktop"
-IDS=(boltstation boltcontest-start boltcontest-not1mm boltcontest-renfield boltcontest-renfield-n1mm boltcontest-boltcluster)
+IDS=(boltstation boltcontest-start boltcontest-mm boltcontest-test boltcontest-not1mm boltcontest-renfield boltcontest-renfield-n1mm boltcontest-boltcluster boltcontest-boltsimbridge boltcontest-bolttrxsim)
 
 if [[ $REMOVE -eq 1 ]]; then
   for id in "${IDS[@]}"; do rm -f "$APPS_DIR/$id.desktop" "$DESKTOP_DIR/$id.desktop"; done
-  rm -f "$BIN_DIR/contest-start.sh" "$BIN_DIR/renfield-terminal.sh"
-  rm -f "$ICON_DIR"/boltcontest-{not1mm.png,renfield.png,renfield.svg,boltcluster.png}
+  rm -f "$BIN_DIR/contest-start.sh" "$BIN_DIR"/{renfield,boltsimbridge,bolttrxsim}-terminal.sh
+  rm -f "$ICON_DIR"/boltcontest-{not1mm.png,renfield.png,renfield.svg,boltcluster.png,boltsimbridge.png,bolttrxsim.png}
   command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$APPS_DIR" || true
   echo "Snelkoppelingen verwijderd."
   exit 0
@@ -54,7 +55,7 @@ if [[ -z "$DIR" ]]; then
     [[ ! -x "$here/start.sh" && -x "$here/BoltStation/start.sh" ]] && here="$here/BoltStation"
   fi
   for d in "$here" "$HOME/BoltStation" "$HOME/boltstation" /opt/boltstation /opt/BoltStation; do
-    if [[ -x "$d/start.sh" || -d "$d/not1mm" || -d "$d/not1mm-plus" || -d "$d/renfield" || -d "$d/renfield-plus" || -d "$d/boltcluster" ]]; then DIR="$d"; break; fi
+    if [[ -x "$d/start.sh" || -d "$d/not1mm" || -d "$d/not1mm-plus" || -d "$d/renfield" || -d "$d/renfield-plus" || -d "$d/boltcluster" || -d "$d/BoltSimBridge" || -d "$d/BoltTRXsim" ]]; then DIR="$d"; break; fi
   done
   [[ -n "$DIR" ]] || { echo "FOUT: geen BoltStation-map gevonden. Geef hem op met --dir MAP."; exit 1; }
 fi
@@ -79,7 +80,9 @@ BS=""; [[ -x "$DIR/start.sh" ]] && BS="$DIR/start.sh"
 N1="$(find_app not1mm || true)"
 RF="$(find_app renfield || true)"
 BC="$(find_app boltcluster || true)"
-[[ -n "$BS$N1$RF$BC" ]] || { echo "FOUT: geen BoltStation of contest-programma's gevonden in $DIR"; exit 1; }
+SB="$(find_app BoltSimBridge || true)"
+TS="$(find_app BoltTRXsim || true)"
+[[ -n "$BS$N1$RF$BC$SB$TS" ]] || { echo "FOUT: geen BoltStation of contest-programma's gevonden in $DIR"; exit 1; }
 
 echo "BoltStation-map: $DIR"
 mkdir -p "$APPS_DIR" "$ICON_DIR" "$BIN_DIR"
@@ -103,57 +106,79 @@ app_icon() {
 ICON_N1="$(app_icon not1mm "$N1" audio-input-microphone not1mm-plus.png _internal/not1mm/data/k6gte.not1mm-128.png)"
 ICON_RF="$(app_icon renfield "$RF" utilities-terminal renfield-plus.png renfield.svg)"
 ICON_BC="$(app_icon boltcluster "$BC" network-wireless boltcluster.png)"
+ICON_SB="$(app_icon boltsimbridge "$SB" network-wireless boltsimbridge.png)"
+ICON_TS="$(app_icon bolttrxsim "$TS" network-wireless bolttrxsim.png)"
 
 # ── hulpscripts ───────────────────────────────────────────────────────────
-# Renfield is een terminalprogramma. "Terminal=true" in een .desktop-bestand werkt niet op elke
-# desktop, dus kiezen we zelf een terminal. Bij een fout blijft het venster open.
-if [[ -n "$RF" ]]; then
-  cat > "$BIN_DIR/renfield-terminal.sh" <<EOF
+# Renfield, BoltSimBridge en BoltTRXsim draaien in een terminalvenster: Renfield is een terminalprogramma,
+# de andere twee sluit je door het venster te sluiten. "Terminal=true" in een .desktop-bestand werkt niet
+# op elke desktop, dus kiezen we zelf een terminal. Bij een fout blijft het venster open.
+write_terminal() {   # write_terminal <bestand> <naam> <programma>
+  cat > "$BIN_DIR/$1" <<EOF
 #!/usr/bin/env bash
-# Renfield in een terminalvenster (gemaakt door snelkoppelingen.sh)
-RF="$RF"
+# $2 in een terminalvenster (gemaakt door snelkoppelingen.sh)
+APP="$3"
 if [[ "\${1:-}" == --binnen ]]; then
-  shift; cd "\$(dirname "\$RF")"; "\$RF" "\$@"; code=\$?
-  if [[ \$code -ne 0 ]]; then echo; echo "Renfield-plus stopte met code \$code."; read -rp "Enter om te sluiten " _; fi
+  shift; cd "\$(dirname "\$APP")"; "\$APP" "\$@"; code=\$?
+  if [[ \$code -ne 0 ]]; then echo; echo "$2 stopte met code \$code."; read -rp "Enter om te sluiten " _; fi
   exit \$code
 fi
 self="\$(readlink -f "\$0")"
 for t in x-terminal-emulator gnome-terminal konsole xfce4-terminal mate-terminal lxterminal qterminal kitty alacritty foot xterm; do
   command -v "\$t" >/dev/null 2>&1 || continue
   case \$t in
-    gnome-terminal) exec gnome-terminal --title=Renfield-plus -- "\$self" --binnen "\$@" ;;
-    xfce4-terminal) exec xfce4-terminal --title=Renfield-plus -x "\$self" --binnen "\$@" ;;
+    gnome-terminal) exec gnome-terminal --title="$2" -- "\$self" --binnen "\$@" ;;
+    xfce4-terminal) exec xfce4-terminal --title="$2" -x "\$self" --binnen "\$@" ;;
     kitty|foot)     exec "\$t" "\$self" --binnen "\$@" ;;
     *)              exec "\$t" -e "\$self" --binnen "\$@" ;;
   esac
 done
-notify-send "Renfield-plus" "Geen terminalprogramma gevonden (bv. sudo apt install xterm)" 2>/dev/null || true
+notify-send "$2" "Geen terminalprogramma gevonden (bv. sudo apt install xterm)" 2>/dev/null || true
 exit 1
 EOF
-  chmod +x "$BIN_DIR/renfield-terminal.sh"
-fi
+  chmod +x "$BIN_DIR/$1"
+}
+[[ -n "$RF" ]] && write_terminal renfield-terminal.sh Renfield-plus "$RF"
+[[ -n "$SB" ]] && write_terminal boltsimbridge-terminal.sh BoltSimBridge "$SB"
+[[ -n "$TS" ]] && write_terminal bolttrxsim-terminal.sh BoltTRXsim "$TS"
 
-# Contest starten: BoltStation eerst (de anderen praten via TCI met de engine), dan BoltCluster en Not1MM.
+# Meer programma's in één keer, telkens in de volgorde waarin ze elkaar nodig hebben:
+#   BoltContest    BoltStation, BoltCluster, Not1MM-plus
+#   BoltMMContest  eerst Renfield-plus (webscherm en monitor), dan BoltContest
+#   BoltTest       eerst BoltTRXsim en BoltSimBridge, dan BoltMMContest
 # Controle op de procesnaam (pgrep -x), niet op de opdrachtregel: pkill/pgrep -f raakt ook dit script.
 PORT="$(grep -o '"port": *[0-9]*' "$DIR/config/engine.json" 2>/dev/null | grep -o '[0-9]*$' || true)"
 cat > "$BIN_DIR/contest-start.sh" <<EOF
 #!/usr/bin/env bash
-# BoltStation, BoltCluster en Not1MM-plus starten (gemaakt door snelkoppelingen.sh)
-BS="$BS"; BC="$BC"; N1="$N1"
-start_app() {   # start_app <procesnaam> <programma>
+# BoltContest, BoltMMContest (mm) en BoltTest (test) starten (gemaakt door snelkoppelingen.sh)
+BS="$BS"; BC="$BC"; N1="$N1"; RF="$RF"; SB="$SB"; TS="$TS"; BIN="$BIN_DIR"
+start_app() {   # start_app <procesnaam> <programma> <wat starten> [argumenten]
   [[ -n "\$2" && -x "\$2" ]] || return 1
   pgrep -x "\$1" >/dev/null && return 1
-  (cd "\$(dirname "\$2")" && setsid "\$2" >/dev/null 2>&1 < /dev/null &)
+  (cd "\$(dirname "\$2")" && setsid "\${@:3}" >/dev/null 2>&1 < /dev/null &)
 }
-if start_app BoltStation "\$BS"; then
-  # wachten tot de engine luistert (max. 20 s), anders vinden Not1MM en BoltCluster hem niet
+wacht() {   # max. 20 s tot de poort luistert, anders vinden de volgende programma's hem niet
   for _ in \$(seq 20); do
-    (exec 3<>/dev/tcp/127.0.0.1/${PORT:-4040}) 2>/dev/null && break
+    (exec 3<>"/dev/tcp/127.0.0.1/\$1") 2>/dev/null && break
     sleep 1
   done
+}
+renfield() {   # Renfield draait pas als zijn webpagina open is; daarna pas is de monitor er
+  start_app "\$(basename "\$RF")" "\$RF" "\$BIN/renfield-terminal.sh" --web 127.0.0.1 8000 --monitor 0.0.0.0 8100 || return 0
+  wacht 8000
+  setsid xdg-open http://127.0.0.1:8000/ >/dev/null 2>&1 &
+  wacht 8100
+  setsid xdg-open http://127.0.0.1:8100/ >/dev/null 2>&1 &
+}
+if [[ "\${1:-}" == test ]]; then
+  start_app BoltTRXsim "\$TS" "\$BIN/bolttrxsim-terminal.sh" && wacht 4061
+  start_app BoltSimBridge "\$SB" "\$BIN/boltsimbridge-terminal.sh" --start && wacht 4060
 fi
-start_app boltcluster "\$BC" || true
-start_app "\$(basename "\$N1")" "\$N1" || true
+[[ "\${1:-}" == test || "\${1:-}" == mm ]] && renfield
+start_app BoltStation "\$BS" "\$BS" && wacht ${PORT:-4040}
+start_app boltcluster "\$BC" "\$BC"
+start_app "\$(basename "\$N1")" "\$N1" "\$N1"
+exit 0
 EOF
 chmod +x "$BIN_DIR/contest-start.sh"
 
@@ -180,13 +205,23 @@ EOF
 
 [[ -n "$BS" ]] && write_desktop boltstation "BoltStation" "Hermes-Lite 2 bediening" "$BS" "$ICON_BS" "$DIR"
 programs=0; for p in "$BS" "$BC" "$N1"; do [[ -n "$p" ]] && programs=$((programs + 1)); done
+START="$BIN_DIR/contest-start.sh"
 if [[ $programs -ge 2 ]]; then   # met één programma valt er niets samen te starten
-  write_desktop boltcontest-start "Contest starten" "BoltStation, BoltCluster en Not1MM-plus in één keer" "$BIN_DIR/contest-start.sh" "$ICON_BS" "$DIR"
+  write_desktop boltcontest-start "BoltContest" "BoltStation, BoltCluster en Not1MM-plus in één keer" "$START" "$ICON_BS" "$DIR" contest
+fi
+if [[ -n "$RF" && $programs -ge 1 ]]; then
+  write_desktop boltcontest-mm "BoltMMContest" "Multi-op: Renfield-plus (web en monitor), BoltStation, BoltCluster en Not1MM-plus" "$START" "$ICON_RF" "$DIR" mm
+fi
+if [[ -n "$SB$TS" && $programs -ge 1 ]]; then
+  ICON_TEST="$ICON_TS"; [[ -n "$TS" ]] || ICON_TEST="$ICON_SB"
+  write_desktop boltcontest-test "BoltTest" "Alle programma's in de juiste volgorde, met BoltTRXsim en BoltSimBridge" "$START" "$ICON_TEST" "$DIR" test
 fi
 [[ -n "$N1" ]] && write_desktop boltcontest-not1mm "Not1MM-plus" "Contestlogger (BoltStation-build)" "$N1" "$ICON_N1" "$(dirname "$N1")"
 [[ -n "$RF" ]] && write_desktop boltcontest-renfield "Renfield-plus" "Multi-op logserver (Renfield met BoltStation-verbeteringen)" "$BIN_DIR/renfield-terminal.sh" "$ICON_RF" "$(dirname "$RF")"
 [[ -n "$RF" ]] && write_desktop boltcontest-renfield-n1mm "Renfield-plus (N1MM)" "Contest-monitor voor een N1MM Logger+-netwerk" "$BIN_DIR/renfield-terminal.sh" "$ICON_RF" "$(dirname "$RF")" "--n1mm --monitor 0.0.0.0 8100"
 [[ -n "$BC" ]] && write_desktop boltcontest-boltcluster "BoltCluster" "DX-spots naar BoltStation en Not1MM-plus" "$BC" "$ICON_BC" "$(dirname "$BC")"
+[[ -n "$SB" ]] && write_desktop boltcontest-boltsimbridge "BoltSimBridge" "Een andere radio dan de HL2 in BoltStation, via Hamlib" "$BIN_DIR/boltsimbridge-terminal.sh" "$ICON_SB" "$(dirname "$SB")"
+[[ -n "$TS" ]] && write_desktop boltcontest-bolttrxsim "BoltTRXsim" "Radiosimulator om BoltSimBridge te testen" "$BIN_DIR/bolttrxsim-terminal.sh" "$ICON_TS" "$(dirname "$TS")"
 
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$APPS_DIR" || true
 

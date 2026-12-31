@@ -45,7 +45,7 @@ BoltStation is een desktop-bediening voor de **Hermes-Lite 2** SDR-transceiver. 
 | **Decoder** | Analyse (USB/LSB/AM/FM: spectrum, signaalherkenning met kenmerken en zekerheid, breedband-analyse tot 10 kHz met IQ-spectrum, SSB-afstemhulp), CW (klassiek en DeepCW), RTTY (klassiek en slim), PSK31/63/125 en QPSK31, Hell (Feld Hell, Slow Hell, x5, x9, FSK Hell, Hell 80), SSTV (Martin, Scottie, Robot, PD; ontvangen en zenden), WSPR, FT8/FT4 via WSJT-X |
 | **Log** | Logboek met contest-modus, ADIF-export, macro's en F-toetsen |
 | **Bandmap** | DX-spots van een band als lijst naast de VFO (openen bij Instellingen → Weergave) |
-| **Instellingen** | Station, Audio (met vertraging per stap), DSP, Hardware, Geheugen, MIDI, Koppelingen, Web, DVK, Macro's, CW, Weergave, Over |
+| **Instellingen** | Station, Audio (met vertraging per stap), DSP, PureSignal, Hardware, Geheugen, MIDI, Koppelingen, Web, DVK, Macro's, CW, Weergave, Over |
 
 > Status: in ontwikkeling. Zie [Roadmap](#roadmap).
 

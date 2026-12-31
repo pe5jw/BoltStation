@@ -13,8 +13,9 @@ steht in [LEES-MIJ.de.md](https://github.com/pe5jw/BoltStation/blob/main/contest
 Entpacke die Zips in einen Ordner, neben oder in den BoltStation-Ordner. Alles, was ein Programm speichert, kommt in den
 Ordner `data` daneben. Zum Aktualisieren die neue Version darüber entpacken; `data` bleibt erhalten.
 
-Das Skript `snelkoppelingen` (niederländisch für Verknüpfungen) erstellt Verknüpfungen. Es steckt in den Paketen von BoltStation, Not1MM-plus und Renfield-plus. **Contest starten** öffnet BoltStation,
-BoltCluster und Not1MM-plus auf einmal.
+Das Skript `snelkoppelingen` (niederländisch für Verknüpfungen) erstellt Verknüpfungen. Es steckt in den Paketen von BoltStation, Not1MM-plus und Renfield-plus. **BoltContest** öffnet BoltStation,
+BoltCluster und Not1MM-plus auf einmal. **BoltMMContest** (Multi-Op) startet zuerst Renfield-plus mit Webseite und Monitor. Schließe die
+Webseite von Renfield-plus während des Contests nicht und lade sie nicht neu: Dann stoppt Renfield-plus. **BoltTest** startet auch BoltTRXsim und BoltSimBridge.
 
 Die Symbole erkennst du so: Not1MM-plus hat grüne Logzeilen hinter dem Blitz, Renfield-plus rote Fledermausflügel und
 BoltCluster einen blauen Ring aus Spots.
@@ -84,7 +85,7 @@ Buchstaben buchstabiert; erstelle sie in BoltStation mit *DVK → Buchstaben und
 6. Mach ein paar Test-QSOs auf jedem PC und schau, ob sie in Renfield-plus erscheinen. Lösche sie vor dem Contest: `R` in
    Renfield-plus leert die Datenbank.
 
-Kommt nichts an, prüfe die Firewall. Unter Windows stellt `firewall-renfield.cmd` im Ordner von Renfield-plus sie richtig ein. Die Programme sprechen über Multicast (239.1.1.1, UDP 2239), und das geht
+Kommt nichts an, prüfe die Firewall. Unter Windows stellt BoltStation sie für alle Programme richtig ein, mit *Einstellungen → Web → alle Ports öffnen*. Ohne BoltStation auf diesem PC: `firewall-renfield.cmd` im Ordner von Renfield-plus. Die Programme sprechen über Multicast (239.1.1.1, UDP 2239), und das geht
 nicht über ein VPN oder ein Gastnetzwerk. Für eine entfernte Station gibt es den nächsten Abschnitt.
 
 ### Stationen über ein VPN

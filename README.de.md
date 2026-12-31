@@ -47,7 +47,7 @@ Die Oberfläche gibt es auf Deutsch, Englisch und Niederländisch (**Einstellung
 | **Decoder** | Analyse (USB/LSB/AM/FM: Spektrum, Signalerkennung mit Merkmalen und Sicherheit, Breitbandanalyse bis 10 kHz mit IQ-Spektrum, SSB-Abstimmhilfe), CW (klassisch und DeepCW), RTTY (klassisch und intelligent), PSK31/63/125 und QPSK31, Hell (Feld-Hell, Slow Hell, x5, x9, FSK-Hell, Hell 80), SSTV (Martin, Scottie, Robot, PD; empfangen und senden), WSPR, FT8/FT4 über WSJT-X |
 | **Log** | Logbuch mit Contest-Modus, ADIF-Export, Makros und F-Tasten |
 | **Bandmap** | DX-Spots eines Bandes als Liste neben dem VFO (öffnen unter Einstellungen → Darstellung) |
-| **Einstellungen** | Station, Audio (mit Verzögerung je Schritt), DSP, Hardware, Speicher, MIDI, Verbindungen, Web, DVK, Makros, CW, Darstellung, Über |
+| **Einstellungen** | Station, Audio (mit Verzögerung je Schritt), DSP, PureSignal, Hardware, Speicher, MIDI, Verbindungen, Web, DVK, Makros, CW, Darstellung, Über |
 
 > Status: in Entwicklung. Siehe [Roadmap](#roadmap).
 

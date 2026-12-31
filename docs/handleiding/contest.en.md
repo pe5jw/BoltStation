@@ -13,8 +13,9 @@ is in [LEES-MIJ.en.md](https://github.com/pe5jw/BoltStation/blob/main/contest/LE
 Unpack the zips in one folder, next to or inside the BoltStation folder. Everything a program saves goes into the
 `data` folder next to it. To update, unpack the new version over it; `data` stays.
 
-The script `snelkoppelingen` (Dutch for shortcuts) makes shortcuts. It is in the packages of BoltStation, Not1MM-plus and Renfield-plus. **Contest starten** (start contest) opens BoltStation,
-BoltCluster and Not1MM-plus in one go.
+The script `snelkoppelingen` (Dutch for shortcuts) makes shortcuts. It is in the packages of BoltStation, Not1MM-plus and Renfield-plus. **BoltContest** opens BoltStation,
+BoltCluster and Not1MM-plus in one go. **BoltMMContest** (multi-op) first starts Renfield-plus with web screen and monitor. Do not close or
+refresh the web page of Renfield-plus during the contest: that stops Renfield-plus. **BoltTest** also starts BoltTRXsim and BoltSimBridge.
 
 You recognise the icons like this: Not1MM-plus has green log lines behind the lightning bolt, Renfield-plus red bat wings and
 BoltCluster a blue ring of spots.
@@ -84,7 +85,7 @@ letters; make those in BoltStation with *DVK → Make letters and digits*. Examp
 6. Make a few test QSOs on every PC and see whether they appear in Renfield-plus. Delete them before the contest: `R` in
    Renfield-plus empties the database.
 
-If nothing arrives, check the firewall. On Windows, `firewall-renfield.cmd` in the Renfield-plus folder sets it up. The programs talk over multicast (239.1.1.1, UDP 2239), and that does not
+If nothing arrives, check the firewall. On Windows, BoltStation sets it up for all programs, with *Settings → Web → open all ports*. Without BoltStation on that PC: `firewall-renfield.cmd` in the Renfield-plus folder. The programs talk over multicast (239.1.1.1, UDP 2239), and that does not
 pass through a VPN or a guest network. For a remote station, see the next section.
 
 ### Stations through a VPN
