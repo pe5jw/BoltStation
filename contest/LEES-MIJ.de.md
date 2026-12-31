@@ -116,11 +116,10 @@ Was an Not1MM angepasst wurde (die `.diff`-Dateien liegen im Ordner):
 
 ## Renfield (Multi-OP)
 
-Renfield-plus braucht nur ein PC: der Master oder ein Server. `install.ps1` installiert es deshalb nur
-mit `-Renfield` (z. B. `.\scripts\install.ps1 -ContestOnly -Renfield`); auch das Aktualisieren geht nur mit `-Renfield`.
-Willst du auf einem PC nur Renfield-plus, z. B. als Monitor bei N1MM: `.\scripts\install.ps1 -RenfieldOnly`.
-Die anderen Operator-PCs brauchen nur Not1MM-plus.
-Unter Windows stellt `-Renfield` auch die Firewall ein. Aus dem Zip machst du das mit `firewall-renfield.cmd`; Windows fragt dann um
+Renfield-plus muss nur auf einem PC laufen: dem Master oder einem Server. `install.ps1` installiert es trotzdem überall mit; das schadet nicht.
+Willst du auf einem PC nur Renfield-plus, z. B. als Monitor bei N1MM: `.\scripts\install.ps1 -Renfield`.
+Die anderen Operator-PCs brauchen nur Not1MM-plus: `.\scripts\install.ps1 -Not1MM`.
+Unter Windows stellt `install.ps1` auch die Firewall für Renfield-plus ein. Aus dem Zip machst du das mit `firewall-renfield.cmd`; Windows fragt dann um
 Erlaubnis. Die Regel gilt nur für eigene Netzwerke und VPNs.
 
 - `renfield-plus.exe` — der Bildschirm in einem Terminalfenster.

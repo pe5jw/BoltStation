@@ -10,13 +10,13 @@ Die Seite von BoltVoice ist niederländisch; die Namen der Knöpfe stehen unten 
 
 ## Installieren
 
-    .\scripts\install.ps1 -Voice              (oder -ContestOnly -Voice: Engine und App überspringen)
+    .\scripts\install.ps1 -Voice              (nur BoltVoice)
 
 - Python 3.11 (oder 3.10/3.12) nötig: `winget install Python.Python.3.11`.
 - Mit einer NVIDIA-Karte kommt PyTorch mit CUDA hinein (schnell); ohne rechnet es auf dem Prozessor (langsam).
 - Groß: PyTorch und Chatterbox zusammen 2–5 GB in `C:\BoltStation\boltvoice\venv`, plus ~3 GB Modell,
   das beim ersten **Laden** nach `boltvoice\data\models` heruntergeladen wird. Danach offline.
-- BoltVoice ist optional: Ohne `-Voice` installiert oder aktualisiert `install.ps1` es nicht (ein vorhandenes bleibt erhalten).
+- Beim ersten Mal wählst du BoltVoice selbst mit `-Voice`, weil es so groß ist. Danach aktualisiert `install.ps1` ohne Optionen es mit; das überspringst du mit `-NoVoice`.
 - Starten: Startmenü → **BoltVoice**, oder `C:\BoltStation\boltvoice\boltvoice.bat`. Die Seite
   öffnet sich im Browser auf http://127.0.0.1:8076/.
 
@@ -52,7 +52,7 @@ Klone nur deine eigene Stimme, oder eine Stimme, für die du eine Erlaubnis hast
 Praktisch, wenn der PC mit der NVIDIA-Karte nicht der Shack-PC ist: BoltVoice läuft dort, und du erstellst die
 Makros vom Browser aus auf jedem PC im Haus.
 
-- **Windows-Server**: `.\scripts\install.ps1 -ContestOnly -Voice` (oder nur `-Voice`), danach
+- **Windows-Server**: `.\scripts\install.ps1 -Voice`, danach
   `C:\BoltStation\boltvoice\venv\Scripts\python.exe -m boltvoice --set-password` und starten mit
   `boltvoice.bat --lan --no-browser --load`. Windows fragt beim ersten Mal, ob die Firewall Port 8076 öffnen darf.
 - **Linux-Server**: `bash contest/boltvoice/server/install-linux.sh` (venv in `~/boltvoice`, systemd-Dienst),

@@ -9,13 +9,13 @@ BoltStation en de Piper-stemmen blijven zoals ze zijn; BoltVoice schrijft alleen
 
 ## Installeren
 
-    .\scripts\install.ps1 -Voice              (of -ContestOnly -Voice: engine en app overslaan)
+    .\scripts\install.ps1 -Voice              (alleen BoltVoice)
 
 - Python 3.11 (of 3.10/3.12) nodig: `winget install Python.Python.3.11`.
 - Met een NVIDIA-kaart komt PyTorch met CUDA erin (snel); zonder rekent hij op de processor (traag).
 - Groot: PyTorch en Chatterbox samen 2–5 GB in `C:\BoltStation\boltvoice\venv`, plus ~3 GB model
   dat bij het eerste **Laden** wordt gedownload naar `boltvoice\data\models`. Daarna offline.
-- BoltVoice is een optie: zonder `-Voice` installeert of werkt `install.ps1` hem niet bij (een bestaande blijft staan).
+- De eerste keer kies je BoltVoice zelf met `-Voice`, omdat hij zo groot is. Daarna werkt `install.ps1` zonder opties hem ook bij; dat sla je over met `-NoVoice`.
 - Starten: Startmenu → **BoltVoice**, of `C:\BoltStation\boltvoice\boltvoice.bat`. De pagina
   opent in de browser op http://127.0.0.1:8076/.
 
@@ -51,7 +51,7 @@ Kloon alleen je eigen stem, of een stem waarvoor je toestemming hebt.
 Handig als de pc met de NVIDIA-kaart niet de shack-pc is: BoltVoice draait daar, en je maakt de
 macro's vanuit de browser op elke pc in huis.
 
-- **Windows-server**: `.\scripts\install.ps1 -ContestOnly -Voice` (of alleen `-Voice`), daarna
+- **Windows-server**: `.\scripts\install.ps1 -Voice`, daarna
   `C:\BoltStation\boltvoice\venv\Scripts\python.exe -m boltvoice --set-password` en starten met
   `boltvoice.bat --lan --no-browser --load`. Windows vraagt de eerste keer of de firewall poort 8076 mag openzetten.
 - **Linux-server**: `bash contest/boltvoice/server/install-linux.sh` (venv in `~/boltvoice`, systemd-dienst),

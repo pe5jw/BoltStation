@@ -108,6 +108,7 @@ Der Port der Engine steht in `config/engine.json` (`"port"`, Standard 4040).
 Voraussetzungen zum Bauen: **git**, das **.NET 10 SDK**, **Node.js 20+** und **Rust** ([rustup.rs](https://rustup.rs)).
 Unter Linux außerdem: `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libasound2-dev libayatana-appindicator3-dev build-essential pkg-config`.
 Unter Windows außerdem: die Visual Studio Build Tools (C++); WebView2 ist in Windows 10/11 schon enthalten.
+Für Not1MM-plus, Renfield-plus und BoltCluster auch **Python 3.11+** (Windows: `winget install Python.Python.3.12`; Linux: `sudo apt install python3-venv binutils libportaudio2 libsndfile1 libxcb-cursor0`). BoltSimBridge braucht unter Linux Hamlib (`sudo apt install libhamlib-utils`), und für einen RTL-SDR `libusb-1.0-0-dev`.
 
 **Linux x64**
 
@@ -124,6 +125,22 @@ git clone https://github.com/pe5jw/BoltStation
 cd BoltStation
 .\scripts\install.ps1              # optional: -Port <Port> -Dir C:\BoltStation
 ```
+
+Ohne Optionen installiert das Skript **alle Programme** und aktualisiert sie nach einem `git pull`. Was sich nicht geändert hat, überspringt es;
+nur die BoltStation-App wird immer gebaut. Mit einer Option machst du **nur dieses Programm**. Mehrere Optionen zusammen gehen auch.
+
+| Windows | Linux | Programm |
+|---|---|---|
+| `-BoltStation` | `--boltstation` | BoltStation (Engine und App) |
+| `-Not1MM` | `--not1mm` | Not1MM-plus |
+| `-Renfield` | `--renfield` | Renfield-plus |
+| `-BoltCluster` | `--boltcluster` | BoltCluster |
+| `-BoltSimBridge` | `--boltsimbridge` | BoltSimBridge |
+| `-BoltTRXsim` | `--bolttrxsim` | BoltTRXsim |
+| `-Voice` | [eigenes Skript](contest/boltvoice/LEES-MIJ.de.md) | BoltVoice |
+
+BoltVoice ist so groß (5 GB und mehr), dass du es beim ersten Mal selbst mit `-Voice` wählst. Danach wird es unter Windows mit aktualisiert.
+Deine `data`-Ordner bleiben erhalten. Die übrigen Optionen stehen oben im Skript.
 
 Ohne `--port`/`-Port` wird es 4040. Du kannst den Port später jederzeit in `config/engine.json` ändern.
 

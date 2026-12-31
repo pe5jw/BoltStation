@@ -1,45 +1,48 @@
 ﻿# BoltStation — installatie op Windows x64
 #
-#   .\scripts\install.ps1 [-Dir C:\BoltStation] [-Port 4040] [-EngineOnly] [-AppOnly] [-ForceEngine]
-#                         [-NoContest] [-ContestOnly] [-ForceContest] [-GeenBureaublad] [-Voice] [-NoVoice] [-Renfield]
-#                         [-RenfieldOnly]
+#   .\scripts\install.ps1                  alle programma's
+#   .\scripts\install.ps1 -Renfield        alleen Renfield-plus; meer opties samen mag ook: -Renfield -Not1MM
 #
-# De engine wordt alleen opnieuw gebouwd als engine.lock of engine-patches\ veranderd
-# zijn sinds de vorige keer (of met -ForceEngine). -AppOnly slaat de engine altijd over.
+# Kiezen wat je installeert of bijwerkt (zonder een van deze opties: alles):
+#   -BoltStation      engine en app              -EngineOnly / -AppOnly: alleen dat deel ervan
+#   -Not1MM           Not1MM-plus                <Dir>\not1mm-plus
+#   -Renfield         Renfield-plus              <Dir>\renfield-plus; controleert ook de Windows-firewall
+#   -BoltCluster      BoltCluster                <Dir>\boltcluster
+#   -BoltSimBridge    BoltSimBridge              <Dir>\BoltSimBridge
+#   -BoltTRXsim       BoltTRXsim                 <Dir>\BoltTRXsim
+#   -Voice            BoltVoice                  <Dir>\boltvoice; te groot (PyTorch + ~3 GB model) om ongevraagd te
+#                     installeren. Staat hij er al, dan werkt een installatie zonder opties hem wel bij (-NoVoice: niet).
+#   -ContestOnly      Not1MM-plus, Renfield-plus en BoltCluster
+#   -NoContest        alles behalve die drie
+#   -RenfieldOnly     oude naam van -Renfield
 #
-# 1. haalt station-engine op (vaste versie uit engine.lock)
-# 2. past engine-patches\ toe
-# 3. bouwt de engine (self-contained, .NET 10 SDK nodig)
-# 4. bouwt de BoltStation-app (Node 20+, Rust en VS Build Tools nodig; overslaan met -EngineOnly)
-# 5. schrijft config\engine.json en start.bat
-# 6. bouwt de BoltContestSuite (Python 3.11+ nodig; overslaan met -NoContest):
-#    Not1MM-plus en BoltCluster in <Dir>\not1mm-plus en \boltcluster.
-#    Renfield-plus (<Dir>\renfield-plus) is een optie: alleen met -Renfield, want die hoeft maar op
-#    één pc (de master of een server). Ook bijwerken alleen met -Renfield. Dan ook de Windows-firewall:
-#    controleren, en als het nodig is een regel toevoegen (TCP 2239 voor stations via een VPN, multicast, monitor).
-#    -ContestOnly: alleen stap 6 (engine en app blijven zoals ze zijn en blijven draaien).
-#    -RenfieldOnly: alleen Renfield-plus, bv. op een pc die alleen een N1MM Logger+-netwerk volgt.
-#    Alleen opnieuw gebouwd als hun bron in de repo veranderd is (of met -ForceContest).
-#    De data-map van elk programma blijft staan.
-# 7. BoltVoice (Chatterbox-spraak voor de DVK-macro's), alleen op verzoek: -Voice.
-#    Groot (PyTorch + ~3 GB model bij de eerste start), daarom niet standaard: ook bijwerken alleen
-#    met -Voice. Zonder -Voice blijft een bestaande BoltVoice zoals hij is.
-#    Alleen met een NVIDIA-kaart die PyTorch aankan (compute 5.0+, 4 GB) komt de CUDA-build erin.
-# 8. snelkoppelingen: Startmenu-map "BoltContestSuite" en het bureaublad (-GeenBureaublad: alleen Startmenu)
+# Verder: -Dir C:\BoltStation, -Port 4040, -GeenBureaublad (snelkoppelingen alleen in het Startmenu),
+#   -ForceEngine en -ForceContest (ook bouwen als er niets veranderd is; -ForceContest geldt voor alles behalve de engine).
+#
+# Alleen wat veranderd is wordt opnieuw gebouwd, behalve de BoltStation-app zelf. De data-map van elk programma blijft staan.
+# Programma's die je niet installeert, blijven zoals ze zijn en mogen blijven draaien.
+#
+# Nodig: git en de .NET 10 SDK (engine, BoltSimBridge, BoltTRXsim), Node 20+, Rust en VS Build Tools (BoltStation-app),
+# Python 3.11+ (Not1MM-plus, Renfield-plus, BoltCluster).
 param(
     [string]$Dir = "C:\BoltStation",
     [int]$Port = 4040,
+    [switch]$BoltStation,
     [switch]$EngineOnly,
     [switch]$AppOnly,
-    [switch]$ForceEngine,
-    [switch]$NoContest,
-    [switch]$ContestOnly,
-    [switch]$ForceContest,
-    [switch]$GeenBureaublad,
-    [switch]$Voice,
-    [switch]$NoVoice,
+    [switch]$Not1MM,
     [switch]$Renfield,
-    [switch]$RenfieldOnly
+    [switch]$RenfieldOnly,
+    [switch]$BoltCluster,
+    [Alias("SimBridge")][switch]$BoltSimBridge,
+    [Alias("TRXsim")][switch]$BoltTRXsim,
+    [Alias("BoltVoice")][switch]$Voice,
+    [switch]$NoVoice,
+    [switch]$ContestOnly,
+    [switch]$NoContest,
+    [switch]$ForceEngine,
+    [switch]$ForceContest,
+    [switch]$GeenBureaublad
 )
 $ErrorActionPreference = "Stop"
 
@@ -59,12 +62,27 @@ function Run($exe, [string[]]$argv) {
 }
 
 if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64") { throw "Alleen Windows x64 wordt ondersteund." }
-if ($RenfieldOnly) {
-    if ($Voice) { throw "-RenfieldOnly gaat niet samen met -Voice." }
-    $ContestOnly = $true; $Renfield = $true; $NoVoice = $true
+if ($EngineOnly -and $AppOnly) { throw "-EngineOnly gaat niet samen met -AppOnly." }
+if ($AppOnly -and $ForceEngine) { throw "-AppOnly gaat niet samen met -ForceEngine." }
+if ($Voice -and $NoVoice) { throw "-Voice gaat niet samen met -NoVoice." }
+if ($NoContest -and ($ContestOnly -or $Not1MM -or $Renfield -or $RenfieldOnly -or $BoltCluster)) { throw "-NoContest gaat niet samen met -ContestOnly, -Not1MM, -Renfield of -BoltCluster." }
+
+# ── wat installeren ───────────────────────────────────────────────────────
+$Do = @()
+if ($BoltStation -or $EngineOnly -or $AppOnly) { $Do += "BoltStation" }
+if ($Not1MM -or $ContestOnly) { $Do += "not1mm-plus" }
+if ($Renfield -or $RenfieldOnly -or $ContestOnly) { $Do += "renfield-plus" }
+if ($BoltCluster -or $ContestOnly) { $Do += "boltcluster" }
+if ($BoltSimBridge) { $Do += "BoltSimBridge" }
+if ($BoltTRXsim) { $Do += "BoltTRXsim" }
+if ($Voice) { $Do += "boltvoice" }
+if (-not $Do) {
+    $Do = @("BoltStation")
+    if (-not $NoContest) { $Do += "not1mm-plus", "renfield-plus", "boltcluster" }
+    $Do += "BoltSimBridge", "BoltTRXsim"
+    if (-not $NoVoice -and (Test-Path (Join-Path $Dir "boltvoice\venv"))) { $Do += "boltvoice" }
 }
-if ($ContestOnly -and ($NoContest -or $EngineOnly -or $AppOnly)) { throw "-ContestOnly (of -RenfieldOnly) gaat niet samen met -NoContest, -EngineOnly of -AppOnly." }
-if ($AppOnly -and ($EngineOnly -or $ForceEngine)) { throw "-AppOnly gaat niet samen met -EngineOnly of -ForceEngine." }
+$DoBolt = $Do -contains "BoltStation"
 
 $Publish  = Join-Path $Dir "engine\publish"
 $StampFile = Join-Path $Publish ".boltstation-build"
@@ -81,7 +99,7 @@ $Stamp = EngineStamp
 $EngineCurrent = (Test-Path (Join-Path $Publish "StationEngine.exe")) -and
                  (Test-Path $StampFile) -and ((Get-Content $StampFile -Raw).Trim() -eq $Stamp)
 
-if ($ContestOnly) {
+if (-not $DoBolt) {
     $BuildEngine = $false
 } elseif ($AppOnly) {
     if (-not (Test-Path (Join-Path $Publish "StationEngine.exe"))) { throw "Geen engine in $Publish; draai eerst zonder -AppOnly." }
@@ -94,11 +112,12 @@ if ($ContestOnly) {
 
 Write-Host "=== BoltStation installatie ===" -ForegroundColor Cyan
 Write-Host "map: $Dir   poort: $Port   engine: $EngineRef"
-if (-not $ContestOnly) { "engine", "frontend", "config" | ForEach-Object { New-Item -ItemType Directory -Force -Path (Join-Path $Dir $_) | Out-Null } }
+Write-Host "programma's: $($Do -join ', ')"
+if ($DoBolt) { "engine", "frontend", "config" | ForEach-Object { New-Item -ItemType Directory -Force -Path (Join-Path $Dir $_) | Out-Null } }
 
 # Draaiende BoltStation/engine houdt bestanden vast; eerst netjes stoppen.
-# Met -ContestOnly blijven die bestanden zoals ze zijn, dus dan mag BoltStation doordraaien.
-$running = if ($ContestOnly) { $null } else {
+# Installeer je BoltStation zelf niet, dan mag hij doordraaien.
+$running = if (-not $DoBolt) { $null } else {
     Get-Process -Name "BoltStation", "StationEngine" -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and $_.Path.StartsWith($Dir, [StringComparison]::OrdinalIgnoreCase) }
 }
@@ -108,18 +127,16 @@ if ($running) {
     Start-Sleep -Seconds 1
 }
 
-if ($ContestOnly) {
-    Write-Host "`n── 1-5/6 engine, app en configuratie overgeslagen (-ContestOnly)" -ForegroundColor Yellow
-} else {
+if ($DoBolt) {
 if (-not $BuildEngine) {
-    Write-Host "`n── 1-3/6 engine overgeslagen ($(if ($AppOnly) { '-AppOnly' } else { 'engine.lock en patches ongewijzigd' }))" -ForegroundColor Yellow
+    Write-Host "`n── 1-3/5 engine overgeslagen ($(if ($AppOnly) { '-AppOnly' } else { 'engine.lock en patches ongewijzigd' }))" -ForegroundColor Yellow
 } else {
 Need git "Installeer Git for Windows."
 Need dotnet "Installeer de .NET 10 SDK: https://dot.net"
 if ([int]((dotnet --version).Split('.')[0]) -lt 10) { throw ".NET 10 SDK nodig (gevonden $(dotnet --version))." }
 
 # ── 1. engine-broncode ────────────────────────────────────────────────────
-Write-Host "`n── 1/6 engine-broncode ophalen" -ForegroundColor Yellow
+Write-Host "`n── 1/5 engine-broncode ophalen" -ForegroundColor Yellow
 $Src = Join-Path $Dir "engine-src"
 if (Test-Path (Join-Path $Src ".git")) { Run git @("-C", $Src, "fetch", "-q", "origin") }
 else { Run git @("-c", "core.autocrlf=false", "clone", "-q", $EngineRepo, $Src) }
@@ -137,7 +154,7 @@ Run git @("-C", $Src, "checkout", "-q", "--force", $EngineRef)
 Run git @("-C", $Src, "clean", "-fdq")
 
 # ── 2. patches ────────────────────────────────────────────────────────────
-Write-Host "── 2/6 patches toepassen" -ForegroundColor Yellow
+Write-Host "── 2/5 patches toepassen" -ForegroundColor Yellow
 # Let op: -Filter kent geen [0-9]; daarom filteren met een regex.
 $Patches = Get-ChildItem (Join-Path $RepoDir "engine-patches") -File |
     Where-Object { $_.Name -match '^\d\d-.+\.diff$' } | Sort-Object Name
@@ -149,7 +166,7 @@ foreach ($patch in $Patches) {
 }
 
 # ── 3. engine bouwen ──────────────────────────────────────────────────────
-Write-Host "── 3/6 engine bouwen (kan enkele minuten duren)" -ForegroundColor Yellow
+Write-Host "── 3/5 engine bouwen (kan enkele minuten duren)" -ForegroundColor Yellow
 if (Test-Path $Publish) { Remove-Item -Recurse -Force $Publish }
 Run dotnet @("publish", (Join-Path $Src "StationEngine\StationEngine.csproj"),
     "-c", "Release", "-r", "win-x64", "--self-contained", "true", "-o", $Publish, "--nologo", "-v", "q")
@@ -182,7 +199,7 @@ Set-Content -Encoding ASCII $StampFile $Stamp
 # ── 4. BoltStation-app bouwen ─────────────────────────────────────────────
 $App = Join-Path $Dir "frontend\BoltStation.exe"
 if (-not $EngineOnly) {
-    Write-Host "── 4/6 BoltStation bouwen" -ForegroundColor Yellow
+    Write-Host "── 4/5 BoltStation bouwen" -ForegroundColor Yellow
     Need npm "Installeer Node.js 20 of nieuwer."
     Need cargo "Installeer Rust via https://rustup.rs (met de MSVC-toolchain)."
     Push-Location (Join-Path $RepoDir "frontend")
@@ -196,11 +213,11 @@ if (-not $EngineOnly) {
     if (Test-Path $Dist) { Remove-Item -Recurse -Force $Dist }
     Copy-Item (Join-Path $RepoDir "frontend\dist") $Dist -Recurse
 } else {
-    Write-Host "── 4/6 BoltStation overgeslagen (-EngineOnly)" -ForegroundColor Yellow
+    Write-Host "── 4/5 BoltStation overgeslagen (-EngineOnly)" -ForegroundColor Yellow
 }
 
 # ── 5. config + start ─────────────────────────────────────────────────────
-Write-Host "── 5/6 configuratie" -ForegroundColor Yellow
+Write-Host "── 5/5 configuratie" -ForegroundColor Yellow
 $Cfg = Join-Path $Dir "config\engine.json"
 if (-not (Test-Path $Cfg)) {
     [ordered]@{
@@ -230,13 +247,45 @@ if exist "frontend\BoltStation.exe" (
 )
 "@ | Set-Content -Encoding ASCII (Join-Path $Dir "start.bat")
 
-}  # einde -not $ContestOnly
+}  # einde $DoBolt
 
-# ── 6. BoltContestSuite ───────────────────────────────────────────────────
-if ($NoContest -or $EngineOnly) {
-    Write-Host "── 6/6 BoltContestSuite overgeslagen" -ForegroundColor Yellow
-} else {
-    Write-Host "── 6/6 BoltContestSuite ($(if ($RenfieldOnly) { 'alleen Renfield-plus' } else { "Not1MM-plus, BoltCluster$(if ($Renfield) { ', Renfield-plus' })" }))" -ForegroundColor Yellow
+$Build = Join-Path $Dir "build\contest"
+
+# Vingerafdruk van een map in de repo (alle bestanden behalve caches en build-mappen)
+function SrcStamp([string[]]$paths) {
+    $parts = @()
+    foreach ($p in $paths) {
+        Get-ChildItem $p -Recurse -File | Where-Object { $_.FullName -notmatch '\\(__pycache__|bin|obj|build|dist|data|\.pytest_cache|[^\\]+\.egg-info)\\' } |
+            Sort-Object FullName | ForEach-Object { $parts += "$($_.FullName.Substring($RepoDir.Path.Length))=$((Get-FileHash $_.FullName).Hash)" }
+    }
+    (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($parts -join ";")))).Hash
+}
+
+# Uitvoer uit build\contest\dist naar <Dir>\<app>, de data-map laten staan
+function Deploy($app) {
+    $target = Join-Path $Dir $app
+    # ook wat het programma zelf gestart heeft (rigctld en rtl_tcp bij BoltSimBridge)
+    $busy = @(Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith("$target\", [StringComparison]::OrdinalIgnoreCase) })
+    if ($busy) {
+        Write-Host "   $app draait nog; wordt gestopt" -ForegroundColor Yellow
+        $busy | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 1
+    }
+    New-Item -ItemType Directory -Force -Path $target | Out-Null
+    Get-ChildItem $target -Force | Where-Object { $_.Name -ne "data" } | Remove-Item -Recurse -Force
+    Copy-Item (Join-Path $Build "dist\$app\*") $target -Recurse -Force
+}
+
+# Klaar en ongewijzigd sinds de vorige keer?
+function UpToDate($app, $stamp) {
+    $f = Join-Path $Dir "$app\.boltstation-build"
+    -not $ForceContest -and (Test-Path (Join-Path $Dir "$app\$app.exe")) -and (Test-Path $f) -and ((Get-Content $f -Raw).Trim() -eq $stamp)
+}
+
+# ── BoltContestSuite ──────────────────────────────────────────────────────
+$ContestApps = @($Do | Where-Object { $_ -in "not1mm-plus", "renfield-plus", "boltcluster" })
+if ($ContestApps) {
+    Write-Host "── BoltContestSuite ($($ContestApps -join ', '))" -ForegroundColor Yellow
     # Python 3.11 of nieuwer: liefst via de py-launcher
     $Py = $null
     $oldEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
@@ -252,11 +301,10 @@ if ($NoContest -or $EngineOnly) {
     }
     $ErrorActionPreference = $oldEap
     if (-not $Py) {
-        Write-Host "   Python 3.11+ niet gevonden: BoltContestSuite overgeslagen (https://www.python.org, of: winget install Python.Python.3.12)" -ForegroundColor Red
+        Write-Host "   Python 3.11+ niet gevonden: $($ContestApps -join ', ') overgeslagen (https://www.python.org, of: winget install Python.Python.3.12)" -ForegroundColor Red
     } else {
         Need git "Installeer Git for Windows."
         $Contest = Join-Path $RepoDir "contest"
-        $Build   = Join-Path $Dir "build\contest"
         New-Item -ItemType Directory -Force -Path $Build | Out-Null
         $Venv    = Join-Path $Build "venv"
         $VPy     = Join-Path $Venv "Scripts\python.exe"
@@ -266,16 +314,6 @@ if ($NoContest -or $EngineOnly) {
             if (-not (Test-Path $VPy)) { Run $Py[0] (@($Py | Select-Object -Skip 1) + @("-m", "venv", $Venv)) }
             Run $VPy @("-m", "pip", "install", "-q", "--disable-pip-version-check", "--upgrade", "pip", "pyinstaller")
             $script:VenvReady = $true
-        }
-
-        # Vingerafdruk van een map in de repo (alle bestanden behalve caches en build-mappen)
-        function SrcStamp([string[]]$paths) {
-            $parts = @()
-            foreach ($p in $paths) {
-                Get-ChildItem $p -Recurse -File | Where-Object { $_.FullName -notmatch '\\(__pycache__|build|dist|data|\.pytest_cache|[^\\]+\.egg-info)\\' } |
-                    Sort-Object FullName | ForEach-Object { $parts += "$($_.FullName.Substring($RepoDir.Path.Length))=$((Get-FileHash $_.FullName).Hash)" }
-            }
-            (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($parts -join ";")))).Hash
         }
 
         # Bron ophalen op de commit uit <app>\lock (fork pe5jw/<app>, anders upstream) en patches toepassen
@@ -298,36 +336,19 @@ if ($NoContest -or $EngineOnly) {
             }
         }
 
-        # PyInstaller-uitvoer naar <Dir>\<app>, de data-map laten staan
-        function Deploy($app, $exeName) {
-            $target = Join-Path $Dir $app
-            Get-Process -Name $exeName -ErrorAction SilentlyContinue |
-                Where-Object { $_.Path -and $_.Path.StartsWith($target, [StringComparison]::OrdinalIgnoreCase) } |
-                ForEach-Object { Write-Host "   $exeName draait nog; wordt gestopt" -ForegroundColor Yellow; $_ | Stop-Process -Force; Start-Sleep -Seconds 1 }
-            New-Item -ItemType Directory -Force -Path $target | Out-Null
-            Get-ChildItem $target -Force | Where-Object { $_.Name -ne "data" } | Remove-Item -Recurse -Force
-            Copy-Item (Join-Path $Build "dist\$app\*") $target -Recurse -Force
-        }
-
         $apps = @(
             # name = map en exe onder <Dir>; up = de bron (fork/upstream, contest\<up>)
             @{ name = "not1mm-plus";   exe = "not1mm-plus";   up = "not1mm";      src = @("contest\not1mm", "contest\migrate_data.py", "contest\iconen\not1mm-plus.ico") },
             @{ name = "renfield-plus"; exe = "renfield-plus"; up = "renfield";    src = @("contest\renfield", "contest\migrate_data.py", "contest\iconen\renfield-plus.ico") },
             @{ name = "boltcluster";   exe = "boltcluster";   up = "boltcluster"; src = @("contest\boltcluster", "contest\iconen\boltcluster.ico") }
         )
-        if ($RenfieldOnly) { $apps = @($apps | Where-Object { $_.name -eq "renfield-plus" }) }
-        foreach ($a in $apps) {
+        foreach ($a in $apps | Where-Object { $ContestApps -contains $_.name }) {
             $app = $a.name
             $up = $a.up
             $stampFile = Join-Path $Dir "$app\.boltstation-build"
             $stamp = SrcStamp ($a.src | ForEach-Object { Join-Path $RepoDir $_ })
             $exe = Join-Path $Dir "$app\$($a.exe).exe"
-            if ($app -eq "renfield-plus" -and -not $Renfield) {
-                if (Test-Path $exe) { Write-Host "   ${app}: optie, niet bijgewerkt (bijwerken met -Renfield)" -ForegroundColor DarkGray }
-                else { Write-Host "   ${app}: optie, niet geïnstalleerd (alleen op de master- of server-pc: -Renfield)" -ForegroundColor DarkGray }
-                continue
-            }
-            if (-not $ForceContest -and (Test-Path $exe) -and (Test-Path $stampFile) -and ((Get-Content $stampFile -Raw).Trim() -eq $stamp)) {
+            if (UpToDate $app $stamp) {
                 Write-Host "   ${app}: ongewijzigd, overgeslagen"
                 continue
             }
@@ -387,7 +408,7 @@ if ($NoContest -or $EngineOnly) {
                 Copy-Item (Join-Path $RepoDir "docs\handleiding\contest.de.md") (Join-Path $dist "$app\HANDBUCH.de.md")
                 foreach ($t in "en", "de") { Copy-Item (Join-Path $Contest "LEES-MIJ.$t.md") (Join-Path $dist "$app\README.$t.md") }
             }
-            Deploy $app $a.exe
+            Deploy $app
             Set-Content -Encoding ASCII $stampFile $stamp
             Write-Host "   $app -> $exe"
             $old = Join-Path $Dir $up
@@ -400,7 +421,7 @@ if ($NoContest -or $EngineOnly) {
 
 # Firewall voor Renfield-plus: ook als er niets gebouwd is, want hij kan sindsdien geblokkeerd zijn.
 $RenfieldExe = Join-Path $Dir "renfield-plus\renfield-plus.exe"
-if ($Renfield -and -not $NoContest -and -not $EngineOnly -and (Test-Path $RenfieldExe)) {
+if ($Do -contains "renfield-plus" -and (Test-Path $RenfieldExe)) {
     Copy-Item (Join-Path $PSScriptRoot "firewall-renfield.ps1"), (Join-Path $PSScriptRoot "firewall-renfield.cmd") (Split-Path $RenfieldExe) -Force
     try {
         & (Join-Path $PSScriptRoot "firewall-renfield.ps1") -Exe $RenfieldExe
@@ -409,15 +430,87 @@ if ($Renfield -and -not $NoContest -and -not $EngineOnly -and (Test-Path $Renfie
     }
 }
 
-# ── 7. BoltVoice (Chatterbox) ─────────────────────────────────────────────
+# ── BoltSimBridge en BoltTRXsim ───────────────────────────────────────────
+# Hamlib en rtl_tcp voor BoltSimBridge: ongewijzigd overgenomen uit het pakket van de nieuwste BoltStation-release die ze
+# heeft, zodat je hier geen C-compiler nodig hebt. Geeft de map ermee, of niets als het niet lukt.
+function SimParts {
+    $parts = Join-Path $Build "boltsimbridge-delen"
+    $from  = Join-Path $parts "bron.txt"
+    $oldProgress = $ProgressPreference; $ProgressPreference = "SilentlyContinue"
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $h = @{ "User-Agent" = "BoltStation-install" }
+        if ($env:GH_TOKEN) { $h.Authorization = "Bearer $env:GH_TOKEN" }
+        $rels = Invoke-RestMethod "https://api.github.com/repos/pe5jw/BoltStation/releases?per_page=30" -Headers $h -UseBasicParsing
+        $asset = $rels | ForEach-Object { $_.assets } | Where-Object { $_.name -like "boltsimbridge-*-windows-x64.zip" } | Select-Object -First 1
+        if (-not $asset) { throw "geen release met BoltSimBridge gevonden" }
+        if (-not (Test-Path $from) -or (Get-Content $from -Raw).Trim() -ne $asset.browser_download_url) {
+            Write-Host "   Hamlib en rtl_tcp ophalen uit $($asset.name)"
+            $zip = Join-Path $Build $asset.name
+            Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing
+            if ($asset.digest -and "sha256:$((Get-FileHash $zip).Hash)" -ne $asset.digest) { throw "$($asset.name) is beschadigd binnengekomen" }
+            if (Test-Path $parts) { Remove-Item -Recurse -Force $parts }
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            $z = [IO.Compression.ZipFile]::OpenRead($zip)
+            try {
+                foreach ($e in $z.Entries) {
+                    $n = $e.FullName -replace '\\', '/'
+                    if ($n -notmatch '^BoltSimBridge/((hamlib|rtl-sdr|licenses)/.*[^/])$' -or $n -match '\.\.') { continue }
+                    $out = Join-Path $parts ($Matches[1] -replace '/', '\')
+                    New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null
+                    [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $out, $true)
+                }
+            } finally { $z.Dispose() }
+            Remove-Item -Force $zip
+            foreach ($f in "hamlib\rigctld.exe", "rtl-sdr\rtl_tcp.exe") { if (-not (Test-Path (Join-Path $parts $f))) { throw "$f ontbreekt in $($asset.name)" } }
+            Set-Content -Encoding ASCII $from $asset.browser_download_url
+        }
+    } catch {
+        if (-not (Test-Path $from)) {
+            Write-Host "   Hamlib en rtl_tcp niet opgehaald: $($_.Exception.Message)" -ForegroundColor Red
+            return
+        }
+        Write-Host "   Hamlib en rtl_tcp: eerder opgehaalde versie gebruikt ($($_.Exception.Message))" -ForegroundColor Yellow
+    } finally { $ProgressPreference = $oldProgress }
+    $parts
+}
+
+$SimApps = @($Do | Where-Object { $_ -in "BoltSimBridge", "BoltTRXsim" })
+if ($SimApps) {
+    Write-Host "── $($SimApps -join ' en ')" -ForegroundColor Yellow
+    $SimSrc = Join-Path $RepoDir "boltsimbridge"
+    $stamp = SrcStamp @($SimSrc, (Join-Path $RepoDir "contest\iconen"))
+    foreach ($app in $SimApps) {
+        if (UpToDate $app $stamp) { Write-Host "   ${app}: ongewijzigd, overgeslagen"; continue }
+        if (-not (Get-Command dotnet -ErrorAction SilentlyContinue) -or [int]((dotnet --version).Split('.')[0]) -lt 10) {
+            Write-Host "   .NET 10 SDK niet gevonden: $app overgeslagen (https://dot.net)" -ForegroundColor Red
+            continue
+        }
+        New-Item -ItemType Directory -Force -Path $Build | Out-Null
+        if ($app -eq "BoltSimBridge") {
+            $parts = SimParts
+            if (-not $parts) { Write-Host "   BoltSimBridge overgeslagen; een bestaande blijft staan" -ForegroundColor Red; continue }
+        }
+        Write-Host "   $app bouwen"
+        $out = Join-Path $Build "dist\$app"
+        if (Test-Path $out) { Remove-Item -Recurse -Force $out }
+        Run dotnet @("publish", (Join-Path $SimSrc "src\$app"), "-c", "Release", "-r", "win-x64", "--self-contained", "-o", $out, "--nologo", "-v", "q")
+        if ($app -eq "BoltSimBridge") {
+            foreach ($d in "hamlib", "rtl-sdr", "licenses") { Copy-Item (Join-Path $parts $d) $out -Recurse -Force }
+            Copy-Item (Join-Path $SimSrc "LEES-MIJ*.md") $out
+        } else { Copy-Item (Join-Path $SimSrc "BoltTRXsim*.md") $out }
+        Copy-Item (Join-Path $SimSrc "THIRD-PARTY-NOTICES.txt"), (Join-Path $RepoDir "LICENSE") $out
+        Deploy $app
+        Set-Content -Encoding ASCII (Join-Path $Dir "$app\.boltstation-build") $stamp
+        Write-Host "   $app -> $(Join-Path $Dir "$app\$app.exe")"
+    }
+}
+
+# ── BoltVoice (Chatterbox) ────────────────────────────────────────────────
 $VoiceDir = Join-Path $Dir "boltvoice"
 $VoiceVenv = Join-Path $VoiceDir "venv"
-if ($Voice -and $NoVoice) { throw "-Voice gaat niet samen met -NoVoice." }
-if ((Test-Path $VoiceVenv) -and -not $Voice -and -not $NoVoice) {
-    Write-Host "── 7 BoltVoice niet bijgewerkt (optioneel; bijwerken met -Voice)" -ForegroundColor DarkGray
-}
-if ($Voice -and -not $EngineOnly) {
-    Write-Host "── 7 BoltVoice (Chatterbox-spraak, Engels)" -ForegroundColor Yellow
+if ($Do -contains "boltvoice") {
+    Write-Host "── BoltVoice (Chatterbox-spraak, Engels)" -ForegroundColor Yellow
     $VSrc = Join-Path $RepoDir "contest\boltvoice"
     $VPyw = Join-Path $VoiceVenv "Scripts\pythonw.exe"
     $VPy2 = Join-Path $VoiceVenv "Scripts\python.exe"
@@ -513,9 +606,8 @@ if (-not $EngineOnly) {
     }
 }
 
-if (-not $ContestOnly) { Write-Host "`nKlaar. Starten: $Dir\start.bat of via het Startmenu." -ForegroundColor Green } else { Write-Host "`nKlaar." -ForegroundColor Green }
-if (-not $NoContest -and -not $EngineOnly) {
-    if (-not $RenfieldOnly) { Write-Host "Contest-programma's: $Dir\not1mm-plus\not1mm-plus.exe, $Dir\boltcluster\boltcluster.exe" -ForegroundColor Green }
-    if (Test-Path (Join-Path $Dir "renfield-plus\renfield-plus.exe")) { Write-Host "Renfield-plus: $Dir\renfield-plus\renfield-plus.exe" -ForegroundColor Green }
+Write-Host "`nKlaar.$(if ($DoBolt) { " Starten: $Dir\start.bat of via het Startmenu." })" -ForegroundColor Green
+foreach ($app in $Do | Where-Object { $_ -ne "BoltStation" }) {
+    $exe = Join-Path $Dir $(if ($app -eq "boltvoice") { "boltvoice\boltvoice.bat" } else { "$app\$app.exe" })
+    if (Test-Path $exe) { Write-Host "   $exe" -ForegroundColor Green }
 }
-if (Test-Path (Join-Path $Dir "boltvoice\boltvoice.bat")) { Write-Host "Spraak (Chatterbox): $Dir\boltvoice\boltvoice.bat" -ForegroundColor Green }
