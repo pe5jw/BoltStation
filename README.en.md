@@ -108,6 +108,7 @@ The port of the engine is in `config/engine.json` (`"port"`, default 4040).
 Needed for building: **git**, the **.NET 10 SDK**, **Node.js 20+** and **Rust** ([rustup.rs](https://rustup.rs)).
 On Linux also: `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libasound2-dev libayatana-appindicator3-dev build-essential pkg-config`.
 On Windows also: the Visual Studio Build Tools (C++); WebView2 is already part of Windows 10/11.
+Not1MM-plus, Renfield-plus and BoltCluster also need **Python 3.11+** (Windows: `winget install Python.Python.3.12`; Linux: `sudo apt install python3-venv binutils libportaudio2 libsndfile1 libxcb-cursor0`). On Linux, BoltSimBridge needs Hamlib (`sudo apt install libhamlib-utils`), and `libusb-1.0-0-dev` for an RTL-SDR.
 
 **Linux x64**
 
@@ -124,6 +125,22 @@ git clone https://github.com/pe5jw/BoltStation
 cd BoltStation
 .\scripts\install.ps1              # optional: -Port <port> -Dir C:\BoltStation
 ```
+
+Without options the script installs **all programs**, and updates them after a `git pull`. It skips what has not changed;
+only the BoltStation app is always built. With an option you do **only that program**. You can combine options.
+
+| Windows | Linux | Program |
+|---|---|---|
+| `-BoltStation` | `--boltstation` | BoltStation (engine and app) |
+| `-Not1MM` | `--not1mm` | Not1MM-plus |
+| `-Renfield` | `--renfield` | Renfield-plus |
+| `-BoltCluster` | `--boltcluster` | BoltCluster |
+| `-BoltSimBridge` | `--boltsimbridge` | BoltSimBridge |
+| `-BoltTRXsim` | `--bolttrxsim` | BoltTRXsim |
+| `-Voice` | [its own script](contest/boltvoice/LEES-MIJ.en.md) | BoltVoice |
+
+BoltVoice is so large (5 GB and more) that you choose it yourself the first time, with `-Voice`. After that it is updated along with the rest on Windows.
+Your `data` folders stay. The other options are listed at the top of the script.
 
 Without `--port`/`-Port` the port is 4040. You can always change it later in `config/engine.json`.
 

@@ -1,61 +1,126 @@
-# Test van scripts/install.ps1 stap 6 (BoltContestSuite) op Windows: bouwen, en een tweede
-# run moet alles overslaan. De app wordt hier niet gebouwd; de engine wel, in een eigen job.
+# Test van de installatiescripts. Zonder opties: alle programma's, op Windows en Linux; een tweede run moet overslaan wat
+# niet veranderd is. Met een optie: alleen dat ene programma. BoltVoice zit in boltvoice.yml.
 name: install-test
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [scripts/install.ps1, scripts/snelkoppelingen.ps1, scripts/firewall-renfield.ps1, .github/workflows/install-test.yml]
+    paths: [scripts/install.ps1, scripts/install.sh, scripts/snelkoppelingen.ps1, scripts/linux/snelkoppelingen.sh, scripts/firewall-renfield.ps1, .github/workflows/install-test.yml]
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}   # install.ps1 zoekt de nieuwste release; zonder token raakt de limiet van GitHub op
 
 jobs:
-  contest:
+  windows:
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: install.ps1 -ContestOnly
-        shell: powershell
-        run: .\scripts\install.ps1 -ContestOnly -Renfield -Dir "$env:RUNNER_TEMP\bs"
-      - name: Resultaat
-        shell: powershell
-        run: |
-          $d = "$env:RUNNER_TEMP\bs"
-          foreach ($f in "not1mm-plus\not1mm-plus.exe", "renfield-plus\renfield-plus.exe", "boltcluster\boltcluster.exe") {
-            if (-not (Test-Path (Join-Path $d $f))) { throw "ontbreekt: $f" }
-            Write-Host "ok: $f"
-          }
-          New-Item -ItemType Directory -Force "$d\boltcluster\data" | Out-Null
-          Set-Content "$d\boltcluster\data\blijft.txt" "x"
-      - name: Tweede run slaat alles over en laat data staan
-        shell: powershell
-        run: |
-          $out = .\scripts\install.ps1 -ContestOnly -Renfield -Dir "$env:RUNNER_TEMP\bs" *>&1 | Out-String
-          Write-Host $out
-          if (($out | Select-String "ongewijzigd, overgeslagen" -AllMatches).Matches.Count -ne 3) { throw "niet alles overgeslagen" }
-      - name: Opnieuw bouwen met -ForceContest bewaart data
-        shell: powershell
-        run: |
-          .\scripts\install.ps1 -ContestOnly -Renfield -ForceContest -Dir "$env:RUNNER_TEMP\bs"
-          if (-not (Test-Path "$env:RUNNER_TEMP\bs\boltcluster\data\blijft.txt")) { throw "data-map is weg" }
-          & "$env:RUNNER_TEMP\bs\boltcluster\boltcluster.exe" --version
-
-  # De engine-commit moet ook te vinden zijn als de fork nog niet gesynchroniseerd is
-  engine:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
-      - name: install.ps1 -EngineOnly
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/src-tauri
+      - name: install.ps1 zonder opties, alle programma's
         shell: powershell
         run: |
           $d = "$env:RUNNER_TEMP\bs"
-          .\scripts\install.ps1 -EngineOnly -Dir $d
-          if (-not (Test-Path "$d\engine\publish\StationEngine.exe")) { throw "geen engine" }
+          .\scripts\install.ps1 -Dir $d
+          foreach ($f in "engine\publish\StationEngine.exe", "frontend\BoltStation.exe", "not1mm-plus\not1mm-plus.exe", "renfield-plus\renfield-plus.exe",
+              "boltcluster\boltcluster.exe", "BoltSimBridge\BoltSimBridge.exe", "BoltSimBridge\hamlib\rigctld.exe", "BoltSimBridge\rtl-sdr\rtl_tcp.exe",
+              "BoltSimBridge\licenses\dotnet.txt", "BoltTRXsim\BoltTRXsim.exe") {
+            if (-not (Test-Path (Join-Path $d $f))) { throw "ontbreekt: $f" }
+            Write-Host "ok: $f"
+          }
+          if (Test-Path "$d\boltvoice") { throw "BoltVoice hoort er niet ongevraagd te zijn" }
+          foreach ($a in "boltcluster", "BoltSimBridge") {
+            New-Item -ItemType Directory -Force "$d\$a\data" | Out-Null
+            Set-Content "$d\$a\data\blijft.txt" "x"
+          }
+      - name: Tweede run slaat over wat niet veranderd is
+        shell: powershell
+        run: |
+          $out = .\scripts\install.ps1 -Dir "$env:RUNNER_TEMP\bs" *>&1 | Out-String
+          Write-Host $out
+          if ($out -notmatch "engine.lock en patches ongewijzigd") { throw "engine niet overgeslagen" }
+          if (($out | Select-String "ongewijzigd, overgeslagen" -AllMatches).Matches.Count -ne 5) { throw "niet alles overgeslagen" }
+      - name: BoltSimBridge start, en opnieuw bouwen bewaart data
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\bs"
+          $p = Start-Process "$d\BoltSimBridge\BoltSimBridge.exe" -ArgumentList "--no-browser" -PassThru
+          $o = $null
+          for ($i = 0; $i -lt 30 -and -not $o; $i++) { Start-Sleep 1; try { $o = Invoke-RestMethod http://127.0.0.1:4060/api/options } catch {} }
+          if (-not $o.hamlib -or $o.rigs.Count -lt 200) { throw "BoltSimBridge vindt Hamlib niet" }
+          $before = (Get-Item "$d\not1mm-plus\not1mm-plus.exe").LastWriteTime
+          # hij draait nog: het script moet hem zelf stoppen
+          .\scripts\install.ps1 -BoltCluster -BoltSimBridge -ForceContest -Dir $d
+          if (-not $p.HasExited) { throw "BoltSimBridge draait nog" }
+          foreach ($a in "boltcluster", "BoltSimBridge") { if (-not (Test-Path "$d\$a\data\blijft.txt")) { throw "data van $a is weg" } }
+          if ((Get-Item "$d\not1mm-plus\not1mm-plus.exe").LastWriteTime -ne $before) { throw "Not1MM-plus is ook gebouwd" }
+          & "$d\boltcluster\boltcluster.exe" --version
+
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/src-tauri
+      - name: Bibliotheken
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libasound2-dev libayatana-appindicator3-dev \
+            libportaudio2 libsndfile1 libxkbcommon-x11-0 libxcb-cursor0 libegl1 libhamlib-utils libusb-1.0-0-dev shellcheck >/dev/null
+          shellcheck -S warning scripts/install.sh
+      - name: install.sh zonder opties, alle programma's
+        run: |
+          d="$RUNNER_TEMP/bs"
+          bash scripts/install.sh --dir "$d"
+          for f in engine/publish/StationEngine frontend/BoltStation start.sh not1mm-plus/not1mm-plus renfield-plus/renfield-plus boltcluster/boltcluster \
+              BoltSimBridge/BoltSimBridge BoltSimBridge/rtl-sdr/rtl_tcp BoltTRXsim/BoltTRXsim; do
+            [ -x "$d/$f" ] || { echo "ontbreekt: $f"; exit 1; }
+          done
+          ls ~/.local/share/applications
+          [ -f ~/.local/share/applications/boltstation.desktop ]
+      - name: Tweede run slaat over wat niet veranderd is
+        run: |
+          mkdir -p "$RUNNER_TEMP/bs/BoltSimBridge/data"; touch "$RUNNER_TEMP/bs/BoltSimBridge/data/blijft.txt"
+          bash scripts/install.sh --dir "$RUNNER_TEMP/bs" | tee uit.log
+          grep -q 'engine.lock en patches ongewijzigd' uit.log
+          [ "$(grep -c 'ongewijzigd, overgeslagen' uit.log)" = 5 ]
+      - name: Alleen BoltSimBridge, opnieuw gebouwd; data blijft staan
+        run: |
+          bash scripts/install.sh --dir "$RUNNER_TEMP/bs" --boltsimbridge --force-contest | tee uit.log
+          [ -f "$RUNNER_TEMP/bs/BoltSimBridge/data/blijft.txt" ]
+          ! grep -qE 'not1mm-plus bouwen|BoltTRXsim bouwen|BoltStation bouwen' uit.log
+      - name: Not1MM-plus start
+        run: |
+          set +e; QT_QPA_PLATFORM=offscreen timeout 25 "$RUNNER_TEMP/bs/not1mm-plus/not1mm-plus"; code=$?; set -e
+          [ "$code" = 124 ]
 
   # Alleen de monitor voor N1MM: verder niets installeren, en een draaiende BoltStation met rust laten
   renfield:
@@ -65,19 +130,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: install.ps1 -RenfieldOnly
+      - name: install.ps1 -Renfield
         shell: powershell
         run: |
           $d = "$env:RUNNER_TEMP\Radio"
           New-Item -ItemType Directory -Force "$d\frontend" | Out-Null
           Copy-Item "$env:WINDIR\System32\ping.exe" "$d\frontend\BoltStation.exe"
           $p = Start-Process "$d\frontend\BoltStation.exe" -ArgumentList "-t", "127.0.0.1" -PassThru -WindowStyle Hidden
-          .\scripts\install.ps1 -RenfieldOnly -Dir $d
+          .\scripts\install.ps1 -Renfield -Dir $d
           if ($p.HasExited) { throw "BoltStation is gestopt" }
           Stop-Process $p -Force; Start-Sleep 1
           Remove-Item -Recurse -Force "$d\frontend"
           if (-not (Test-Path "$d\renfield-plus\renfield-plus.exe")) { throw "geen renfield-plus" }
-          foreach ($n in "not1mm-plus", "boltcluster", "engine") { if (Test-Path "$d\$n") { throw "$n hoort er niet te zijn" } }
+          foreach ($n in "not1mm-plus", "boltcluster", "engine", "BoltSimBridge", "BoltTRXsim") { if (Test-Path "$d\$n") { throw "$n hoort er niet te zijn" } }
       - name: Firewall voor Renfield-plus
         shell: powershell
         run: |

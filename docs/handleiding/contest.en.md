@@ -95,7 +95,7 @@ mix the two.
 
 1. **On the Renfield PC:** press `v` (or start with `--vpn`). Renfield-plus remembers this. You do not need a list of
    IP addresses. The firewall must let TCP port 2239 through:
-   - `install.ps1 -Renfield` checks that on Windows and adds the rule itself.
+   - `install.ps1` checks that on Windows and adds the rule itself.
    - If you unpacked the zip, double-click `firewall-renfield.cmd` in the Renfield-plus folder.
    - On Linux with ufw: `sudo ufw allow 2239/tcp`. Without a firewall you do not need to do anything.
 2. **On the station:** at *File → Configuration Settings → Group*, enter the IP address of the Renfield PC at

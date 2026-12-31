@@ -1,16 +1,28 @@
 #!/usr/bin/env bash
 # BoltStation — installatie op Linux x64
 #
-#   bash scripts/install.sh [--dir /opt/boltstation] [--port 4040] [--engine-only] [--app-only] [--force-engine]
+#   bash scripts/install.sh                alle programma's
+#   bash scripts/install.sh --renfield     alleen Renfield-plus; meer opties samen mag ook: --renfield --not1mm
 #
-# De engine wordt alleen opnieuw gebouwd als engine.lock of engine-patches/ veranderd
-# zijn sinds de vorige keer (of met --force-engine). --app-only slaat de engine altijd over.
+# Kiezen wat je installeert of bijwerkt (zonder een van deze opties: alles):
+#   --boltstation     engine en app              --engine-only / --app-only: alleen dat deel ervan
+#   --not1mm          Not1MM-plus                <map>/not1mm-plus
+#   --renfield        Renfield-plus              <map>/renfield-plus
+#   --boltcluster     BoltCluster                <map>/boltcluster
+#   --boltsimbridge   BoltSimBridge              <map>/BoltSimBridge
+#   --bolttrxsim      BoltTRXsim                 <map>/BoltTRXsim
+#   --contest-only    Not1MM-plus, Renfield-plus en BoltCluster
+#   --no-contest      alles behalve die drie
+# BoltVoice heeft op Linux een eigen script: contest/boltvoice/server/install-linux.sh
 #
-# 1. haalt station-engine op (vaste versie uit engine.lock)
-# 2. past engine-patches/ toe
-# 3. bouwt de engine (self-contained, .NET 10 SDK nodig)
-# 4. bouwt de BoltStation-app (Node 20+ en Rust nodig; overslaan met --engine-only)
-# 5. schrijft config/engine.json en start.sh
+# Verder: --dir /opt/boltstation, --port 4040, --geen-bureaublad (snelkoppelingen alleen in het menu),
+#   --force-engine en --force-contest (ook bouwen als er niets veranderd is; --force-contest geldt voor alles behalve de engine).
+#
+# Alleen wat veranderd is wordt opnieuw gebouwd, behalve de BoltStation-app zelf. De data-map van elk programma blijft staan.
+# Programma's die je niet installeert, blijven zoals ze zijn en mogen blijven draaien.
+#
+# Nodig: git en de .NET 10 SDK (engine, BoltSimBridge, BoltTRXsim), Node 20+ en Rust (BoltStation-app),
+# Python 3.11+ met venv (Not1MM-plus, Renfield-plus, BoltCluster).
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,6 +31,10 @@ PORT=4040
 ENGINE_ONLY=0
 APP_ONLY=0
 FORCE_ENGINE=0
+FORCE_CONTEST=0
+NO_CONTEST=0
+DESKTOP_ARG=""
+DO=()
 ENGINE_REPO="https://github.com/pe5jw/station-engine"
 ENGINE_UPSTREAM="https://github.com/Zeus-SDR/station-engine"
 ENGINE_REF="$(awk '{print $1; exit}' "$REPO_DIR/engine.lock")"
@@ -27,8 +43,19 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     --dir) INSTALL_DIR="$2"; shift 2 ;;
     --port) PORT="$2"; shift 2 ;;
-    --engine-only) ENGINE_ONLY=1; shift ;;
-    --app-only) APP_ONLY=1; shift ;;
+    --boltstation) DO+=(BoltStation); shift ;;
+    --engine-only) ENGINE_ONLY=1; DO+=(BoltStation); shift ;;
+    --app-only) APP_ONLY=1; DO+=(BoltStation); shift ;;
+    --not1mm) DO+=(not1mm-plus); shift ;;
+    --renfield) DO+=(renfield-plus); shift ;;
+    --boltcluster) DO+=(boltcluster); shift ;;
+    --boltsimbridge|--simbridge) DO+=(BoltSimBridge); shift ;;
+    --bolttrxsim|--trxsim) DO+=(BoltTRXsim); shift ;;
+    --contest-only) DO+=(not1mm-plus renfield-plus boltcluster); shift ;;
+    --no-contest) NO_CONTEST=1; shift ;;
+    --force-contest) FORCE_CONTEST=1; shift ;;
+    --geen-bureaublad|--no-desktop) DESKTOP_ARG="--geen-bureaublad"; shift ;;
+    -h|--help) sed -n '4,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     --force-engine) FORCE_ENGINE=1; shift ;;
     *) echo "Onbekend argument: $1"; exit 1 ;;
   esac
@@ -38,11 +65,23 @@ done
 need() { command -v "$1" >/dev/null 2>&1 || { echo "FOUT: '$1' niet gevonden. $2"; exit 1; }; }
 [[ $APP_ONLY -eq 1 && ( $ENGINE_ONLY -eq 1 || $FORCE_ENGINE -eq 1 ) ]] && { echo "FOUT: --app-only gaat niet samen met --engine-only/--force-engine."; exit 1; }
 
+wants() { local a; for a in "${DO[@]}"; do [[ "$a" == "$1" ]] && return 0; done; return 1; }
+if [[ $NO_CONTEST -eq 1 ]] && [[ ${#DO[@]} -gt 0 ]] && { wants not1mm-plus || wants renfield-plus || wants boltcluster; }; then
+  echo "FOUT: --no-contest gaat niet samen met --contest-only, --not1mm, --renfield of --boltcluster."; exit 1
+fi
+if [[ ${#DO[@]} -eq 0 ]]; then
+  DO=(BoltStation)
+  [[ $NO_CONTEST -eq 1 ]] || DO+=(not1mm-plus renfield-plus boltcluster)
+  DO+=(BoltSimBridge BoltTRXsim)
+fi
+
 PUBLISH="$INSTALL_DIR/engine/publish"
 STAMP_FILE="$PUBLISH/.boltstation-build"
 # Vingerafdruk van alles waar de engine-build van afhangt.
 STAMP="$(cd "$REPO_DIR" && sha256sum engine.lock engine-patches/[0-9][0-9]-*.diff | sha256sum | cut -d' ' -f1)"
-if [[ $APP_ONLY -eq 1 ]]; then
+if ! wants BoltStation; then
+  BUILD_ENGINE=0
+elif [[ $APP_ONLY -eq 1 ]]; then
   [[ -x "$PUBLISH/StationEngine" ]] || { echo "FOUT: geen engine in $PUBLISH; draai eerst zonder --app-only."; exit 1; }
   BUILD_ENGINE=0
 elif [[ $ENGINE_ONLY -eq 1 || $FORCE_ENGINE -eq 1 ]]; then
@@ -55,10 +94,15 @@ fi
 
 echo "=== BoltStation installatie ==="
 echo "map: $INSTALL_DIR   poort: $PORT   engine: $ENGINE_REF"
+echo "programma's: ${DO[*]}"
 
 if [[ ! -w "$(dirname "$INSTALL_DIR")" ]]; then
   sudo mkdir -p "$INSTALL_DIR" && sudo chown "$USER" "$INSTALL_DIR"
 fi
+mkdir -p "$INSTALL_DIR"
+SKIPPED=()
+
+if wants BoltStation; then
 mkdir -p "$INSTALL_DIR"/{engine,frontend,config}
 
 # Draaiende BoltStation/engine uit deze installatie eerst stoppen.
@@ -165,25 +209,149 @@ exec engine/publish/StationEngine --port "\${PORT:-$PORT}" --bind loopback --nat
 EOF
 chmod +x "$INSTALL_DIR/start.sh"
 
-if [[ -x "$INSTALL_DIR/frontend/BoltStation" ]]; then
-  mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons"
-  cp "$REPO_DIR/frontend/src-tauri/icons/128x128.png" "$HOME/.local/share/icons/boltstation.png"
-  cat > "$HOME/.local/share/applications/boltstation.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=BoltStation
-Comment=Hermes-Lite 2 bediening
-Exec=$INSTALL_DIR/start.sh
-Icon=boltstation
-Categories=HamRadio;Utility;
-Terminal=false
-EOF
+cp "$REPO_DIR/frontend/src-tauri/icons/128x128.png" "$INSTALL_DIR/frontend/boltstation.png"
+fi  # einde BoltStation
+
+# ── gedeeld ───────────────────────────────────────────────────────────────
+BUILD="$INSTALL_DIR/build/contest"
+CONTEST="$REPO_DIR/contest"
+
+# Vingerafdruk van bestanden en mappen in de repo (zonder caches en build-mappen)
+src_stamp() {
+  (cd "$REPO_DIR" && find "$@" \( -name __pycache__ -o -name .pytest_cache -o -name bin -o -name obj -o -name build -o -name dist -o -name '*.egg-info' \) -prune \
+    -o -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+}
+up_to_date() {   # up_to_date <app> <stamp>
+  local f="$INSTALL_DIR/$1/.boltstation-build"
+  [[ $FORCE_CONTEST -eq 0 && -x "$INSTALL_DIR/$1/$1" && -f "$f" && "$(cat "$f")" == "$2" ]]
+}
+# Uitvoer uit $BUILD/dist naar <map>/<app>, de data-map laten staan
+deploy() {   # deploy <app> <stamp>
+  local target="$INSTALL_DIR/$1"
+  # ook wat het programma zelf gestart heeft (rtl_tcp bij BoltSimBridge)
+  if pkill -f "^$target/" 2>/dev/null; then echo "   $1 draaide nog; gestopt"; sleep 1; fi
+  mkdir -p "$target"
+  find "$target" -mindepth 1 -maxdepth 1 ! -name data -exec rm -rf {} +
+  cp -a "$BUILD/dist/$1/." "$target/"
+  echo "$2" > "$target/.boltstation-build"
+  echo "   $1 -> $target/$1"
+}
+
+# ── BoltContestSuite ──────────────────────────────────────────────────────
+CONTEST_APPS=()
+for a in not1mm-plus renfield-plus boltcluster; do if wants "$a"; then CONTEST_APPS+=("$a"); fi; done
+if [[ ${#CONTEST_APPS[@]} -gt 0 ]]; then
+  echo "── BoltContestSuite (${CONTEST_APPS[*]})"
+  PY=""
+  for v in python3.13 python3.12 python3.11 python3; do
+    if command -v "$v" >/dev/null 2>&1 && "$v" -c 'import sys, ensurepip, venv; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then PY="$v"; break; fi
+  done
+  if [[ -z "$PY" ]]; then
+    echo "   Python 3.11+ met venv niet gevonden: ${CONTEST_APPS[*]} overgeslagen (Debian/Ubuntu: sudo apt install python3-venv)"
+    SKIPPED+=("${CONTEST_APPS[@]}")
+  else
+    need git "Installeer git."
+    need objdump "Installeer binutils."
+    mkdir -p "$BUILD"
+    VPY="$BUILD/venv/bin/python"
+    VENV_READY=0
+    ensure_venv() {
+      [[ $VENV_READY -eq 1 ]] && return 0
+      [[ -x "$VPY" ]] || "$PY" -m venv "$BUILD/venv"
+      "$VPY" -m pip install -q --disable-pip-version-check --upgrade pip pyinstaller
+      VENV_READY=1
+    }
+    for app in "${CONTEST_APPS[@]}"; do
+      up="${app%-plus}"
+      srcs=("contest/$up" "contest/iconen/$app.png")
+      [[ $app == boltcluster ]] || srcs+=(contest/migrate_data.py contest/fetch.sh)
+      stamp="$(src_stamp "${srcs[@]}")"
+      if up_to_date "$app" "$stamp"; then echo "   $app: ongewijzigd, overgeslagen"; continue; fi
+      echo "   $app bouwen"
+      ensure_venv
+      out="$BUILD/dist/$app"
+      rm -rf "$BUILD/work" "$out"
+      pyi=("$VPY" -m PyInstaller --noconfirm --clean --log-level WARN --name "$app" --distpath "$BUILD/dist" --workpath "$BUILD/work" --specpath "$BUILD/work")
+      if [[ "$app" == boltcluster ]]; then
+        "$VPY" -m pip install -q websockets certifi
+        # vanuit de BoltCluster-map: --collect-data zoekt het pakket via de huidige map
+        (cd "$CONTEST/boltcluster" && "${pyi[@]}" --paths . --collect-submodules boltcluster --collect-data boltcluster \
+          --collect-all websockets --collect-data certifi --exclude-module readline --exclude-module _gdbm launcher.py)
+        cp "$CONTEST/boltcluster/LEES-MIJ.md" "$REPO_DIR/LICENSE" "$out/"
+        for t in en de; do cp "$CONTEST/boltcluster/LEES-MIJ.$t.md" "$out/README.$t.md"; done
+      else
+        src="$BUILD/src-$up"
+        bash "$CONTEST/fetch.sh" "$up" "$src" | sed 's/^/   /'
+        if [[ "$up" == not1mm ]]; then
+          "$VPY" -m pip install -q "$src"
+          "${pyi[@]}" --windowed --paths "$CONTEST" --add-data "$CONTEST/iconen/not1mm-plus.ico:." \
+            --collect-submodules not1mm --collect-data not1mm --add-data "$src/not1mm/plugins:not1mm/plugins" \
+            --collect-all notctyparser --collect-all sounddevice --collect-all soundfile --collect-all adif_io \
+            --exclude-module dicttoxml "$CONTEST/not1mm/launcher.py"
+          n="$(find "$out/_internal/not1mm/plugins" -name '*.py' 2>/dev/null | wc -l)"
+          [[ "$n" -ge 50 ]] || { echo "FOUT: Not1MM-build mist de contest-plugins ($n gevonden)"; exit 1; }
+        else
+          "$VPY" -m pip install -q -c "$CONTEST/renfield/constraints.txt" "$src" textual-serve
+          "$VPY" -m pip install -q --no-deps "$CONTEST/renfield/plus"
+          "${pyi[@]}" --paths "$CONTEST" --collect-submodules renfield --collect-data renfield \
+            --collect-submodules renfield_plus --collect-data renfield_plus \
+            --collect-all textual --collect-all textual_serve --collect-all rich --exclude-module dicttoxml "$CONTEST/renfield/launcher.py"
+          [[ -f "$out/_internal/renfield_plus/monitor/static/index.html" ]] || { echo "FOUT: Renfield-plus-build mist de contest-monitor"; exit 1; }
+          cp "$CONTEST"/renfield/N1MM-KOPPELEN*.md "$out/"
+        fi
+        cp "$src/LICENSE" "$out/LICENSE-$up.txt"
+        cp "$CONTEST/$up"/patches/*.diff "$CONTEST/LEES-MIJ.md" "$out/"
+        for t in en de; do cp "$CONTEST/LEES-MIJ.$t.md" "$out/README.$t.md"; done
+        cp "$REPO_DIR/docs/handleiding/contest.md" "$out/HANDLEIDING.md"
+        cp "$REPO_DIR/docs/handleiding/contest.en.md" "$out/MANUAL.en.md"
+        cp "$REPO_DIR/docs/handleiding/contest.de.md" "$out/HANDBUCH.de.md"
+      fi
+      cp "$CONTEST/iconen/$app.png" "$out/"
+      deploy "$app" "$stamp"
+    done
+  fi
 fi
 
-# snelkoppelingen.sh: menu-items en bureaublad, ook voor contest-programma's die je in deze map uitpakt
+# ── BoltSimBridge en BoltTRXsim ───────────────────────────────────────────
+SIM="$REPO_DIR/boltsimbridge"
+for app in BoltSimBridge BoltTRXsim; do
+  wants "$app" || continue
+  echo "── $app"
+  stamp="$(src_stamp boltsimbridge contest/iconen)"
+  if up_to_date "$app" "$stamp"; then echo "   $app: ongewijzigd, overgeslagen"; continue; fi
+  if ! command -v dotnet >/dev/null 2>&1 || [[ "$(dotnet --version | cut -d. -f1)" -lt 10 ]]; then
+    echo "   .NET 10 SDK niet gevonden: $app overgeslagen (https://learn.microsoft.com/dotnet/core/install/linux)"
+    SKIPPED+=("$app"); continue
+  fi
+  echo "   $app bouwen"
+  out="$BUILD/dist/$app"; rm -rf "$out"; mkdir -p "$out"
+  dotnet publish "$SIM/src/$app" -c Release -r linux-x64 --self-contained -o "$out" --nologo -v q
+  if [[ "$app" == BoltSimBridge ]]; then
+    # rtl_tcp (alleen voor ontvangst met een RTL-SDR) uit de broncode; zonder gcc of libusb werkt de rest gewoon
+    if command -v gcc >/dev/null 2>&1 && pkg-config --exists libusb-1.0 2>/dev/null; then
+      rm -rf "$BUILD/rtl-sdr"
+      bash "$SIM/scripts/rtl-sdr.sh" "$BUILD/rtl-sdr/rtl-sdr" linux
+      cp -r "$BUILD/rtl-sdr/rtl-sdr" "$out/"
+    else
+      echo "   zonder rtl_tcp voor de RTL-SDR. Wil je die: sudo apt install gcc pkg-config libusb-1.0-0-dev, dan opnieuw met --boltsimbridge --force-contest"
+    fi
+    command -v rigctld >/dev/null 2>&1 || echo "   let op: BoltSimBridge heeft Hamlib nodig: sudo apt install libhamlib-utils"
+    cp "$SIM"/LEES-MIJ*.md "$CONTEST/iconen/boltsimbridge.png" "$out/"
+  else
+    cp "$SIM"/BoltTRXsim*.md "$CONTEST/iconen/bolttrxsim.png" "$out/"
+  fi
+  cp "$SIM/THIRD-PARTY-NOTICES.txt" "$REPO_DIR/LICENSE" "$out/"
+  deploy "$app" "$stamp"
+done
+
+# ── snelkoppelingen: menu en bureaublad ───────────────────────────────────
 install -m 755 "$REPO_DIR/scripts/linux/snelkoppelingen.sh" "$INSTALL_DIR/snelkoppelingen.sh"
-[[ -d "$INSTALL_DIR/frontend" ]] && cp "$REPO_DIR/frontend/src-tauri/icons/128x128.png" "$INSTALL_DIR/frontend/boltstation.png"
+if [[ $ENGINE_ONLY -eq 0 ]]; then
+  echo "── snelkoppelingen"
+  # shellcheck disable=SC2086
+  "$INSTALL_DIR/snelkoppelingen.sh" --dir "$INSTALL_DIR" $DESKTOP_ARG || echo "   snelkoppelingen niet gemaakt"
+fi
 
 echo
-echo "Klaar. Starten: $INSTALL_DIR/start.sh"
-echo "Snelkoppelingen (menu en bureaublad, ook voor Not1MM/Renfield/BoltCluster in $INSTALL_DIR): $INSTALL_DIR/snelkoppelingen.sh"
+echo "Klaar.$(if wants BoltStation; then echo " Starten: $INSTALL_DIR/start.sh of via het menu."; fi)"
+[[ ${#SKIPPED[@]} -eq 0 ]] || { echo "Niet geïnstalleerd (zie de meldingen hierboven): ${SKIPPED[*]}"; exit 1; }
