@@ -94,6 +94,11 @@ the running one is refused. The `s` key (`own_station.py`) stores your own locat
 as long as no Not1MM master reports them. The N1MM port is never shared with another program: if it is in use, the
 screen says so.
 
+## Resetting the serial numbers (0.10.2)
+
+Key `Z` resets the serial numbers for all stations, after asking for confirmation; the next number is then 1. In the
+original Renfield this key does nothing.
+
 ## Contest monitor (0.4.0)
 
 `renfield-plus --monitor` starts a web page at `http://localhost:8100` next to the screen
