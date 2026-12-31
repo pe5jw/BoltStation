@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>BoltSimBridge</title>
+  <rect x="40" y="40" width="944" height="944" rx="200" fill="#10161e"/>
+  <g fill="none" stroke="#b18cff" stroke-linecap="round"><path stroke-width="50" d="M124 690H900M180 690C200 180 824 180 844 690M180 690V800M844 690V800"/><path stroke-width="28" d="M285 450V690M385 360V690M639 360V690M739 450V690"/></g>
+  <polygon points="590,120 300,560 500,560 420,905 730,440 530,440" fill="#ffc400" stroke="#10161e" stroke-width="87" stroke-linejoin="round" paint-order="stroke" transform="translate(38 41) scale(0.92)"/>
+</svg>

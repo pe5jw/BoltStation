@@ -43,6 +43,11 @@ using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("index.
     var html = new StreamReader(s).ReadToEnd();
     app.MapGet("/", () => Results.Content(html, "text/html; charset=utf-8"));
 }
+using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.svg")!)
+{
+    var svg = new StreamReader(s).ReadToEnd();
+    app.MapGet("/icon.svg", () => Results.Content(svg, "image/svg+xml"));
+}
 app.MapGet("/api/status", () => bridge.Status());
 app.MapGet("/api/config", () => store.Current);
 app.MapGet("/api/options", async () =>

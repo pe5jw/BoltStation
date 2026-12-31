@@ -4,7 +4,7 @@
 const fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
 
-const APPS = ["not1mm-plus", "renfield-plus", "boltcluster"];
+const APPS = ["not1mm-plus", "renfield-plus", "boltcluster", "boltsimbridge", "bolttrxsim"];
 const SIZES = [16, 24, 32, 48, 64, 128, 256];
 // de webschermen gebruiken de SVG als favicon
 const WEB = {

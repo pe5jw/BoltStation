@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>BoltTRXsim</title>
+  <rect x="40" y="40" width="944" height="944" rx="200" fill="#10161e"/>
+  <rect x="130" y="270" width="764" height="484" rx="80" fill="none" stroke="#dce6f0" stroke-width="84"/>
+  <circle cx="750" cy="600" r="62" fill="#dce6f0"/>
+  <polygon points="590,120 300,560 500,560 420,905 730,440 530,440" fill="#ffc400" stroke="#10161e" stroke-width="100" stroke-linejoin="round" paint-order="stroke" transform="translate(-3 0) scale(1)"/>
+</svg>
