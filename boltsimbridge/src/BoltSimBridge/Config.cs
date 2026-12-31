@@ -32,6 +32,11 @@ public sealed record BridgeConfig
     public int IfShiftLsb { get; init; }
     /// <summary>Versterking van de RTL-SDR in dB, 0 = automatisch.</summary>
     public double RtlGainDb { get; init; }
+    /// <summary>Signaalsterkte: volg = de S-meter van de radio volgen, vast = de ijking <see cref="RxCalDb"/>.</summary>
+    public string Level { get; init; } = "volg";
+    /// <summary>Vaste ijking in dB, gezet met de knop "Gelijkzetten met de radio".</summary>
+    public double RxCalDb { get; init; }
+    /// <summary>Inkomende signalen versterken of verzwakken; werkt direct en schuift ook de S-meter.</summary>
     public double RxGainDb { get; init; }
     public double TxGainDb { get; init; } = -6;
     public bool TxAllowed { get; init; }
@@ -54,6 +59,8 @@ public sealed record BridgeConfig
         : TciPort is < 1 or > 65535 ? "Ongeldige poort voor TCI."
         : Ptt is not ("cat" or "rts" or "dtr") ? "Onbekende PTT-soort."
         : RxSource is not ("audio" or "test" or "rtl" or "usbif") ? "Onbekende ontvangstbron."
+        : Level is not ("volg" or "vast") ? "Onbekende keuze voor de signaalsterkte."
+        : !double.IsFinite(RxCalDb) || Math.Abs(RxCalDb) > 100 ? "IJking: -100 tot 100 dB."
         : MaxTxSeconds is < 5 or > 3600 ? "Maximale zendtijd: 5 tot 3600 seconden."
         : !double.IsFinite(RxGainDb) || Math.Abs(RxGainDb) > 60 || !double.IsFinite(TxGainDb) || Math.Abs(TxGainDb) > 60 ? "Versterking: -60 tot 60 dB."
         : RxSource == "rtl" && RtlAddress.Length == 0 ? "Vul het adres van rtl_tcp in."

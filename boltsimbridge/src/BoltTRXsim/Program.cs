@@ -44,7 +44,11 @@ try
         foreach (var (id, v) in JsonSerializer.Deserialize<Dictionary<string, IfSettings>>(File.ReadAllText(ifFile)) ?? []) if (v is not null) radio.SetIf(v, id);
 }
 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { Log($"IF-instellingen niet gelezen: {ex.Message}"); }
+var levelFile = Path.Combine(data, "niveau.json");
+try { if (File.Exists(levelFile) && JsonSerializer.Deserialize<Levels>(File.ReadAllText(levelFile)) is { } lv) { radio.OutputDb = Math.Clamp(lv.OutputDb, -40, 40); radio.SignalDb = Math.Clamp(lv.SignalDb, -40, 40); } }
+catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { Log($"Niveaus niet gelezen: {ex.Message}"); }
 var ether = new Ether();
+radio.Connect(ether);
 var meter = new TxMeter();
 CatServer catS; AudioServer audioS; RtlServer rtlS;
 int busy = 0;
@@ -97,6 +101,7 @@ app.MapGet("/api/status", () =>
     {
         models = SimRadio.Models, model = m.Id, freq = radio.Freq, other = radio.Other, vfoB = radio.VfoB, split = radio.Split, mode = radio.Mode, data = radio.Data,
         ptt = radio.Ptt, txFreq = radio.TxFreq, refusePtt = radio.RefusePtt, catDead = radio.CatDead, ifError = radio.IfErrorHz, ifs = radio.If, usbIf = radio.UsbIf,
+        sMeter = Math.Round(radio.SMeterDbm), outputDb = radio.OutputDb, signalDb = radio.SignalDb,
         cat = catS.Active, audio = audioS.Connected, rtl = rtlS.Connected, rtlHz = rtlS.CenterHz, rtlRate = rtlS.Rate,
         catPort = catS.Port, audioPort = audioS.Port, rtlPort = rtlS.Port, serial,
         txPeak = meter.PeakDb, txTone = meter.ToneHz(), txSeconds = meter.Seconds, log = l,
@@ -115,6 +120,13 @@ app.MapPost("/api/set", (Change c) =>
     if (c.CatDead is { } d) { radio.CatDead = d; Log(d ? "Storing: CAT antwoordt niet" : "CAT antwoordt weer"); }
     if (c.UsbIf is { } ui) radio.UsbIf = ui;
     if (c.IfError is { } e) radio.IfErrorHz = Math.Clamp(e, -20_000, 20_000);
+    if (c.OutputDb is not null || c.SignalDb is not null)
+    {
+        radio.OutputDb = Math.Clamp(c.OutputDb ?? radio.OutputDb, -40, 40);
+        radio.SignalDb = Math.Clamp(c.SignalDb ?? radio.SignalDb, -40, 40);
+        try { File.WriteAllText(levelFile, JsonSerializer.Serialize(new Levels(radio.OutputDb, radio.SignalDb))); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log($"Niveaus niet bewaard: {ex.Message}"); }
+    }
     if (c.If is { } x)
     {
         if (radio.SetIf(x) is { } error) return Results.Ok(new { error });
@@ -133,4 +145,5 @@ if (browser)
 await app.WaitForShutdownAsync();
 return 0;
 
-internal sealed record Change(string? Model, long? Freq, string? Mode, bool? VfoB, bool? Split, bool? Ptt, bool? RefusePtt, bool? CatDead, int? IfError, bool? UsbIf, IfSettings? If);
+internal sealed record Change(string? Model, long? Freq, string? Mode, bool? VfoB, bool? Split, bool? Ptt, bool? RefusePtt, bool? CatDead, int? IfError, bool? UsbIf, IfSettings? If, int? OutputDb, int? SignalDb);
+internal sealed record Levels(int OutputDb, int SignalDb);

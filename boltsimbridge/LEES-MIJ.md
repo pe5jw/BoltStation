@@ -23,7 +23,7 @@ geluidskaart, ook met BoltStation en radio op twee (nagebootste) computers. Nog 
 3. Kies onder **Audio** de ingang en de uitgang van de radio. Kies niet de gewone luidspreker.
 4. Klik op **Opslaan** en dan op **Start**.
 5. BoltStation: vul bij **IP-adres HL2** `127.0.0.1` in en verbind. Start je BoltSimBridge opnieuw, verbind dan ook opnieuw.
-6. Stel het niveau in: **Ontvangst, piek** rond -20 dB en nooit bij 0 dB.
+6. Stel het niveau in: **Ontvangst, piek** rond -20 dB en nooit bij 0 dB, met de volumeregeling van de radio of de geluidskaart.
 
 ## Zenden
 
@@ -63,6 +63,19 @@ iedereen in je netwerk kan erbij. Zet deze poorten nooit open naar internet.
 
 Kies een Hermes-Lite 2 op adres `127.0.0.1`, of op het adres van de pc met de radio. Er kan één programma tegelijk verbonden
 zijn. Alleen Quisk is getest, zonder TCI; in Quisk moet **IP change** (`rx_udp_ip`) leeg zijn.
+
+## S-meter en signaalsterkte
+
+De S-meter en het spectrum in BoltStation tonen de sterkte die de radio zelf aangeeft. Bij **Signaalsterkte** kies je hoe:
+
+- **S-meter van de radio volgen** (standaard): BoltSimBridge leest de S-meter via CAT en past het niveau vanzelf aan. Gaat de ontvangst via audio,
+  dan is dit de beste keuze, want de AGC van de radio maakt alles even hard.
+- **Vaste ijking:** stem af op een constant signaal en klik op **Gelijkzetten met de radio**. Dit is rustiger bij ontvangst op de IF, en nodig als de
+  radio geen S-meter via CAT geeft (vul de ijking dan zelf in). Zet de versterking van de RTL-SDR in dat geval niet op automatisch.
+
+Met de schuif **Inkomende signalen versterken of verzwakken** verander je het niveau tijdens het luisteren, van -40 tot +40 dB. De S-meter en het
+spectrum in BoltStation schuiven mee. De demping in BoltStation zelf laat de S-meter gelijk, zoals bij een echte HL2. Hoe goed het klopt, hangt af van
+de S-meter van de radio; die is vaak een paar dB onnauwkeurig.
 
 ## Ontvangen op de middenfrequentie (IF)
 

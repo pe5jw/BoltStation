@@ -67,6 +67,19 @@ network has access. Never open these ports to the internet.
 Choose a Hermes-Lite 2 at address `127.0.0.1`, or at the address of the PC with the radio. One program can be connected at a
 time. Only Quisk has been tested, without TCI; in Quisk, **IP change** (`rx_udp_ip`) must be empty.
 
+## S-meter and signal strength
+
+The S-meter and the spectrum in BoltStation show the strength the radio itself reports. Choose how under **Signaalsterkte** (signal strength):
+
+- **S-meter van de radio volgen** (follow the radio's S-meter, default): BoltSimBridge reads the S-meter through CAT and adjusts the level by itself.
+  This is the best choice when receiving through audio, because the radio's AGC makes everything equally loud.
+- **Vaste ijking** (fixed calibration): tune to a steady signal and click **Gelijkzetten met de radio** (match the radio). This is steadier when
+  receiving on the IF, and needed if the radio has no S-meter through CAT (then enter the calibration yourself). Do not leave the RTL-SDR gain on automatic in that case.
+
+The slider **Inkomende signalen versterken of verzwakken** (amplify or attenuate incoming signals) changes the level while listening, from -40 to +40 dB.
+The S-meter and spectrum in BoltStation move along. The attenuator in BoltStation itself leaves the S-meter unchanged, as with a real HL2. The accuracy depends
+on the radio's S-meter, which is often a few dB off.
+
 ## Receiving on the intermediate frequency (IF)
 
 If you receive the intermediate frequency instead of audio, filter, AGC and NR come from BoltStation. Transmitting still uses
