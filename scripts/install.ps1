@@ -171,20 +171,6 @@ if (Test-Path $Publish) { Remove-Item -Recurse -Force $Publish }
 Run dotnet @("publish", (Join-Path $Src "StationEngine\StationEngine.csproj"),
     "-c", "Release", "-r", "win-x64", "--self-contained", "true", "-o", $Publish, "--nologo", "-v", "q")
 
-# Firewall: de HL2 stuurt UDP naar de engine. Met Tailscale/VPN staat het netwerk vaak
-# op "Openbaar" en blokkeert Windows dat. Regelnaam = die waar de engine zelf op controleert.
-$EngineExe = Join-Path $Publish "StationEngine.exe"
-$RuleName  = "ZeusSDR (HPSDR receive)"
-Write-Host "   firewall-regel voor de engine (Windows vraagt om toestemming)"
-$fw = "netsh advfirewall firewall delete rule name=`"$RuleName`" | Out-Null; " +
-      "netsh advfirewall firewall add rule name=`"$RuleName`" dir=in action=allow program=`"$EngineExe`" enable=yes profile=any"
-try {
-    $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($fw))
-    Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "-NoProfile", "-EncodedCommand", $enc
-} catch {
-    Write-Warning "Firewall-regel niet toegevoegd ($($_.Exception.Message)). Kan later via de knop in BoltStation."
-}
-
 # Controle: zit de webroot-patch echt in de gebouwde engine?
 $dll = [IO.File]::ReadAllBytes((Join-Path $Publish "StationEngine.dll"))
 $needle = [Text.Encoding]::Unicode.GetBytes("--webroot")
@@ -194,6 +180,16 @@ if (-not $hex.Contains([BitConverter]::ToString($needle))) {
 }
 Write-Host "   patches zitten in de engine"
 Set-Content -Encoding ASCII $StampFile $Stamp
+}
+
+# Firewall: de HL2 stuurt UDP naar de engine. Met Tailscale/VPN staat het netwerk vaak op "Openbaar" en
+# blokkeert Windows dat. Ook als de engine niet gebouwd is: de regel kan bij een andere kopie horen (Zeus
+# gebruikt dezelfde naam) of er kan een blokkade zijn. Staat hij goed, dan vraagt Windows niets.
+Write-Host "   firewall-regel voor de engine controleren (Windows vraagt zo nodig om toestemming)"
+try {
+    & (Join-Path $PSScriptRoot "firewall-suite.ps1") -Dir $Dir -Only engine
+} catch {
+    Write-Warning "Firewall-regel niet gecontroleerd ($($_.Exception.Message)). Kan later via de knop in BoltStation."
 }
 
 # ── 4. BoltStation-app bouwen ─────────────────────────────────────────────

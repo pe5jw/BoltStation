@@ -1,7 +1,7 @@
 # Zet de Windows-firewall open voor alle programma's van de suite die op deze pc staan.
 # BoltStation gebruikt dit script voor de knop bij Instellingen > Web (ingebouwd in de app).
 #
-#   .\firewall-suite.ps1 [-Dir C:\BoltStation] [-Status] [-Json]
+#   .\firewall-suite.ps1 [-Dir C:\BoltStation] [-Only engine] [-Status] [-Json]
 #
 # Per programma een regel, dus elke poort die dat programma zelf opent werkt: ook een
 # aangepaste webpoort. Een poort is pas bereikbaar als het programma hem echt opent.
@@ -11,6 +11,7 @@
 # Alleen ASCII in dit bestand: zo leest Windows PowerShell 5.1 het zonder BOM goed.
 param(
     [string]$Dir = "C:\BoltStation",
+    [string[]]$Only,
     [switch]$Status,
     [switch]$Json
 )
@@ -44,6 +45,7 @@ $Apps = @(
 $Apps = @($Apps)
 # BoltVoice draait in de Python van de pc: daar geen programmaregel voor, alleen zijn eigen poort
 if (Zoek "boltvoice\venv") { $Apps += @{ id = "boltvoice"; rule = "BoltVoice (BoltContestSuite)"; port = 8076; from = $Net } }
+if ($Only) { $Apps = @($Apps | Where-Object { $Only -contains $_.id }) }
 
 function Regels($app) {
     if ($app.exe) {

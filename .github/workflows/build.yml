@@ -136,6 +136,33 @@ jobs:
           $r = Get-Content "$data\selftest.txt" -Raw
           Write-Host "== resultaat =="; Write-Host $r
           if ($r -notmatch "audio" -or $r -notmatch "dsp") { Write-Host "FOUT: paneelvensters niet geopend"; exit 1 }
+          if ($r -notmatch "opdrachten=ok") { Write-Host "FOUT: een opdracht van de app werkt niet"; exit 1 }
+
+      # Ingedeeld zoals bij de gebruiker: herkent de engine de regel die de firewall-knop zet?
+      - name: Firewallmelding verdwijnt (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\bs-inst"
+          New-Item -ItemType Directory -Force "$d\frontend", "$d\engine" | Out-Null
+          Copy-Item frontend\src-tauri\target\release\boltstation.exe "$d\frontend\BoltStation.exe"
+          Copy-Item -Recurse engine-publish "$d\engine\publish"
+          Copy-Item -Recurse frontend\dist "$d\frontend\dist"
+          # begin met een regel voor een andere kopie van de engine
+          Get-NetFirewallRule -DisplayName "ZeusSDR (HPSDR receive)" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+          New-NetFirewallRule -DisplayName "ZeusSDR (HPSDR receive)" -Direction Inbound -Action Allow -Program "C:\Elders\StationEngine.exe" | Out-Null
+          powershell -NoProfile -File scripts\firewall-suite.ps1 -Dir $d
+          $app = Start-Process "$d\frontend\BoltStation.exe" -PassThru
+          $st = $null
+          for ($i = 0; $i -lt 60 -and -not $st; $i++) {
+            Start-Sleep 1
+            try { $st = Invoke-RestMethod "http://127.0.0.1:4040/api/system/windows-firewall" -TimeoutSec 10 } catch { }
+          }
+          Stop-Process $app -Force -ErrorAction SilentlyContinue
+          Get-Process StationEngine -ErrorAction SilentlyContinue | Stop-Process -Force
+          $st | Format-List | Out-String | Write-Host
+          if (-not ($st.rulePresent -and $st.ruleMatchesProgram)) { throw "de engine herkent de firewallregel niet" }
+          exit 0
 
       - uses: actions/upload-artifact@v4
         with:
