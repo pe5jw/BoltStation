@@ -21,7 +21,12 @@ public sealed record BridgeConfig
     public string AudioOut { get; init; } = "";
     /// <summary>Adres van BoltTRXsim, voor de keuze "BoltTRXsim (netwerk)" bij in- en uitgang.</summary>
     public string AudioNet { get; init; } = "127.0.0.1:4710";
-    public string RtlAddress { get; init; } = "127.0.0.1:1234";
+    /// <summary>Adres van rtl_tcp of BoltTRXsim in het netwerk; leeg = een RTL-SDR in deze pc.</summary>
+    public string RtlAddress { get; init; } = "";
+    /// <summary>Serienummer van de stick, of "#n"; leeg = de eerste.</summary>
+    public string RtlStick { get; init; } = "";
+    /// <summary>Afwijking van het kristal in de stick, in delen per miljoen.</summary>
+    public int RtlPpm { get; init; }
     /// <summary>Middenfrequentie waar de RTL-SDR op zit; 0 = hij hangt aan de antenne en ontvangt de frequentie zelf. Bij usbif: de IF in het geluid.</summary>
     public long IfHz { get; init; } = 68_330_000;
     /// <summary>Breedte van de IF via de geluidskaart (usbif); alles daarbuiten wordt weggefilterd.</summary>
@@ -63,7 +68,7 @@ public sealed record BridgeConfig
         : !double.IsFinite(RxCalDb) || Math.Abs(RxCalDb) > 100 ? "IJking: -100 tot 100 dB."
         : MaxTxSeconds is < 5 or > 3600 ? "Maximale zendtijd: 5 tot 3600 seconden."
         : !double.IsFinite(RxGainDb) || Math.Abs(RxGainDb) > 60 || !double.IsFinite(TxGainDb) || Math.Abs(TxGainDb) > 60 ? "Versterking: -60 tot 60 dB."
-        : RxSource == "rtl" && RtlAddress.Length == 0 ? "Vul het adres van rtl_tcp in."
+        : Math.Abs((long)RtlPpm) > 200 ? "Afwijking van de RTL-SDR: -200 tot 200 ppm."
         : RxSource == "usbif" && (IfHz is < 9_000 or > 15_000) ? "Middenfrequentie via USB: 9000 tot 15 000 Hz (bij Icom 12 000)."
         : UsbIfWidthHz is < 500 or > 18_000 ? "Breedte van de IF via USB: 500 tot 18 000 Hz."
         : RxSource == "rtl" && IfHz != 0 && (IfHz is < 100_000 or > 1_700_000_000) ? "Middenfrequentie: 0,1 tot 1700 MHz, of 0 voor de antenne."

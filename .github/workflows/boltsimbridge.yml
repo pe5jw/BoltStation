@@ -55,6 +55,14 @@ jobs:
           hamlib/rigctld.exe --version
           echo "BOLTCAT_RIGCTLD=$(cygpath -w "$PWD/hamlib/rigctld.exe")" >> "$GITHUB_ENV"
 
+      # Uit de broncode, zodat die precies bij het programma hoort; zie scripts/rtl-sdr.sh
+      - name: rtl_tcp voor de RTL-SDR
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get install -y -q libusb-1.0-0-dev pkg-config; fi
+          scripts/rtl-sdr.sh rtl-sdr/rtl-sdr "$(echo "$RUNNER_OS" | tr A-Z a-z)"
+          uit=$(rtl-sdr/rtl-sdr/rtl_tcp -d '?' 2>&1 || true); echo "$uit"; grep -q "No supported devices found" <<< "$uit"
+          cat rtl-sdr/rtl-sdr/VERSIE.txt >> "$GITHUB_STEP_SUMMARY"
+
       - name: Tests
         env:
           BOLTCAT_REQUIRE_RIGCTLD: "1"
@@ -72,6 +80,7 @@ jobs:
           cp $p/microsoft.netcore.app.runtime.${{ matrix.rid }}/*/THIRD-PARTY-NOTICES.TXT "$l/dotnet-derden.txt"
           cp $p/microsoft.aspnetcore.app.runtime.${{ matrix.rid }}/*/THIRD-PARTY-NOTICES.TXT "$l/aspnetcore-derden.txt"
           if [ -d hamlib ]; then cp -r hamlib uit/BoltSimBridge/; fi
+          cp -r rtl-sdr/rtl-sdr uit/BoltSimBridge/
           t=uit-trx/BoltTRXsim
           dotnet publish src/BoltTRXsim -c Release -r ${{ matrix.rid }} --self-contained -o $t --nologo
           rm -f $t/*.pdb
@@ -84,6 +93,7 @@ jobs:
           export BOLTSIMBRIDGE_DATA="$RUNNER_TEMP/bbdata"
           uit/BoltSimBridge/BoltSimBridge --no-browser > start.log 2>&1 & pid=$!
           for i in $(seq 30); do curl -sf http://127.0.0.1:4060/api/options > o.json && break; sleep 1; done
+          curl -s http://127.0.0.1:4060/api/rtl | tee rtl.json; jq -e '.error == null and .sticks == []' rtl.json
           kill $pid || true
           cat start.log
           n=$(jq '.rigs | length' o.json); echo "radio's: $n"; [ "$n" -gt 200 ]
@@ -97,6 +107,12 @@ jobs:
           tar -C uit -czf "BoltSimBridge-${{ matrix.rid }}.tar.gz" BoltSimBridge
           tar -C uit-trx -czf "BoltTRXsim-${{ matrix.rid }}.tar.gz" BoltTRXsim
         if: runner.os == 'Linux'
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'   # met libusb erbij, dus ook goed voor Linux
+        with:
+          name: rtl_tcp-source
+          path: boltsimbridge/rtl-sdr/rtl_tcp-*-source.tar.gz
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: BoltSimBridge-${{ matrix.rid }}

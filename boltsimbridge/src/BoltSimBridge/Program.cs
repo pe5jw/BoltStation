@@ -64,6 +64,12 @@ app.MapPost("/api/config", (BridgeConfig c) =>
     store.Save(c);
     return Results.Ok(new { error = (string?)null });
 });
+app.MapGet("/api/rtl", async (CancellationToken ct) =>
+{
+    if (bridge.UsesStick) return new { error = (string?)"De stick is in gebruik. Druk op Stop om opnieuw te zoeken.", sticks = new List<RtlStick>() };
+    try { return new { error = (string?)null, sticks = await RtlProcess.ListAsync(ct) }; }
+    catch (IOException ex) { return new { error = (string?)ex.Message, sticks = new List<RtlStick>() }; }
+});
 // Direct werkzaam, zonder opnieuw te starten
 app.MapPost("/api/gain", (GainChange g) =>
 {

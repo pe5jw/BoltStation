@@ -16,6 +16,7 @@ Es sendet nichts aus. Die Oberfläche gibt es nur auf Niederländisch.
    - **Zenden toestaan** (Senden erlauben): ein.
 3. Um die Zwischenfrequenz (ZF) zu testen:
    - FT-897 und FT-950: Wähle bei **Ontvangst van** **IF via RTL-SDR** und bei **Voorinstelling** dasselbe Gerät.
+     Wähle bei **Waar zit de RTL-SDR?** (Wo steckt der RTL-SDR?) **BoltTRXsim, of rtl_tcp in het netwerk**.
    - IC-7300: Schalte in BoltTRXsim **USB geeft IF in plaats van audio** (USB liefert ZF statt Audio) ein und wähle bei **Ontvangst van** **IF via USB-geluidskaart (IC-7300)**.
 4. Klicke auf **Opslaan** (Speichern) und **Start** und verbinde BoltStation mit `127.0.0.1`.
 

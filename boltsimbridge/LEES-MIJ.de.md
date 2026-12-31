@@ -95,11 +95,23 @@ Stelle **Breedte van de IF** (Breite der ZF) bei Bedarf selbst ein.
 
 **FT-897, FT-950 und andere Geräte, mit einem RTL-SDR**
 
-1. Schließe den RTL-SDR an die erste ZF des Geräts an (über einen Puffer oder einen kleinen Kondensator) und starte `rtl_tcp`.
+1. Schließe den RTL-SDR an die erste ZF des Geräts an (über einen Puffer oder einen kleinen Kondensator).
 2. Wähle bei **Ontvangst van** **IF via RTL-SDR** und bei **Voorinstelling** (Voreinstellung) dein Gerät: 68,33 MHz für das FT-897,
    69,45 MHz für das FT-950. Bei anderen Geräten trägst du die erste ZF selbst ein.
 
 Die Breite hängt vom Abgriff ab: vor dem Roofingfilter siehst du einen breiten Bereich, dahinter etwa so viel, wie das Filter durchlässt.
+
+**Treiber für den RTL-SDR.** Das Programm `rtl_tcp` ist im Paket und BoltSimBridge startet es selbst. Einmal nötig:
+
+- **Windows:** Hole [Zadig](https://zadig.akeo.ie/), stecke den Stick ein und schalte in Zadig **Options > List All Devices** ein. Wähle
+  **Bulk-In, Interface (Interface 0)** (manchmal **RTL2838UHIDIR**), wähle rechts **WinUSB** und klicke auf **Replace Driver**. Wähle nicht versehentlich ein anderes Gerät.
+- **Linux:** Kopiere im Ordner von BoltSimBridge die Rechte und stecke den Stick neu ein:
+  `sudo cp rtl-sdr/rtl-sdr.rules /etc/udev/rules.d/ && sudo udevadm control --reload`. Der TV-Treiber von Linux macht von selbst Platz.
+  Bei einer Meldung über libusb: `sudo apt install libusb-1.0-0`.
+
+Klicke danach auf **Sticks zoeken** (Sticks suchen). Bei mehreren Sticks wählst du einen aus. **Afwijking van de stick (ppm)** (Abweichung des Sticks) gleicht den Fehler des
+Quarzes aus: Auf 69 MHz ist 1 ppm 69 Hz. Schließe andere SDR-Programme, die den Stick benutzen. Steckt der Stick in einem anderen PC, starte dort `rtl_tcp -a 0.0.0.0` und
+wähle **BoltTRXsim, of rtl_tcp in het netwerk** (BoltTRXsim oder rtl_tcp im Netzwerk).
 
 **Stimmt das Spektrum nicht?** Erscheint USB, wo LSB sein sollte, schalte **Spectrum staat gespiegeld** (Spektrum gespiegelt) um; am echten
 Gerät ist das noch nicht nachgemessen. Liegen Signale neben ihrer Frequenz, trage die **Correctie** (Korrektur) ein. Sie kann je Seitenband verschieden sein.

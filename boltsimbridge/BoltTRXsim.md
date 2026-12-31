@@ -16,6 +16,7 @@ Hij zendt niets uit.
    - **Zenden toestaan:** aan.
 3. Wil je de middenfrequentie (IF) testen:
    - FT-897 en FT-950: kies bij **Ontvangst van** **IF via RTL-SDR** en bij **Voorinstelling** dezelfde radio.
+     Kies bij **Waar zit de RTL-SDR?** **BoltTRXsim, of rtl_tcp in het netwerk**.
    - IC-7300: zet in BoltTRXsim **USB geeft IF in plaats van audio** aan, en kies bij **Ontvangst van** **IF via USB-geluidskaart (IC-7300)**.
 4. Klik op **Opslaan** en **Start**, en verbind BoltStation met `127.0.0.1`.
 
