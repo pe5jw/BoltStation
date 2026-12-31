@@ -11,7 +11,7 @@ section{background:var(--p);border:1px solid var(--l);border-radius:8px;padding:
 .mid{text-align:center;color:var(--d)}
 button{padding:9px 16px;border:0;border-radius:6px;background:var(--l);color:var(--t);font:600 15px system-ui;cursor:pointer}
 button.on{background:var(--a);color:#1b1404}#ptt.on{background:var(--r);color:#fff}:focus-visible{outline:2px solid var(--a);outline-offset:2px}
-label{display:flex;gap:8px;align-items:center}input[type=number]{width:110px;padding:8px;background:var(--b);color:var(--t);border:1px solid var(--l);border-radius:6px;font:inherit}
+[hidden]{display:none!important}label{display:flex;gap:8px;align-items:center}input[type=number]{width:110px;padding:8px;background:var(--b);color:var(--t);border:1px solid var(--l);border-radius:6px;font:inherit}
 .st{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.st span{display:block;color:var(--d);font-size:13px}.st b{font-weight:600;overflow-wrap:anywhere}
 .ok{color:var(--g)}a{color:var(--a)}p{margin:10px 0 0;color:var(--d);font-size:13px}pre{margin:0;max-height:200px;overflow:auto;white-space:pre-wrap;color:var(--d);font-size:13px}
 </style></head><body><main><h1>BoltTRXsim</h1>
@@ -22,6 +22,7 @@ label{display:flex;gap:8px;align-items:center}input[type=number]{width:110px;pad
 <p>Draai met het muiswiel op een cijfer, of klik op de bovenste of onderste helft ervan.</p></section>
 <section><h2>Aansluitingen</h2><div class="st">
 <div><span>CAT</span><b id="cat"></b></div><div><span>Audio</span><b id="audio"></b></div><div><span>RTL-SDR (rtl_tcp)</span><b id="rtl"></b></div><div><span>Middenfrequentie</span><b id="if"></b></div></div>
+<div class="row"><label id="wl"><input type="checkbox" id="wideTap"> IF vóór het roofingfilter afgetakt (breed)</label><label id="ul"><input type="checkbox" id="usbIf"> USB geeft IF in plaats van audio (menu ACC/USB Output Select)</label></div>
 <p>Op elke band staan signalen: op 0 kHz een draaggolf, op 25 kHz CW, op 50 kHz spraakachtig SSB en op 75 kHz RTTY, en zo elke 100 kHz opnieuw.</p></section>
 <section><h2>Zender</h2><div class="st"><div><span>Piek</span><b id="peak"></b></div><div><span>Sterkste toon</span><b id="tone"></b></div>
 <div><span>Laatste zending</span><b id="rec"></b></div></div></section>
@@ -45,12 +46,14 @@ async function tick(){s=await(await fetch('/api/status')).json();draw();$('vfo')
  $('split').className=s.split?'on':'';$('ptt').className=s.ptt?'on':'';
  const m=s.models.find(x=>x.id===s.model);const c=(i,p,on,x)=>{$(i).textContent='127.0.0.1:'+p+(on?', verbonden':'')+(x||'');$(i).className=on?'ok':''};
  c('cat',s.catPort,s.cat,s.serial?', '+s.serial:'');c('audio',s.audioPort,s.audio);c('rtl',s.rtlPort,s.rtl,s.rtl?' op '+MHz(s.rtlHz):'');
- $('if').textContent=m.ifHz?MHz(m.ifHz)+(m.ifInverted?', gespiegeld':''):'geen: de RTL-SDR hangt aan de antenne';
+ $('if').textContent=m.ifHz?MHz(m.ifHz)+(s.wideTap?', breed':', 15 kHz breed'):s.usbIf?'12 kHz via USB, 10 kHz breed':'uit, USB geeft audio';
+ $('wl').hidden=!m.ifHz;$('ul').hidden=!!m.ifHz;$('wideTap').checked=s.wideTap;$('usbIf').checked=s.usbIf;
  $('peak').textContent=s.txPeak<=-99?'–':s.txPeak+' dB';$('tone').textContent=s.txTone?s.txTone+' Hz':'–';
  if(!s.txSeconds)$('rec').textContent='–';else{$('rec').innerHTML='<a href="/api/tx.wav"></a>';$('rec').firstChild.textContent=s.txSeconds+' s, beluisteren'}
  $('catDead').checked=s.catDead;$('refusePtt').checked=s.refusePtt;if(document.activeElement!==$('ifError'))$('ifError').value=s.ifError;
  $('log').textContent=s.log.slice().reverse().join('\n')}
 $('ab').onclick=()=>set({vfoB:!s.vfoB});$('split').onclick=()=>set({split:!s.split});$('ptt').onclick=()=>set({ptt:!s.ptt});
+$('wideTap').onchange=e=>set({wideTap:e.target.checked});$('usbIf').onchange=e=>set({usbIf:e.target.checked});
 $('catDead').onchange=e=>set({catDead:e.target.checked});$('refusePtt').onchange=e=>set({refusePtt:e.target.checked});$('ifError').onchange=e=>set({ifError:Number(e.target.value)||0});
 (async function loop(){try{await tick()}catch{$('sub').textContent='BoltTRXsim is gestopt'}setTimeout(loop,400)})();
 </script></body></html>

@@ -67,28 +67,40 @@ network has access. Never open these ports to the internet.
 Choose a Hermes-Lite 2 at address `127.0.0.1`, or at the address of the PC with the radio. One program can be connected at a
 time. Only Quisk has been tested, without TCI; in Quisk, **IP change** (`rx_udp_ip`) must be empty.
 
-## RTL-SDR on the intermediate frequency
+## Receiving on the intermediate frequency (IF)
 
-With an RTL-SDR on the intermediate frequency (IF) of the radio you see a wide spectrum, up to 384 kHz. Filter, AGC and NR then
-come from BoltStation; transmitting still uses audio. Tested only with the simulated RTL-SDR of BoltTRXsim.
+If you receive the intermediate frequency instead of audio, filter, AGC and NR come from BoltStation. Transmitting still uses
+audio. Tested only with BoltTRXsim. You only see the part the radio lets through, so around the VFO, even in a wider spectrum.
 
-1. Connect the RTL-SDR to the IF of the radio (through a buffer or a small capacitor) and start `rtl_tcp`.
-2. In BoltSimBridge set **Ontvangst van** (receive from) to **RTL-SDR op de middenfrequentie**, and pick your radio under
-   **Voorinstelling** (preset): 68.33 MHz for the FT-897, 69.45 MHz for the FT-950. For another radio enter the first IF yourself.
-3. If USB appears where LSB should be, toggle **Spectrum staat gespiegeld** (spectrum is mirrored). This has not been measured on a real radio yet.
-4. If signals are off frequency, fill in the **Correctie** (correction). It can differ per sideband.
+**IC-7300, through the USB cable**
 
-The IC-7300 has no analogue IF. Choose **Aan de antenne** (on the antenna): the RTL-SDR then receives the frequency itself.
-Disconnect it from the antenna while transmitting, or it will be destroyed. Below 24 MHz BoltSimBridge switches it to direct sampling.
+1. Set **ACC/USB Output Select** in the radio menu to **IF**. The USB sound card then delivers a 12 kHz IF.
+2. In BoltSimBridge set **Ontvangst van** (receive from) to **IF via USB-geluidskaart (IC-7300)**, and **Ingang** (input) to the sound card of the radio.
+
+The Icom manual does not say how wide this IF is or whether the radio filter applies; it has not been measured yet.
+
+**FT-897, FT-950 and other radios, with an RTL-SDR**
+
+1. Connect the RTL-SDR to the first IF of the radio (through a buffer or a small capacitor) and start `rtl_tcp`.
+2. Set **Ontvangst van** to **IF via RTL-SDR** and pick your radio under **Voorinstelling** (preset): 68.33 MHz for the FT-897,
+   69.45 MHz for the FT-950. For another radio enter the first IF yourself.
+
+The width depends on the tap point: before the roofing filter you see a wide range, after it about as much as the filter passes.
+
+**Spectrum not right?** If USB appears where LSB should be, toggle **Spectrum staat gespiegeld** (spectrum is mirrored); this has not been
+measured on a real radio yet. If signals are off frequency, fill in the **Correctie** (correction). It can differ per sideband.
+
+An RTL-SDR directly on an antenna is possible too (**Geen IF: RTL-SDR aan een antenne**), but that is not what this is meant for. Never put it
+in the transmitter's antenna line without protection: it will be destroyed.
 
 ## Testing without a radio: BoltTRXsim
 
-BoltTRXsim simulates an FT-897, FT-950 and IC-7300, with CAT, audio and an RTL-SDR on the IF. See
+BoltTRXsim simulates an FT-897, FT-950 and IC-7300, with CAT, audio and IF. See
 [BoltTRXsim](https://github.com/pe5jw/BoltStation/blob/main/boltsimbridge/BoltTRXsim.en.md).
 
 ## Limits
 
-- You only see what the radio delivers as audio, about 3 kHz wide, unless you use an RTL-SDR
+- You only see what the radio delivers as audio, about 3 kHz wide, unless you receive
   on the intermediate frequency.
 - The radio's filter and AGC come before BoltStation. Set a wide filter and switch off the radio's NR for the best NR in BoltStation.
 - Transmitting works in SSB and in digital modes over SSB. Not in CW, AM or FM.

@@ -197,6 +197,15 @@ public sealed class RxAudio(SimRadio radio, Ether ether)
     {
         if (radio.Ptt) { pcm.Clear(); return; }
         double f = radio.Freq, t = ether.Now;
+        if (radio.UsbIf && radio.Model.Id == "ic7300")
+        {
+            const int half = SimRadio.UsbIfWidth / 2;
+            double c = f - radio.IfErrorHz;
+            Ether.Tones(f - half, f + half, t, 0.01, _tones);
+            _mix.Render(_tones, hz => SimRadio.UsbIfHz + hz - c, _re, _im, 0.0008f);
+            for (int i = 0; i < pcm.Length; i++) pcm[i] = (short)Math.Clamp(_re[i] * 8 * 32767, -32767, 32767);
+            return;
+        }
         string mode = radio.Mode;
         int side = radio.Side;
         // SSB en RTTY: 200-2800 Hz in de eigen zijband. CW: de getoonde frequentie klinkt als 700 Hz.
@@ -269,7 +278,7 @@ public sealed class TxMeter
 
 /// <summary>
 /// Een RTL-SDR achter het programma rtl_tcp. Hangt aan de eerste middenfrequentie van de radio; bij een radio zonder
-/// middenfrequentie (IC-7300) aan de antenne-ingang.
+/// middenfrequentie die je kunt aftakken (IC-7300) aan de antenne-ingang.
 /// </summary>
 public sealed class RtlServer(SimRadio radio, Ether ether, int port, bool lan) : SimServer(port, lan)
 {
@@ -330,7 +339,9 @@ public sealed class RtlServer(SimRadio radio, Ether ether, int port, bool lan) :
         Func<double, double> map = m.IfHz == 0 ? hz => hz + err - c : hz => m.IfHz + err + dir * (hz - dial) - c;
         double a = m.IfHz == 0 ? c - err - half : dial + dir * (c - half - m.IfHz - err), b = a + dir * rate;
         if (m.IfHz == 0) b = a + rate;
-        if (radio.Ptt) tones.Clear(); else Ether.Tones(Math.Min(a, b), Math.Max(a, b), t, 0.01, tones);
+        double low = Math.Min(a, b), high = Math.Max(a, b);
+        if (m.IfHz > 0 && !radio.WideTap) { low = Math.Max(low, dial - SimRadio.RoofingHz / 2); high = Math.Min(high, dial + SimRadio.RoofingHz / 2); }
+        if (radio.Ptt || low >= high) tones.Clear(); else Ether.Tones(low, high, t, 0.01, tones);
         mix.Render(tones, map, re, im, 0.008f);
         for (int i = 0; i < re.Length; i++) { re[i] += 0.01f; im[i] += 0.01f; } // het bekende streepje in het midden
     }

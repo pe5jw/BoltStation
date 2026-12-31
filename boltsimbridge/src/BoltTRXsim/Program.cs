@@ -81,7 +81,7 @@ app.MapGet("/api/status", () =>
     return new
     {
         models = SimRadio.Models, model = m.Id, freq = radio.Freq, other = radio.Other, vfoB = radio.VfoB, split = radio.Split, mode = radio.Mode, data = radio.Data,
-        ptt = radio.Ptt, txFreq = radio.TxFreq, refusePtt = radio.RefusePtt, catDead = radio.CatDead, ifError = radio.IfErrorHz,
+        ptt = radio.Ptt, txFreq = radio.TxFreq, refusePtt = radio.RefusePtt, catDead = radio.CatDead, ifError = radio.IfErrorHz, wideTap = radio.WideTap, usbIf = radio.UsbIf,
         cat = catS.Active, audio = audioS.Connected, rtl = rtlS.Connected, rtlHz = rtlS.CenterHz, rtlRate = rtlS.Rate,
         catPort = catS.Port, audioPort = audioS.Port, rtlPort = rtlS.Port, serial,
         txPeak = meter.PeakDb, txTone = meter.ToneHz(), txSeconds = meter.Seconds, log = l,
@@ -98,6 +98,8 @@ app.MapPost("/api/set", (Change c) =>
     if (c.Ptt is { } p) radio.SetPtt(p, "Knop");
     if (c.RefusePtt is { } r) { radio.RefusePtt = r; Log(r ? "Storing: PTT weigeren aan" : "Storing: PTT weigeren uit"); }
     if (c.CatDead is { } d) { radio.CatDead = d; Log(d ? "Storing: CAT antwoordt niet" : "CAT antwoordt weer"); }
+    if (c.WideTap is { } wt) radio.WideTap = wt;
+    if (c.UsbIf is { } ui) radio.UsbIf = ui;
     if (c.IfError is { } e) radio.IfErrorHz = Math.Clamp(e, -20_000, 20_000);
     return Results.Ok();
 });
@@ -111,4 +113,4 @@ if (browser)
 await app.WaitForShutdownAsync();
 return 0;
 
-internal sealed record Change(string? Model, long? Freq, string? Mode, bool? VfoB, bool? Split, bool? Ptt, bool? RefusePtt, bool? CatDead, int? IfError);
+internal sealed record Change(string? Model, long? Freq, string? Mode, bool? VfoB, bool? Split, bool? Ptt, bool? RefusePtt, bool? CatDead, int? IfError, bool? WideTap, bool? UsbIf);

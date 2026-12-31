@@ -14,7 +14,9 @@ It does not transmit anything. The screens are in Dutch only.
    - **Poort** (port): `127.0.0.1:4711`.
    - **Ingang** and **Uitgang** (input and output): **BoltTRXsim (netwerk)**.
    - **Zenden toestaan** (allow transmitting): on.
-3. To test the RTL-SDR, set **Ontvangst van** to **RTL-SDR op de middenfrequentie** and pick the same radio under **Voorinstelling**.
+3. To test the intermediate frequency (IF):
+   - FT-897 and FT-950: set **Ontvangst van** to **IF via RTL-SDR** and pick the same radio under **Voorinstelling**.
+   - IC-7300: switch on **USB geeft IF in plaats van audio** (USB delivers IF instead of audio) in BoltTRXsim, and set **Ontvangst van** to **IF via USB-geluidskaart (IC-7300)**.
 4. Click **Opslaan** (save) and **Start**, and connect BoltStation to `127.0.0.1`.
 
 ## What you hear and see
@@ -31,11 +33,12 @@ The signals repeat every 100 kHz on every band, also outside the amateur bands:
 **Zender** (transmitter) shows the level and the strongest tone of what you transmit, and lets you play back the last transmission.
 **Storingen** (faults) makes CAT go silent, refuses PTT or shifts the IF.
 
-## The RTL-SDR
+## The intermediate frequency (IF)
 
-The simulated RTL-SDR works as `rtl_tcp` on port 1234, so other programs that support `rtl_tcp` can connect too. It sits on the first
-IF: 68.33 MHz for the FT-897 and 69.45 MHz for the FT-950, with a mirrored spectrum. The mirroring is an assumption.
-The IC-7300 has no analogue IF; there the RTL-SDR is connected to the antenna.
+- **FT-897 (68.33 MHz) and FT-950 (69.45 MHz):** through a simulated RTL-SDR that works as `rtl_tcp` on port 1234. It passes 15 kHz around the
+  VFO, as after a roofing filter. **IF vóór het roofingfilter afgetakt** (tapped before the roofing filter) makes the spectrum wide. The 15 kHz and the mirrored spectrum are assumptions.
+- **IC-7300:** a 12 kHz IF through the USB audio, 10 kHz wide. That width is an assumption. An RTL-SDR has no IF to connect to here; it
+  receives the antenna instead.
 
 ## Limits
 

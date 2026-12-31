@@ -14,7 +14,9 @@ Es sendet nichts aus. Die Oberfläche gibt es nur auf Niederländisch.
    - **Poort** (Port): `127.0.0.1:4711`.
    - **Ingang** und **Uitgang** (Eingang und Ausgang): **BoltTRXsim (netwerk)**.
    - **Zenden toestaan** (Senden erlauben): ein.
-3. Um den RTL-SDR zu testen, wähle bei **Ontvangst van** **RTL-SDR op de middenfrequentie** und bei **Voorinstelling** dasselbe Gerät.
+3. Um die Zwischenfrequenz (ZF) zu testen:
+   - FT-897 und FT-950: Wähle bei **Ontvangst van** **IF via RTL-SDR** und bei **Voorinstelling** dasselbe Gerät.
+   - IC-7300: Schalte in BoltTRXsim **USB geeft IF in plaats van audio** (USB liefert ZF statt Audio) ein und wähle bei **Ontvangst van** **IF via USB-geluidskaart (IC-7300)**.
 4. Klicke auf **Opslaan** (Speichern) und **Start** und verbinde BoltStation mit `127.0.0.1`.
 
 ## Was du hörst und siehst
@@ -31,11 +33,12 @@ Die Signale wiederholen sich auf jedem Band alle 100 kHz, auch außerhalb der Am
 Bei **Zender** (Sender) siehst du Pegel und stärksten Ton deiner Aussendung und kannst die letzte Sendung anhören.
 Mit **Storingen** (Störungen) fällt CAT aus, wird PTT verweigert oder verschiebt sich die ZF.
 
-## Der RTL-SDR
+## Die Zwischenfrequenz (ZF)
 
-Der simulierte RTL-SDR arbeitet als `rtl_tcp` auf Port 1234; auch andere Programme mit `rtl_tcp` können sich also verbinden. Er sitzt auf
-der ersten ZF: 68,33 MHz beim FT-897 und 69,45 MHz beim FT-950, mit gespiegeltem Spektrum. Die Spiegelung ist eine Annahme.
-Der IC-7300 hat keine analoge ZF; dort hängt der RTL-SDR an der Antenne.
+- **FT-897 (68,33 MHz) und FT-950 (69,45 MHz):** über einen simulierten RTL-SDR, der als `rtl_tcp` auf Port 1234 arbeitet. Er lässt 15 kHz rund um
+  den VFO durch, wie hinter einem Roofingfilter. Mit **IF vóór het roofingfilter afgetakt** (Abgriff vor dem Roofingfilter) wird das Spektrum breit. Die 15 kHz und das gespiegelte Spektrum sind Annahmen.
+- **IC-7300:** eine ZF von 12 kHz über das USB-Audio, 10 kHz breit. Diese Breite ist eine Annahme. Ein RTL-SDR hat hier keine ZF zum Anschließen;
+  er empfängt dann die Antenne.
 
 ## Grenzen
 

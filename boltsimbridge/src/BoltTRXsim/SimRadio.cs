@@ -1,6 +1,6 @@
 namespace BoltTRXsim;
 
-/// <summary>Gegevens van een nagebootste radio. IfHz = 0: geen IF-uitgang, de RTL-SDR hangt dan aan de antenne-ingang.</summary>
+/// <summary>Gegevens van een nagebootste radio. IfHz = 0: geen IF voor een RTL-SDR; de IC-7300 geeft hem via USB (12 kHz).</summary>
 public sealed record RadioModel(string Id, string Name, int Hamlib, int Baud, long IfHz, bool IfInverted, int StepHz, int DelayMs);
 
 /// <summary>De toestand van de radio: wat CAT, de knoppen op de pagina, audio en de IF samen delen.</summary>
@@ -29,6 +29,13 @@ public sealed class SimRadio
     public bool CatDead { get; set; }
     /// <summary>Extra afwijking op de IF in Hz, om de correctie in BoltSimBridge te oefenen.</summary>
     public int IfErrorHz { get; set; }
+    /// <summary>IF afgetakt vóór het roofingfilter: breed. Anders erachter, dan komt er maar een smal stuk door.</summary>
+    public bool WideTap { get; set; }
+    /// <summary>Breedte achter het roofingfilter.</summary>
+    public const int RoofingHz = 15_000;
+    /// <summary>Menu "ACC/USB Output Select" van de IC-7300 op IF: 12 kHz-IF in plaats van audio op de USB-geluidskaart.</summary>
+    public bool UsbIf { get; set; }
+    public const int UsbIfHz = 12_000, UsbIfWidth = 10_000;
     public int TotSeconds { get; set; } = 180;
 
     public long Freq { get { lock (_lock) return _onB ? _b : _a; } }

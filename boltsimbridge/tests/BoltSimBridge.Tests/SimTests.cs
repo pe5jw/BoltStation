@@ -35,14 +35,19 @@ public class SimTests
     {
         RigModel = r.Model.Hamlib, RigPort = $"127.0.0.1:{Cat}", RigctldPort = 4633, Link = false, TxAllowed = true, TxGainDb = 0,
         RxSource = source, AudioIn = NetAudio.Id, AudioOut = NetAudio.Id, AudioNet = $"127.0.0.1:{Audio}",
-        RtlAddress = $"127.0.0.1:{Rtl}", IfHz = r.Model.IfHz, IfInverted = r.Model.IfInverted,
+        RtlAddress = $"127.0.0.1:{Rtl}", IfHz = source == "usbif" ? SimRadio.UsbIfHz : r.Model.IfHz, IfInverted = r.Model.IfInverted,
     };
+
+    private static List<Complex> Fresh(FakeSdr a)
+    {
+        while (a.Udp.Available > 0) a.Receive();
+        return a.Iq(12_000, 1, 0);
+    }
 
     /// <summary>Hoeveel sterker <paramref name="hz"/> is dan het spiegelbeeld ervan.</summary>
     private static double Above(FakeSdr a, double hz)
     {
-        while (a.Udp.Available > 0) a.Receive();
-        var iq = a.Iq(12_000, 1, 0);
+        var iq = Fresh(a);
         return Tests.Level(iq, hz, 48_000) - Tests.Level(iq, -hz, 48_000);
     }
 
@@ -53,11 +58,12 @@ public class SimTests
     [InlineData("ft897", "audio")]
     [InlineData("ft950", "audio")]
     [InlineData("ic7300", "audio")]
+    [InlineData("ic7300", "usbif")]
     public async Task NagebootsteRadio_OntvangenAfstemmenEnZenden(string id, string source)
     {
         if (RigctldProcess.FindExecutable() is null) return;
         using var sim = new Sim(id);
-        sim.Radio.SetMode("USB");
+        sim.Radio.SetMode("USB"); sim.Radio.UsbIf = source == "usbif";
         using var dev = new AudioDevices();
         await using var br = new Bridge(dev);
         var cfg = Cfg(sim.Radio, source);
@@ -81,12 +87,22 @@ public class SimTests
             await Task.Delay(500);
             Assert.True(Above(a, 2000) > 25, Info());
 
-            if (source == "rtl")
+            if (source != "audio")
             {
                 // Het spectrum hoeft niet op de VFO te staan: midden 12 kHz hoger, zelfde draaggolf
                 rx = 14_110_000; await Task.Delay(400);
                 Assert.Equal(14_098_000, sim.Radio.Freq);
                 Assert.True(Above(a, -10_000) > 25, Info());
+
+                // De IF is smal: RTTY op 14 075 kHz valt er bij een RTL-SDR op de IF alleen in als hij breed is afgetakt
+                if (sim.Radio.Model.IfHz > 0)
+                {
+                    rx = 14_090_000; await Task.Delay(400);
+                    double Rtty() { var iq = Fresh(a); return Math.Max(Tests.Level(iq, -14_915, 48_000), Tests.Level(iq, -15_085, 48_000)); }
+                    double narrow = Rtty(); sim.Radio.WideTap = true; await Task.Delay(400);
+                    double wide = Rtty(); sim.Radio.WideTap = false;
+                    Assert.True(wide - narrow > 15, $"breed {wide:0} dB, smal {narrow:0} dB");
+                }
 
                 // Andere kant van de draaggolf, en LSB: de richting van het spectrum blijft goed
                 sim.Radio.SetMode("LSB"); rx = tx = 14_103_000;

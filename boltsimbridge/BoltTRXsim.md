@@ -14,7 +14,9 @@ Hij zendt niets uit.
    - **Poort:** `127.0.0.1:4711`.
    - **Ingang** en **Uitgang:** **BoltTRXsim (netwerk)**.
    - **Zenden toestaan:** aan.
-3. Wil je de RTL-SDR testen, kies dan bij **Ontvangst van** **RTL-SDR op de middenfrequentie** en bij **Voorinstelling** dezelfde radio.
+3. Wil je de middenfrequentie (IF) testen:
+   - FT-897 en FT-950: kies bij **Ontvangst van** **IF via RTL-SDR** en bij **Voorinstelling** dezelfde radio.
+   - IC-7300: zet in BoltTRXsim **USB geeft IF in plaats van audio** aan, en kies bij **Ontvangst van** **IF via USB-geluidskaart (IC-7300)**.
 4. Klik op **Opslaan** en **Start**, en verbind BoltStation met `127.0.0.1`.
 
 ## Wat je hoort en ziet
@@ -31,11 +33,12 @@ Op elke band herhalen de signalen zich elke 100 kHz, ook buiten de amateurbanden
 Bij **Zender** zie je het niveau en de sterkste toon van wat je uitzendt, en kun je de laatste zending terugluisteren.
 Met **Storingen** laat je CAT wegvallen, PTT weigeren of de middenfrequentie verlopen.
 
-## De RTL-SDR
+## De middenfrequentie (IF)
 
-De nagebootste RTL-SDR werkt als `rtl_tcp` op poort 1234, dus ook andere programma's die `rtl_tcp` kennen kunnen verbinden. Hij zit op
-de eerste middenfrequentie: 68,33 MHz bij de FT-897 en 69,45 MHz bij de FT-950, met gespiegeld spectrum. Dat spiegelen is een aanname.
-De IC-7300 heeft geen analoge middenfrequentie; daar hangt de RTL-SDR aan de antenne.
+- **FT-897 (68,33 MHz) en FT-950 (69,45 MHz):** via een nagebootste RTL-SDR, die werkt als `rtl_tcp` op poort 1234. Hij laat 15 kHz rond de VFO
+  door, zoals achter een roofingfilter. Met **IF vóór het roofingfilter afgetakt** wordt het spectrum breed. De 15 kHz en het gespiegelde spectrum zijn aannames.
+- **IC-7300:** een IF van 12 kHz via de USB-audio, 10 kHz breed. Die breedte is een aanname. Een RTL-SDR heeft hier geen IF om op te zitten; die
+  ontvangt dan de antenne.
 
 ## Grenzen
 

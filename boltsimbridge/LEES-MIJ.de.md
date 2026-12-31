@@ -67,28 +67,40 @@ hat Zugang. Öffne diese Ports nie zum Internet.
 Wähle einen Hermes-Lite 2 mit der Adresse `127.0.0.1` oder der Adresse des PCs mit dem Funkgerät. Es kann nur ein Programm
 gleichzeitig verbunden sein. Nur Quisk ist getestet, ohne TCI; in Quisk muss **IP change** (`rx_udp_ip`) leer sein.
 
-## RTL-SDR auf der Zwischenfrequenz
+## Empfang auf der Zwischenfrequenz (ZF)
 
-Mit einem RTL-SDR auf der Zwischenfrequenz (ZF) des Funkgeräts siehst du ein breites Spektrum, bis 384 kHz. Filter, AGC und NR
-kommen dann von BoltStation; gesendet wird weiterhin über Audio. Nur mit dem simulierten RTL-SDR von BoltTRXsim getestet.
+Empfängst du die Zwischenfrequenz statt Audio, dann kommen Filter, AGC und NR von BoltStation. Gesendet wird weiterhin über Audio.
+Nur mit BoltTRXsim getestet. Du siehst nur den Teil, den das Funkgerät durchlässt, also rund um den VFO, auch in einem breiteren Spektrum.
 
-1. Schließe den RTL-SDR an die ZF des Funkgeräts an (über einen Puffer oder einen kleinen Kondensator) und starte `rtl_tcp`.
-2. Wähle in BoltSimBridge bei **Ontvangst van** (Empfang von) **RTL-SDR op de middenfrequentie** und bei **Voorinstelling**
-   (Voreinstellung) dein Gerät: 68,33 MHz für das FT-897, 69,45 MHz für das FT-950. Bei anderen Geräten trägst du die erste ZF selbst ein.
-3. Erscheint USB, wo LSB sein sollte, schalte **Spectrum staat gespiegeld** (Spektrum gespiegelt) um. Am echten Gerät ist das noch nicht nachgemessen.
-4. Liegen Signale neben ihrer Frequenz, trage die **Correctie** (Korrektur) ein. Sie kann je Seitenband verschieden sein.
+**IC-7300, über das USB-Kabel**
 
-Der IC-7300 hat keine analoge ZF. Wähle dann **Aan de antenne** (an der Antenne): Der RTL-SDR empfängt die Frequenz selbst.
-Trenne ihn beim Senden von der Antenne, sonst geht er kaputt. Unter 24 MHz schaltet BoltSimBridge ihn auf Direktempfang.
+1. Stelle im Menü des Geräts **ACC/USB Output Select** auf **IF**. Die USB-Soundkarte liefert dann eine ZF von 12 kHz.
+2. Wähle in BoltSimBridge bei **Ontvangst van** (Empfang von) **IF via USB-geluidskaart (IC-7300)** und bei **Ingang** (Eingang) die Soundkarte des Geräts.
+
+Wie breit diese ZF ist und ob das Gerätefilter mitwirkt, steht nicht in der Icom-Anleitung und ist noch nicht nachgemessen.
+
+**FT-897, FT-950 und andere Geräte, mit einem RTL-SDR**
+
+1. Schließe den RTL-SDR an die erste ZF des Geräts an (über einen Puffer oder einen kleinen Kondensator) und starte `rtl_tcp`.
+2. Wähle bei **Ontvangst van** **IF via RTL-SDR** und bei **Voorinstelling** (Voreinstellung) dein Gerät: 68,33 MHz für das FT-897,
+   69,45 MHz für das FT-950. Bei anderen Geräten trägst du die erste ZF selbst ein.
+
+Die Breite hängt vom Abgriff ab: vor dem Roofingfilter siehst du einen breiten Bereich, dahinter etwa so viel, wie das Filter durchlässt.
+
+**Stimmt das Spektrum nicht?** Erscheint USB, wo LSB sein sollte, schalte **Spectrum staat gespiegeld** (Spektrum gespiegelt) um; am echten
+Gerät ist das noch nicht nachgemessen. Liegen Signale neben ihrer Frequenz, trage die **Correctie** (Korrektur) ein. Sie kann je Seitenband verschieden sein.
+
+Ein RTL-SDR direkt an einer Antenne geht auch (**Geen IF: RTL-SDR aan een antenne**), dafür ist es aber nicht gedacht. Schalte ihn nie ohne
+Schutz in die Antennenleitung des Senders: Er geht dann kaputt.
 
 ## Testen ohne Funkgerät: BoltTRXsim
 
-BoltTRXsim bildet ein FT-897, ein FT-950 und einen IC-7300 nach, mit CAT, Audio und einem RTL-SDR auf der ZF. Siehe
+BoltTRXsim bildet ein FT-897, ein FT-950 und einen IC-7300 nach, mit CAT, Audio und ZF. Siehe
 [BoltTRXsim](https://github.com/pe5jw/BoltStation/blob/main/boltsimbridge/BoltTRXsim.de.md).
 
 ## Grenzen
 
-- Du siehst nur, was das Funkgerät als Ton liefert, etwa 3 kHz breit, außer mit einem RTL-SDR
+- Du siehst nur, was das Funkgerät als Ton liefert, etwa 3 kHz breit, außer beim Empfang
   auf der Zwischenfrequenz.
 - Filter und AGC des Funkgeräts liegen vor BoltStation. Stelle das Filter breit und die NR des Geräts aus, um die beste NR in BoltStation zu bekommen.
 - Senden geht in SSB und in Digimodes über SSB. Nicht in CW, AM oder FM.

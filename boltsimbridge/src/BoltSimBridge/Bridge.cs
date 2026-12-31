@@ -98,11 +98,11 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
                     }))
                     throw new InvalidOperationException(_rig.State.Error ?? "Radio verbinden mislukt");
 
-                bool netIn = cfg.RxSource == "audio" && cfg.AudioIn == NetAudio.Id, netOut = cfg.AudioOut == NetAudio.Id;
+                bool sound = cfg.RxSource is "audio" or "usbif", netIn = sound && cfg.AudioIn == NetAudio.Id, netOut = cfg.AudioOut == NetAudio.Id;
                 if (netIn || netOut)
                     _net = new NetAudio(cfg.AudioNet, x => { if (netIn) captured.Writer.TryWrite(x); }, netOut ? _ring : new SampleRing(), Log);
                 if (cfg.RxSource == "rtl") _rtl = new RtlClient(cfg.RtlAddress, cfg.RtlGainDb, RtlCenter(cfg, 14_100_000), Log);
-                if (cfg.RxSource == "audio" && cfg.AudioIn.Length > 0 && !netIn)
+                if (sound && cfg.AudioIn.Length > 0 && !netIn)
                     _in = new AudioStream(Resolve(cfg.AudioIn, "ingang"), x => captured.Writer.TryWrite(x), null);
                 if (cfg.AudioOut.Length > 0 && !netOut)
                     _out = new AudioStream(Resolve(cfg.AudioOut, "uitgang"), null, _ring);
@@ -179,7 +179,10 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
 
     private async Task RxLoop(ChannelReader<short[]> audio, CancellationToken ct)
     {
-        var filter = new AnalyticFilter();
+        // De USB-IF is ruim 10 kHz breed; de rest van het geluid (brom, spiegel) blijft buiten het filter
+        bool usbIf = _cfg.RxSource == "usbif";
+        var filter = usbIf ? new AnalyticFilter(_cfg.IfHz - 8000, _cfg.IfHz + 8000) : new AnalyticFilter();
+        double ifPhase = 0, ifStep = 2 * Math.PI * _cfg.IfHz / 48_000;
         var gain = Math.Pow(10, _cfg.RxGainDb / 20) / 32768;
         long clock = Environment.TickCount64, lastAudio = clock;
         double tone = 0;
@@ -197,7 +200,7 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
                 if (b is not null) { WideBlock(rtl, b); continue; }
                 if (Environment.TickCount64 - lastAudio < 500) continue; // daarna stilte, zodat het programma verbonden blijft
             }
-            if (_in is not null || _net is not null && _cfg is { RxSource: "audio", AudioIn: NetAudio.Id })
+            if (_in is not null || _net is not null && _cfg is { RxSource: "audio" or "usbif", AudioIn: NetAudio.Id })
             {
                 using var wait = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 wait.CancelAfter(50);
@@ -223,7 +226,7 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
             var rig = _rig!;
             long dial = rig.DisplayFrequency ?? 0;
             int side = Sideband(rig.State.Mode, dial);
-            bool mute = _pttOn || _hl2!.Mox || side == 0;
+            bool mute = _pttOn || _hl2!.Mox || side == 0 && !usbIf;
             var iq = new Complex[x.Length];
             double peak = 0;
             for (int i = 0; i < x.Length; i++)
@@ -231,10 +234,17 @@ public sealed class Bridge(AudioDevices devices) : IAsyncDisposable
                 double v = x[i] * gain;
                 peak = Math.Max(peak, Math.Abs(v));
                 var z = filter.Next((float)v);
+                if (usbIf)
+                {
+                    z *= Complex.FromPolarCoordinates(1, -ifPhase);
+                    ifPhase = (ifPhase + ifStep) % (2 * Math.PI);
+                    iq[i] = mute ? Complex.Zero : _cfg.IfInverted ? Complex.Conjugate(z) : z;
+                    continue;
+                }
                 iq[i] = mute ? Complex.Zero : side > 0 ? z : Complex.Conjugate(z);
             }
             _rxPeak = Math.Max(peak, _rxPeak * 0.95);
-            _hl2!.PushRx(iq, dial);
+            _hl2!.PushRx(iq, usbIf && dial > 0 ? dial + (side < 0 ? _cfg.IfShiftLsb : _cfg.IfShiftUsb) : dial);
         }
     }
 
