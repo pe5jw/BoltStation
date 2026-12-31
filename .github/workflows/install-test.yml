@@ -107,7 +107,7 @@ jobs:
           $s = (New-Object -ComObject WScript.Shell).CreateShortcut("$menu\Renfield-plus (N1MM).lnk")
           Write-Host "$($s.TargetPath) $($s.Arguments)"
           if ($s.Arguments -ne "--n1mm --monitor 0.0.0.0 8100" -or -not (Test-Path $s.TargetPath)) { throw "snelkoppeling klopt niet" }
-          if (Test-Path "$menu\Contest starten.lnk") { throw "Contest starten hoort er niet te zijn" }
+          if (Test-Path "$menu\BoltContest.lnk") { throw "BoltContest hoort er niet te zijn" }
           if (Test-Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "Renfield-plus (N1MM).lnk")) { throw "hoort niet op het bureaublad" }
           # BoltSimBridge en BoltTRXsim: alleen een snelkoppeling als ze er staan
           if (Test-Path "$menu\BoltSimBridge.lnk") { throw "BoltSimBridge staat er niet, dus geen snelkoppeling" }
@@ -127,3 +127,53 @@ jobs:
           }
           & "$d\renfield-plus\snelkoppelingen.ps1" -Verwijder
           if ((Test-Path $menu) -or (Test-Path "$desk\BoltTRXsim.lnk")) { throw "niet alles verwijderd" }
+
+  # BoltContest, BoltMMContest en BoltTest met nagemaakte programma's: volgorde, argumenten en wachten op de poort
+  starten:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Startvolgorde
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\Mijn Radio"; $log = "$env:RUNNER_TEMP\start.log"; $env:STARTLOG = $log
+          # opent na 2 s zijn poort(en) en schrijft dan pas in het log: start een volgende te vroeg, dan klopt de volgorde niet
+          $code = @'
+          using System; using System.IO; using System.Net; using System.Net.Sockets; using System.Threading;
+          class P { static void Main(string[] a) {
+            string n = Path.GetFileNameWithoutExtension(Environment.GetCommandLineArgs()[0]);
+            int[] p = n == "BoltTRXsim" ? new[]{4061} : n == "BoltSimBridge" ? new[]{4060} : n == "renfield-plus" ? new[]{8000, 8100} : n == "BoltStation" ? new[]{4040} : new int[0];
+            if (p.Length > 0) Thread.Sleep(2000);
+            File.AppendAllText(Environment.GetEnvironmentVariable("STARTLOG"), (n + " " + string.Join(" ", a)).Trim() + "\r\n");
+            foreach (int x in p) new TcpListener(IPAddress.Loopback, x).Start();
+            Thread.Sleep(120000); } }
+          '@
+          New-Item -ItemType Directory -Force $d | Out-Null
+          Add-Type -TypeDefinition $code -OutputType ConsoleApplication -OutputAssembly "$d\nep.exe"
+          $apps = "BoltTRXsim", "BoltSimBridge", "renfield-plus", "BoltStation", "boltcluster", "not1mm-plus"
+          foreach ($a in $apps) {
+            $m = if ($a -eq "BoltStation") { "frontend" } else { $a }
+            New-Item -ItemType Directory -Force "$d\$m" | Out-Null; Copy-Item "$d\nep.exe" "$d\$m\$a.exe"
+          }
+          .\scripts\snelkoppelingen.ps1 -Dir $d
+          $rf = "renfield-plus --web 127.0.0.1 8000 --monitor 0.0.0.0 8100"
+          $want = [ordered]@{
+            BoltContest = @("BoltStation"); BoltMMContest = @($rf, "BoltStation")
+            BoltTest = @("BoltTRXsim", "BoltSimBridge --start", $rf, "BoltStation")
+          }
+          $menu = Join-Path ([Environment]::GetFolderPath("Programs")) "BoltContestSuite"
+          foreach ($n in $want.Keys) {
+            Remove-Item -Force -ErrorAction SilentlyContinue $log
+            $s = (New-Object -ComObject WScript.Shell).CreateShortcut("$menu\$n.lnk")
+            Start-Process $s.TargetPath -ArgumentList $s.Arguments -WorkingDirectory $s.WorkingDirectory -Wait:$false
+            $all = $want[$n].Count + 2
+            for ($i = 0; $i -lt 60 -and @(Get-Content $log -ErrorAction SilentlyContinue).Count -lt $all; $i++) { Start-Sleep 1 }
+            Start-Sleep 3
+            $got = @(Get-Content $log)
+            Write-Host "${n}: $($got -join ' | ')"
+            # BoltCluster en Not1MM-plus wachten niet op elkaar: die twee mogen in elke volgorde
+            $first = $got[0..($want[$n].Count - 1)] -join "|"; $last = ($got[$want[$n].Count..($got.Count - 1)] | Sort-Object) -join "|"
+            if ($first -ne ($want[$n] -join "|") -or $last -ne "boltcluster|not1mm-plus") { throw "$n start niet in de juiste volgorde" }
+            foreach ($a in $apps) { Get-Process -Name $a -ErrorAction SilentlyContinue | Stop-Process -Force }
+            Start-Sleep 1
+          }

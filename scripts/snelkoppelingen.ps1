@@ -13,7 +13,7 @@
 #   BoltTRXsim\BoltTRXsim.exe       BoltTRXsim
 #
 # Maakt in het Startmenu de map "BoltContestSuite" met een snelkoppeling per gevonden programma
-# plus "Contest starten" (BoltStation, BoltCluster en Not1MM in één keer; wat al draait wordt niet
+# plus BoltContest, BoltMMContest en BoltTest (meer programma's in één keer; wat al draait wordt niet
 # nog eens gestart), en dezelfde snelkoppelingen op het bureaublad. Opnieuw draaien mag altijd.
 param(
     [string]$Dir = "",
@@ -25,7 +25,7 @@ $ErrorActionPreference = "Stop"
 $Programs = [Environment]::GetFolderPath("Programs")
 $Desktop  = [Environment]::GetFolderPath("Desktop")      # ook als die "Bureaublad" heet of in OneDrive staat
 $Folder   = Join-Path $Programs "BoltContestSuite"
-$Names    = "BoltStation", "Contest starten", "Not1MM-plus", "Renfield-plus", "Renfield-plus (N1MM)", "BoltCluster", "BoltSimBridge", "BoltTRXsim", "Not1MM", "Renfield"   # laatste twee: oude namen
+$Names    = "BoltStation", "BoltContest", "BoltMMContest", "BoltTest", "Not1MM-plus", "Renfield-plus", "Renfield-plus (N1MM)", "BoltCluster", "BoltSimBridge", "BoltTRXsim", "Contest starten", "Not1MM", "Renfield"   # laatste drie: oude namen
 
 if ($Verwijder) {
     if (Test-Path $Folder) { Remove-Item -Recurse -Force $Folder }
@@ -75,31 +75,49 @@ $SB = Find "BoltSimBridge\BoltSimBridge.exe"
 $TS = Find "BoltTRXsim\BoltTRXsim.exe"
 if (-not ($BS -or $N1 -or $RF -or $BC -or $SB -or $TS)) { throw "Geen BoltStation of contest-programma's gevonden in $Dir" }
 
-# Contest starten: BoltStation eerst (Not1MM en BoltCluster praten via TCI met de engine).
-# Wat al draait (zelfde exe-naam) wordt overgeslagen. Wacht na het starten van BoltStation tot de
-# engine luistert (poort uit config\engine.json, max. 20 s).
+# Meer programma's in één keer, telkens in de volgorde waarin ze elkaar nodig hebben:
+#   BoltContest    BoltStation, BoltCluster, Not1MM-plus
+#   BoltMMContest  eerst Renfield-plus (webscherm en monitor), dan BoltContest
+#   BoltTest       eerst BoltTRXsim en BoltSimBridge, dan BoltMMContest
+# Wat al draait (zelfde exe-naam) wordt overgeslagen. Elk programma krijgt max. 20 s tot zijn poort luistert
+# (BoltStation: poort uit config\engine.json), anders vinden de volgende het niet.
 $Port = 4040
 $cfg = Join-Path $Dir "config\engine.json"
 if (Test-Path $cfg) { try { $p = (Get-Content $cfg -Raw | ConvertFrom-Json).port; if ($p) { $Port = [int]$p } } catch {} }
 $StartCmd = Join-Path $Dir "contest-start.cmd"
 $cmd = @"
 @echo off
-rem BoltStation, BoltCluster en Not1MM-plus starten (gemaakt door snelkoppelingen.ps1)
+rem BoltContest, BoltMMContest (mm) en BoltTest (test) starten (gemaakt door snelkoppelingen.ps1)
 cd /d "%~dp0"
-call :start BoltStation.exe "$BS" && call :wacht
+if /i "%~1"=="test" (
+  call :start BoltTRXsim.exe "$TS" && call :wacht 4061
+  call :start BoltSimBridge.exe "$SB" "--start" && call :wacht 4060
+)
+if /i "%~1"=="test" call :renfield
+if /i "%~1"=="mm" call :renfield
+call :start BoltStation.exe "$BS" && call :wacht $Port
 call :start boltcluster.exe "$BC"
 call :start $(if ($N1) { Split-Path -Leaf $N1 } else { "not1mm.exe" }) "$N1"
+exit /b 0
+
+:renfield
+rem Renfield draait pas als zijn webpagina open is; daarna pas is de monitor er
+call :start $(if ($RF) { Split-Path -Leaf $RF } else { "renfield.exe" }) "$RF" "--web 127.0.0.1 8000 --monitor 0.0.0.0 8100" || exit /b 0
+call :wacht 8000
+start "" http://127.0.0.1:8000/
+call :wacht 8100
+start "" http://127.0.0.1:8100/
 exit /b 0
 
 :start
 if "%~2"=="" exit /b 1
 if not exist "%~2" exit /b 1
 tasklist /fi "imagename eq %~1" /nh 2>nul | find /i "%~1" >nul && exit /b 1
-start "" /d "%~dp2." "%~f2"
+start "" /d "%~dp2." "%~f2" %~3
 exit /b 0
 
 :wacht
-powershell -NoProfile -Command "for(`$i=0;`$i -lt 20;`$i++){try{(New-Object Net.Sockets.TcpClient).Connect('127.0.0.1',$Port);exit}catch{Start-Sleep 1}}"
+powershell -NoProfile -Command "for(`$i=0;`$i -lt 20;`$i++){try{(New-Object Net.Sockets.TcpClient).Connect('127.0.0.1',%~1);exit}catch{Start-Sleep 1}}"
 exit /b 0
 "@
 # cmd wil CRLF (met alleen LF gaan sprongen naar :labels soms mis)
@@ -123,10 +141,15 @@ function Link($name, $target, $arguments, $workdir, $icon, $description, $minimi
 }
 
 if ($BS) { Link "BoltStation" $BS $null (Split-Path $BS) $BS "Hermes-Lite 2 bediening" $false }
-if (@($BS, $N1, $BC | Where-Object { $_ }).Count -ge 2) {   # met één programma valt er niets samen te starten
-    $icon = if ($BS) { $BS } elseif ($N1) { $N1 } else { $BC }
-    Link "Contest starten" $env:ComSpec "/c `"$StartCmd`"" $Dir $icon "BoltStation, BoltCluster en Not1MM-plus in één keer" $true
+function Samen($name, $what, $icon, $description) {   # /c ""pad" wat": cmd haalt de buitenste aanhalingstekens weg
+    Link $name $env:ComSpec "/c `"`"$StartCmd`" $what`"" $Dir $icon $description $true
 }
+$basis = @($BS, $N1, $BC | Where-Object { $_ }).Count
+$icon = if ($BS) { $BS } elseif ($N1) { $N1 } else { $BC }
+# met één programma valt er niets samen te starten
+if ($basis -ge 2) { Samen "BoltContest" "contest" $icon "BoltStation, BoltCluster en Not1MM-plus in één keer" }
+if ($RF -and $basis) { Samen "BoltMMContest" "mm" $RF "Multi-op: Renfield-plus (web en monitor), BoltStation, BoltCluster en Not1MM-plus" }
+if (($SB -or $TS) -and $basis) { Samen "BoltTest" "test" $(if ($TS) { $TS } else { $SB }) "Alle programma's in de juiste volgorde, met BoltTRXsim en BoltSimBridge" }
 if ($N1) { Link "Not1MM-plus" $N1 $null (Split-Path $N1) $N1 "Contestlogger (BoltStation-build)" $false }
 if ($RF) { Link "Renfield-plus" $RF $null (Split-Path $RF) $RF "Multi-op logserver (Renfield met BoltStation-verbeteringen)" $false }
 # Alleen in het Startmenu: wie geen N1MM gebruikt heeft hem niet nodig op het bureaublad
@@ -135,9 +158,9 @@ if ($BC) { Link "BoltCluster" $BC $null (Split-Path $BC) $BC "DX-spots naar Bolt
 if ($SB) { Link "BoltSimBridge" $SB $null (Split-Path $SB) $SB "Een andere radio dan de HL2 in BoltStation, via Hamlib" $false }
 if ($TS) { Link "BoltTRXsim" $TS $null (Split-Path $TS) $TS "Radiosimulator om BoltSimBridge te testen" $false }
 
-# De oude losse snelkoppeling uit install.ps1 zit nu in de map; oude namen zonder -plus weg
+# De oude losse snelkoppeling uit install.ps1 zit nu in de map; oude namen weg
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $Programs "BoltStation.lnk")
-foreach ($old in "Not1MM", "Renfield") {
+foreach ($old in "Contest starten", "Not1MM", "Renfield") {
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $Folder "$old.lnk")
     if (-not $GeenBureaublad) { Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $Desktop "$old.lnk") }
 }

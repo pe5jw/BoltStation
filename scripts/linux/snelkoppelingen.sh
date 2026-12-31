@@ -12,8 +12,8 @@
 #   <map>/BoltSimBridge/BoltSimBridge en <map>/BoltTRXsim/BoltTRXsim (ook in een terminalvenster)
 # (de contest-mappen mogen ook naast de BoltStation-map staan).
 #
-# Maakt een menu-item per gevonden programma plus "Contest starten" (BoltStation, BoltCluster en
-# Not1MM in één keer; wat al draait wordt niet nog eens gestart), en dezelfde snelkoppelingen op
+# Maakt een menu-item per gevonden programma plus BoltContest, BoltMMContest en BoltTest (meer
+# programma's in één keer; wat al draait wordt niet nog eens gestart), en dezelfde snelkoppelingen op
 # het bureaublad. Alles in je eigen profiel, geen sudo nodig. Opnieuw draaien mag altijd.
 set -euo pipefail
 
@@ -35,7 +35,7 @@ ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
 BIN_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/boltstation"
 DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || true)"
 [[ -n "$DESKTOP_DIR" && "$DESKTOP_DIR" != "$HOME" ]] || DESKTOP_DIR="$HOME/Desktop"
-IDS=(boltstation boltcontest-start boltcontest-not1mm boltcontest-renfield boltcontest-renfield-n1mm boltcontest-boltcluster boltcontest-boltsimbridge boltcontest-bolttrxsim)
+IDS=(boltstation boltcontest-start boltcontest-mm boltcontest-test boltcontest-not1mm boltcontest-renfield boltcontest-renfield-n1mm boltcontest-boltcluster boltcontest-boltsimbridge boltcontest-bolttrxsim)
 
 if [[ $REMOVE -eq 1 ]]; then
   for id in "${IDS[@]}"; do rm -f "$APPS_DIR/$id.desktop" "$DESKTOP_DIR/$id.desktop"; done
@@ -142,27 +142,43 @@ EOF
 [[ -n "$SB" ]] && write_terminal boltsimbridge-terminal.sh BoltSimBridge "$SB"
 [[ -n "$TS" ]] && write_terminal bolttrxsim-terminal.sh BoltTRXsim "$TS"
 
-# Contest starten: BoltStation eerst (de anderen praten via TCI met de engine), dan BoltCluster en Not1MM.
+# Meer programma's in één keer, telkens in de volgorde waarin ze elkaar nodig hebben:
+#   BoltContest    BoltStation, BoltCluster, Not1MM-plus
+#   BoltMMContest  eerst Renfield-plus (webscherm en monitor), dan BoltContest
+#   BoltTest       eerst BoltTRXsim en BoltSimBridge, dan BoltMMContest
 # Controle op de procesnaam (pgrep -x), niet op de opdrachtregel: pkill/pgrep -f raakt ook dit script.
 PORT="$(grep -o '"port": *[0-9]*' "$DIR/config/engine.json" 2>/dev/null | grep -o '[0-9]*$' || true)"
 cat > "$BIN_DIR/contest-start.sh" <<EOF
 #!/usr/bin/env bash
-# BoltStation, BoltCluster en Not1MM-plus starten (gemaakt door snelkoppelingen.sh)
-BS="$BS"; BC="$BC"; N1="$N1"
-start_app() {   # start_app <procesnaam> <programma>
+# BoltContest, BoltMMContest (mm) en BoltTest (test) starten (gemaakt door snelkoppelingen.sh)
+BS="$BS"; BC="$BC"; N1="$N1"; RF="$RF"; SB="$SB"; TS="$TS"; BIN="$BIN_DIR"
+start_app() {   # start_app <procesnaam> <programma> <wat starten> [argumenten]
   [[ -n "\$2" && -x "\$2" ]] || return 1
   pgrep -x "\$1" >/dev/null && return 1
-  (cd "\$(dirname "\$2")" && setsid "\$2" >/dev/null 2>&1 < /dev/null &)
+  (cd "\$(dirname "\$2")" && setsid "\${@:3}" >/dev/null 2>&1 < /dev/null &)
 }
-if start_app BoltStation "\$BS"; then
-  # wachten tot de engine luistert (max. 20 s), anders vinden Not1MM en BoltCluster hem niet
+wacht() {   # max. 20 s tot de poort luistert, anders vinden de volgende programma's hem niet
   for _ in \$(seq 20); do
-    (exec 3<>/dev/tcp/127.0.0.1/${PORT:-4040}) 2>/dev/null && break
+    (exec 3<>"/dev/tcp/127.0.0.1/\$1") 2>/dev/null && break
     sleep 1
   done
+}
+renfield() {   # Renfield draait pas als zijn webpagina open is; daarna pas is de monitor er
+  start_app "\$(basename "\$RF")" "\$RF" "\$BIN/renfield-terminal.sh" --web 127.0.0.1 8000 --monitor 0.0.0.0 8100 || return 0
+  wacht 8000
+  setsid xdg-open http://127.0.0.1:8000/ >/dev/null 2>&1 &
+  wacht 8100
+  setsid xdg-open http://127.0.0.1:8100/ >/dev/null 2>&1 &
+}
+if [[ "\${1:-}" == test ]]; then
+  start_app BoltTRXsim "\$TS" "\$BIN/bolttrxsim-terminal.sh" && wacht 4061
+  start_app BoltSimBridge "\$SB" "\$BIN/boltsimbridge-terminal.sh" --start && wacht 4060
 fi
-start_app boltcluster "\$BC" || true
-start_app "\$(basename "\$N1")" "\$N1" || true
+[[ "\${1:-}" == test || "\${1:-}" == mm ]] && renfield
+start_app BoltStation "\$BS" "\$BS" && wacht ${PORT:-4040}
+start_app boltcluster "\$BC" "\$BC"
+start_app "\$(basename "\$N1")" "\$N1" "\$N1"
+exit 0
 EOF
 chmod +x "$BIN_DIR/contest-start.sh"
 
@@ -189,8 +205,16 @@ EOF
 
 [[ -n "$BS" ]] && write_desktop boltstation "BoltStation" "Hermes-Lite 2 bediening" "$BS" "$ICON_BS" "$DIR"
 programs=0; for p in "$BS" "$BC" "$N1"; do [[ -n "$p" ]] && programs=$((programs + 1)); done
+START="$BIN_DIR/contest-start.sh"
 if [[ $programs -ge 2 ]]; then   # met één programma valt er niets samen te starten
-  write_desktop boltcontest-start "Contest starten" "BoltStation, BoltCluster en Not1MM-plus in één keer" "$BIN_DIR/contest-start.sh" "$ICON_BS" "$DIR"
+  write_desktop boltcontest-start "BoltContest" "BoltStation, BoltCluster en Not1MM-plus in één keer" "$START" "$ICON_BS" "$DIR" contest
+fi
+if [[ -n "$RF" && $programs -ge 1 ]]; then
+  write_desktop boltcontest-mm "BoltMMContest" "Multi-op: Renfield-plus (web en monitor), BoltStation, BoltCluster en Not1MM-plus" "$START" "$ICON_RF" "$DIR" mm
+fi
+if [[ -n "$SB$TS" && $programs -ge 1 ]]; then
+  ICON_TEST="$ICON_TS"; [[ -n "$TS" ]] || ICON_TEST="$ICON_SB"
+  write_desktop boltcontest-test "BoltTest" "Alle programma's in de juiste volgorde, met BoltTRXsim en BoltSimBridge" "$START" "$ICON_TEST" "$DIR" test
 fi
 [[ -n "$N1" ]] && write_desktop boltcontest-not1mm "Not1MM-plus" "Contestlogger (BoltStation-build)" "$N1" "$ICON_N1" "$(dirname "$N1")"
 [[ -n "$RF" ]] && write_desktop boltcontest-renfield "Renfield-plus" "Multi-op logserver (Renfield met BoltStation-verbeteringen)" "$BIN_DIR/renfield-terminal.sh" "$ICON_RF" "$(dirname "$RF")"

@@ -502,7 +502,7 @@ if ($Voice -and -not $EngineOnly) {
 }
 
 # ── snelkoppelingen ───────────────────────────────────────────────────────
-# Startmenu-map BoltContestSuite (BoltStation, Contest starten, Not1MM, Renfield, BoltCluster) en bureaublad
+# Startmenu-map BoltContestSuite (BoltStation, BoltContest, BoltMMContest, BoltTest, Not1MM, Renfield, BoltCluster) en bureaublad
 if (-not $EngineOnly) {
     Write-Host "── snelkoppelingen" -ForegroundColor Yellow
     try {
