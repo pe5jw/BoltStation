@@ -71,8 +71,12 @@ Los programma, geen onderdeel van de BoltStation-app. Eigen code (deels uit Bolt
 - **Hexa.NET.MiniAudio** en **HexaGen.Runtime** (© Juna Meinhold, MIT), met **miniaudio** (David Reid, publiek domein of MIT-0).
 - **.NET** en **System.IO.Ports** (© .NET Foundation e.a., MIT).
 - **Hamlib** (© Hamlib Group e.a.; bibliotheek LGPL-2.1-or-later, `rigctld` GPL-2.0-or-later) draait als apart, ongewijzigd
-  programma. Het Windows-pakket bevat de officiële Hamlib-build in `hamlib/`, met licentieteksten en versie; de broncode
-  van dezelfde versie staat bij elke BoltStation-release (`hamlib-…-source.tar.gz`) en op https://github.com/Hamlib/Hamlib/releases.
+  programma. Het Windows-pakket bevat de officiële Hamlib-build in `hamlib/`, met licentieteksten en versie. Daar zitten ook
+  **libusb** (LGPL-2.1-or-later), **winpthreads** (mingw-w64, MIT-achtig) en **libgcc** (GPL-3.0-or-later met GCC Runtime
+  Library Exception) bij. De broncode van Hamlib en libusb staat bij elke BoltStation-release met BoltSimBridge
+  (`hamlib-…-source.tar.gz` en `libusb-…-source.tar.bz2`).
+
+Het overzicht zit in elk pakket als `THIRD-PARTY-NOTICES.txt`.
 
 ## BoltContestSuite (map `contest/`)
 

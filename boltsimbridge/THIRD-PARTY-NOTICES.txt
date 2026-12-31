@@ -1,0 +1,25 @@
+Onderdelen van derden in BoltSimBridge en BoltTRXsim
+====================================================
+
+BoltSimBridge en BoltTRXsim zelf: (c) Joeri, PE5JW, MIT-licentie (zie LICENSE).
+De licentieteksten hieronder staan in de map licenses, die van Hamlib in hamlib/licenses.
+
+In beide programma's
+- .NET, ASP.NET Core en System.IO.Ports: (c) .NET Foundation en bijdragers, MIT
+  (dotnet.txt, dotnet-derden.txt, aspnetcore-derden.txt)
+
+Alleen in BoltSimBridge
+- Hexa.NET.MiniAudio en HexaGen.Runtime: (c) Juna Meinhold, MIT
+- miniaudio: David Reid, publiek domein of MIT-0
+
+Alleen in BoltSimBridge voor Windows, map hamlib (ongewijzigd, versie in hamlib/VERSIE.txt)
+BoltSimBridge start rigctld als apart programma.
+- rigctld: (c) Hamlib Group en bijdragers, GPL versie 2 of later (COPYING.txt)
+- libhamlib: (c) Hamlib Group en bijdragers, LGPL versie 2.1 of later (COPYING.LIB.txt)
+- libusb: (c) de makers van libusb, LGPL versie 2.1 of later (COPYING.LIB.txt)
+- winpthreads: (c) mingw-w64 project, MIT-achtig (winpthreads.txt)
+- libgcc: (c) Free Software Foundation, GPL versie 3 of later met GCC Runtime Library Exception
+  (GPL-3.0.txt, GCC-RUNTIME-EXCEPTION.txt)
+
+Broncode van Hamlib en libusb: hamlib-...-source.tar.gz en libusb-...-source.tar.bz2, op de releasepagina
+waar dit pakket vandaan komt: https://github.com/pe5jw/BoltStation/releases

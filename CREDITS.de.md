@@ -36,6 +36,8 @@ es BoltStation nicht. Danke an alle unten Genannten; Fehler in BoltStation sind 
 - **ONNX Runtime** — Microsoft, um DeepCW und DeepRTTY lokal auszuführen.
 - **Tauri**, **React**, **Rust** und **.NET** — und die vielen Open-Source-Pakete darin
   (siehe `THIRD-PARTY-NOTICES.txt` in einem Release).
+- **Hamlib** — Frank Singleton (VK3FCS), Stephane Fillod (F8CFE) und die Hamlib-Gruppe, für die Steuerung hunderter Funkgeräte in BoltSimBridge.
+- **Hexa.NET** — Juna Meinhold, für miniaudio in C#.
 - **qrcode-generator** — Kazuhiko Arase.
 - **Piper** — Michael Hansen und das Rhasspy-Projekt, für die Sprachausgabe der Sprachspeicher;
   **eSpeak NG** für die Aussprache, und die Sprecher und Macher der freien Piper-Stimmen.

@@ -36,6 +36,8 @@ bestaan. Dank aan iedereen hieronder; fouten in BoltStation zijn van ons, niet v
 - **ONNX Runtime** — Microsoft, om DeepCW en DeepRTTY lokaal te draaien.
 - **Tauri**, **React**, **Rust** en **.NET** — en de vele open-source pakketten die daarin zitten
   (zie `THIRD-PARTY-NOTICES.txt` in een release).
+- **Hamlib** — Frank Singleton (VK3FCS), Stephane Fillod (F8CFE) en de Hamlib-groep, voor de besturing van honderden radio's in BoltSimBridge.
+- **Hexa.NET** — Juna Meinhold, voor miniaudio in C#.
 - **qrcode-generator** — Kazuhiko Arase.
 - **Piper** — Michael Hansen en het Rhasspy-project, voor de tekst-naar-spraak van de spraakgeheugens;
   **eSpeak NG** voor de uitspraak, en de sprekers en makers van de vrije Piper-stemmen.
