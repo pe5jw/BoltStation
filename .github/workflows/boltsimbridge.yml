@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [boltsimbridge/**, .github/workflows/boltsimbridge.yml]
+    paths: [boltsimbridge/**, contest/iconen/**, .github/workflows/boltsimbridge.yml]
   pull_request:
-    paths: [boltsimbridge/**, .github/workflows/boltsimbridge.yml]
+    paths: [boltsimbridge/**, contest/iconen/**, .github/workflows/boltsimbridge.yml]
 
 permissions:
   contents: read

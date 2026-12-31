@@ -13,8 +13,9 @@ is in [LEES-MIJ.en.md](https://github.com/pe5jw/BoltStation/blob/main/contest/LE
 Unpack the zips in one folder, next to or inside the BoltStation folder. Everything a program saves goes into the
 `data` folder next to it. To update, unpack the new version over it; `data` stays.
 
-The script `snelkoppelingen` (Dutch for shortcuts) makes shortcuts. It is in the packages of BoltStation, Not1MM-plus and Renfield-plus. **Contest starten** (start contest) opens BoltStation,
-BoltCluster and Not1MM-plus in one go.
+The script `snelkoppelingen` (Dutch for shortcuts) makes shortcuts. It is in the packages of BoltStation, Not1MM-plus and Renfield-plus. **BoltContest** opens BoltStation,
+BoltCluster and Not1MM-plus in one go. **BoltMMContest** (multi-op) first starts Renfield-plus with web screen and monitor. Do not close or
+refresh the web page of Renfield-plus during the contest: that stops Renfield-plus. **BoltTest** also starts BoltTRXsim and BoltSimBridge.
 
 You recognise the icons like this: Not1MM-plus has green log lines behind the lightning bolt, Renfield-plus red bat wings and
 BoltCluster a blue ring of spots.

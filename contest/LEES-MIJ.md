@@ -35,11 +35,20 @@ BoltStation-map maakt dan de snelkoppelingen, met de paden van waar alles staat:
   krijgt ze vanzelf).
   Startmenu-map *BoltContestSuite* en het bureaublad.
 - **Linux:** `./snelkoppelingen.sh` in een van die mappen (of `--dir MAP`). Menu-items en het bureaublad,
-  alleen in je eigen profiel. Renfield-plus opent in een terminalvenster.
+  alleen in je eigen profiel. Renfield-plus, BoltSimBridge en BoltTRXsim openen in een terminalvenster.
 
-Je krijgt BoltStation, Not1MM-plus, Renfield-plus, BoltCluster en **Contest starten**: dat start BoltStation,
-wacht tot de engine luistert, en start dan BoltCluster en Not1MM-plus. Wat al draait wordt overgeslagen.
+Je krijgt een snelkoppeling per programma, en drie die meer programma's in de juiste volgorde starten:
+
+- **BoltContest:** BoltStation, BoltCluster en Not1MM-plus.
+- **BoltMMContest:** eerst Renfield-plus (webscherm en contest-monitor), dan hetzelfde als BoltContest.
+- **BoltTest:** eerst BoltTRXsim en BoltSimBridge, dan hetzelfde als BoltMMContest.
+
+Wat al draait of er niet staat, wordt overgeslagen. **Let op bij BoltMMContest en BoltTest:** Renfield-plus draait zolang
+zijn webpagina (http://127.0.0.1:8000) open is. Sluit die niet, ververs hem niet en open hem niet twee keer. De monitor
+(poort 8100, ook voor andere computers) mag wel dicht.
+
 In het menu staat ook **Renfield-plus (N1MM)**: de contest-monitor voor een N1MM Logger+-netwerk.
+Staan BoltSimBridge en BoltTRXsim er ook, dan krijgen die een eigen snelkoppeling.
 `-GeenBureaublad` / `--geen-bureaublad`: alleen het menu. `-Verwijder` / `--verwijder`: alles weer weg.
 
 ## Not1MM met BoltStation

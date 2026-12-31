@@ -13,8 +13,9 @@ steht in [LEES-MIJ.de.md](https://github.com/pe5jw/BoltStation/blob/main/contest
 Entpacke die Zips in einen Ordner, neben oder in den BoltStation-Ordner. Alles, was ein Programm speichert, kommt in den
 Ordner `data` daneben. Zum Aktualisieren die neue Version darüber entpacken; `data` bleibt erhalten.
 
-Das Skript `snelkoppelingen` (niederländisch für Verknüpfungen) erstellt Verknüpfungen. Es steckt in den Paketen von BoltStation, Not1MM-plus und Renfield-plus. **Contest starten** öffnet BoltStation,
-BoltCluster und Not1MM-plus auf einmal.
+Das Skript `snelkoppelingen` (niederländisch für Verknüpfungen) erstellt Verknüpfungen. Es steckt in den Paketen von BoltStation, Not1MM-plus und Renfield-plus. **BoltContest** öffnet BoltStation,
+BoltCluster und Not1MM-plus auf einmal. **BoltMMContest** (Multi-Op) startet zuerst Renfield-plus mit Webseite und Monitor. Schließe die
+Webseite von Renfield-plus während des Contests nicht und lade sie nicht neu: Dann stoppt Renfield-plus. **BoltTest** startet auch BoltTRXsim und BoltSimBridge.
 
 Die Symbole erkennst du so: Not1MM-plus hat grüne Logzeilen hinter dem Blitz, Renfield-plus rote Fledermausflügel und
 BoltCluster einen blauen Ring aus Spots.

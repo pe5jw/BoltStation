@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Ports;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using BoltSimBridge;
 using BoltCat.Core;
 
@@ -43,6 +44,11 @@ using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("index.
     var html = new StreamReader(s).ReadToEnd();
     app.MapGet("/", () => Results.Content(html, "text/html; charset=utf-8"));
 }
+using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.svg")!)
+{
+    var svg = new StreamReader(s).ReadToEnd();
+    app.MapGet("/icon.svg", () => Results.Content(svg, "image/svg+xml"));
+}
 app.MapGet("/api/status", () => bridge.Status());
 app.MapGet("/api/config", () => store.Current);
 app.MapGet("/api/options", async () =>
@@ -70,7 +76,18 @@ if (start || store.Current.AutoStart)
     if (await bridge.StartAsync(store.Current) is { } error) Console.Error.WriteLine(error);
 if (browser)
     try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch (Exception ex) { Console.WriteLine($"Open zelf {url} ({ex.Message})"); }
+// Venster van de app gesloten (ook met het kruisje onder Windows): net zo netjes stoppen als met Ctrl+C.
+// Anders blijft rigctld draaien en kan de radio blijven zenden. Windows wacht hooguit 5 s op de handler.
+using var stopped = new ManualResetEventSlim();
+using var closed = PosixSignalRegistration.Create(PosixSignal.SIGHUP, c =>
+{
+    c.Cancel = true;
+    app.Lifetime.StopApplication();
+    stopped.Wait(4500);
+});
 await app.WaitForShutdownAsync();
+await bridge.StopAsync();
+stopped.Set();
 return 0;
 
 static string[] Ports()

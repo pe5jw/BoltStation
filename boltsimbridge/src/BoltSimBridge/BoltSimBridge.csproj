@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>../../../contest/iconen/boltsimbridge.ico</ApplicationIcon>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
@@ -9,6 +10,9 @@
     <PackageReference Include="Hexa.NET.MiniAudio" Version="1.0.1" />
     <PackageReference Include="System.IO.Ports" Version="10.0.0" />
     <EmbeddedResource Include="index.html" LogicalName="index.html" />
+    <EmbeddedResource Include="../../../contest/iconen/boltsimbridge.svg" LogicalName="icon.svg" />
+    <!-- voor een snelkoppeling onder Linux -->
+    <Content Include="../../../contest/iconen/boltsimbridge.png" Link="boltsimbridge.png" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="BoltSimBridge.Tests" />
   </ItemGroup>
 </Project>
