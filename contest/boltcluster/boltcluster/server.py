@@ -2,7 +2,8 @@
 
 Gedraagt zich als een eenvoudig DX-cluster:
   login: → roepnaam → "Hello CALL, …" → spotregels "DX de SPOTTER:  14025.0  DL1XYZ  commentaar  1234Z".
-Commando's van de logger (set/dx, sh/wwv, filters) worden beleefd beantwoord maar niet uitgevoerd:
+Een eigen spot van de logger ("dx CALL freq", in Not1MM Ctrl+S) gaat naar alle verbonden stations.
+Andere commando's (set/dx, sh/wwv, filters) worden beleefd beantwoord maar niet uitgevoerd:
 het filteren doet BoltCluster zelf. Alleen op het eigen adres (127.0.0.1) tenzij de gebruiker het LAN aanzet.
 """
 
@@ -130,6 +131,8 @@ class TelnetServer:
                 if low.startswith(("sh/dx", "show/dx", "sh dx", "show dx")):
                     for spot, _t in sorted(self.app.live.values(), key=lambda x: x[1]):
                         c.write(format_spot(spot) + "\r\n")
+                elif low.startswith("dx ") and not self.app.own_spot(cmd, c.call):
+                    c.write("Spot not understood. Use: dx 14025.0 CALL comment\r\n")
                 c.write(f"{c.call} de BOLTCLUSTER >\r\n")
                 await writer.drain()
         except (asyncio.TimeoutError, ConnectionError, asyncio.IncompleteReadError):

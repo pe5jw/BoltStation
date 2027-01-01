@@ -33,6 +33,7 @@ Alle Quellen sind standardmäßig **aus**. BoltCluster verbindet sich nur mit de
 - **DX-Cluster:** Telnet zu einem Cluster deiner Wahl (DXSpider, AR-Cluster, CC-Cluster).
 - **RBN CW/RTTY** (`telnet.reversebeacon.net:7000`) und **RBN FT8/FT4** (Port 7001): die Skimmer des Reverse Beacon Network. Die Anmeldung erfolgt mit deinem Rufzeichen.
 - **Skimmer (LAN):** ein CW Skimmer Server, ein eigener Cluster oder eine andere Quelle in deinem eigenen Netzwerk. Dafür ist kein Internet nötig.
+- **Zentraler BoltCluster:** der BoltCluster auf einem anderen PC, siehe [Mehrere Stationen](#mehrere-stationen-zentral-und-lokal).
 
 Bei jeder Quelle wählst du einen Cluster aus der **Clusterliste**. **Klicke beim ersten Mal auf Liste aktualisieren**: Die Liste steckt nicht im Programm, nur das RBN ist schon enthalten. Trage vorher dein Rufzeichen und deinen Locator ein und klicke auf Speichern. Die Liste ist nach Entfernung von deinem Locator sortiert (Station und Radio). Ohne Locator rechnet BoltCluster ab der Mitte des Landes deines Rufzeichens, und ohne Rufzeichen nach Kontinent. Oben stehen unter **★ empfohlen** die nächsten Knoten, die jetzt antworten und bei mindestens 80 % ihrer letzten Prüfungen (höchstens 12) geantwortet haben. Innerhalb von 150 km geht der stabilste vor.
 
@@ -76,7 +77,8 @@ BoltCluster ist selbst auch ein einfacher DX-Cluster. Logger wie **Not1MM**, N1M
 - Standardmäßig ist er **ein**, auf Port **7373**, nur für diesen PC (`127.0.0.1`).
 - Mit „auch für andere PCs im LAN“ lauscht er auf allen Netzwerkkarten, sodass sich auch ein Logger auf einem anderen PC im Haus verbinden kann. Es gibt kein Passwort, schalte das also nur in deinem eigenen Netzwerk ein.
 - Die Anmeldung geht wie bei jedem Cluster: Bei `login:` gibst du dein Rufzeichen ein. Danach bekommst du zuerst die Spots, die gerade am Funkgerät stehen, und dann jeden neuen Spot, der durch den Filter kommt.
-- Befehle des Loggers (Filter, `set/dx`, `sh/wwv`) ignoriert BoltCluster: Gefiltert wird in der Weboberfläche. `sh/dx` gibt die Spots, die gerade am Funkgerät stehen, `bye` beendet die Verbindung.
+- Ein eigener Spot des Loggers (`dx CALL Frequenz`, in Not1MM **Strg+S**) geht an alle verbundenen Logger und Stationen, nicht an den DX-Cluster im Internet.
+- Andere Befehle des Loggers (Filter, `set/dx`, `sh/wwv`) ignoriert BoltCluster: Gefiltert wird in der Weboberfläche. `sh/dx` gibt die Spots, die gerade am Funkgerät stehen, `bye` beendet die Verbindung.
 - In der Weboberfläche siehst du unter „Telnet-Cluster für Logger“, welche Logger verbunden sind.
 
 **Not1MM:** Stelle in den Einstellungen im Reiter **Cluster** den Server auf `127.0.0.1` und den Port auf `7373` (das ist auch der Standardport von Not1MM), und den Mode auf OPEN. Login darf leer bleiben, dann benutzt Not1MM den Operator. Öffne danach das Clusterfenster und klicke auf Connect. Die Bandmap von Not1MM füllt sich mit denselben Spots.
@@ -99,17 +101,19 @@ DX-Cluster / RBN  →  zentraler BoltCluster  →  Port 7373 im LAN  →  BoltCl
 
 **Auf jeder Station:**
 
-1. Schalte bei **Quellen** nur **Skimmer (LAN)** ein. Trage als Host die IP-Adresse des zentralen PCs ein und als Port `7373` (dort steht 7300). Die anderen Quellen bleiben aus.
-2. Trage dein Rufzeichen bei **Station und Radio** ein; ohne Rufzeichen oder Login verbindet sich BoltCluster nicht. Stelle die Filter so ein, wie dieser Operator sie will, und klicke auf **Speichern**.
+1. Trage bei **Quellen** unter **Centrale BoltCluster** (zentraler BoltCluster) die IP-Adresse des zentralen PCs ein; die Quelle schaltet sich dann von selbst ein. Fehlt diese Quelle (nach einem Update), klicke auf **+ zentraler BoltCluster**. Die anderen Quellen bleiben aus.
+2. Trage dein Rufzeichen bei **Station und Radio** ein. Stelle die Filter so ein, wie dieser Operator sie will, und klicke auf **Speichern**.
 3. BoltStation und Not1MM auf diesem PC bleiben, wie sie sind: Sie benutzen den eigenen BoltCluster (`127.0.0.1`).
 
 In der Weboberfläche des zentralen PCs siehst du, welche Stationen verbunden sind.
 
 Gut zu wissen:
 
-- **Spots laufen auf den Stationen früher ab.** Wird eine Station innerhalb von 2 Minuten erneut gespottet, gibt der zentrale BoltCluster diese Wiederholung nicht weiter. Lokal kann ein Spot also verschwinden, während er zentral noch steht. Stelle *Spot bleibt* auf den Stationen etwas höher, wenn dich das stört.
-- **War der zentrale kurz weg,** verbindet sich eine Station von selbst wieder. Nach einer langen Störung kann das bis zu 5 Minuten dauern. Schneller geht es, wenn du die Quelle ausschaltest, auf Speichern klickst und sie wieder einschaltest.
-- **Spots, die ein Logger selbst sendet,** gehen nicht an die anderen Stationen.
+- **Wird eine Station weiter gespottet,** gibt der zentrale BoltCluster das jede Minute weiter. Der Spot bleibt dann auch auf den Stationen stehen.
+- **War der zentrale kurz weg,** versucht eine Station es alle 5 Sekunden erneut.
+- **Eigene Spots** (Strg+S in Not1MM) gehen über den zentralen BoltCluster an alle Stationen, auch wenn dein eigener Filter sie aufhält. Die Filter des zentralen und jeder anderen Station gelten aber. Sie gehen nie ins Internet.
+- **Steht ein Rufzeichen auf zwei Bändern,** zeigt das Funkgerät den Spot auf dem Band, auf dem es steht. TCI kennt nur einen Spot je Rufzeichen.
+- Nimm auf allen PCs dieselbe Version von BoltCluster (0.5.0 oder neuer).
 - Es gibt kein Passwort: Benutze das nur in deinem eigenen Netzwerk oder über ein VPN.
 
 ## Länderliste

@@ -125,6 +125,27 @@ def parse_line(line: str, source: str) -> Spot | None:
     )
 
 
+# Spotopdracht van een logger: "dx DL1XYZ 14025.0" (Not1MM) of "dx 14025.0 DL1XYZ cq" (DXSpider, N1MM).
+COMMAND_RE = re.compile(
+    r"^dx\s+(?:(?P<f1>\d+(?:\.\d+)?)\s+(?P<c1>[A-Z0-9/]+)|(?P<c2>[A-Z0-9/]+)\s+(?P<f2>\d+(?:\.\d+)?))(?:\s+(?P<rest>.*))?$",
+    re.I,
+)
+
+
+def parse_command(line: str, spotter: str) -> Spot | None:
+    m = COMMAND_RE.match(line.strip())
+    if not m:
+        return None
+    dx = (m.group("c1") or m.group("c2")).upper()
+    khz = round(float(m.group("f1") or m.group("f2")), 1)
+    band = band_of(khz)
+    if band is None or not 3 <= len(dx) <= 12 or not (re.search(r"[A-Z]", dx) and re.search(r"\d", dx)):
+        return None
+    comment = re.sub(r"\s+", " ", m.group("rest") or "").strip()[:30]
+    return Spot(dx=dx, khz=khz, spotter=spotter.upper(), comment=comment, mode=guess_mode(khz, comment), band=band,
+                source="eigen", utc=time.strftime("%H%M", time.gmtime()))
+
+
 def tci_mode(spot: Spot) -> str:
     """Mode-tekst voor TCI spot: (en voor het afstemmen in de radio)."""
     if spot.mode == "SSB":

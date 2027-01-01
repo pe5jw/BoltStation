@@ -33,6 +33,7 @@ All sources are **off** by default. BoltCluster only connects to the servers tha
 - **DX cluster:** telnet to a cluster of your choice (DXSpider, AR-Cluster, CC-Cluster).
 - **RBN CW/RTTY** (`telnet.reversebeacon.net:7000`) and **RBN FT8/FT4** (port 7001): the Reverse Beacon Network skimmers. You log in with your callsign.
 - **Skimmer (LAN):** a CW Skimmer Server, your own cluster or another source on your own network. That needs no internet.
+- **Central BoltCluster:** the BoltCluster on another PC, see [Several stations](#several-stations-central-and-local).
 
 For every source you choose a cluster from the **cluster list**. **Click Update list the first time**: the list is not part of the program, only the RBN is already in it. First enter your callsign and locator and click Save. The list is sorted by distance from your locator (Station and radio). Without a locator BoltCluster measures from the centre of the country of your callsign, and without a callsign it sorts by continent. At the top, under **★ recommended**, are the nearest nodes that answer now and answered at least 80% of their last checks (12 at most). Within 150 km the most stable one goes first.
 
@@ -76,7 +77,8 @@ BoltCluster is itself a simple DX cluster too. Loggers such as **Not1MM**, N1MM 
 - By default it is **on**, on port **7373**, only for this PC (`127.0.0.1`).
 - With "also for other PCs on the LAN" it listens on all network cards, so a logger on another PC in the house can connect too. There is no password, so only switch this on in your own network.
 - You log in as with any cluster: at `login:` you give your callsign. You then first get the spots that are on the radio now, and after that every new spot that passes the filter.
-- BoltCluster ignores commands from the logger (filters, `set/dx`, `sh/wwv`): you do the filtering in the web screen. `sh/dx` gives the spots that are on the radio now, `bye` disconnects.
+- A spot made in the logger (`dx CALL frequency`, **Ctrl+S** in Not1MM) goes to all connected loggers and stations, not to the DX cluster on the internet.
+- BoltCluster ignores other commands from the logger (filters, `set/dx`, `sh/wwv`): you do the filtering in the web screen. `sh/dx` gives the spots that are on the radio now, `bye` disconnects.
 - In the web screen, under "Telnet cluster for loggers", you see which loggers are connected.
 
 **Not1MM:** in the settings, on the **Cluster** tab, set the server to `127.0.0.1` and the port to `7373` (also the default port of Not1MM), and the mode to OPEN. Login may stay empty, Not1MM then uses the operator. Then open the cluster window and click Connect. The band map of Not1MM fills up with the same spots.
@@ -99,17 +101,19 @@ DX cluster / RBN  →  central BoltCluster  →  port 7373 on the LAN  →  Bolt
 
 **On every station:**
 
-1. At **Sources**, switch on only **Skimmer (LAN)**. Enter the IP address of the central PC as host and `7373` as port (it says 7300). The other sources stay off.
-2. Enter your callsign at **Station and radio**; without a callsign or login BoltCluster does not connect. Set the filters the way this operator wants them and click **Save**.
+1. At **Sources**, enter the IP address of the central PC under **Centrale BoltCluster** (central BoltCluster); the source then switches on by itself. If that source is not there (after an update), click **+ central BoltCluster**. The other sources stay off.
+2. Enter your callsign at **Station and radio**. Set the filters the way this operator wants them and click **Save**.
 3. BoltStation and Not1MM on this PC stay as they are: they use their own BoltCluster (`127.0.0.1`).
 
 In the web screen of the central PC you see which stations are connected.
 
 Good to know:
 
-- **Spots expire earlier on the stations.** If a station is spotted again within 2 minutes, the central one does not pass on that repeat. So a spot can disappear locally while it is still there centrally. Set *Spot stays* a little higher on the stations if that bothers you.
-- **If the central one was gone for a while,** a station connects again by itself. After a long outage that can take up to 5 minutes. It goes faster if you switch the source off, click Save and switch it on again.
-- **Spots that a logger sends itself** do not go to the other stations.
+- **If a station keeps being spotted,** the central one passes that on every minute. The spot then also stays on the stations.
+- **If the central one was gone for a while,** a station tries again every 5 seconds.
+- **Your own spots** (Ctrl+S in Not1MM) go to all stations through the central one, even if your own filter stops them. The filters of the central one and of every other station do apply. They never go to the internet.
+- **If a call is on two bands,** the radio shows the spot on the band it is on. TCI has only one spot per call.
+- Use the same version of BoltCluster on all PCs (0.5.0 or newer).
 - There is no password: only use this in your own network or through a VPN.
 
 ## Country list

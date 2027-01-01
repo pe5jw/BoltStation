@@ -126,6 +126,7 @@
     <div id="clhome" class="small" style="margin-bottom:.5em"></div>
     <div id="sources"></div>
     <button id="addsrc" data-t="+ bron">+ bron</button>
+    <button id="addcentral" data-t="+ centrale BoltCluster" hidden>+ centrale BoltCluster</button>
   </details>
   <div class="row">
     <button class="primary" id="save" data-t="Opslaan">Opslaan</button>
@@ -162,6 +163,8 @@ const I18N = {
     "prefix of naam, bv. JA, VK, Bouvet":"prefix or name, e.g. JA, VK, Bouvet","band":"band",
     "Telnet-cluster voor loggers":"Telnet cluster for loggers","Telnet-cluster":"Telnet cluster","ook voor andere pc's op het LAN":"also for other PCs on the LAN",
     "Loggers zoals Not1MM of N1MM verbinden hiermee als met een gewoon DX-cluster en krijgen dezelfde spots als de radio. In Not1MM: cluster-server 127.0.0.1, poort zoals hierboven.":"Loggers such as Not1MM or N1MM connect to this like to an ordinary DX cluster and get the same spots as the radio. In Not1MM: cluster server 127.0.0.1, port as above.",
+    "centraal":"central","Centrale BoltCluster":"Central BoltCluster","+ centrale BoltCluster":"+ central BoltCluster","IP-adres van de centrale pc":"IP address of the central PC",
+    "Haalt de spots bij de BoltCluster op een andere pc. Zet de andere bronnen hier uit, en daar \"ook voor andere pc's op het LAN\" aan. Je eigen spots gaan naar alle stations.":"Gets its spots from the BoltCluster on another PC. Switch the other sources off here, and \"also for other PCs on the LAN\" on there. Your own spots go to all stations.",
     "luistert op":"listening on","uit":"off","verbonden loggers":"connected loggers","geen logger verbonden":"no logger connected",
   },
   de: {
@@ -178,6 +181,8 @@ const I18N = {
     "prefix of naam, bv. JA, VK, Bouvet":"Präfix oder Name, z. B. JA, VK, Bouvet","band":"Band",
     "Telnet-cluster voor loggers":"Telnet-Cluster für Logger","Telnet-cluster":"Telnet-Cluster","ook voor andere pc's op het LAN":"auch für andere PCs im LAN",
     "Loggers zoals Not1MM of N1MM verbinden hiermee als met een gewoon DX-cluster en krijgen dezelfde spots als de radio. In Not1MM: cluster-server 127.0.0.1, poort zoals hierboven.":"Logger wie Not1MM oder N1MM verbinden sich damit wie mit einem normalen DX-Cluster und bekommen dieselben Spots wie das Radio. In Not1MM: Cluster-Server 127.0.0.1, Port wie oben.",
+    "centraal":"zentral","Centrale BoltCluster":"Zentraler BoltCluster","+ centrale BoltCluster":"+ zentraler BoltCluster","IP-adres van de centrale pc":"IP-Adresse des zentralen PCs",
+    "Haalt de spots bij de BoltCluster op een andere pc. Zet de andere bronnen hier uit, en daar \"ook voor andere pc's op het LAN\" aan. Je eigen spots gaan naar alle stations.":"Holt die Spots vom BoltCluster auf einem anderen PC. Schalte die anderen Quellen hier aus und dort \"auch für andere PCs im LAN\" ein. Deine eigenen Spots gehen an alle Stationen.",
     "luistert op":"hört auf","uit":"aus","verbonden loggers":"verbundene Logger","geen logger verbonden":"kein Logger verbunden",
   },
 };
@@ -218,28 +223,40 @@ const chipVals = (id) => [...$(id).querySelectorAll("input:checked")].map((i) =>
 
 function renderSources() {
   $("sources").innerHTML = cfg.sources.map((s, i) => `
-    <div class="src" data-i="${i}">
+    <div class="src" data-i="${i}" data-type="${esc(s.type)}">
       <div class="row">
         <input type="checkbox" data-k="enabled" ${s.enabled ? "checked" : ""} title="${t("aan")}">
         <input type="text" data-k="name" value="${esc(s.name)}" placeholder="${t("naam")}" style="flex:1">
-        <select data-k="type">${["cluster","rbn","lan"].map((x) => `<option ${s.type === x ? "selected" : ""}>${x}</option>`).join("")}</select>
+        <select data-k="type">${["cluster","rbn","lan","central"].map((x) => `<option value="${x}" ${s.type === x ? "selected" : ""}>${x === "central" ? t("centraal") : x}</option>`).join("")}</select>
         <button data-del="${i}">${t("weg")}</button>
       </div>
-      ${s.type === "lan" ? "" : `<div class="row" style="margin-top:.3em">
+      ${s.type === "lan" || s.type === "central" ? "" : `<div class="row" style="margin-top:.3em">
         <select data-pick="${i}" style="flex:1;min-width:0;width:100%;text-overflow:ellipsis">${pickOptions(s)}</select>
       </div>`}
       <div class="row" style="margin-top:.3em">
-        <input type="text" data-k="host" value="${esc(s.host)}" placeholder="${t("host")}" style="flex:2;min-width:0">
+        <input type="text" data-k="host" value="${esc(s.host)}" placeholder="${s.type === "central" ? t("IP-adres van de centrale pc") : t("host")}" style="flex:2;min-width:0">
         <input type="number" data-k="port" value="${esc(s.port)}" placeholder="${t("poort")}" style="width:6em">
-        <input type="text" data-k="login" value="${esc(s.login)}" placeholder="${t("login")}" style="flex:1;min-width:0">
+        ${s.type === "central" ? "" : `<input type="text" data-k="login" value="${esc(s.login)}" placeholder="${t("login")}" style="flex:1;min-width:0">`}
         <button data-test="${i}">${t("Test nu")}</button>
       </div>
       <div class="small" data-testres="${i}"></div>
-      <textarea data-k="commands" placeholder="${t("commando's na het inloggen (één per regel)")}">${esc((s.commands || []).join("\n"))}</textarea>
+      ${s.type === "central"
+        ? `<p class="hint">${t("Haalt de spots bij de BoltCluster op een andere pc. Zet de andere bronnen hier uit, en daar \"ook voor andere pc's op het LAN\" aan. Je eigen spots gaan naar alle stations.")}</p>`
+        : `<textarea data-k="commands" placeholder="${t("commando's na het inloggen (één per regel)")}">${esc((s.commands || []).join("\n"))}</textarea>`}
       <div class="small dim" data-status="${i}"></div>
     </div>`).join("");
   $("sources").querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { readSources(); cfg.sources.splice(+b.dataset.del, 1); renderSources(); }));
-  $("sources").querySelectorAll('[data-k="type"]').forEach((sel) => (sel.onchange = () => { readSources(); renderSources(); }));
+  $("sources").querySelectorAll('[data-k="type"]').forEach((sel) => (sel.onchange = () => {
+    readSources();
+    const s = cfg.sources[+sel.closest(".src").dataset.i];
+    if (s.type === "central") { if (s.port === 7300) s.port = CENTRAL.port; s.name ||= t(CENTRAL.name); }
+    renderSources();
+  }));
+  // Een IP-adres invullen bij de centrale is genoeg: de bron gaat dan vanzelf aan.
+  $("sources").querySelectorAll('.src[data-type="central"] [data-k="host"]').forEach((inp) => (inp.onchange = () => {
+    if (inp.value.trim()) inp.closest(".src").querySelector('[data-k="enabled"]').checked = true;
+  }));
+  $("addcentral").hidden = cfg.sources.some((s) => s.type === "central");
   $("sources").querySelectorAll("[data-pick]").forEach((sel) => (sel.onchange = () => {
     const c = clusters.clusters[+sel.value]; if (!c) return;
     const el = sel.closest(".src"), set = (k, v) => (el.querySelector(`[data-k="${k}"]`).value = v);
@@ -259,6 +276,7 @@ function renderSources() {
     b.disabled = false;
   }));
 }
+const CENTRAL = { name: "Centrale BoltCluster", type: "central", enabled: false, host: "", port: 7373, login: "", commands: [] };
 let clusters = { clusters: [] };
 function pickOptions(src) {
   const onlyOk = $("clonlyok").checked;
@@ -307,8 +325,8 @@ function readSources() {
     const get = (k) => el.querySelector(`[data-k="${k}"]`);
     return {
       name: get("name").value.trim(), type: get("type").value, enabled: get("enabled").checked,
-      host: get("host").value.trim(), port: +get("port").value || 7300, login: get("login").value.trim(),
-      commands: get("commands").value.split("\n").map((x) => x.trim()).filter(Boolean),
+      host: get("host").value.trim(), port: +get("port").value || 7300, login: get("login")?.value.trim() ?? "",
+      commands: (get("commands")?.value ?? "").split("\n").map((x) => x.trim()).filter(Boolean),
     };
   });
 }
@@ -384,7 +402,7 @@ async function refresh(first) {
     if (el) el.innerHTML = `<span class="dot ${src.state === "verbonden" ? "on" : ""}"></span>${esc(src.state)} · ${src.lines} ${t("regels")} · ${src.spots} ${t("spots")}` + (src.error ? ` · <span class="warn">${esc(src.error)}</span>` : "");
   });
   $("livecount").textContent = s.live.length;
-  fillRows("live", s.live, (x) => x.dx, (x) => `<tr><td>${x.khz.toFixed(1)}</td><td><b>${esc(x.dx)}</b></td><td>${x.mode}</td><td>${esc(x.spotter)}</td><td>${Math.floor(x.age / 60)}m</td><td class="c">${esc(x.comment)}</td></tr>`);
+  fillRows("live", s.live, (x) => `${x.dx}|${x.band}`, (x) => `<tr><td>${x.khz.toFixed(1)}</td><td><b>${esc(x.dx)}</b></td><td>${x.mode}</td><td>${esc(x.spotter)}</td><td>${Math.floor(x.age / 60)}m</td><td class="c">${esc(x.comment)}</td></tr>`);
   fillRows("recent", s.recent, (x) => [x.t, x.khz, x.dx, x.spotter].join("|"), (x) => `<tr class="${x.ok ? "" : "no"}"><td>${x.t}</td><td>${x.khz.toFixed(1)}</td><td><b>${esc(x.dx)}</b></td><td>${esc(x.country)}</td><td>${x.mode}</td><td>${esc(x.spotter)}</td><td>${esc(x.source)}</td><td class="${x.ok ? "ok" : "bad"}">${x.ok ? "✓" : esc(x.reason)}</td><td class="c">${esc(x.comment)}</td></tr>`);
 }
 $("save").onclick = async () => { readForm(); await post("/api/config", cfg); $("saved").textContent = t("opgeslagen"); setTimeout(() => ($("saved").textContent = ""), 2000); setTimeout(() => refresh(), 600); loadClusters(); };
@@ -409,6 +427,7 @@ $("clupdate").onclick = async () => {
   $("clupdate").disabled = false;
 };
 $("addsrc").onclick = () => { readSources(); cfg.sources.push({ name: "", type: "cluster", enabled: false, host: "", port: 7300, login: "", commands: [] }); renderSources(); applyLang(); };
+$("addcentral").onclick = () => { readSources(); cfg.sources.push({ ...CENTRAL, name: t(CENTRAL.name) }); renderSources(); applyLang(); };
 $("testbtn").onclick = () => post("/api/test", { line: $("testline").value });
 $("lang").onchange = (e) => { lang = e.target.value; localStorage.setItem("boltcluster.lang", lang); if (cfg) { readForm(); fillForm(); } applyLang(); loadClusters(); refresh(); };
 applyLang();
