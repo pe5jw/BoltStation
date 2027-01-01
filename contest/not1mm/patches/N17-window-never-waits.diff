@@ -502,6 +502,21 @@ index 262283da..56df2795 100755
 +        if self.settings.get("usehamqth"):
 +            return HamQTH(*login)
 +        return None
+diff --git a/test/cluster_selection_tests.py b/test/cluster_selection_tests.py
+index 2d031a11..0e0b2dcf 100644
+--- a/test/cluster_selection_tests.py
++++ b/test/cluster_selection_tests.py
+@@ -140,7 +140,10 @@ def test_connect_uses_snapshot_and_disables_combo_until_disconnect(app):
+         b"hello\r\n",
+     ]
+     window.test_for_data = lambda: bool(socket.lines)
++    # BoltStation N17: on a slow computer the lines are handled in more than one go
+     window.cluster_receive()
++    while window.receive_timer.isActive():
++        app.processEvents()
+     assert b"NC\r\n" in socket.writes
+     assert b"pw\r\n" in socket.writes
+     assert b"old filter\r\n" in socket.writes
 diff --git a/test/responsive_tests.py b/test/responsive_tests.py
 new file mode 100644
 index 00000000..796252ed
