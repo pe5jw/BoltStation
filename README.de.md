@@ -37,6 +37,7 @@ Die Oberfläche gibt es auf Deutsch, Englisch und Niederländisch (**Einstellung
 - [BoltCluster](contest/boltcluster/LEES-MIJ.de.md): DX-Spots filtern
 - [BoltSimBridge](boltsimbridge/LEES-MIJ.de.md): ein anderes Funkgerät als den HL2 benutzen, über Hamlib und Soundkarte (erste Version)
 - [BoltTRXsim](boltsimbridge/BoltTRXsim.de.md): bildet ein FT-897, FT-950 oder einen IC-7300 nach, um BoltSimBridge zu testen
+- [Kommandozeilenoptionen](docs/handleiding/opties.de.md): für alle Programme und Installationsskripte
 - [Alle Anleitungen](docs/handleiding/README.de.md)
 
 ## Fenster

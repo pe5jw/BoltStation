@@ -11,6 +11,7 @@
 | [BoltSimBridge](../../boltsimbridge/LEES-MIJ.md) | Een andere radio dan de HL2 gebruiken, via Hamlib en de geluidskaart (eerste versie) |
 | [BoltTRXsim](../../boltsimbridge/BoltTRXsim.md) | Een radio nabootsen om BoltSimBridge te testen |
 | [N1MM Logger+ koppelen](../../contest/renfield/N1MM-KOPPELEN.md) | De contest-monitor van Renfield-plus gebruiken bij een N1MM-team |
+| [Command-line opties](opties.md) | Alle opties en omgevingsvariabelen van de programma's en installatiescripts |
 
 Naslag: [alle aanpassingen aan Not1MM en Renfield](../../contest/LEES-MIJ.md) ·
 [vertraging bij zenden en ontvangen](../vertraging.md) · [release-notities](../release-notes/).

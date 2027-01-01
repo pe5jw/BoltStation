@@ -35,7 +35,12 @@ permissions:
   contents: write
 
 jobs:
+  # handleiding met command-line opties: klopt die niet met de code, dan stopt de release tot hij is bijgewerkt
+  options:
+    uses: ./.github/workflows/options.yml
+
   package:
+    needs: options
     strategy:
       fail-fast: true
       matrix:
@@ -116,6 +121,9 @@ jobs:
           cp ci/docs/handleiding/boltstation.md "$P/HANDLEIDING.md"
           cp ci/docs/handleiding/boltstation.en.md "$P/MANUAL.en.md"
           cp ci/docs/handleiding/boltstation.de.md "$P/HANDBUCH.de.md"
+          cp ci/docs/handleiding/opties.md "$P/OPTIES.md"
+          cp ci/docs/handleiding/opties.en.md "$P/OPTIONS.en.md"
+          cp ci/docs/handleiding/opties.de.md "$P/OPTIONEN.de.md"
           cp frontend/src/engine/deepcw/LICENSE-DeepCW.txt "$P/"
           cp frontend/src/engine/deeprtty/LICENSE-DeepRTTY.txt "$P/"
           # licenties van de engine (GPL) en van wat erin zit, plus Concentus (BSD, via engine-patch 09)

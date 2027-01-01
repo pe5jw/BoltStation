@@ -1,0 +1,24 @@
+# Klopt docs/handleiding/opties*.md nog met de code? Bij elke wijziging en vóór elke release (release.yml wacht hierop):
+# een optie die erbij komt, verdwijnt of een andere naam krijgt, moet eerst in alle drie de talen in de handleiding.
+name: options
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Engine ophalen (engine.lock) en patches toepassen
+        run: BOLTSTATION_ROOT=. bash scripts/ci/fetch-engine.sh "$RUNNER_TEMP/engine-src"
+      - name: Opties in de handleiding vergelijken met de code
+        run: python3 scripts/ci/check-options.py "$RUNNER_TEMP/engine-src"
