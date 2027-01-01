@@ -1,16 +1,16 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index e50cddb..f68a2ce 100644
+index 3527f475..5600ed05 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -117,6 +117,7 @@ from not1mm.lib.n1mm import N1MM
- from not1mm.lib.new_contest import NewContest
- from not1mm.lib.preferences import Preferences
+@@ -125,6 +125,7 @@ from not1mm.lib.preferences import (
+     vfo_memory_key,
+ )
  from not1mm.lib.select_contest import SelectContest
 +from not1mm.lib.server_link import ServerLink, open_channel
- from not1mm.lib.server_serial import ServerSerial
  from not1mm.lib.settings import Settings
  from not1mm.lib.spots import Spots
-@@ -1267,6 +1268,26 @@ class MainWindow(QtWidgets.QMainWindow):
+ from not1mm.lib.super_check_partial import SCP
+@@ -972,6 +973,26 @@ class MainWindow(QtWidgets.QMainWindow):
                  self.udp_fifo.put(msg)
          self.server_message_timer.start()
  
@@ -37,7 +37,7 @@ index e50cddb..f68a2ce 100644
      def send_to_server(self, cmd: dict) -> None:
          """Send a command to the server; without a network only a line in the log."""
          try:
-@@ -4944,12 +4965,15 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3870,12 +3891,15 @@ class MainWindow(QtWidgets.QMainWindow):
              self.n1mm.radio_info["StationName"] = self.pref.get("n1mm_station_name", "")
  
          if self.pref.get("useserver", False):
@@ -56,10 +56,10 @@ index e50cddb..f68a2ce 100644
 +        elif isinstance(self.server_channel, ServerLink):
 +            self.server_channel.close()
  
-         self.show_command_buttons()
-         self.show_CW_macros()
+         self.log_entry.show_command_buttons()
+         self.log_entry.show_CW_macros()
 diff --git a/not1mm/lib/multicast.py b/not1mm/lib/multicast.py
-index a547a4a..8b56781 100644
+index a547a4aa..8b567817 100644
 --- a/not1mm/lib/multicast.py
 +++ b/not1mm/lib/multicast.py
 @@ -37,11 +37,29 @@ class Multicast:
@@ -97,7 +97,7 @@ index a547a4a..8b56781 100644
          return self.server_udp.hasPendingDatagrams()
 diff --git a/not1mm/lib/server_link.py b/not1mm/lib/server_link.py
 new file mode 100644
-index 0000000..88ccbd5
+index 00000000..88ccbd58
 --- /dev/null
 +++ b/not1mm/lib/server_link.py
 @@ -0,0 +1,188 @@
@@ -290,10 +290,10 @@ index 0000000..88ccbd5
 +        self.answered = False
 +        self.socket.abort()
 diff --git a/not1mm/lib/settings.py b/not1mm/lib/settings.py
-index e292621..908bbff 100644
+index 6afafcbd..785e3ead 100644
 --- a/not1mm/lib/settings.py
 +++ b/not1mm/lib/settings.py
-@@ -183,6 +183,10 @@ class Settings(QtWidgets.QDialog):
+@@ -418,6 +418,10 @@ class Settings(QtWidgets.QDialog):
          self.connect_to_server.setChecked(bool(self.preference.get("useserver", False)))
          self.be_the_master.setChecked(bool(self.preference.get("im_the_master", False)))
          self.multicast_group.setText(str(self.preference.get("multicast_group", "")))
@@ -306,7 +306,7 @@ index e292621..908bbff 100644
  
 diff --git a/test/server_link_tests.py b/test/server_link_tests.py
 new file mode 100644
-index 0000000..bda0a06
+index 00000000..a5222f8e
 --- /dev/null
 +++ b/test/server_link_tests.py
 @@ -0,0 +1,168 @@

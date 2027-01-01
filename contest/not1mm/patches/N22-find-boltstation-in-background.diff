@@ -1,5 +1,5 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index 8ddf125..053ec03 100644
+index a3b47c40..3527f475 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
 @@ -14,6 +14,7 @@ import queue
@@ -10,10 +10,10 @@ index 8ddf125..053ec03 100644
  import time
  import typing
  import uuid
-@@ -214,6 +215,10 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -233,6 +234,10 @@ class MainWindow(QtWidgets.QMainWindow):
+             self.__dict__["_radio_state_fallback"] = fallback
+         return fallback
  
-     radio_thread = QThread()
-     old_radios = []  # noqa: RUF012  # BoltStation N21
 +    # BoltStation N22: folders of a running BoltStation, found in the background
 +    boltstation_searched = QtCore.pyqtSignal(list)
 +    boltstation_running: list = []  # noqa: RUF012
@@ -21,7 +21,7 @@ index 8ddf125..053ec03 100644
      voice_thread = QThread()
      rtc_thread = QThread()
  
-@@ -866,6 +871,9 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -566,6 +571,9 @@ class MainWindow(QtWidgets.QMainWindow):
          self.actionBoltStationSetup = QtGui.QAction("Setup BoltStation (local)", self)
          self.actionBoltStationSetup.triggered.connect(self.setup_boltstation_local)
          self.menuFile.addAction(self.actionBoltStationSetup)
@@ -31,7 +31,7 @@ index 8ddf125..053ec03 100644
          QtCore.QTimer.singleShot(1500, self.setup_boltstation_voice)
          # BoltStation build: BoltCluster running on this pc -> use it as DX cluster
          QtCore.QTimer.singleShot(2500, self.use_boltcluster_if_running)
-@@ -3086,8 +3094,9 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2765,8 +2773,9 @@ class MainWindow(QtWidgets.QMainWindow):
  
      def setup_boltstation_voice(self, ask: bool = False) -> None:
          """Use BoltStation's voice files: <BoltStation>/data/dvk (F1.wav … F8.wav,
@@ -43,7 +43,7 @@ index 8ddf125..053ec03 100644
          saved = self.pref.get("boltstation_dvk", "")
          found = None if ask else self.boltstation_dvk_dir(saved)
          if found is None and not ask and saved != "none":
-@@ -3101,7 +3110,10 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2780,7 +2789,10 @@ class MainWindow(QtWidgets.QMainWindow):
                  found = self.boltstation_dvk_dir(cand)
                  if found is not None:
                      break
@@ -55,7 +55,7 @@ index 8ddf125..053ec03 100644
              answer = QtWidgets.QMessageBox.question(
                  self,
                  "BoltStation voice files",
-@@ -3203,6 +3215,30 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2882,6 +2894,30 @@ class MainWindow(QtWidgets.QMainWindow):
                  except OSError:
                      pass
  
@@ -86,7 +86,7 @@ index 8ddf125..053ec03 100644
      def use_boltstation_operator_voice(self, found=None) -> None:
          """BoltStation build: voice files per operator. Search order:
          data/dvk/<OP>, data/dvk/<OP>/letters, then data/dvk and data/dvk/letters.
-@@ -3303,9 +3339,11 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2982,9 +3018,11 @@ class MainWindow(QtWidgets.QMainWindow):
                      break
          return found
  
@@ -100,7 +100,7 @@ index 8ddf125..053ec03 100644
          saved = self.pref.get("boltstation_home", "")
          if self.boltstation_dir_ok(saved):
              return Path(saved)
-@@ -3313,7 +3351,9 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2992,7 +3030,9 @@ class MainWindow(QtWidgets.QMainWindow):
          if dvk is not None and dvk.parent.name.lower() == "data":
              return dvk.parent.parent
          candidates = [os.environ.get("BOLTSTATION_HOME", "")]
@@ -111,7 +111,7 @@ index 8ddf125..053ec03 100644
          candidates.append(Path(sys.executable).resolve().parent.parent)
          if sys.platform == "win32":
              candidates.append(Path("C:/BoltStation"))
-@@ -3459,7 +3499,8 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3136,7 +3176,8 @@ class MainWindow(QtWidgets.QMainWindow):
          Off with "boltcluster_auto": false in the settings file."""
          if self.pref.get("boltcluster_auto", True) is False:
              return
@@ -121,7 +121,7 @@ index 8ddf125..053ec03 100644
              self._boltcluster_tries = getattr(self, "_boltcluster_tries", 0) + 1
              if self._boltcluster_tries < 30:
                  QtCore.QTimer.singleShot(1000, self.use_boltcluster_if_running)
-@@ -3474,7 +3515,7 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3151,7 +3192,7 @@ class MainWindow(QtWidgets.QMainWindow):
          title = "Setup BoltStation (local)"
          status, engine_port, direct_tci = None, None, None
          while True:
@@ -130,7 +130,7 @@ index 8ddf125..053ec03 100644
              ports = self.boltstation_engine_ports(root, self.pref.get("boltstation_engine_port"))
              for port in ports:
                  status = self.boltstation_api(port, "/api/tci/status")
-@@ -4386,6 +4427,9 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3656,6 +3697,9 @@ class MainWindow(QtWidgets.QMainWindow):
          Preferences.save()
          self.make_op_dir()
          self.use_boltstation_operator_voice()  # BoltStation build (N14)
@@ -142,7 +142,7 @@ index 8ddf125..053ec03 100644
          if len(contest_count) == 0:
 diff --git a/test/boltstation_search_tests.py b/test/boltstation_search_tests.py
 new file mode 100644
-index 0000000..85b1266
+index 00000000..85b1266d
 --- /dev/null
 +++ b/test/boltstation_search_tests.py
 @@ -0,0 +1,111 @@

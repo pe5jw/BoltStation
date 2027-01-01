@@ -1,5 +1,5 @@
 diff --git a/not1mm/contest/euhfc/DL1ABC.json b/not1mm/contest/euhfc/DL1ABC.json
-index ad29fb6..c558cbb 100644
+index ad29fb6d..c558cbb0 100644
 --- a/not1mm/contest/euhfc/DL1ABC.json
 +++ b/not1mm/contest/euhfc/DL1ABC.json
 @@ -31,8 +31,8 @@
@@ -14,7 +14,7 @@ index ad29fb6..c558cbb 100644
    }
  }
 diff --git a/not1mm/contest/euhfc/DL1ABC.log b/not1mm/contest/euhfc/DL1ABC.log
-index bb72503..5dfb0e5 100644
+index bb725030..5dfb0e58 100644
 --- a/not1mm/contest/euhfc/DL1ABC.log
 +++ b/not1mm/contest/euhfc/DL1ABC.log
 @@ -11,7 +11,7 @@ CATEGORY-MODE: MIXED
@@ -27,7 +27,7 @@ index bb72503..5dfb0e5 100644
  NAME: Sample Operator
  ADDRESS: 1 Beispielweg
 diff --git a/not1mm/contest/euhfc/K6GTE.json b/not1mm/contest/euhfc/K6GTE.json
-index a4e6246..fb3928f 100644
+index a4e6246c..fb3928fe 100644
 --- a/not1mm/contest/euhfc/K6GTE.json
 +++ b/not1mm/contest/euhfc/K6GTE.json
 @@ -31,8 +31,8 @@
@@ -42,7 +42,7 @@ index a4e6246..fb3928f 100644
    }
  }
 diff --git a/not1mm/contest/euhfc/K6GTE.log b/not1mm/contest/euhfc/K6GTE.log
-index 0c51a10..576ba9f 100644
+index 0c51a10e..576ba9f0 100644
 --- a/not1mm/contest/euhfc/K6GTE.log
 +++ b/not1mm/contest/euhfc/K6GTE.log
 @@ -11,7 +11,7 @@ CATEGORY-MODE: MIXED
@@ -55,7 +55,7 @@ index 0c51a10..576ba9f 100644
  NAME: Sample Operator
  ADDRESS: 1 Example Lane
 diff --git a/not1mm/lib/contact_info.py b/not1mm/lib/contact_info.py
-index 928b562..a9b4946 100644
+index 8854e734..403d6318 100644
 --- a/not1mm/lib/contact_info.py
 +++ b/not1mm/lib/contact_info.py
 @@ -19,6 +19,7 @@ from collections.abc import Mapping
@@ -66,7 +66,7 @@ index 928b562..a9b4946 100644
  from not1mm.lib.modes import normalize_mode
  from not1mm.lib.ham_utility import (
      bearing,
-@@ -218,7 +219,9 @@ def _recall_cty(parent, call, contact) -> None:
+@@ -259,7 +260,9 @@ def _recall_cty(parent, call, contact) -> None:
      item = result.get(next(iter(result)))
      if not item:
          return
@@ -78,7 +78,7 @@ index 928b562..a9b4946 100644
      _fill(contact, "CQZone", _as_int(item.get("cq")))
      _fill(contact, "ITUZone", _as_int(item.get("itu")))
 diff --git a/not1mm/lib/contest.py b/not1mm/lib/contest.py
-index 1e7fabf..c3b795c 100644
+index 5c76b4d3..29a94492 100644
 --- a/not1mm/lib/contest.py
 +++ b/not1mm/lib/contest.py
 @@ -63,6 +63,7 @@ from not1mm.lib import (
@@ -89,7 +89,7 @@ index 1e7fabf..c3b795c 100644
  from not1mm.lib.ham_utility import (
      band_mhz_of,
      calculate_wpx_prefix,
-@@ -672,15 +673,22 @@ class ContestBase:
+@@ -688,15 +689,22 @@ class ContestBase:
          """
          info = getattr(self.parent, "station_info", None)
          if info:
@@ -115,7 +115,7 @@ index 1e7fabf..c3b795c 100644
          """The contest's setup, as the operator chose it."""
 diff --git a/not1mm/lib/country_lists.py b/not1mm/lib/country_lists.py
 new file mode 100644
-index 0000000..9b32cbb
+index 00000000..9b32cbb0
 --- /dev/null
 +++ b/not1mm/lib/country_lists.py
 @@ -0,0 +1,78 @@
@@ -198,10 +198,10 @@ index 0000000..9b32cbb
 +            return "4U1V"
 +    return prefix
 diff --git a/not1mm/plugins/euhfc.py b/not1mm/plugins/euhfc.py
-index 43c5fae..c85af3d 100644
+index 15a71bf0..3c36a040 100644
 --- a/not1mm/plugins/euhfc.py
 +++ b/not1mm/plugins/euhfc.py
-@@ -50,16 +50,18 @@ class Contest(ContestBase):
+@@ -53,16 +53,18 @@ class Contest(ContestBase):
      SendsRTCScore = True
  
      def mult_value(self, slot, contact):
@@ -224,7 +224,7 @@ index 43c5fae..c85af3d 100644
  
      def get_mults(self):
 diff --git a/not1mm/plugins/hadx.py b/not1mm/plugins/hadx.py
-index 0bfbf2f..2314a04 100644
+index 0bfbf2f4..2314a04b 100644
 --- a/not1mm/plugins/hadx.py
 +++ b/not1mm/plugins/hadx.py
 @@ -37,6 +37,15 @@ HA_COUNTY = (
@@ -274,7 +274,7 @@ index 0bfbf2f..2314a04 100644
  
      def get_mults(self):
 diff --git a/not1mm/plugins/jidx_cw.py b/not1mm/plugins/jidx_cw.py
-index 0dc4903..1450519 100644
+index 0dc49034..1450519c 100644
 --- a/not1mm/plugins/jidx_cw.py
 +++ b/not1mm/plugins/jidx_cw.py
 @@ -27,8 +27,8 @@ from not1mm.lib.version import __version__
@@ -377,7 +377,7 @@ index 0dc4903..1450519 100644
  
      def get_mults(self):
 diff --git a/not1mm/plugins/jidx_ph.py b/not1mm/plugins/jidx_ph.py
-index 0648493..30e6cd0 100644
+index 0648493e..30e6cd08 100644
 --- a/not1mm/plugins/jidx_ph.py
 +++ b/not1mm/plugins/jidx_ph.py
 @@ -27,8 +27,8 @@ from not1mm.lib.version import __version__
@@ -480,14 +480,14 @@ index 0648493..30e6cd0 100644
  
      def get_mults(self):
 diff --git a/not1mm/plugins/lz-dx.py b/not1mm/plugins/lz-dx.py
-index bffa251..ab7c19e 100644
+index f0a5cef5..52f265c0 100644
 --- a/not1mm/plugins/lz-dx.py
 +++ b/not1mm/plugins/lz-dx.py
 @@ -73,6 +73,12 @@ class Contest(ContestBase):
          """True when the entrant is a Bulgarian station."""
          return self.station_info.get("CountryPrefix", "") == "LZ"
  
-+    def prepare_contact(self, contact):
++    def prepare_contact(self, contact, entry):
 +        """Log the ITU zone the station sent, not the country file's guess."""
 +        zone = str(contact.get("NR", "") or "").strip()
 +        if zone.isdigit() and 1 <= int(zone) <= 90:
@@ -497,7 +497,7 @@ index bffa251..ab7c19e 100644
          """A live ITU zone, or the district/country according to the entrant."""
          if slot == 1:
 diff --git a/not1mm/plugins/ref_cw.py b/not1mm/plugins/ref_cw.py
-index 4cc993f..d149919 100644
+index d6182cc8..8f1ec5b0 100644
 --- a/not1mm/plugins/ref_cw.py
 +++ b/not1mm/plugins/ref_cw.py
 @@ -21,11 +21,15 @@ from not1mm.lib.fields import DEFAULT_ENTRY_WINDOW
@@ -534,7 +534,7 @@ index 4cc993f..d149919 100644
              )
          return super().mult_sql(slot)
 diff --git a/not1mm/plugins/ref_ssb.py b/not1mm/plugins/ref_ssb.py
-index 89a66bf..bb4174b 100644
+index b451f27e..a985697d 100644
 --- a/not1mm/plugins/ref_ssb.py
 +++ b/not1mm/plugins/ref_ssb.py
 @@ -21,11 +21,15 @@ from not1mm.lib.fields import DEFAULT_ENTRY_WINDOW
@@ -571,7 +571,7 @@ index 89a66bf..bb4174b 100644
              )
          return super().mult_sql(slot)
 diff --git a/not1mm/plugins/sac_cw.py b/not1mm/plugins/sac_cw.py
-index b4392d4..1f5944d 100644
+index b4392d4b..1f5944de 100644
 --- a/not1mm/plugins/sac_cw.py
 +++ b/not1mm/plugins/sac_cw.py
 @@ -76,7 +76,8 @@ class Contest(ContestBase):
@@ -606,7 +606,7 @@ index b4392d4..1f5944d 100644
          entity = scandinavian_entity({"CountryPrefix": prefix})
          if not entity:
 diff --git a/not1mm/plugins/sac_ssb.py b/not1mm/plugins/sac_ssb.py
-index c924a66..e332c88 100644
+index c924a66d..e332c885 100644
 --- a/not1mm/plugins/sac_ssb.py
 +++ b/not1mm/plugins/sac_ssb.py
 @@ -76,7 +76,8 @@ class Contest(ContestBase):
@@ -641,7 +641,7 @@ index c924a66..e332c88 100644
          entity = scandinavian_entity({"CountryPrefix": prefix})
          if not entity:
 diff --git a/not1mm/plugins/stew_perry_topband.py b/not1mm/plugins/stew_perry_topband.py
-index c27273c..9b573a1 100644
+index a4be06a0..8c172d1c 100644
 --- a/not1mm/plugins/stew_perry_topband.py
 +++ b/not1mm/plugins/stew_perry_topband.py
 @@ -11,7 +11,15 @@ Only the parts that differ from :mod:`not1mm.lib.contest` are here.
@@ -661,7 +661,7 @@ index c27273c..9b573a1 100644
  
  
  class Contest(ContestBase):
-@@ -48,7 +56,8 @@ class Contest(ContestBase):
+@@ -51,7 +59,8 @@ class Contest(ContestBase):
          contact, not the entry field, which an imported log leaves empty.
          """
          their_grid = str(contact.get("NR", "")).upper()
@@ -672,7 +672,7 @@ index c27273c..9b573a1 100644
  
      def calc_score(self):
 diff --git a/not1mm/plugins/wag.py b/not1mm/plugins/wag.py
-index cd249b7..c886459 100644
+index b52ef5d4..92f8b90d 100644
 --- a/not1mm/plugins/wag.py
 +++ b/not1mm/plugins/wag.py
 @@ -88,52 +88,17 @@ class Contest(ContestBase):
@@ -739,7 +739,7 @@ index cd249b7..c886459 100644
          self, call, band, mode, fields, is_dupe=False
 diff --git a/test/contest_rules_tests.py b/test/contest_rules_tests.py
 new file mode 100644
-index 0000000..fe00b33
+index 00000000..03eb588c
 --- /dev/null
 +++ b/test/contest_rules_tests.py
 @@ -0,0 +1,208 @@
@@ -792,7 +792,7 @@ index 0000000..fe00b33
 +    """A contact with everything that logging it would fill in."""
 +    contact = {"Call": call, "Band": band, "Mode": mode, "NR": nr, "Freq": band * 1000}
 +    contact_info.fill_country_facts(contest.parent, call, contact, contest.ZoneType)
-+    contest.prepare_contact(contact)
++    contest.prepare_contact(contact, None)
 +    contact["Points"] = contest.points(contact)
 +    return contact
 +
@@ -952,10 +952,10 @@ index 0000000..fe00b33
 +    assert square_distance("JO22", "JO23") == pytest.approx(111.2, abs=0.1)
 +    assert square_distance("JO22MM", "JO23AA") == square_distance("JO22", "JO23")
 diff --git a/test/plugin_jidx_tests.py b/test/plugin_jidx_tests.py
-index e3ded44..77339a1 100644
+index 89b37b49..3e748fd2 100644
 --- a/test/plugin_jidx_tests.py
 +++ b/test/plugin_jidx_tests.py
-@@ -113,7 +113,7 @@ def test_class_metadata(plugin):
+@@ -112,7 +112,7 @@ def test_class_metadata(plugin):
      assert contest.CabrilloName == ("JIDX-CW" if plugin == "jidx_cw" else "JIDX-SSB")
      assert contest.Mode == ("CW" if plugin == "jidx_cw" else "SSB")
      assert contest.DupeType == 2
@@ -965,7 +965,7 @@ index e3ded44..77339a1 100644
      assert contest._mult_columns(1) == ("Band",)
      assert contest.mult_sql(1) == "CASE WHEN Points > 0 THEN NR END"
 diff --git a/test/plugin_ref_tests.py b/test/plugin_ref_tests.py
-index 8616ee7..00d1a80 100644
+index 8616ee7d..00d1a809 100644
 --- a/test/plugin_ref_tests.py
 +++ b/test/plugin_ref_tests.py
 @@ -103,10 +103,12 @@ def test_the_sql_keys(plugin):
@@ -984,7 +984,7 @@ index 8616ee7..00d1a80 100644
      )
      foreign = load_contest(plugin, _ctx("K6GTE", "F5ABC"))
 diff --git a/test/plugin_sac_tests.py b/test/plugin_sac_tests.py
-index ce1c8ee..f185441 100644
+index ce1c8eef..f185441f 100644
 --- a/test/plugin_sac_tests.py
 +++ b/test/plugin_sac_tests.py
 @@ -197,10 +197,10 @@ def test_the_multiplier_key(plugin, mycall, contact, expected):
@@ -1003,7 +1003,7 @@ index ce1c8ee..f185441 100644
      assert sql.startswith("CASE WHEN CountryPrefix = 'JW/b'")
      assert "'OH0'" in sql
 diff --git a/test/plugin_stew_perry_tests.py b/test/plugin_stew_perry_tests.py
-index 62001bf..0978fea 100644
+index 62001bf9..0978fea6 100644
 --- a/test/plugin_stew_perry_tests.py
 +++ b/test/plugin_stew_perry_tests.py
 @@ -33,12 +33,12 @@ def test_points_read_the_contact_not_the_entry_field():

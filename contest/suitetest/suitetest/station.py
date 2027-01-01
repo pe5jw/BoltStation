@@ -54,6 +54,7 @@ class Operator:
     def __init__(self):
         self.client = Client(PORT)
         self.window = None
+        self.entry = None
         self.setup: dict = {}
         self.new_operator = ""
         self.messages: list[str] = []
@@ -164,6 +165,7 @@ class Operator:
     def do_ready(self) -> dict:
         """Not1MM draait; wacht tot het ook BoltStation en BoltCluster gevonden heeft."""
         self.window = next(w for w in n1.app.topLevelWidgets() if isinstance(w, n1.MainWindow))
+        self.entry = self.window.log_entry  # de invoer, sinds Not1MM 26.12.31 een eigen venster
         # Not1MM zoekt BoltStation en BoltCluster 1,5 en 2,5 s na de start.
         cluster = self.window.cluster_window
         self.wait(lambda: voice_keying.extra_voice_dirs and cluster.connected, 15)
@@ -176,7 +178,7 @@ class Operator:
         return self.do_state()
 
     def do_state(self) -> dict:
-        window = self.window
+        window, entry = self.window, self.entry
         rig = window.rig_control
         return {
             "contest": window.contest.name if window.contest else "",
@@ -186,9 +188,9 @@ class Operator:
             "mode": window.current_mode,
             "radio_mode": window.radio_state.get("mode", ""),
             "khz": int(window.radio_state.get("vfoa") or 0) / 1000,
-            "run": bool(window.pref["run_state"]),
-            "report": window.fields.SNTText.text(),
-            "keys": {name: [w.text(), w.toolTip()] for name, w in window.fkey_widgets.items()},
+            "run": bool(entry.run_state),
+            "report": entry.fields.SNTText.text(),
+            "keys": {name: [w.text(), w.toolTip()] for name, w in entry.fkey_widgets.items()},
             "voice": [str(folder) for folder in voice_keying.extra_voice_dirs],
             "cluster": bool(window.cluster_window.connected),
             "messages": self.take_messages(),
@@ -213,10 +215,10 @@ class Operator:
         """Operatorwissel met Ctrl+O, of met OPON in het roepnaamveld."""
         self.new_operator = call
         if command:
-            type_in(self.window.callsign, "OPON")
-            QTest.keyClick(self.window.callsign, Key.Key_Space)
+            type_in(self.entry.callsign, "OPON")
+            QTest.keyClick(self.entry.callsign, Key.Key_Space)
         else:
-            QTest.keyClick(self.window.callsign, Key.Key_O, Ctrl)
+            QTest.keyClick(self.entry.callsign, Key.Key_O, Ctrl)
         self.wait(lambda: self.window.pref.get("current_op") == call.upper())
         QTest.qWait(80)  # tijd voor een eventuele melding
         self.new_operator = ""
@@ -224,10 +226,10 @@ class Operator:
 
     def do_tune(self, khz: int, mode: str) -> dict:
         """Typ eerst de mode, dan de frequentie, zoals in Not1MM gebruikelijk is."""
-        window = self.window
+        window, entry = self.window, self.entry
         for text in (mode, str(khz)):
-            type_in(window.callsign, text)
-            QTest.keyClick(window.callsign, Key.Key_Space)
+            type_in(entry.callsign, text)
+            QTest.keyClick(entry.callsign, Key.Key_Space)
             QTest.qWait(30)
         self.wait(
             lambda: window.current_mode == mode
@@ -235,17 +237,17 @@ class Operator:
             2.5,
         )
         QTest.qWait(550)  # één peiling van de radio later moet het nog zo zijn
-        window.callsign.clear()
+        entry.callsign.clear()
         return self.do_state()
 
     def do_run(self, run: bool) -> dict:
         """Run of S&P met Ctrl+R."""
-        if bool(self.window.pref["run_state"]) != run:
-            QTest.keyClick(self.window.callsign, Key.Key_R, Ctrl)
+        if bool(self.entry.run_state) != run:
+            QTest.keyClick(self.entry.callsign, Key.Key_R, Ctrl)
         return self.do_state()
 
     def do_key(self, key: str) -> None:
-        QTest.keyClick(self.window.callsign, getattr(Key, f"Key_{key}"))
+        QTest.keyClick(self.entry.callsign, getattr(Key, f"Key_{key}"))
 
     def do_call(self, call: str, dupe: bool = False, serial: bool = False, key: str = "",
                 lose: bool = False) -> dict:
@@ -256,26 +258,26 @@ class Operator:
         """
         # Na een QSO weet Not1MM de band pas weer bij de volgende peiling (0,5 s). Een operator
         # is nooit zo snel, deze test wel.
-        self.wait(lambda: float(self.window.contact.get("Band") or 0) > 0)
-        lose = lose and self.window.current_sn is None  # anders is het nummer er al
+        self.wait(lambda: float(self.entry.contact.get("Band") or 0) > 0)
+        lose = lose and self.entry.current_sn is None  # anders is het nummer er al
         if lose:
             self.lose_next_request()
         begin = time.monotonic()
-        type_in(self.window.callsign, call)
+        type_in(self.entry.callsign, call)
         if key:
             self.do_key(key)
         waited = None
         if serial:
-            self.wait(lambda: str(self.window.current_sn).isdigit(), 5.0)
+            self.wait(lambda: str(self.entry.current_sn).isdigit(), 5.0)
             waited = time.monotonic() - begin
         if dupe:
             QTest.qWait(100)  # Renfield antwoordt op elke letter; het laatste antwoord telt
         self.wait(  # samen, zodat er tussen controleren en aflezen niets meer verandert
-            lambda: (not dupe or self.window.is_dupe)
-            and (not serial or str(self.window.current_sn).isdigit()),
+            lambda: (not dupe or self.entry.is_dupe)
+            and (not serial or str(self.entry.current_sn).isdigit()),
             2.0,
         )
-        return {"shown": self.window.dupe_indicator.text(), "serial": self.window.current_sn,
+        return {"shown": self.entry.dupe_indicator.text(), "serial": self.entry.current_sn,
                 "waited": waited, "lost": lose}
 
     def lose_next_request(self) -> None:
@@ -293,30 +295,30 @@ class Operator:
 
     def do_log(self, received: str) -> dict:
         """Spatie, uitwisseling, Enter. Geeft de opgeslagen regel en de score in beeld."""
-        window = self.window
-        call = window.callsign.text()
+        window, entry = self.window, self.entry
+        call = entry.callsign.text()
         before = int(window.contest.show_qso())
-        QTest.keyClick(window.callsign, Key.Key_Space)
-        type_in(window.fields.RcvNrText, received)
-        QTest.keyClick(window.fields.RcvNrText, Key.Key_Return)
+        QTest.keyClick(entry.callsign, Key.Key_Space)
+        type_in(entry.fields.RcvNrText, received)
+        QTest.keyClick(entry.fields.RcvNrText, Key.Key_Return)
         if not self.wait(lambda: int(window.contest.show_qso()) > before):
             raise RuntimeError(f"QSO met {call} is niet gelogd")
-        return {"row": dict(window.previous_contact), **self.score()}
+        return {"row": dict(entry.previous_contact), **self.score()}
 
     def do_refused(self, received: str) -> dict:
         """Enter zonder volgnummer. Geeft of er gelogd is, wat Not1MM meldt en waar je dan typt."""
-        window = self.window
-        before, told = int(window.contest.show_qso()), window.system_message.text()
-        type_in(window.fields.RcvNrText, received)
-        QTest.keyClick(window.fields.RcvNrText, Key.Key_Return)
-        self.wait(lambda: window.system_message.text() != told, 6)
+        window, entry = self.window, self.entry
+        before, told = int(window.contest.show_qso()), window.statusbar.currentMessage()
+        type_in(entry.fields.RcvNrText, received)
+        QTest.keyClick(entry.fields.RcvNrText, Key.Key_Return)
+        self.wait(lambda: window.statusbar.currentMessage() != told, 6)
         return {"logged": int(window.contest.show_qso()) > before,
-                "message": window.system_message.text(),
-                "focus": window.focusWidget() is window.fields.SntNrText}
+                "message": window.statusbar.currentMessage(),
+                "focus": window.focusWidget() is entry.fields.SntNrText}
 
     def do_number(self, number: str) -> None:
         """Typ zelf het volgnummer dat je geeft."""
-        type_in(self.window.fields.SntNrText, number)
+        type_in(self.entry.fields.SntNrText, number)
 
     def do_correct(self, unique_id: str, call: str) -> dict:
         """Wijzig een roepnaam in het venster dat bij een QSO in het log hoort."""

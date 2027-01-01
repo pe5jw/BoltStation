@@ -1,5 +1,5 @@
 diff --git a/not1mm/lib/multicast.py b/not1mm/lib/multicast.py
-index 178ff31..a547a4a 100644
+index 178ff313..a547a4aa 100644
 --- a/not1mm/lib/multicast.py
 +++ b/not1mm/lib/multicast.py
 @@ -8,9 +8,10 @@ GPL V3
@@ -24,7 +24,7 @@ index 178ff31..a547a4a 100644
              packet, QtNetwork.QHostAddress(self.multicast_group), self.multicast_port
          )
 diff --git a/not1mm/lib/n1mm.py b/not1mm/lib/n1mm.py
-index 178eb72..47bade4 100644
+index 178eb72a..47bade45 100644
 --- a/not1mm/lib/n1mm.py
 +++ b/not1mm/lib/n1mm.py
 @@ -7,8 +7,7 @@ GPL V3
@@ -55,7 +55,7 @@ index 178eb72..47bade4 100644
          logger.debug("********* %s", f"{package_name} {port_list}")
 diff --git a/not1mm/lib/xml_packet.py b/not1mm/lib/xml_packet.py
 new file mode 100644
-index 0000000..1913f34
+index 00000000..1913f34f
 --- /dev/null
 +++ b/not1mm/lib/xml_packet.py
 @@ -0,0 +1,33 @@
@@ -93,7 +93,7 @@ index 0000000..1913f34
 +    """The packet as UTF-8 bytes, with ``root`` as the outer element."""
 +    return f'<?xml version="1.0" encoding="UTF-8" ?>{_element(root, payload)}'.encode()
 diff --git a/pyproject.toml b/pyproject.toml
-index c3f9777..04d244c 100644
+index df431a73..8a2c7701 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -15,7 +15,6 @@ authors = [
@@ -105,7 +105,7 @@ index c3f9777..04d244c 100644
      "pyserial",
      "sounddevice",
 diff --git a/requirements.txt b/requirements.txt
-index 26449f6..f226052 100644
+index 26449f62..f2260527 100644
 --- a/requirements.txt
 +++ b/requirements.txt
 @@ -2,7 +2,6 @@ setuptools
@@ -118,7 +118,7 @@ index 26449f6..f226052 100644
  notctyparser >= 23.6.21
 diff --git a/test/xml_packet_tests.py b/test/xml_packet_tests.py
 new file mode 100644
-index 0000000..afeff0b
+index 00000000..afeff0b0
 --- /dev/null
 +++ b/test/xml_packet_tests.py
 @@ -0,0 +1,27 @@

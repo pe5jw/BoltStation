@@ -1,0 +1,117 @@
+diff --git a/not1mm/logentry.py b/not1mm/logentry.py
+index 8123e264..6e8a8a39 100644
+--- a/not1mm/logentry.py
++++ b/not1mm/logentry.py
+@@ -359,6 +359,21 @@ class LogEntry(QtCore.QObject):
+             return vfo
+         return getattr(self.host, "radio_state", {}) or {}
+ 
++    def fill_band(self) -> None:
++        """BoltStation N28: put the band in a contact that does not have one yet.
++
++        The band only arrives with a change of frequency. Without this, every next
++        contact on the same frequency was logged, and sent to the server, on band 0.
++        """
++        radio = self._radio_state()
++        try:
++            known = float(self.contact.get("Band") or 0) > 0
++            tuned = float(radio.get("vfoa") or 0) > 0
++        except (TypeError, ValueError):
++            return
++        if tuned and not known:
++            self.contact["Band"] = radio.get("logged_band")
++
+     def server_gives_serial(self) -> bool:
+         """Do the stations share one series of numbers, kept by the server?"""
+         settings = self.host.contest_settings
+@@ -801,6 +816,7 @@ class LogEntry(QtCore.QObject):
+         host = self.host
+         self.server_serial.forget_waiting()
+         self.contact = host.database.empty_contact.copy()
++        self.fill_band()
+         self._contact_info = None
+         self._entry_prefill = ({}, frozenset())
+         self._show_contact_status(None)
+@@ -897,6 +913,7 @@ class LogEntry(QtCore.QObject):
+         self.contact["Mode"] = mode
+         self.contact["Freq"] = round(float(radio.get("vfoa", 0.0)) / 1000, 2)
+         self.contact["QSXFreq"] = round(float(radio.get("vfoa", 0.0)) / 1000, 2)
++        self.fill_band()
+         # DXLOG.ContestName is the Cabrillo name; ContestInstance.ContestName
+         # is the contest's basename (see not1mm.lib.contest.ContestBase).
+         self.contact["ContestName"] = host.contest.cabrillo_name
+diff --git a/test/contact_band_tests.py b/test/contact_band_tests.py
+new file mode 100644
+index 00000000..2333a977
+--- /dev/null
++++ b/test/contact_band_tests.py
+@@ -0,0 +1,55 @@
++"""BoltStation N28: also the second contact on a frequency is logged on its band."""
++
++import os
++from types import SimpleNamespace
++
++os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
++
++import pytest
++from PyQt6 import QtWidgets
++
++from not1mm.lib.vfo import Vfo
++from not1mm.logentry import LogEntry
++
++
++@pytest.fixture
++def entry():
++    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
++    vfo = Vfo("A", "VFO A")
++    host = SimpleNamespace(
++        app=app,
++        vfo=vfo,
++        pref={},
++        contest=None,
++        database=SimpleNamespace(empty_contact={"Call": "", "Band": 0.0}),
++        _active_vfo=lambda: vfo,
++    )
++    entry = LogEntry(host)
++    entry.clear_status_text = lambda: None
++    return entry
++
++
++def test_a_cleared_entry_keeps_the_band(entry):
++    entry.contact = {"Band": 0.0}
++    entry.fill_band()
++    assert entry.contact["Band"] == 0.0  # the radio has not told its frequency yet
++    entry.host.vfo.update_state(freq=7_012_000, mode="CW")
++    for _ in range(2):
++        entry.contact = dict(entry.host.database.empty_contact)
++        entry.fill_band()
++        assert float(entry.contact["Band"]) == 7.0
++
++
++def test_a_band_that_is_known_stays(entry):
++    entry.host.vfo.update_state(freq=7_012_000, mode="CW")
++    entry.contact = {"Band": 14.0}  # such as a contact from WSJT-X
++    entry.fill_band()
++    assert entry.contact["Band"] == 14.0
++
++
++def test_without_a_radio_the_typed_frequency_counts(entry):
++    entry.host._active_vfo = lambda: None
++    entry.host.radio_state = {"vfoa": 3_520_000, "logged_band": "3.5"}
++    entry.contact = {"Band": 0.0}
++    entry.fill_band()
++    assert float(entry.contact["Band"]) == 3.5
+diff --git a/test/logentry_tests.py b/test/logentry_tests.py
+index 6aac6be5..9bfc831f 100644
+--- a/test/logentry_tests.py
++++ b/test/logentry_tests.py
+@@ -934,7 +934,8 @@ def test_save_contact_builds_persists_and_clears_entry(app, monkeypatch):
+     assert entry.previous_contact["Call"] == "W1AW"
+     assert entry.previous_contact is not entry.contact
+     assert entry.current_sn is None
+-    assert entry.contact == {}
++    assert contact["Band"] == "14.0"
++    assert entry.contact == {"Band": "14.0"}  # BoltStation N28: for the next one
+     assert host.callsign.cleared == 1
+     assert rtc == [True]
+     clear_message = {"cmd": "CALLCHANGED", "call": ""}

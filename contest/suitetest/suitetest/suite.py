@@ -327,7 +327,10 @@ class Suite:
         state = place.app.ask("operator", call=call, command=turn % 2 == 1)
         where = f"{place.name}, {call}"
         checks.same(group, "Not1MM: operator overgenomen", state["operator"], call, where)
-        checks.add(group, "Not1MM: operator in de titelbalk", f"OP:{call} " in state["title"],
+        # Not1MM noemt de operator alleen als die anders is dan de roepnaam van het station
+        own = self.plan.operators[call] == STATION
+        shown = f" {call} " in state["title"] and ("Op: " in state["title"]) != own
+        checks.add(group, "Not1MM: operator in de titelbalk", shown,
                    f"{where}: {state['title']}")
         folder = call.replace("/", "-")
         marker = place.dvk / "operator.txt"

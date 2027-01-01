@@ -1,17 +1,17 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index da5b5a09..923b8b17 100644
+index 790ad669..51052d71 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -861,6 +861,8 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -564,6 +564,8 @@ class MainWindow(QtWidgets.QMainWindow):
          self.actionBoltStationSetup.triggered.connect(self.setup_boltstation_local)
          self.menuFile.addAction(self.actionBoltStationSetup)
          QtCore.QTimer.singleShot(1500, self.setup_boltstation_voice)
 +        # BoltStation build: BoltCluster running on this pc -> use it as DX cluster
 +        QtCore.QTimer.singleShot(2500, self.use_boltcluster_if_running)
-         self.voice_process.sounddevice = self.pref.get("sounddevice", "default")
+         self.voice_process.sounddevice = self._radio_sound_output()
          self.voice_thread.start()
  
-@@ -3244,6 +3246,87 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2933,6 +2935,85 @@ class MainWindow(QtWidgets.QMainWindow):
          except (OSError, ValueError):
              return False
  
@@ -65,20 +65,18 @@ index da5b5a09..923b8b17 100644
 +        """Make BoltCluster (127.0.0.1:port) Not1MM's DX cluster and connect."""
 +        if self.cluster_window is None:
 +            return
-+        changed = (
-+            self.pref.get("cluster_server") != "127.0.0.1"
-+            or int(self.pref.get("cluster_port") or 0) != int(port)
-+        )
-+        self.pref["cluster_server"] = "127.0.0.1"
-+        self.pref["cluster_port"] = int(port)
++        window = self.cluster_window
++        before = window._connection_snapshot or {}
++        key = boltstation_prefs.local_cluster(self.pref, int(port))
 +        self.pref["clusterwindow"] = True
 +        Preferences.save()
 +        self.actionCluster.setChecked(True)
 +        self.cluster_window.show()
-+        window = self.cluster_window
-+        if window.connected and changed:
++        if window.connected and (before.get("host"), before.get("port")) != ("127.0.0.1", int(port)):
 +            window.close_cluster()
 +        if not window.connected:
++            window.selected_key = key
++            window.refresh_config()
 +            window.cluster_connect()
 +        logger.info("BoltCluster on 127.0.0.1:%s used as DX cluster", port)
 +
@@ -99,7 +97,7 @@ index da5b5a09..923b8b17 100644
      def setup_boltstation_local(self) -> None:
          """BoltStation build: set radio, CW and voice for BoltStation on this pc.
          Reads the TCI port from BoltStation's engine (127.0.0.1 only)."""
-@@ -3347,6 +3430,12 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3025,6 +3106,12 @@ class MainWindow(QtWidgets.QMainWindow):
          Preferences.save()
          self.apply_preferences()
          self.setup_boltstation_voice()
@@ -112,7 +110,7 @@ index da5b5a09..923b8b17 100644
          voice = (
              f"voice files from {self.pref['boltstation_dvk']}"
              if voice_keying.extra_voice_dirs
-@@ -3359,6 +3448,7 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3037,6 +3124,7 @@ class MainWindow(QtWidgets.QMainWindow):
              f"• Radio: TCI 127.0.0.1:{tci_port}\n"
              "• CW: via CAT (TCI)\n"
              "• Voice: TCI audio, " + voice + "\n"

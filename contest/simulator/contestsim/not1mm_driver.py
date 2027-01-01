@@ -1,7 +1,7 @@
 """Speelt een log af in Not1MM, zonder vensters maar met de echte code.
 
 Elke werkplek krijgt een eigen database. Een QSO gaat door de echte
-``MainWindow.save_contact``: dezelfde punten, dezelfde multipliervlaggen en hetzelfde pakket
+``LogEntry.save_contact``: dezelfde punten, dezelfde multipliervlaggen en hetzelfde pakket
 naar de server als in een echte contest. Alleen de vensters en de netwerkverbinding zijn
 vervangen door stand-ins.
 """
@@ -79,6 +79,7 @@ class Box:
         self.edit = Edit(upper=box.spec.upper)
         self.label = Edit()
         self.frame = Stub()
+        self.user_filled = False
 
     def set_label(self, text): ...
 
@@ -182,7 +183,7 @@ class Not1mm:
 
     def __init__(self, sim: Simulation, folder: Path, name: str, multi: bool):
         import not1mm
-        from not1mm import __main__ as app
+        from not1mm import logentry as app
         from not1mm.lib import contact_info
         from not1mm.lib.contest import load_contest
         from not1mm.lib.database import DataBase
@@ -200,51 +201,53 @@ class Not1mm:
         window.__dict__.update(
             pref={"contest": 1, "run_state": True, "useserver": multi, "current_op": f"OP{name}"},
             database=database, station=station_row(sim.me, sim.rules.locator),
-            contest_settings=contest_settings(sim, multi), callsign=callsign,
-            fields=Boxes(callsign), contact=database.empty_contact.copy(), current_sn=1,
+            contest_settings=contest_settings(sim, multi), _active_vfo=lambda: None,
             RoverLocation="", radio_state={"vfoa": 0, "mode": ""}, server_commands=[],
-            server_channel=self.channel, n1mm=None, is_dupe=0, dupes=0, current_mode="CW",
+            server_channel=self.channel, n1mm=None, current_mode="CW",
             cty_lookup=lookup, show_message_box=self._message, messages=[], contest=None,
-            after_fields_rebuilt=lambda: None, previous_contact={},
-            radioButton_run=SimpleNamespace(isChecked=lambda: True),
         )
+        window.log_entry = self.entry = entry = app.LogEntry(window)
+        entry.bind_view(Window())
+        entry.callsign, entry.fields = callsign, Boxes(callsign)
+        entry.contact = database.empty_contact.copy()
+        entry.after_fields_rebuilt = entry.clearinputs = lambda: None
         window.station_info = contact_info.station_facts(lookup, window.station)
         window.contest = load_contest(sim.contest["id"], window)
         if window.contest is None:
             raise LookupError(f"Not1MM heeft geen plug-in {sim.contest['id']}")
-        window.contest.init_contest()
+        window.contest.init_contest(entry)
         self.contest = window.contest
-        self.boxes = [n for n in window.fields.names() if n not in REPORT_BOXES]
+        self.boxes = [n for n in entry.fields.names() if n not in REPORT_BOXES]
 
     def _message(self, text):
         self.window.messages.append(text)
 
     def log(self, qso: Qso, serial: int) -> dict:
         """Voer een QSO in zoals de operator, en geef de opgeslagen regel terug."""
-        window = self.window
+        window, entry = self.window, self.entry
         plan = FREQUENCY[qso.band]
         frequency = plan.get(qso.mode, plan["SSB"])
         mode = {"SSB": "LSB" if qso.band < 10 else "USB"}.get(qso.mode, qso.mode)
         window.radio_state = {"vfoa": frequency * 1000, "mode": mode}
         window.current_mode = qso.mode
-        window.current_sn = serial
-        window.contact = window.database.empty_contact.copy()
-        window.contact["Band"] = float(qso.band)
-        window.contact["Mode"] = mode
-        window.callsign.setText(qso.he.call)
+        entry.current_sn = serial
+        entry.contact = window.database.empty_contact.copy()
+        entry.contact["Band"] = float(qso.band)
+        entry.contact["Mode"] = mode
+        entry.callsign.setText(qso.he.call)
         report = "59" if qso.mode == "SSB" else "599"
-        for edit in window.fields.report_edits():
+        for edit in entry.fields.report_edits():
             edit.setText(report)
         self._fill(qso, f"{serial:03d}")
         self._app.datetime = Clock(qso.time)
         self._app.socket = SimpleNamespace(gethostname=lambda: self.name)
-        before = window.contact
-        self._app.MainWindow.save_contact(window)
+        before = entry.contact
+        entry.save_contact()
         return dict(before)
 
     def _fill(self, qso: Qso, serial: str) -> None:
         """Zet de ontvangen uitwisseling in de velden: het laatste veld krijgt de rest."""
-        fields, boxes = self.window.fields, list(self.boxes)
+        fields, boxes = self.entry.fields, list(self.boxes)
         if "SntNrText" in boxes:
             boxes.remove("SntNrText")
             fields.SntNrText.setText(self.sim.sent.replace("#", serial))

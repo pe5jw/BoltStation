@@ -1,17 +1,17 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index f01350d..15be0ba 100644
+index 760d59db..ea0d01d6 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -1574,6 +1574,8 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -1254,6 +1254,8 @@ class MainWindow(QtWidgets.QMainWindow):
              if (
                  msg.get("cmd", "") == "LOOKUP_RESPONSE"
                  and msg.get("result", None) is not None
 +                # BoltStation N17: the answer can come after the next call was typed
-+                and msg.get("call", "") == self.callsign.text().upper().strip()
++                and msg.get("call", "") == self.log_entry.callsign.text().upper().strip()
              ):
                  fname = msg.get("result", {}).get("fname", "")
                  name = msg.get("result", {}).get("name", "")
-@@ -2983,11 +2985,11 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2694,11 +2696,11 @@ class MainWindow(QtWidgets.QMainWindow):
          callsign = callsign.upper()
          for count in reversed(range(len(callsign))):
              searchitem = callsign[: count + 1]
@@ -28,7 +28,7 @@ index f01350d..15be0ba 100644
                  if searchitem == callsign:
                      return result
 diff --git a/not1mm/clusterwindow.py b/not1mm/clusterwindow.py
-index 48f162b..5576c05 100644
+index 97c027b6..0a79e610 100644
 --- a/not1mm/clusterwindow.py
 +++ b/not1mm/clusterwindow.py
 @@ -9,11 +9,12 @@ Purpose: Standalone dock widget for DX cluster traffic.
@@ -45,7 +45,7 @@ index 48f162b..5576c05 100644
  from PyQt6.QtWidgets import QDockWidget, QMenu
  
  from not1mm import fsutils
-@@ -29,6 +30,10 @@ from not1mm.lib.spots import (
+@@ -37,6 +38,10 @@ from not1mm.lib.spots import (
  
  logger = logging.getLogger(__name__)
  
@@ -56,17 +56,18 @@ index 48f162b..5576c05 100644
  
  def parse_cluster_spot(data: str) -> dict | None:
      """Split a ``DX de ...`` cluster line into a spot dict, or None."""
-@@ -82,6 +87,9 @@ class ClusterWindow(QDockWidget):
+@@ -104,6 +109,10 @@ class ClusterWindow(QDockWidget):
+         self.clusterOutput.setFont(font)
  
          # wire up the socket
-         self.connected = False
++        self.connected = False
 +        self.receive_timer = QTimer(self)
 +        self.receive_timer.setSingleShot(True)
 +        self.receive_timer.timeout.connect(self.cluster_receive)
          self.socket = QtNetwork.QTcpSocket()
          self.test_for_data = self.socket.bytesAvailable
          self.socket.readyRead.connect(self.cluster_receive)
-@@ -231,7 +239,11 @@ class ClusterWindow(QDockWidget):
+@@ -310,7 +319,11 @@ class ClusterWindow(QDockWidget):
  
      def cluster_receive(self) -> None:
          """Process waiting bytes"""
@@ -79,10 +80,10 @@ index 48f162b..5576c05 100644
  
              try:  # strip BEL chars from messages, no one wants these
 diff --git a/not1mm/lib/contest.py b/not1mm/lib/contest.py
-index 88492a2..aa04c91 100644
+index 823c9d71..0cd53013 100644
 --- a/not1mm/lib/contest.py
 +++ b/not1mm/lib/contest.py
-@@ -1332,7 +1332,9 @@ class ContestBase:
+@@ -1386,7 +1386,9 @@ class ContestBase:
                      continue
                  seen[slot].add(key)
                  contact[f"IsMultiplier{slot}"] = 1
@@ -94,7 +95,7 @@ index 88492a2..aa04c91 100644
  
      def after_recalculate_mults(self):
 diff --git a/not1mm/lib/database.py b/not1mm/lib/database.py
-index f2cd759..57c003d 100644
+index f2cd759f..57c003d2 100644
 --- a/not1mm/lib/database.py
 +++ b/not1mm/lib/database.py
 @@ -169,7 +169,9 @@ class DataBase:
@@ -131,7 +132,7 @@ index f2cd759..57c003d 100644
      def delete_contact(self, unique_id: str) -> None:
          """Deletes a contact from the db."""
 diff --git a/not1mm/lib/rot_interface.py b/not1mm/lib/rot_interface.py
-index 3bab228..efa793e 100644
+index 0ed3fb57..40348dc1 100644
 --- a/not1mm/lib/rot_interface.py
 +++ b/not1mm/lib/rot_interface.py
 @@ -1,5 +1,6 @@
@@ -141,7 +142,7 @@ index 3bab228..efa793e 100644
  
  if __name__ == "__main__":
      print("I'm not the program you are looking for.")
-@@ -10,99 +11,162 @@ logger = logging.getLogger(__name__)
+@@ -10,8 +11,15 @@ logger = logging.getLogger(__name__)
  class RotatorInterface:
      """
      A class to interface with a rotator control program (like rotctld).
@@ -154,8 +155,10 @@ index 3bab228..efa793e 100644
  
 +    TIMEOUT = 1
 +
-     def __init__(self, host: str = "127.0.0.1", port: int = 4533):
-         self.host: str = host
+     def __init__(
+         self, host: str = "127.0.0.1", port: int = 4533, *, connect: bool = True
+     ):
+@@ -19,94 +27,162 @@ class RotatorInterface:
          self.port: int = port
          self.socket: socket.socket | None = None
          self.connected: bool = False
@@ -165,24 +168,23 @@ index 3bab228..efa793e 100644
 +        self._want_connect = False
 +        self._want_reset = False
 +        self._thread: threading.Thread | None = None
-         self.connect()
+         if connect:
+             self.connect()
  
 +    # ---- called from the main window: never blocks ----
 +
-     def set_host_port(self, host: str, port: int) -> None:
-         """Set the host and port of the rotator control program."""
+     def set_host_port(self, host: str, port: int, *, connect: bool = True) -> None:
+         """Set the host and port, reconnecting only when requested."""
 -        self.host = host
 -        self.port = port
--        self.disconnect()
--        self.connect()
+         self.disconnect()
 +        with self._wake:
 +            self.host = host
 +            self.port = port
-+            self._want_reset = True
-+            self._want_connect = True
-+            self._start()
+         if connect:
+             self.connect()
  
-     def connect(self) -> None:
+-    def connect(self) -> None:
 -        """Connect to the rotator control program."""
 -        try:
 -            self.socket = socket.create_connection((self.host, self.port), timeout=1)
@@ -195,7 +197,7 @@ index 3bab228..efa793e 100644
 -            )
 -            self.socket = None
 -
--    def disconnect(self) -> None:
+     def disconnect(self) -> None:
 -        """Disconnect from the rotator control program."""
 -        if isinstance(self.socket, socket.socket):
 -            try:
@@ -205,7 +207,16 @@ index 3bab228..efa793e 100644
 -                logger.warning(f"Error closing rotator socket: {e}")
 -            self.socket = None
 -            self.connected = False
--
++        """Let go of the rotator control program, without what still had to go."""
++        self.connected = False
++        self.position = (None, None)
++        with self._wake:
++            self._commands.clear()
++            self._want_connect = False
++            if self._thread is not None:
++                self._want_reset = True
++                self._start()
+ 
 -    def send_command(self, command) -> str | None:
 -        """Send a command to the rotator control program and return the response."""
 -        if self.connected is False or self.socket is None:
@@ -237,6 +248,7 @@ index 3bab228..efa793e 100644
 -            except ValueError:
 -                logger.warning(f"Invalid response from rotator: {response}")
 -        return None, None
++    def connect(self) -> None:
 +        """Ask for a connection to the rotator control program."""
 +        with self._wake:
 +            self._want_connect = True
@@ -314,9 +326,11 @@ index 3bab228..efa793e 100644
 +                    self._wake.wait()
 +                reset, self._want_reset = self._want_reset, False
 +                command = self._commands.pop(0) if self._commands else None
-+                self._want_connect = False
++                connect, self._want_connect = self._want_connect, False
 +            if reset:
 +                self._close()
++                if command is None and not connect:
++                    continue
 +            if self.socket is None and not self._open():
 +                if command is not None:
 +                    logger.debug("No rotator. Command %s not sent.", command)
@@ -373,7 +387,7 @@ index 3bab228..efa793e 100644
 +        except ValueError:
 +            logger.warning(f"Invalid response from rotator: {response}")
 diff --git a/not1mm/lookupservice.py b/not1mm/lookupservice.py
-index 262283d..56df279 100755
+index 262283da..56df2795 100755
 --- a/not1mm/lookupservice.py
 +++ b/not1mm/lookupservice.py
 @@ -8,6 +8,7 @@ Purpose: Lookup callsigns with online services.
@@ -490,7 +504,7 @@ index 262283d..56df279 100755
 +        return None
 diff --git a/test/responsive_tests.py b/test/responsive_tests.py
 new file mode 100644
-index 0000000..796252e
+index 00000000..796252ed
 --- /dev/null
 +++ b/test/responsive_tests.py
 @@ -0,0 +1,184 @@

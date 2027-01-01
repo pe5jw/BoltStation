@@ -416,7 +416,7 @@ index 9b32cbb0..8e8c3891 100644
          "SAC-SSB",
          "SPDX",
 diff --git a/not1mm/lib/ham_utility.py b/not1mm/lib/ham_utility.py
-index 35ec6979..86833e61 100644
+index 712ac543..255c694f 100644
 --- a/not1mm/lib/ham_utility.py
 +++ b/not1mm/lib/ham_utility.py
 @@ -6,7 +6,7 @@ import socket
@@ -428,7 +428,7 @@ index 35ec6979..86833e61 100644
  
  logger = logging.getLogger(__name__)
  
-@@ -409,6 +409,28 @@ def distance(grid1: str, grid2: str) -> float:
+@@ -424,6 +424,28 @@ def distance(grid1: str, grid2: str) -> float:
      return round(haversine(lon1, lat1, lon2, lat2))
  
  
@@ -458,7 +458,7 @@ index 35ec6979..86833e61 100644
      """
      Takes two maidenhead gridsquares and returns the distance between the two in kilometers.
 diff --git a/not1mm/plugins/cqws.py b/not1mm/plugins/cqws.py
-index ba6d33b3..697cdd10 100644
+index b152869f..ac063212 100644
 --- a/not1mm/plugins/cqws.py
 +++ b/not1mm/plugins/cqws.py
 @@ -3,12 +3,13 @@
@@ -617,10 +617,10 @@ index ba6d33b3..697cdd10 100644
          return super().mult_sql(slot)
  
      def points(self, contact):
-@@ -110,15 +219,16 @@ class Contest(ContestBase):
-         contact["SNT"] = fields.SNTText.text()
-         contact["RCV"] = fields.RCVText.text()
-         contact["NR"] = fields.Exchange1Text.text()
+@@ -110,12 +219,13 @@ class Contest(ContestBase):
+         contact["SNT"] = entry.fields.SNTText.text()
+         contact["RCV"] = entry.fields.RCVText.text()
+         contact["NR"] = entry.fields.Exchange1Text.text()
 +        contact["Sect"] = self.unit_of(contact)
  
      def recalculate_mults(self):
@@ -637,11 +637,8 @@ index ba6d33b3..697cdd10 100644
 +        for contact in self.parent.database.fetch_all_contacts_asc():
 +            contact["Sect"] = self.unit_of(contact)
 +            self.parent.database.change_contact(contact)
- 
-     def populate_history_info_line(self):
-         """Not used: this contest has no call history entry."""
 diff --git a/not1mm/plugins/darc_schwaben.py b/not1mm/plugins/darc_schwaben.py
-index ea143b9e..c43b4648 100644
+index fffeb441..fb242b89 100644
 --- a/not1mm/plugins/darc_schwaben.py
 +++ b/not1mm/plugins/darc_schwaben.py
 @@ -1,6 +1,6 @@
@@ -689,7 +686,7 @@ index ea143b9e..c43b4648 100644
  
          # Check if Club station (DA0, DF0, DK0, DL0, DP0, DR0 prefix)
 diff --git a/not1mm/plugins/es_field_day.py b/not1mm/plugins/es_field_day.py
-index 145b3c26..5ab03f70 100644
+index 2a6e3cc2..3072cf47 100644
 --- a/not1mm/plugins/es_field_day.py
 +++ b/not1mm/plugins/es_field_day.py
 @@ -1,11 +1,11 @@
@@ -729,10 +726,10 @@ index 145b3c26..5ab03f70 100644
 -    IsMult1Per = 3
 +    IsMult1Per = 4
  
-     def specific_contest_check_dupe(self, call: str, contact=None) -> dict:
+     def specific_contest_check_dupe(self, call: str, contact=None, entry=None) -> dict:
          """A call per band and mode in each 30-minute period of the 2 hours."""
-@@ -78,6 +78,11 @@ class Contest(ContestBase):
-             anchor=self.PeriodAnchor,
+@@ -79,6 +79,11 @@ class Contest(ContestBase):
+             entry=entry,
          )
  
 +    def own_region(self) -> str:
@@ -743,7 +740,7 @@ index 145b3c26..5ab03f70 100644
      def mult_value(self, slot, contact):
          """The region code at the end of an Estonian station's exchange."""
          if slot == 1:
-@@ -87,6 +92,8 @@ class Contest(ContestBase):
+@@ -88,6 +93,8 @@ class Contest(ContestBase):
              if not any("A" <= char <= "Z" for char in exchange):
                  return None
              region = exchange[-2:]
@@ -752,7 +749,7 @@ index 145b3c26..5ab03f70 100644
              return region if region in ESTONIAN_REGIONS else None
          return super().mult_value(slot, contact)
  
-@@ -96,6 +103,7 @@ class Contest(ContestBase):
+@@ -97,6 +104,7 @@ class Contest(ContestBase):
              return (
                  "CASE WHEN CountryPrefix = 'ES' AND NR GLOB '*[A-Z]*' "
                  f"AND substr(NR, -2) IN ({REGION_LIST}) "
@@ -761,7 +758,7 @@ index 145b3c26..5ab03f70 100644
              )
          return super().mult_sql(slot)
 diff --git a/not1mm/plugins/es_ll_kv.py b/not1mm/plugins/es_ll_kv.py
-index 9bf85403..bfb6faf5 100644
+index ab09e4dd..027fb5c4 100644
 --- a/not1mm/plugins/es_ll_kv.py
 +++ b/not1mm/plugins/es_ll_kv.py
 @@ -1,6 +1,6 @@
@@ -773,7 +770,7 @@ index 9bf85403..bfb6faf5 100644
  A one-hour contest worked in four 15-minute periods: a station may be worked
  again in each new period.  CW is worth 2 points and SSB 1.  The multiplier is
 diff --git a/not1mm/plugins/es_manual_key.py b/not1mm/plugins/es_manual_key.py
-index 700be547..704bf469 100644
+index 28bdba41..919b9992 100644
 --- a/not1mm/plugins/es_manual_key.py
 +++ b/not1mm/plugins/es_manual_key.py
 @@ -1,23 +1,43 @@
@@ -837,9 +834,9 @@ index 700be547..704bf469 100644
 +    # The rules have no multipliers.
 +    NumMults = 0
  
-     def specific_contest_check_dupe(self, call: str, contact=None) -> dict:
+     def specific_contest_check_dupe(self, call: str, contact=None, entry=None) -> dict:
          """A call per band and mode in each 15-minute period of the 45 minutes."""
-@@ -62,38 +79,7 @@ class Contest(ContestBase):
+@@ -63,38 +80,7 @@ class Contest(ContestBase):
          """The correspondent's seniority plus the low-experience bonus."""
          if contact.get("Mode", "") != "CW":
              return 0
@@ -877,9 +874,9 @@ index 700be547..704bf469 100644
 -        return super().mult_sql(slot)
 +        return with_bonus(years_of(contact.get("NR", "")))
  
-     def set_contact_vars(self, contact, fields):
+     def set_contact_vars(self, contact, entry):
          """The reports and the exchange; this contest marks no multipliers."""
-@@ -128,20 +114,15 @@ class Contest(ContestBase):
+@@ -129,20 +115,15 @@ class Contest(ContestBase):
          return {"SentNr": exchange} if exchange else {}
  
      def calc_score(self):
@@ -907,7 +904,7 @@ index 700be547..704bf469 100644
          parent = self.parent
          for contact in parent.database.fetch_all_contacts_asc():
 diff --git a/not1mm/plugins/john_moyle_field_day.py b/not1mm/plugins/john_moyle_field_day.py
-index 5c6fa49b..8c531c78 100644
+index cec51436..dcb415ec 100644
 --- a/not1mm/plugins/john_moyle_field_day.py
 +++ b/not1mm/plugins/john_moyle_field_day.py
 @@ -7,7 +7,9 @@ Upload logs at: https://vklogchecker.com
@@ -931,7 +928,7 @@ index 5c6fa49b..8c531c78 100644
      "24000.0": "24G",
      "47000.0": "47G",
      "75500.0": "75G",
-@@ -213,6 +217,18 @@ class Contest(ContestBase):
+@@ -216,6 +220,18 @@ class Contest(ContestBase):
              return 0
          return 2 if mode_group == "CW" else 1
  
@@ -951,7 +948,7 @@ index 5c6fa49b..8c531c78 100644
          """Recompute the points, the block and the multiplier in log order.
  
 diff --git a/not1mm/plugins/nac_vhf.py b/not1mm/plugins/nac_vhf.py
-index db3f3474..42e03588 100644
+index 553b4079..db67d70a 100644
 --- a/not1mm/plugins/nac_vhf.py
 +++ b/not1mm/plugins/nac_vhf.py
 @@ -1,10 +1,10 @@
@@ -1020,21 +1017,20 @@ index db3f3474..42e03588 100644
  def bonus_for_square(contact, database):
      """Return 500 if the current QSO's large square is new in this contest, else 0.
  
-@@ -164,8 +186,12 @@ class Contest(ContestBase):
+@@ -164,7 +186,11 @@ class Contest(ContestBase):
          )
  
-     def parse_exchange(self):
+     def parse_exchange(self, entry):
 -        """Parse the typed exchange into the serial and the 6-character grid."""
 +        """Parse the typed exchange into the serial and the 6-character grid.
 +
 +        On 50 and 70 MHz the four characters of the large square are enough.
 +        """
-         parent = self.parent
-+        band = band_mhz_of(parent.contact.get("Band", 0))
-         exchange = parent.fields.RcvNrText.text()
++        band = band_mhz_of(entry.contact.get("Band", 0))
+         exchange = entry.fields.RcvNrText.text()
          sn = ""
          grid = ""
-@@ -175,7 +201,7 @@ class Contest(ContestBase):
+@@ -174,7 +200,7 @@ class Contest(ContestBase):
                      sn = token
                  continue
              if token.isalnum():
@@ -1042,8 +1038,8 @@ index db3f3474..42e03588 100644
 +                if len(token) == 6 or (len(token) == 4 and 50 <= band < 100):
                      grid = token
                  continue
-         parent.exch_label.setText(f"Sn:{sn} Grid:{grid}")
-@@ -191,20 +217,28 @@ class Contest(ContestBase):
+         entry.exch_label.setText(f"Sn:{sn} Grid:{grid}")
+@@ -190,20 +216,28 @@ class Contest(ContestBase):
          contact["Exchange1"] = grid
  
      def points(self, contact):
@@ -1080,7 +1076,7 @@ index db3f3474..42e03588 100644
  
      def show_mults(self):
          """The number of distinct large squares worked.
-@@ -252,19 +286,21 @@ class Contest(ContestBase):
+@@ -251,19 +285,21 @@ class Contest(ContestBase):
          """
          parent = self.parent
          squares_worked = set()
@@ -1115,7 +1111,7 @@ index db3f3474..42e03588 100644
  
      def edi(self):
 diff --git a/not1mm/plugins/rda_contest.py b/not1mm/plugins/rda_contest.py
-index 09f0cea3..e0ebde7a 100644
+index 00ee1d58..34379a25 100644
 --- a/not1mm/plugins/rda_contest.py
 +++ b/not1mm/plugins/rda_contest.py
 @@ -16,7 +16,7 @@ QSO Points:
@@ -1140,7 +1136,7 @@ index 09f0cea3..e0ebde7a 100644
  SPECIAL_DX = {
      # "HV",
      # "T33",
-@@ -216,7 +216,7 @@ class Contest(ContestBase):
+@@ -215,7 +215,7 @@ class Contest(ContestBase):
              if mycontinent == hiscontinent:
                  return 3  # QSO with a different country on your continent
              if hiscountry in SPECIAL_DX:
@@ -1150,7 +1146,7 @@ index 09f0cea3..e0ebde7a 100644
  
          # Non-Russian station
 diff --git a/not1mm/plugins/rsgb_commonwealth_beru.py b/not1mm/plugins/rsgb_commonwealth_beru.py
-index 1f08be08..621a500c 100644
+index 55e96997..c1fb8ecb 100644
 --- a/not1mm/plugins/rsgb_commonwealth_beru.py
 +++ b/not1mm/plugins/rsgb_commonwealth_beru.py
 @@ -6,8 +6,9 @@ Find rules at: https://www.rsgbcc.org/hf/rules/2025/rcwc.shtml
@@ -1198,11 +1194,11 @@ index 1f08be08..621a500c 100644
 @@ -297,26 +312,27 @@ class Contest(ContestBase):
          }
  
-     def bonus_count_before_me(self, contact=None) -> int:
+     def bonus_count_before_me(self, contact=None, entry=None) -> int:
 -        """Earlier contacts on this band that earned a Commonwealth bonus."""
 +        """Earlier bonus contacts with this Call Area on this band."""
          if contact is None:
-             contact = self.parent.contact
+             contact = entry.contact if entry is not None else {}
          band = float(contact.get("Band", 0))
 -        time_stamp = contact.get("TS", "")
 -        query = (
@@ -1268,7 +1264,7 @@ index 1f08be08..621a500c 100644
              contact["IsMultiplier2"] = earns_bonus
              contact["Points"] = 0 if is_dupe else self.points(contact)
 diff --git a/not1mm/plugins/ta_vhf_uhf_contest.py b/not1mm/plugins/ta_vhf_uhf_contest.py
-index 5154878e..bbd271f0 100644
+index 6d1855bc..74484bba 100644
 --- a/not1mm/plugins/ta_vhf_uhf_contest.py
 +++ b/not1mm/plugins/ta_vhf_uhf_contest.py
 @@ -2,9 +2,11 @@
@@ -1317,9 +1313,9 @@ index 5154878e..bbd271f0 100644
      UsesESM = False  # the module never drove the ESM state machine
      WritesEDI = True
      Bands = (50, 144, 432)
-@@ -90,16 +101,41 @@ class Contest(ContestBase):
+@@ -88,16 +99,41 @@ class Contest(ContestBase):
          """Offer the next serial for the sent-exchange box."""
-         return {"SentNr": self.sent_serial()}
+         return {"SentNr": self.sent_serial(entry)}
  
 -    def points(self, contact):
 -        """The distance in kilometres times the band and mode multipliers.
@@ -1338,9 +1334,9 @@ index 5154878e..bbd271f0 100644
 +            and (not when or str(row.get("TS", "")) < when)
 +        ]
 +
-+    def specific_contest_check_dupe(self, call: str, contact=None) -> dict:
++    def specific_contest_check_dupe(self, call: str, contact=None, entry=None) -> dict:
 +        """A dupe, unless the mode is worth more than the one worked before."""
-+        contact = contact or self.parent.contact
++        contact = contact or getattr(entry, "contact", None) or {}
 +        mode = contact.get("Mode") or self.parent.radio_state.get("mode", "")
 +        return {
 +            "isdupe": any(
@@ -1365,7 +1361,7 @@ index 5154878e..bbd271f0 100644
          # The band column holds a float (144.0), so the lookup is on the
          # number: comparing it to "144" as a string never matched.
          band_mult = {
-@@ -107,13 +143,36 @@ class Contest(ContestBase):
+@@ -105,13 +141,36 @@ class Contest(ContestBase):
              144.0: 2,
              432.0: 3,
          }.get(band_mhz_of(contact.get("Band", 0)), 1)
@@ -1408,7 +1404,7 @@ index 5154878e..bbd271f0 100644
      def cabrillo_mode(self, mode: str) -> str:
          """FM is its own mode in this VHF contest."""
 diff --git a/not1mm/plugins/trans_tasman.py b/not1mm/plugins/trans_tasman.py
-index 8a5ce3a5..06ad1b91 100644
+index 992cb968..26c7ddae 100644
 --- a/not1mm/plugins/trans_tasman.py
 +++ b/not1mm/plugins/trans_tasman.py
 @@ -22,10 +22,22 @@ from not1mm.lib.plugin_common import contest_time
@@ -1447,7 +1443,7 @@ index 8a5ce3a5..06ad1b91 100644
  
  
 diff --git a/not1mm/plugins/wia_remembrance.py b/not1mm/plugins/wia_remembrance.py
-index 1c03ba2a..ea2c6cea 100644
+index cd7d8551..b7e7adac 100644
 --- a/not1mm/plugins/wia_remembrance.py
 +++ b/not1mm/plugins/wia_remembrance.py
 @@ -2,7 +2,8 @@
@@ -1525,7 +1521,7 @@ index 1c03ba2a..ea2c6cea 100644
              "WHEN Mode IN ('CW','RTTY') THEN 'CW' ELSE Mode END = ? "
              "order by TS DESC;"
 diff --git a/test/gen_contest_fixtures.py b/test/gen_contest_fixtures.py
-index ac166197..7d5fcab4 100644
+index 0170c8e4..3a3acf9b 100644
 --- a/test/gen_contest_fixtures.py
 +++ b/test/gen_contest_fixtures.py
 @@ -1491,7 +1491,7 @@ FIXTURES["agcw_qrp"] = {
@@ -1783,7 +1779,7 @@ index 26ed1270..a6c8ef90 100644
 +    assert rows[1]["Points"] == 0
 +    assert 0 < rows[2]["Points"] < 500
 diff --git a/test/plugin_rsgb_commonwealth_beru_tests.py b/test/plugin_rsgb_commonwealth_beru_tests.py
-index 4d4fb75e..40a8fb18 100644
+index 464c91c7..2dbce735 100644
 --- a/test/plugin_rsgb_commonwealth_beru_tests.py
 +++ b/test/plugin_rsgb_commonwealth_beru_tests.py
 @@ -22,14 +22,20 @@ class FakeDatabase:
@@ -1813,7 +1809,7 @@ index 4d4fb75e..40a8fb18 100644
      def fetch_all_contacts_asc(self):
          return self.contacts
  
-@@ -234,7 +240,7 @@ def test_points_hq_in_own_call_area():
+@@ -235,7 +241,7 @@ def test_points_hq_in_own_call_area():
      assert points_of(contest) == 25
  
  
@@ -1821,8 +1817,8 @@ index 4d4fb75e..40a8fb18 100644
 +def test_bonus_flag_first_three_per_area_and_band():
      parent = make_parent("K6GTE", "VE3ABC", bonus_count=0)
      contest = load_contest("rsgb_commonwealth_beru", parent)
-     contest.set_contact_vars(parent.contact, parent.fields)
-@@ -256,6 +262,31 @@ def test_bonus_flag_first_three_per_band():
+     contest.set_contact_vars(parent.contact, parent.entry)
+@@ -257,6 +263,31 @@ def test_bonus_flag_first_three_per_band():
      assert parent.contact["IsMultiplier2"] == 0
      assert points_of(contest) == 5
  
@@ -1830,7 +1826,7 @@ index 4d4fb75e..40a8fb18 100644
 +    for call, flag in (("VE4ABC", 1), ("VK2ABC", 1), ("VE3XYZ", 0)):
 +        parent = make_parent("K6GTE", call, bonus_count=3)
 +        contest = load_contest("rsgb_commonwealth_beru", parent)
-+        contest.set_contact_vars(parent.contact, parent.fields)
++        contest.set_contact_vars(parent.contact, parent.entry)
 +        _mark(contest, parent.contact)
 +        assert parent.contact["IsMultiplier2"] == flag
 +
@@ -1838,7 +1834,7 @@ index 4d4fb75e..40a8fb18 100644
 +def test_a_dupe_takes_no_bonus_place():
 +    parent = make_parent("K6GTE", "VE3ABC")
 +    contest = load_contest("rsgb_commonwealth_beru", parent)
-+    contest.set_contact_vars(parent.contact, parent.fields)
++    contest.set_contact_vars(parent.contact, parent.entry)
 +    contest.mark_multipliers(
 +        parent.contact, ContactInfo(call="VE3ABC", is_dupe=True)
 +    )
@@ -1854,7 +1850,7 @@ index 4d4fb75e..40a8fb18 100644
  
  def test_no_bonus_for_non_commonwealth():
      parent = make_parent("K6GTE", "JAIABC", bonus_count=0)
-@@ -276,10 +307,9 @@ def test_set_contact_vars_stores_exchange():
+@@ -277,10 +308,9 @@ def test_set_contact_vars_stores_exchange():
      assert parent.contact["SentNr"] == "023"
      assert parent.contact["NR"] == "047"
      assert parent.contact["IsMultiplier2"] == 1
@@ -1866,7 +1862,7 @@ index 4d4fb75e..40a8fb18 100644
      parent = make_parent("K6GTE", "VE3ABC")
  
      def make_contact(idx, call, band):
-@@ -298,21 +328,21 @@ def test_recalculate_mults_caps_three_bonuses_per_band():
+@@ -299,21 +329,21 @@ def test_recalculate_mults_caps_three_bonuses_per_band():
          }
  
      parent.database.contacts = [
