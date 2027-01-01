@@ -163,6 +163,7 @@ kijkt. Dan is er één verbinding met internet, en houdt iedere operator eigen f
 
 | Toets | Wat |
 |---|---|
+| `h` | Help: toetsen, nieuwe contest starten, log opslaan en insturen, problemen oplossen (ook `?` of `F1`) |
 | `m` | Contest-monitor aan of uit |
 | `v` | Stations via een VPN toelaten of niet |
 | `c` | Cabrillo opslaan, om in te sturen |

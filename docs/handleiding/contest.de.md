@@ -162,6 +162,7 @@ diesen einen schaut. Dann gibt es eine Verbindung ins Internet, und jeder Operat
 
 | Taste | Was |
 |---|---|
+| `h` | Hilfe, auf Niederländisch: Tasten, neuen Contest starten, Log speichern und einsenden, Probleme lösen (auch `?` oder `F1`) |
 | `m` | Contest-Monitor ein oder aus |
 | `v` | Stationen über ein VPN zulassen oder nicht |
 | `c` | Cabrillo speichern, zum Einsenden |

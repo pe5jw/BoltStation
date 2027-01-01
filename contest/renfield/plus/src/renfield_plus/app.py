@@ -21,12 +21,14 @@ import renfield.__main__ as original
 from renfield.__main__ import Application, doimp
 from renfield.lib import fsutils
 from textual.app import ComposeResult
+from textual.binding import Binding
 from textual.widgets import Footer
 
 from renfield_plus import adif, adif_import, own_station, stations
 from renfield_plus.db import SafeDataBase
 from renfield_plus.dispatch import Outcome, PacketHandler
 from renfield_plus.footer import WrapFooter
+from renfield_plus.help import HelpScreen
 from renfield_plus.network import interface_ip, tolerant_socket
 from renfield_plus.resume import Resume
 from renfield_plus.scoring import load_contest
@@ -96,6 +98,7 @@ class PlusApplication(Application):
     """Renfield met geparametriseerde SQL, ACK-na-succes en een eigen ontvanger."""
 
     BINDINGS = [
+        Binding("h,question_mark,f1", "open_help", "Help"),
         *Application.BINDINGS, ("a", "save_adif", "Save ADIF"), ("i", "import_adif", "ADIF inlezen"),
         ("s", "own_station", "Eigen station"), ("m", "toggle_monitor", "Monitor aan/uit"),
         ("v", "toggle_stations", "VPN-stations aan/uit"),
@@ -291,6 +294,17 @@ class PlusApplication(Application):
         if names != self._shown_stations:
             self._shown_stations = names
             self.sub_title = f"via VPN: {', '.join(names)}" if names else self._version_title
+
+    def action_open_help(self) -> None:
+        """Toets h, ? of F1: uitleg van de toetsen, een nieuwe contest, insturen en problemen."""
+        self.push_screen(HelpScreen(str(Path.home()), str(Path(fsutils.HOME_PATH) / "renfield_plus.log")))
+
+    def action_save_cabrillo(self) -> None:
+        """Toets c. Zonder contest stopte het origineel hier met een fout."""
+        if self.contest is None:
+            self.log_info("Nog geen contest: open eerst de contest in Not1MM, dan kan de Cabrillo gemaakt worden.")
+            return
+        super().action_save_cabrillo()
 
     def action_save_adif(self) -> None:
         """Toets a: het log van alle werkplekken als ADIF, voor analyse en andere logprogramma's."""

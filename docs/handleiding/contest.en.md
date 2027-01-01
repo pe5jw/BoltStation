@@ -162,6 +162,7 @@ one. Then there is one connection to the internet, and every operator keeps thei
 
 | Key | What |
 |---|---|
+| `h` | Help, in Dutch: keys, starting a new contest, saving and submitting the log, solving problems (also `?` or `F1`) |
 | `m` | Contest monitor on or off |
 | `v` | Let in stations through a VPN or not |
 | `c` | Save Cabrillo, for submitting |
