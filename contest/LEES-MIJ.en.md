@@ -114,6 +114,7 @@ What was changed in Not1MM (the `.diff` files are in the folder):
 | N24 | Outages and corrections in multi-op. QSOs that Renfield has not confirmed are sent automatically as soon as Renfield is back, even if Not1MM was started again in the meantime; this covers the last four days, for an older log there is still *Misc → Debug → Mark Contacts Dirty*. Without a serial number from Renfield, Not1MM no longer logs an empty number: after 3 seconds it asks you to fill in a number yourself, and that number goes on the air too. If you change a callsign in the log, the country, continent, WPX prefix, zone and points are worked out again, except what you change yourself or received; Renfield gets it too. The cloud now always turns red when Renfield is gone, not only during auto CQ. |
 | N25 | Importing ADIF fails at the very end in 26.12.26, because the window no longer has a separate field for multipliers. This patch shows the score the new way. |
 | N26 | The licence in `pyproject.toml` uses the new notation. Setuptools stops supporting the old one after 18 February 2027, and building could then fail. |
+| N27 | The first start with a new log is faster. Not1MM wrote the list of 251 contests to disk line by line; on a slow disk the program froze for half a minute to a full minute. Now it is done in one go. If you closed Not1MM during that wait, contests were missing from that log afterwards; that can no longer happen either. |
 
 ## Renfield (multi-op)
 
