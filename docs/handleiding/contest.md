@@ -122,6 +122,22 @@ Welk adres je invult, hangt af van de VPN:
   de versleuteling komt van de VPN, dus zet poort 2239 in je router nooit open naar internet.
 - Dit werkt alleen met Not1MM-plus en Renfield-plus. Het originele Not1MM kan op het eigen netwerk gewoon meedoen.
 
+### Poort 2239 is gereserveerd
+
+Meldt Renfield-plus na `v` dat Windows de poort heeft gereserveerd (oudere versies: *WinError 10013*), dan heeft
+Hyper-V, WSL of Docker een reeks poorten gepakt waar 2239 in valt. Het is niet de firewall. Open PowerShell **als
+administrator** en voer dit één keer uit:
+
+```
+net stop winnat
+netsh int ipv4 add excludedportrange protocol=tcp startport=2239 numberofports=1
+net start winnat
+```
+
+Daarna mag Windows 2239 niet meer uitdelen en kan Renfield-plus hem gewoon openen, ook na een herstart. De eerste regel
+onderbreekt even het netwerk van WSL, Docker en virtuele machines. Lukt het toevoegen niet, herstart de pc dan en
+voer de drie regels meteen daarna uit.
+
 ### Dezelfde spots op elke pc
 
 Laat één BoltCluster de spots van internet halen en start op elke logger-pc een eigen BoltCluster die alleen naar die ene
@@ -209,6 +225,7 @@ in. De uitslag van de organisatie telt.
 | Volgnummer blijft uit | Staat *Connect to server* aan, is er één master, en is de categorie MULTI-OP? |
 | Score in Renfield-plus blijft 0 | Is de master-pc verbonden en staat daar de juiste contest open? |
 | Station via een VPN verbindt niet | Staat `v` aan in Renfield-plus, laat de firewall TCP 2239 door, en staat bij *Multicast Group* het juiste adres? |
+| Renfield-plus meldt dat poort 2239 niet lukt | Zie *Poort 2239 is gereserveerd* in hoofdstuk 4 |
 | Er lijkt iets mis met Renfield-plus | `renfield-plus --origineel` start het ongewijzigde Renfield op dezelfde data. Logbestand: `data\renfield_plus.log` |
 
 Meld problemen bij [BoltStation](https://github.com/pe5jw/BoltStation/issues), niet bij K6GTE.

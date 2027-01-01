@@ -23,6 +23,8 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from renfield_plus.port_check import explain
+
 log = logging.getLogger("renfield_plus.stations")
 
 DEFAULT_PORT = 2239
@@ -157,7 +159,7 @@ class StationServer:
             self._ready.set()
             loop.run_forever()
         except OSError as error:
-            self.error = str(error)
+            self.error = explain(self.port, error)
         finally:
             self._ready.set()
             if server is not None:
