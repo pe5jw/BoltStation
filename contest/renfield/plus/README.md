@@ -99,6 +99,12 @@ in het scherm.
 Toets `Z` zet de volgnummers voor alle werkplekken terug, na een bevestigingsvraag; het volgende nummer is dan 1. In het
 originele Renfield doet deze toets niets.
 
+## Helpscherm (0.11.0)
+
+Toets `h` (ook `?` of `F1`) opent een helpscherm met vier tabbladen: toetsen, nieuwe contest, opslaan en insturen, en problemen
+oplossen. Zolang het open is, doen de toetsen van het hoofdscherm niets. De tekst staat in `help.py`; een nieuwe toets
+hoort daar ook in (`test_help.py` let erop). Toets `R` vraagt nu eerst of het log echt weg mag. Toets `c` zonder contest geeft nu een melding; het origineel stopt dan.
+
 ## Contest-monitor (0.4.0)
 
 `renfield-plus --monitor` start naast het scherm een webpagina op `http://localhost:8100`

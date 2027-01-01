@@ -16,7 +16,7 @@ def test_columns_that_fit():
     assert columns_that_fit([10, 10, 10], 5) == 1
 
 
-@pytest.mark.parametrize("width", [200, 128, 80, 45])
+@pytest.mark.parametrize("width", [240, 128, 80, 45])
 def test_every_key_is_visible(tmp_path, monkeypatch, width):
     monkeypatch.setenv("RENFIELD_DEMO", "")
 
@@ -28,12 +28,12 @@ def test_every_key_is_visible(tmp_path, monkeypatch, width):
             await pilot.pause()
             footer = app.query_one(WrapFooter)
             keys = list(footer.query(FooterKey))
-            assert {"q", "R", "Z", "c", "a", "i", "s", "m", "v"} <= {key.key for key in keys}
+            assert {"h", "q", "R", "Z", "c", "a", "i", "s", "m", "v"} <= {key.key for key in keys}
             for key in keys:
                 assert key.region.width >= len(key.key_display) + len(key.description)
                 assert footer.region.contains_region(key.region), key.description
             assert footer.region.bottom == 40
-            assert footer.region.height == (1 if width == 200 else footer.region.height)
+            assert footer.region.height == (1 if width == 240 else footer.region.height)
             assert app.query_one("#h2").region.bottom <= footer.region.y
 
             pressed = []

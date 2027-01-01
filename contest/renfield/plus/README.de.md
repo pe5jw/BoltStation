@@ -99,6 +99,13 @@ auf dem Bildschirm.
 Die Taste `Z` setzt die laufenden Nummern für alle Arbeitsplätze zurück, nach einer Rückfrage; die nächste Nummer ist dann 1. Im
 originalen Renfield tut diese Taste nichts.
 
+## Hilfe (0.11.0)
+
+Die Taste `h` (auch `?` oder `F1`) öffnet eine Hilfe auf Niederländisch mit vier Reitern: Tasten, neuer Contest, Speichern und Einsenden,
+und Probleme lösen. Solange sie offen ist, tun die Tasten des Hauptfensters nichts. Der Text steht in `help.py`; eine neue
+Taste gehört auch dorthin (`test_help.py` achtet darauf). Die Taste `R` fragt jetzt erst nach, bevor sie das Log löscht. Die Taste `c` ohne Contest gibt jetzt eine Meldung; das Original
+beendet sich dann.
+
 ## Contest-Monitor (0.4.0)
 
 `renfield-plus --monitor` startet neben dem Bildschirm eine Webseite auf `http://localhost:8100`

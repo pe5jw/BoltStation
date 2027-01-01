@@ -163,13 +163,14 @@ kijkt. Dan is er één verbinding met internet, en houdt iedere operator eigen f
 
 | Toets | Wat |
 |---|---|
+| `h` | Help: toetsen, nieuwe contest starten, log opslaan en insturen, problemen oplossen (ook `?` of `F1`) |
 | `m` | Contest-monitor aan of uit |
 | `v` | Stations via een VPN toelaten of niet |
 | `c` | Cabrillo opslaan, om in te sturen |
 | `a` | ADIF opslaan, voor je logboek en analyse |
 | `i` | ADIF van N1MM inlezen: vult gemiste QSO's aan |
 | `s` | Eigen locator en vermogen, als er geen Not1MM-plus meedoet |
-| `R` | Database leegmaken; de volgnummers beginnen dan ook weer vooraan |
+| `R` | Database leegmaken, na een vraag; de volgnummers beginnen dan ook weer vooraan |
 | `q` | Stoppen |
 
 `R` is een hoofdletter. Druk hem niet tijdens de contest.

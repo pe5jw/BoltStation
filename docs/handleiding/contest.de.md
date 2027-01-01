@@ -162,13 +162,14 @@ diesen einen schaut. Dann gibt es eine Verbindung ins Internet, und jeder Operat
 
 | Taste | Was |
 |---|---|
+| `h` | Hilfe, auf Niederländisch: Tasten, neuen Contest starten, Log speichern und einsenden, Probleme lösen (auch `?` oder `F1`) |
 | `m` | Contest-Monitor ein oder aus |
 | `v` | Stationen über ein VPN zulassen oder nicht |
 | `c` | Cabrillo speichern, zum Einsenden |
 | `a` | ADIF speichern, für dein Logbuch und zur Analyse |
 | `i` | ADIF von N1MM einlesen: ergänzt verpasste QSOs |
 | `s` | Eigener Locator und eigene Leistung, wenn kein Not1MM-plus mitmacht |
-| `R` | Datenbank leeren; die laufenden Nummern beginnen dann auch wieder von vorn |
+| `R` | Datenbank leeren, nach einer Rückfrage; die laufenden Nummern beginnen dann auch wieder von vorn |
 | `q` | Beenden |
 
 `R` ist ein Großbuchstabe. Drücke ihn nicht während des Contests.

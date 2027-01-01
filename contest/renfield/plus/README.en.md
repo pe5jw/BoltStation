@@ -99,6 +99,12 @@ screen says so.
 Key `Z` resets the serial numbers for all stations, after asking for confirmation; the next number is then 1. In the
 original Renfield this key does nothing.
 
+## Help screen (0.11.0)
+
+The `h` key (also `?` or `F1`) opens a help screen, in Dutch, with four tabs: keys, new contest, saving and submitting, and solving
+problems. While it is open, the keys of the main screen do nothing. The text is in `help.py`; a new key must be added there
+too (`test_help.py` checks this). The `R` key now asks first before it wipes the log. The `c` key without a contest now gives a message; the original stops in that case.
+
 ## Contest monitor (0.4.0)
 
 `renfield-plus --monitor` starts a web page at `http://localhost:8100` next to the screen
