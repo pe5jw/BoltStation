@@ -385,6 +385,8 @@ export class EngineClient {
   readonly txMeters = new Signal<TxMeters | null>(null);
   readonly psMeters = new Signal<PsMeters | null>(null);
   readonly mox = new Signal({ mox: false, tun: false });
+  /** wat de engine zelf het laatst meldde; `mox` loopt daar bij een druk op de knop even op vooruit */
+  private engineMox = { mox: false, tun: false };
   /** FFTW-wisdom van de engine (voortgang bij de eerste start) */
   readonly wisdom = new Signal<WisdomState | null>(null);
   private cwListeners = new Set<(f: CwDecoded) => void>();
@@ -550,6 +552,7 @@ export class EngineClient {
           this.psMeters.set(fr.f);
           break;
         case "mox":
+          this.engineMox = fr.f;
           this.mox.set(fr.f);
           break;
         case "cwText":
@@ -569,6 +572,9 @@ export class EngineClient {
     ws.onclose = () => {
       this.ws = null;
       this.link.set("offline");
+      // Engine weg = niet meer aan het zenden; een nieuwe engine meldt dat bij het verbinden niet zelf.
+      this.engineMox = { mox: false, tun: false };
+      this.mox.set(this.engineMox);
       if (!this.stopped) this.reconnectTimer = window.setTimeout(() => this.openSocket(), 1500);
     };
     this.ws = ws;
@@ -672,16 +678,16 @@ export class EngineClient {
    * MOX/TUNE en TX-audio uit BoltStation weigeren dan; zendt iets anders (TCI), dan zet BoltStation MOX meteen weer uit.
    */
   readonly txLock = new Signal<string | null>(null);
-  setMox = (on: boolean) => {
-    if (on && this.txLock.get()) return Promise.reject(new Error(this.txLock.get()!));
-    this.mox.set({ ...this.mox.get(), mox: on });
-    return this.post("/api/tx/mox", { on });
-  };
-  setTun = (on: boolean) => {
-    if (on && this.txLock.get()) return Promise.reject(new Error(this.txLock.get()!));
-    this.mox.set({ ...this.mox.get(), tun: on });
-    return this.post("/api/tx/tun", { on });
-  };
+  setMox = (on: boolean) => this.key("mox", on);
+  setTun = (on: boolean) => this.key("tun", on);
+  private async key(what: "mox" | "tun", on: boolean) {
+    if (on && this.txLock.get()) throw new Error(this.txLock.get()!);
+    this.mox.set({ ...this.mox.get(), [what]: on });
+    const r = await this.post(`/api/tx/${what}`, { on });
+    // Geweigerd of geen antwoord: de engine meldt dan niets, dus terug naar wat hij het laatst meldde.
+    if (r === null) this.mox.set(this.engineMox);
+    return r;
+  }
   setDrive = (percent: number) => this.post("/api/tx/drive", { percent });
   /** Volume (AF) in dB, −50…+50 (met patch 04); de engine past het toe in de DSP vóór de geluidskaart. */
   setAfGain = (db: number) => {

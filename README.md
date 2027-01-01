@@ -347,11 +347,14 @@ of `BOLTSTATION_ENGINE_URL=http://127.0.0.1:<poort>` om een al draaiende engine 
 In een gewone browser kan ook: `npm run dev` en open `http://127.0.0.1:5173/?engine=http://127.0.0.1:<poort>`.
 `<poort>` is de poort van je engine (`config/engine.json`, standaard 4040).
 
-Signaalherkenning testen met nagemaakte signalen (28 soorten, ruis instelbaar; 1 = 0 dB over de hele audioband):
+Tests van de frontend (frames van de engine, decoders, MOX, signaalherkenning) en van de app:
 
 ```bash
 cd frontend
-npx tsx scripts/sigid-test.mts 0.3
+npm test                                      # alles, zonder engine
+VITE_ENGINE=http://127.0.0.1:4040 npm test    # ook tegen een draaiende engine zonder radio
+VITE_RUIS=0.3 npx vitest run sigid            # signaalherkenning met meer ruis (1 = 0 dB)
+cd src-tauri && cargo test                    # het Rust-deel (eerst npm run build)
 ```
 
 Elke push naar `main` bouwt engine + app op Windows x64 en Linux x64 via GitHub Actions. Wijzigingen aan de engine-patches worden daarnaast getest op opstarten, TCI, webtoegang (toegangscode, certificaat, Opus), datamappen en uitgaand netwerkverkeer (strace).

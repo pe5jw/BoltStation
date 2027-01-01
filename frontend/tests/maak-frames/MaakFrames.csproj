@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Alleen voor de tests: schrijft frames met de code van de engine zelf. Niet in de app. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EngineSrc Condition="'$(EngineSrc)' == ''">../../../engine-src</EngineSrc>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(EngineSrc)/Zeus.Contracts/Zeus.Contracts.csproj" />
+  </ItemGroup>
+</Project>

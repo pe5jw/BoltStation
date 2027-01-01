@@ -106,11 +106,34 @@ jobs:
         with:
           workspaces: frontend/src-tauri
 
-      - name: BoltStation bouwen
+      # Golden frames: dezelfde bytes als in frontend/tests/golden, gemaakt door deze engine
+      - name: Frames van de engine gelijk aan de golden frames
+        shell: bash
+        run: |
+          dotnet run --project frontend/tests/maak-frames -p:EngineSrc="$(pwd -W 2>/dev/null || pwd)/engine-src" -- frames.json
+          diff --strip-trailing-cr frontend/tests/golden/frames.json frames.json || { echo "::error::De engine stuurt andere frames. Kijk wire.ts na en vervang dan frontend/tests/golden/frames.json."; exit 1; }
+
+      - name: Tests van de frontend, ook tegen de echte engine
+        shell: bash
         working-directory: frontend
         run: |
           npm ci
-          npx tauri build
+          EXE=../engine-publish/StationEngine; [ "$RUNNER_OS" = Windows ] && EXE="$EXE.exe"
+          "$EXE" --port 4040 --bind loopback --native-audio-output false > ../engine-tests.log 2>&1 &
+          PID=$!
+          trap 'kill $PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:4040/api/state && break; sleep 1; done
+          VITE_ENGINE=http://127.0.0.1:4040 npm test
+
+      - name: BoltStation bouwen
+        working-directory: frontend
+        run: npx tauri build
+
+      - name: Tests van de app (Rust)
+        working-directory: frontend/src-tauri
+        env:
+          CARGO_PROFILE_DEV_DEBUG: "0"
+        run: cargo test
 
       - name: Zelftest vensters (Windows, echte engine)
         if: runner.os == 'Windows'
