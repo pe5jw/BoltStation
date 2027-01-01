@@ -103,7 +103,7 @@ originalen Renfield tut diese Taste nichts.
 
 Die Taste `h` (auch `?` oder `F1`) öffnet eine Hilfe auf Niederländisch mit vier Reitern: Tasten, neuer Contest, Speichern und Einsenden,
 und Probleme lösen. Solange sie offen ist, tun die Tasten des Hauptfensters nichts. Der Text steht in `help.py`; eine neue
-Taste gehört auch dorthin (`test_help.py` achtet darauf). Die Taste `c` ohne Contest gibt jetzt eine Meldung; das Original
+Taste gehört auch dorthin (`test_help.py` achtet darauf). Die Taste `R` fragt jetzt erst nach, bevor sie das Log löscht. Die Taste `c` ohne Contest gibt jetzt eine Meldung; das Original
 beendet sich dann.
 
 ## Contest-Monitor (0.4.0)

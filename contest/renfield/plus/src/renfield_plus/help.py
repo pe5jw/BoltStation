@@ -1,7 +1,7 @@
 """Helpscherm (toets h, ? of F1): toetsen, nieuwe contest, log insturen en problemen oplossen.
 
 Een modaal scherm: zolang het open is doen de toetsen van het hoofdscherm niets, dus wie hier
-``R`` leest en intikt wist niet per ongeluk het log. Het verkeer van de stations loopt gewoon door.
+``R`` leest en intikt begint niet per ongeluk met wissen. Het verkeer van de stations loopt gewoon door.
 Nieuwe toets in ``PlusApplication.BINDINGS``? Zet hem ook in ``KEYS`` (een test let daarop).
 """
 
@@ -21,7 +21,7 @@ KEYS = (
     ("m", "Contest-monitor aan of uit: score, kaart en analyse in de browser, op poort 8100."),
     ("v", "Stations via een VPN toelaten of niet, op TCP-poort 2239. Blijft zo na een herstart."),
     ("Z", "Volgnummers op nul, na een vraag. De QSO's blijven staan."),
-    ("R", "[b $error]Wist meteen het hele log, zonder vraag.[/] Alle contests en de volgnummers zijn dan weg."),
+    ("R", "[b $error]Wist het hele log[/], na een vraag. Alle contests en de volgnummers zijn dan weg."),
     ("q", "Renfield-plus stoppen. Het log blijft bewaard."),
 )
 
@@ -36,7 +36,7 @@ Druk op [b]c[/] en [b]a[/]. De bestanden komen in:
 {folder}
 
 [b]2. Maak het log leeg[/]
-Druk op [b]R[/]. Dat wist meteen alles, dus doe eerst stap 1. Sla je dit over, dan tellen QSO's van een vorige keer \
+Druk op [b]R[/] en kies Log wissen. Dat wist alles, dus doe eerst stap 1. Sla je dit over, dan tellen QSO's van een vorige keer \
 dezelfde contest mee in de score.
 
 [b]3. Open de contest op de master-pc[/]

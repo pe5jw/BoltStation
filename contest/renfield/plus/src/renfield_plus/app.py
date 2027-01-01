@@ -32,7 +32,7 @@ from renfield_plus.help import HelpScreen
 from renfield_plus.network import interface_ip, tolerant_socket
 from renfield_plus.resume import Resume
 from renfield_plus.scoring import load_contest
-from renfield_plus.screens import ImportScreen, StationScreen, ZeroSerialScreen
+from renfield_plus.screens import ImportScreen, StationScreen, WipeScreen, ZeroSerialScreen
 
 log = logging.getLogger("renfield_plus.app")
 
@@ -333,6 +333,21 @@ class PlusApplication(Application):
         if self.resume is not None:
             self.resume.recheck()  # misschien zit er een vorige keer bij
         self._pending_refresh |= {"contest", "contacts", "scoring"}
+
+    def action_reset_db(self) -> None:
+        """Toets R: het hele log wissen, na een vraag. Het origineel wist meteen."""
+
+        def done(values: dict | None) -> None:
+            if values is None:
+                self.log_info("Log niet gewist.")
+                return
+            super(PlusApplication, self).action_reset_db()
+
+        count = self.database.count_all()
+        if count or self.database.last_serial():
+            self.push_screen(WipeScreen(count), done)
+        else:
+            self.log_info("Het log is al leeg.")
 
     def action_zero_sn(self) -> None:
         """Toets Z: volgnummers op nul, na een vraag. In het origineel ontbreekt deze actie en doet de toets niets."""

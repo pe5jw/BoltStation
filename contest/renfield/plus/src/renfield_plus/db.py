@@ -515,6 +515,10 @@ class SafeDataBase(DataBase):
         """Het laatst uitgegeven volgnummer, 0 als er nog geen is."""
         return self._one_uncached("select max(SerialNumber) as m from SN;").get("m") or 0
 
+    def count_all(self) -> int:
+        """Alle QSO's in het log, van elke contest."""
+        return self._one_uncached("select count(*) as n from DXLOG;").get("n") or 0
+
     # ------------------------------------------------------------ plain reads
 
     def fetch_all_contacts_asc(self) -> list:

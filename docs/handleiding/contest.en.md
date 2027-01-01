@@ -169,7 +169,7 @@ one. Then there is one connection to the internet, and every operator keeps thei
 | `a` | Save ADIF, for your logbook and analysis |
 | `i` | Import ADIF from N1MM: adds missed QSOs |
 | `s` | Own locator and power, if no Not1MM-plus takes part |
-| `R` | Empty the database; the serial numbers then start from the beginning too |
+| `R` | Empty the database, after a question; the serial numbers then start from the beginning too |
 | `q` | Quit |
 
 `R` is a capital letter. Do not press it during the contest.

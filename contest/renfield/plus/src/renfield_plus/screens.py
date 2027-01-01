@@ -1,5 +1,5 @@
 """Invulvensters: ADIF inlezen (toets i) en eigen locator en vermogen (toets s),
-en de vraag voordat de volgnummers op nul gaan (toets Z)."""
+en de vraag voordat het log gewist wordt (toets R) of de volgnummers op nul gaan (toets Z)."""
 
 from __future__ import annotations
 
@@ -101,6 +101,24 @@ class StationScreen(_Form):
     def problem(self, values):
         values.update({name: value.upper() for name, value in values.items()})
         return own_station.valid(values["grid"], values["power"])
+
+
+class WipeScreen(_Form):
+    """Alleen een vraag, zonder velden. Annuleren is de eerste knop, dus Enter wist niets."""
+
+    heading = "Het hele log wissen?"
+    button = "Log wissen"
+
+    def __init__(self, count: int):
+        super().__init__()
+        self.explanation = (
+            f"Hiermee wis je {'1 QSO' if count == 1 else f'{count} QSO' + chr(39) + 's'} van alle contests en werkplekken, "
+            "en de volgnummers. Dit kan niet ongedaan worden gemaakt. Heb je het log bewaard? Zo niet, kies "
+            "Annuleren en druk eerst op c (Cabrillo) en a (ADIF)."
+        )
+
+    def fields(self):
+        return []
 
 
 class ZeroSerialScreen(_Form):
