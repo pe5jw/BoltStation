@@ -106,6 +106,55 @@ export function LogDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
+const CRASH_SEEN = "boltstation.crashSeen";
+
+/** Melding nadat de engine vanzelf stopte en BoltStation hem herstartte; blijft staan tot je hem sluit. */
+export function EngineCrashBanner() {
+  const engine = useEngine();
+  const link = useSignal(engine.link);
+  const [crash, setCrash] = useState<ShellEngineInfo["crash"]>(null);
+  const settled = !crash || crash.radio !== null || crash.radioLost;
+
+  useEffect(() => {
+    if (!isTauri() || link !== "online") return;
+    const look = () =>
+      shellEngineInfo()
+        .then((i) => setCrash(i?.crash && String(i.crash.at) !== localStorage.getItem(CRASH_SEEN) ? i.crash : null))
+        .catch(() => {});
+    void look();
+    // opnieuw verbinden met de radio kan even duren
+    const t = settled ? undefined : window.setInterval(look, 2000);
+    return () => window.clearInterval(t);
+  }, [link, settled]);
+
+  if (!crash?.restarted || link !== "online") return null;
+  const time = new Date(crash.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return (
+    <div className="banner col">
+      <div className="row">
+        <strong>{T("De engine stopte om {0} en is vanzelf herstart.", time)}</strong>
+        <span>
+          {crash.radio
+            ? T("De radio is weer verbonden.")
+            : crash.radioLost
+              ? T("De radio is niet meer verbonden; klik op Verbind.")
+              : T("Er wordt niets opnieuw uitgezonden.")}
+        </span>
+        {crash.log && <span className="dim">{T("Logbestand: {0}", crash.log)}</span>}
+        <span className="spacer" />
+        <button
+          onClick={() => {
+            localStorage.setItem(CRASH_SEEN, String(crash.at));
+            setCrash(null);
+          }}
+        >
+          {T("Sluiten")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Verschijnt als de app de engine niet bereikt. Laat zien wat er met het
  * engine-proces aan de hand is (draait niet, gestopt met code, poort bezet)
@@ -138,6 +187,8 @@ export function EngineDownBanner() {
 
   let reason: string;
   if (info?.error) reason = info.error;
+  else if (info?.managed && !info.running && info.crash && !info.crash.restarted)
+    reason = T("De engine stopte meer dan drie keer binnen tien minuten en wordt niet meer vanzelf herstart.");
   else if (info?.managed && !info.running) {
     // De engine schrijft bij een fout eerst "StationEngine: <reden>".
     const why = info.consoleTail.find((l) => l.startsWith("StationEngine:"));

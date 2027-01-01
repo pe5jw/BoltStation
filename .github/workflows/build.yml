@@ -161,6 +161,18 @@ jobs:
           if ($r -notmatch "audio" -or $r -notmatch "dsp") { Write-Host "FOUT: paneelvensters niet geopend"; exit 1 }
           if ($r -notmatch "opdrachten=ok") { Write-Host "FOUT: een opdracht van de app werkt niet"; exit 1 }
 
+      # De engine afschieten midden in een CW-tekst, met een nagebootste HL2
+      - name: Crashtest (BoltStation herstart de engine, zendt niet opnieuw)
+        shell: bash
+        run: |
+          DATA="$RUNNER_TEMP/bs-crash"
+          if [ "$RUNNER_OS" = Windows ]; then
+            set -- python scripts/test/crashtest.py frontend/src-tauri/target/release/boltstation.exe engine-publish/StationEngine.exe
+          else
+            set -- xvfb-run -a python3 scripts/test/crashtest.py frontend/src-tauri/target/release/boltstation engine-publish/StationEngine
+          fi
+          "$@" frontend/dist "$DATA" || { tail -n 60 "$DATA"/logs/engine-*.log; exit 1; }
+
       # Ingedeeld zoals bij de gebruiker: herkent de engine de regel die de firewall-knop zet?
       - name: Firewallmelding verdwijnt (Windows)
         if: runner.os == 'Windows'

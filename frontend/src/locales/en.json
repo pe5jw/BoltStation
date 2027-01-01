@@ -1315,5 +1315,12 @@
  "wacht op zenden": "waiting for transmit",
  "wachttijd na PTT": "wait after PTT",
  "webscherm (poort 8076)": "web page (port 8076)",
- "één keer": "once"
+ "één keer": "once",
+ "De engine stopte meer dan drie keer binnen tien minuten en wordt niet meer vanzelf herstart.": "The engine stopped more than three times within ten minutes and is no longer restarted automatically.",
+ "De engine stopte om {0} en is vanzelf herstart.": "The engine stopped at {0} and was restarted automatically.",
+ "De radio is weer verbonden.": "The radio is connected again.",
+ "De radio is niet meer verbonden; klik op Verbind.": "The radio is no longer connected; click Connect.",
+ "Er wordt niets opnieuw uitgezonden.": "Nothing is transmitted again.",
+ "Logbestand: {0}": "Log file: {0}",
+ "Sluiten": "Close"
 }

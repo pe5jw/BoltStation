@@ -17,7 +17,7 @@ import { AgcControls } from "./Agc";
 import { AnfButton, NbControls, nbChipLabel, NrControls, nrChipLabel, SnbButton } from "./Dsp";
 import { PsButton } from "./PureSignal";
 import { Slider } from "../ui/Slider";
-import { EngineDownBanner, FirewallBanner, LogDialog } from "./Diagnostics";
+import { EngineCrashBanner, EngineDownBanner, FirewallBanner, LogDialog } from "./Diagnostics";
 
 // Hoofdscherm: verbinding, VFO, band, mode, filter, TX, meters, panadapter.
 
@@ -551,6 +551,7 @@ function ConnectBar() {
       <WisdomBanner />
       {err && !(wisdomBusy && /FFTW/.test(err)) && <div className="error">{err}</div>}
       <EngineDownBanner />
+      <EngineCrashBanner />
       <FirewallBanner />
       {showLog && <LogDialog onClose={() => setShowLog(false)} />}
     </>

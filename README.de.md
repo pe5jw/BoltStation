@@ -357,6 +357,8 @@ npm test                                      # alles, ohne Engine
 VITE_ENGINE=http://127.0.0.1:4040 npm test    # auch gegen eine laufende Engine ohne Funkgerät
 VITE_RUIS=0.3 npx vitest run sigid            # Signalerkennung mit mehr Rauschen (1 = 0 dB)
 cd src-tauri && cargo test                    # der Rust-Teil (zuerst npm run build)
+# Crashtest: Engine während CW abschießen, mit nachgebildetem HL2 (Linux ohne Bildschirm: xvfb-run davor)
+cd ../.. && python scripts/test/crashtest.py <boltstation> <StationEngine> frontend/dist <datamap>
 ```
 
 Jeder Push auf `main` baut Engine + App für Windows x64 und Linux x64 über GitHub Actions. Änderungen an den Engine-Patches werden außerdem auf Starten, TCI, Webzugang (Zugangscode, Zertifikat, Opus), Datenordner und ausgehenden Netzwerkverkehr (strace) getestet.

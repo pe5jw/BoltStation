@@ -25,6 +25,7 @@ mod wsjtx;
 mod web;
 mod tray;
 mod tts;
+mod watchdog;
 
 use std::sync::Mutex;
 use tauri::{Manager, RunEvent};
@@ -179,6 +180,7 @@ pub fn run() {
                 eprintln!("BoltStation: engine niet gestart: {err}");
             }
             app.manage(EngineState(Mutex::new(eng)));
+            watchdog::start(app.handle().clone());
             app.manage(cwkey::CwKey::start(app.handle().clone()));
             app.manage(midi::Midi::start(app.handle().clone()));
             wsjtx::apply(app.handle());

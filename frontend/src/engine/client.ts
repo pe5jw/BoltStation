@@ -925,6 +925,15 @@ export interface ShellEngineInfo {
   portTakenByOther: boolean;
   consoleLog: string | null;
   consoleTail: string[];
+  /** laatste keer dat de engine tijdens het werk vanzelf stopte (watchdog.rs) */
+  crash: {
+    at: number;
+    exitCode: number | null;
+    restarted: boolean;
+    radio: string | null;
+    radioLost: boolean;
+    log: string | null;
+  } | null;
 }
 
 export const isTauri = () => "__TAURI_INTERNALS__" in window;

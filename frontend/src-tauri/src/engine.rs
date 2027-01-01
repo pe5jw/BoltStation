@@ -40,6 +40,25 @@ pub struct EngineInfo {
     pub console_log: Option<String>,
     /// laatste regels van die uitvoer
     pub console_tail: Vec<String>,
+    /// laatste keer dat de engine tijdens het werk vanzelf stopte
+    pub crash: Option<Crash>,
+}
+
+/// De engine stopte terwijl hij al draaide (zie watchdog.rs).
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Crash {
+    /// tijdstip, ms sinds 1970
+    pub at: u64,
+    pub exit_code: Option<i32>,
+    /// true: vanzelf herstart; false: te vaak gestopt, niet meer herstart
+    pub restarted: bool,
+    /// radio die weer verbonden is, of None als er geen verbonden was of het niet lukte
+    pub radio: Option<String>,
+    /// er was een radio verbonden, maar opnieuw verbinden lukte niet
+    pub radio_lost: bool,
+    /// bewaarde console-uitvoer van de gestopte engine
+    pub log: Option<String>,
 }
 
 pub struct Engine {
@@ -58,9 +77,14 @@ pub struct Engine {
     /// poort uit engine.json (of 4040)
     configured_port: u16,
     port_retry_done: bool,
+    /// heeft sinds de start antwoord gegeven; daarna is stoppen een crash
+    pub ready: bool,
+    pub crash: Option<Crash>,
 }
 
 const DEFAULT_PORT: u16 = 4040;
+const CRASH_LOG: &str = "engine-gestopt-";
+const KEEP_CRASH_LOGS: usize = 5;
 
 /// Alle data van BoltStation (app én engine) staat in <installatiemap>/data:
 /// naast de map met BoltStation(.exe). Niets in het gebruikersprofiel.
@@ -116,6 +140,8 @@ impl Engine {
             port: cfg.as_ref().and_then(|c| c.port).unwrap_or(DEFAULT_PORT),
             configured_port: cfg.as_ref().and_then(|c| c.port).unwrap_or(DEFAULT_PORT),
             port_retry_done: false,
+            ready: false,
+            crash: None,
             bind: cfg.as_ref().and_then(|c| c.bind.clone()).unwrap_or_else(|| "loopback".into()),
             native_audio: cfg.as_ref().and_then(|c| c.native_audio_output).unwrap_or(true),
             external_url: std::env::var("BOLTSTATION_ENGINE_URL").ok().filter(|s| !s.is_empty()),
@@ -198,6 +224,7 @@ impl Engine {
         self.last_error = None;
         self.exit_code = None;
         self.port_taken_by_other = false;
+        self.ready = false;
         if self.external_url.is_some() {
             return Ok(()); // externe engine gebruiken
         }
@@ -238,6 +265,10 @@ impl Engine {
         }
         // Engine-data (instellingen, logboek, logs) in dezelfde data-map.
         cmd.env("BOLTSTATION_DATA_DIR", data_dir());
+        // Alleen voor de crashtest in CI: niet eerst minutenlang FFT-plannen berekenen.
+        if std::env::var("BOLTSTATION_CRASHTEST").is_ok_and(|v| v == "1") {
+            cmd.env("ZEUS_WISDOM_SKIP", "1");
+        }
         if let Some(w) = &self.webroot {
             cmd.arg("--webroot").arg(w);
         }
@@ -345,6 +376,44 @@ impl Engine {
         }
     }
 
+    /// Exit-code als de engine vanzelf gestopt is terwijl hij al draaide.
+    pub fn crashed(&mut self) -> Option<i32> {
+        if !self.ready {
+            return None; // nog aan het starten: engine_ready regelt de bekende oorzaken
+        }
+        match self.child.as_mut()?.try_wait() {
+            Ok(Some(status)) => Some(status.code().unwrap_or(-1)),
+            _ => None,
+        }
+    }
+
+    pub fn managed(&self) -> bool {
+        self.child.is_some()
+    }
+
+    /// Kan de engine zijn poort weer openen? Alleen dan blijven de vensters en Not1MM hem vinden.
+    pub fn port_free(&self) -> bool {
+        !self.port_in_use() && can_bind(self.port)
+    }
+
+    /// Console-uitvoer van een gestopte engine bewaren; een nieuwe start overschrijft hem.
+    pub fn keep_console_log(&self, at: u64) -> Option<PathBuf> {
+        let dir = self.console_log.parent()?;
+        let to = dir.join(format!("{CRASH_LOG}{at}.log"));
+        std::fs::copy(&self.console_log, &to).ok()?;
+        let mut old: Vec<PathBuf> = std::fs::read_dir(dir)
+            .ok()?
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(CRASH_LOG)))
+            .collect();
+        old.sort();
+        for p in old.iter().rev().skip(KEEP_CRASH_LOGS) {
+            let _ = std::fs::remove_file(p);
+        }
+        Some(to)
+    }
+
     pub fn info(&mut self) -> EngineInfo {
         let running = match self.child.as_mut() {
             Some(c) => match c.try_wait() {
@@ -376,6 +445,7 @@ impl Engine {
             port_taken_by_other: self.port_taken_by_other,
             console_log: self.child.as_ref().map(|_| self.console_log.display().to_string()),
             console_tail,
+            crash: self.crash.clone(),
         }
     }
 }
@@ -452,6 +522,22 @@ pub fn http_status(port: u16, path: &str) -> Option<u16> {
     let n = s.read(&mut head).ok()?;
     let line = std::str::from_utf8(&head[..n]).ok()?;
     line.split_whitespace().nth(1)?.parse().ok()
+}
+
+/// GET van een JSON-antwoord. HTTP/1.0: dan komt het antwoord in één stuk, zonder chunks.
+pub fn http_get_json(port: u16, path: &str) -> Option<serde_json::Value> {
+    use std::io::{Read, Write};
+    let addr: SocketAddr = ([127, 0, 0, 1], port).into();
+    let mut s = TcpStream::connect_timeout(&addr, Duration::from_millis(500)).ok()?;
+    s.set_read_timeout(Some(Duration::from_secs(3))).ok()?;
+    write!(s, "GET {path} HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\n\r\n").ok()?;
+    let mut all = Vec::new();
+    s.take(4 << 20).read_to_end(&mut all).ok()?;
+    let body = all.windows(4).position(|w| w == b"\r\n\r\n")? + 4;
+    if !all.starts_with(b"HTTP/1.1 200") && !all.starts_with(b"HTTP/1.0 200") {
+        return None;
+    }
+    serde_json::from_slice(&all[body..]).ok()
 }
 
 /// Minimale HTTP POST (JSON) naar 127.0.0.1, zonder browser; geeft de statuscode.
