@@ -76,6 +76,7 @@ if ($BoltCluster -or $ContestOnly) { $Do += "boltcluster" }
 if ($BoltSimBridge) { $Do += "BoltSimBridge" }
 if ($BoltTRXsim) { $Do += "BoltTRXsim" }
 if ($Voice) { $Do += "boltvoice" }
+$Alles = -not $Do -and -not $NoContest
 if (-not $Do) {
     $Do = @("BoltStation")
     if (-not $NoContest) { $Do += "not1mm-plus", "renfield-plus", "boltcluster" }
@@ -109,6 +110,15 @@ if (-not $DoBolt) {
 } else {
     $BuildEngine = -not $EngineCurrent
 }
+
+# Niet twee installaties tegelijk (met de hand en via auto-bijwerken.ps1): ze gebruiken dezelfde bouwmappen
+New-Item -ItemType Directory -Force -Path (Join-Path $Dir "build") | Out-Null
+trap { if ($Lock) { $Lock.Dispose() }; break }
+$Lock = $null
+try { $Lock = [IO.File]::Open((Join-Path $Dir "build\.bezig"), "OpenOrCreate", "ReadWrite", "None") }
+catch { throw "Er loopt al een installatie in $Dir. Wacht tot die klaar is." }
+# Voor auto-bijwerken.ps1: welke versie er staat, alleen na een volledige installatie
+$Commit = if ($Alles -and (Get-Command git -ErrorAction SilentlyContinue)) { & git -C $RepoDir rev-parse HEAD }
 
 Write-Host "=== BoltStation installatie ===" -ForegroundColor Cyan
 Write-Host "map: $Dir   poort: $Port   engine: $EngineRef"
@@ -601,6 +611,9 @@ if (-not $EngineOnly) {
         Write-Warning "Snelkoppelingen niet gemaakt: $($_.Exception.Message)"
     }
 }
+
+if ($Commit) { Set-Content -Encoding ASCII (Join-Path $Dir "build\.geinstalleerd") $Commit }
+$Lock.Dispose()
 
 Write-Host "`nKlaar.$(if ($DoBolt) { " Starten: $Dir\start.bat of via het Startmenu." })" -ForegroundColor Green
 foreach ($app in $Do | Where-Object { $_ -ne "BoltStation" }) {

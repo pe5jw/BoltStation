@@ -142,6 +142,10 @@ nur die BoltStation-App wird immer gebaut. Mit einer Option machst du **nur dies
 BoltVoice ist so groß (5 GB und mehr), dass du es beim ersten Mal selbst mit `-Voice` wählst. Danach wird es unter Windows mit aktualisiert.
 Deine `data`-Ordner bleiben erhalten. Die übrigen Optionen stehen oben im Skript.
 
+**Automatisch aktualisieren (Windows):** `.\scripts\auto-bijwerken.ps1 -Aan` hält deinen Klon und die Installation auf dem Stand von GitHub.
+Alle 5 Minuten sucht es nach einem Merge, Release oder Testrelease. Es installiert erst, wenn alle Programme geschlossen sind, und lässt eigene Dateien stehen.
+`-AlleenCode` holt nur den Code, `-Status` zeigt, was passiert ist, `-Uit` schaltet es aus.
+
 Ohne `--port`/`-Port` wird es 4040. Du kannst den Port später jederzeit in `config/engine.json` ändern.
 
 Danach startest du mit `start.sh` / `start.bat` oder über das Menü. BoltStation startet die Engine selbst und beendet sie beim Schließen wieder, auch wenn die App abstürzt.
