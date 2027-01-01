@@ -13,6 +13,9 @@ from collections import Counter
 
 WIDTH = 75  # langste kopregel volgens de standaard
 COLUMN = 80  # daarachter staat het zendernummer
+# Not1MM logt het ontvangene hier in NR, maar deze plug-ins van Renfield schrijven Exchange1 in de
+# Cabrillo: het log had dan een lege ontvangen uitwisseling.
+RECEIVED_IN_NR = ("ari_40_80", "cq_160_cw", "cq_160_ssb", "stew_perry_topband")
 CQ_WW = ("cq_ww_cw", "cq_ww_ssb", "cq_ww_rtty")
 
 
@@ -85,6 +88,24 @@ def pacc_line(contact: dict, transmitter: int | None) -> str:
     return line.rstrip() if transmitter is None else f"{line} {transmitter}"
 
 
+def _received_from_nr(module) -> None:
+    """Laat de plug-in voor Exchange1 het veld NR lezen als Exchange1 leeg is."""
+    original = module.cabrillo
+
+    def cabrillo(app, file_encoding):
+        log = [
+            contact if contact.get("Exchange1") else {**contact, "Exchange1": contact.get("NR") or ""}
+            for contact in app.database.fetch_all_contacts_asc()
+        ]
+        app.database.fetch_all_contacts_asc = lambda: log
+        try:
+            original(app, file_encoding)
+        finally:
+            del app.database.fetch_all_contacts_asc  # weer de gewone methode
+
+    module.cabrillo = cabrillo
+
+
 def improve(module, contest: str = ""):
     """Zet deze laag in een plug-in (één keer)."""
     write = getattr(module, "output_cabrillo_line", None)
@@ -114,6 +135,8 @@ def improve(module, contest: str = ""):
 
     output_cabrillo_line.improved = True
     module.output_cabrillo_line = output_cabrillo_line
+    if contest in RECEIVED_IN_NR:
+        _received_from_nr(module)
     if pacc or cq_ww:
         original = module.cabrillo
 
