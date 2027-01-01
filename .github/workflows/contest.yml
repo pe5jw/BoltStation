@@ -91,6 +91,9 @@ jobs:
           cp docs/handleiding/contest.md "dist/$PKG/HANDLEIDING.md"
           cp docs/handleiding/contest.en.md "dist/$PKG/MANUAL.en.md"
           cp docs/handleiding/contest.de.md "dist/$PKG/HANDBUCH.de.md"
+          cp docs/handleiding/opties.md "dist/$PKG/OPTIES.md"
+          cp docs/handleiding/opties.en.md "dist/$PKG/OPTIONS.en.md"
+          cp docs/handleiding/opties.de.md "dist/$PKG/OPTIONEN.de.md"
           if [ "$APP" = renfield ]; then cp contest/renfield/N1MM-KOPPELEN*.md "dist/$PKG/"; fi
           # snelkoppelingen ook zonder BoltStation-pakket
           if [ "$RUNNER_OS" = Windows ]; then cp scripts/snelkoppelingen.ps1 scripts/snelkoppelingen.cmd "dist/$PKG/"
@@ -188,7 +191,7 @@ jobs:
           cp scripts/ci/third-party.py "bron/$name/scripts/ci/"
           cp -r scripts/linux scripts/snelkoppelingen.ps1 scripts/snelkoppelingen.cmd "bron/$name/scripts/"
           cp .github/workflows/contest.yml "bron/$name/.github/workflows/"
-          cp docs/handleiding/contest*.md "bron/$name/docs/handleiding/"
+          cp docs/handleiding/contest*.md docs/handleiding/opties*.md "bron/$name/docs/handleiding/"
           cp "dist/$PKG/BRON.txt" "bron/$name/"
           if [ "$APP" = not1mm ]; then
             # PyQt6 is ook GPL v3: de broncode van precies de meegeleverde versie

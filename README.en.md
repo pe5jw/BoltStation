@@ -37,6 +37,7 @@ The interface is available in English, German and Dutch (**Settings → Appearan
 - [BoltCluster](contest/boltcluster/LEES-MIJ.en.md): filtering DX spots
 - [BoltSimBridge](boltsimbridge/LEES-MIJ.en.md): using a radio other than the HL2, through Hamlib and the sound card (first version)
 - [BoltTRXsim](boltsimbridge/BoltTRXsim.en.md): simulates an FT-897, FT-950 or IC-7300 to test BoltSimBridge
+- [Command-line options](docs/handleiding/opties.en.md): for all programs and installation scripts
 - [All manuals](docs/handleiding/README.en.md)
 
 ## Screens
