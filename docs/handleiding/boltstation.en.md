@@ -182,6 +182,7 @@ When you close the TRX window, BoltStation can keep running in the system tray, 
 | CW decoder or RTTY shows nothing | Is the radio in the right mode? The decoder offers a button to set it correctly |
 | A link says *port in use* | Another program uses that port: choose a different one |
 | Slow computer, stuttering display | *Appearance → Saving*, NNR on *Standard* |
+| The engine suddenly stops | BoltStation restarts it by itself and reconnects the radio (at most three times in ten minutes). Nothing is ever transmitted again. The log from before the failure is in `data/logs/engine-gestopt-….log` |
 
 The engine's log file is `data/logs/engine-console.log`. Report a problem with that file on
 [GitHub](https://github.com/pe5jw/BoltStation/issues); check first that it contains nothing you do not want to share.

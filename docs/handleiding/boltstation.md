@@ -182,6 +182,7 @@ Sluit je het TRX-venster, dan kan BoltStation in het systeemvak doorlopen, zodat
 | CW-decoder of RTTY toont niets | Staat de radio in de juiste mode? De decoder biedt een knop om hem goed te zetten |
 | Koppeling zegt *poort bezet* | Een ander programma gebruikt die poort: kies een andere |
 | Trage computer, haperend beeld | *Weergave → Zuinig*, NNR op *Standard* |
+| De engine stopt ineens | BoltStation herstart hem vanzelf en verbindt de radio weer (hooguit drie keer per tien minuten). Er wordt nooit iets opnieuw uitgezonden. Het log van vóór de storing staat in `data/logs/engine-gestopt-….log` |
 
 Het logbestand van de engine is `data/logs/engine-console.log`. Meld een probleem met dat bestand erbij op
 [GitHub](https://github.com/pe5jw/BoltStation/issues); kijk vooraf of er niets in staat wat je niet wilt delen.

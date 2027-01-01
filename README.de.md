@@ -349,11 +349,16 @@ oder `BOLTSTATION_ENGINE_URL=http://127.0.0.1:<Port>`, um eine schon laufende En
 In einem normalen Browser geht es auch: `npm run dev` und `http://127.0.0.1:5173/?engine=http://127.0.0.1:<Port>` öffnen.
 `<Port>` ist der Port deiner Engine (`config/engine.json`, Standard 4040).
 
-Signalerkennung mit künstlichen Signalen testen (28 Arten, Rauschen einstellbar; 1 = 0 dB über das ganze Audioband):
+Tests des Frontends (Frames der Engine, Decoder, MOX, Signalerkennung) und der App:
 
 ```bash
 cd frontend
-npx tsx scripts/sigid-test.mts 0.3
+npm test                                      # alles, ohne Engine
+VITE_ENGINE=http://127.0.0.1:4040 npm test    # auch gegen eine laufende Engine ohne Funkgerät
+VITE_RUIS=0.3 npx vitest run sigid            # Signalerkennung mit mehr Rauschen (1 = 0 dB)
+cd src-tauri && cargo test                    # der Rust-Teil (zuerst npm run build)
+# Crashtest: Engine während CW abschießen, mit nachgebildetem HL2 (Linux ohne Bildschirm: xvfb-run davor)
+cd ../.. && python scripts/test/crashtest.py <boltstation> <StationEngine> frontend/dist <datamap>
 ```
 
 Jeder Push auf `main` baut Engine + App für Windows x64 und Linux x64 über GitHub Actions. Änderungen an den Engine-Patches werden außerdem auf Starten, TCI, Webzugang (Zugangscode, Zertifikat, Opus), Datenordner und ausgehenden Netzwerkverkehr (strace) getestet.

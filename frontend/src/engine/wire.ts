@@ -113,6 +113,7 @@ export function parseFrame(buf: ArrayBuffer): Frame {
   const type = dv.getUint8(0);
   switch (type) {
     case MsgType.DisplayFrame: {
+      if (buf.byteLength < HEADER + 16) break;
       const payloadLen = dv.getUint16(2, true);
       const seq = dv.getUint32(4, true);
       const b = HEADER;

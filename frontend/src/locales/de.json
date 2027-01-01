@@ -1317,5 +1317,12 @@
  "wacht op zenden": "wartet auf Senden",
  "wachttijd na PTT": "Wartezeit nach PTT",
  "webscherm (poort 8076)": "Weboberfläche (Port 8076)",
- "één keer": "einmal"
+ "één keer": "einmal",
+ "De engine stopte meer dan drie keer binnen tien minuten en wordt niet meer vanzelf herstart.": "Die Engine ist mehr als dreimal innerhalb von zehn Minuten ausgefallen und wird nicht mehr automatisch neu gestartet.",
+ "De engine stopte om {0} en is vanzelf herstart.": "Die Engine ist um {0} ausgefallen und wurde automatisch neu gestartet.",
+ "De radio is weer verbonden.": "Das Funkgerät ist wieder verbunden.",
+ "De radio is niet meer verbonden; klik op Verbind.": "Das Funkgerät ist nicht mehr verbunden; klicke auf Verbinden.",
+ "Er wordt niets opnieuw uitgezonden.": "Es wird nichts erneut gesendet.",
+ "Logbestand: {0}": "Logdatei: {0}",
+ "Sluiten": "Schließen"
 }

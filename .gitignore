@@ -9,3 +9,7 @@ __pycache__/
 
 # golden files van de Renfield-plus-tests
 !contest/renfield/plus/tests/golden/*.log
+
+# frames van de engine voor de tests
+frontend/tests/maak-frames/bin/
+frontend/tests/maak-frames/obj/

@@ -240,6 +240,8 @@ RULES: dict[str, Rule] = {
         template="sac_cw", title="ARI International DX", mode="BOTH",
     ),
     "arrl_10m": Rule(mults=_ARRL_10M),
+    # De autocode van de provincie. Not1MM logt hem in NR, de plug-in van Renfield telt Exchange1.
+    "ari_40_80": Rule(mults=(Mult(f"nullif({_NR}, '')", "band+mode"),)),
     "arrl_160m": Rule(mults=(
         Mult(_when("typeof(Exchange1) = 'text'", "nullif(upper(trim(Exchange1)), '')"), "contest"),
         Mult(_arrl_160_country, "contest"),
@@ -363,7 +365,6 @@ _GRIDS_PER_BAND = (Mult(_when("typeof(NR) = 'text'", "NR")),)
 # Contests waarvan de plug-in zelf goed telt. Alleen de analyse gebruikt deze regels, om te weten
 # welk QSO de multiplier gaf; test_analysis.py bewaakt dat het totaal gelijk is aan de score.
 PLUGIN_MULTS: dict[str, tuple[Mult, ...]] = {
-    "ari_40_80": (Mult("Exchange1", "band+mode"),),
     "arrl_ss_cw": _SECTIONS,
     "arrl_ss_phone": _SECTIONS,
     "arrl_vhf_jan": _GRIDS_PER_BAND,

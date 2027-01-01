@@ -1,0 +1,59 @@
+diff --git a/Station.Engine.Hosting/DspPipelineService.cs b/Station.Engine.Hosting/DspPipelineService.cs
+--- a/Station.Engine.Hosting/DspPipelineService.cs
++++ b/Station.Engine.Hosting/DspPipelineService.cs
+@@ -4013,6 +4013,14 @@
+         return (float)(0.5 - 0.5 * Math.Cos(Math.PI * phase));
+     }
+ 
++    // BoltStation: a P1 connect made before ExecuteAsync has subscribed to
++    // RadioService.Connected would leave the radio connected without RX.
++    private readonly TaskCompletionSource _acceptsConnections =
++        new(TaskCreationOptions.RunContinuationsAsynchronously);
++
++    /// <summary>Completes once this pipeline hears about new radio connections.</summary>
++    public Task AcceptsConnections => _acceptsConnections.Task;
++
+     protected override async Task ExecuteAsync(CancellationToken ct)
+     {
+         await Task.Yield();
+@@ -4037,6 +4045,7 @@
+         // push to the P2 client directly (ActiveClient is P1-only), so we
+         // listen for changes here and forward them to the live P2 client.
+         _radio.FrequencyCorrectionFactorChanged += OnFrequencyCorrectionFactorChanged;
++        _acceptsConnections.TrySetResult();
+         using var timer = new PeriodicTimer(TickPeriod);
+         using var widebandAnalyzerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+         var widebandAnalyzerTask = RunWidebandDisplayAnalyzerAsync(widebandAnalyzerCts.Token);
+diff --git a/Station.Engine.Hosting/RadioConnectionEndpoints.cs b/Station.Engine.Hosting/RadioConnectionEndpoints.cs
+--- a/Station.Engine.Hosting/RadioConnectionEndpoints.cs
++++ b/Station.Engine.Hosting/RadioConnectionEndpoints.cs
+@@ -202,6 +202,7 @@
+             ConnectRequest req,
+             RadioService radio,
+             WdspWisdomInitializer wisdom,
++            DspPipelineService pipeline,
+             IRadioDiscovery p1Discovery,
+             HttpContext ctx) =>
+         {
+@@ -228,6 +229,21 @@
+             if (req.Atten is int a && !TryValidateAttenDb(a, out var attenErr))
+                 return Results.BadRequest(new { error = attenErr });
+ 
++            // BoltStation: the HTTP port answers a few seconds before the DSP
++            // pipeline listens for connections. Connecting in between gave a
++            // connected radio without RX, so hold the request until it does.
++            try
++            {
++                await pipeline.AcceptsConnections
++                    .WaitAsync(TimeSpan.FromSeconds(60), ctx.RequestAborted).ConfigureAwait(false);
++            }
++            catch (TimeoutException)
++            {
++                return Results.Json(
++                    new { error = "DSP is still starting — try again in a moment." },
++                    statusCode: StatusCodes.Status503ServiceUnavailable);
++            }
++
+             if (req.PreampOn is bool preamp) radio.SetPreamp(preamp);
+             if (req.Atten is int atten) radio.SetAttenuator(new HpsdrAtten(atten));
+ 

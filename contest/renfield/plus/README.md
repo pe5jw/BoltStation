@@ -190,6 +190,7 @@ ruff check contest/renfield/plus
 | `test_app.py` | Ontvanger-thread, batches, ACK na commit, vertraagd verversen, score op de achtergrond |
 | `test_plugins.py` | Elke contest-plug-in rekent met onze database precies zoals met het origineel; vaste scores voor CWT, CQ WW CW en ARRL Field Day |
 | `test_cabrillo.py` | Cabrillo van die drie contests gelijk aan het origineel en aan `tests/golden/*.log` |
+| `test_cabrillo_golden.py` | het log dat je instuurt (`tests/golden/plus_*.log`) voor PACC (PA en buitenland), CQ WW, WPX, CQ 160, ARRL DX, IARU HF, velddag, SAC, WAG, SPDX, ARI 40/80 en Stew Perry: score nagerekend uit het reglement, elk QSO met de ontvangen uitwisseling. Opnieuw maken: `UPDATE_GOLDEN=1 pytest tests/test_cabrillo_golden.py` |
 | `test_analysis.py` | Analysepagina: cijfers per groep, pauzes, filters, multipliers gelijk aan de score per contest |
 | `test_n1mm.py` | N1MM-koppeling: pakketten omzetten, ontdubbelen, wijzigen en wissen |
 | `test_resume_network.py` | Contest terug na een herstart, waarschuwing voor oude QSO's, proef-QSO's, starten zonder netwerk |

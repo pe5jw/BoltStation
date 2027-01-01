@@ -182,6 +182,7 @@ Schließt du das TRX-Fenster, kann BoltStation im Infobereich weiterlaufen, soda
 | CW-Decoder oder RTTY zeigt nichts | Steht das Funkgerät in der richtigen Betriebsart? Der Decoder bietet einen Knopf, um sie richtig einzustellen |
 | Verbindung meldet *Port belegt* | Ein anderes Programm benutzt diesen Port: wähle einen anderen |
 | Langsamer Computer, ruckelndes Bild | *Darstellung → Sparsam*, NNR auf *Standard* |
+| Die Engine fällt plötzlich aus | BoltStation startet sie selbst neu und verbindet das Funkgerät wieder (höchstens dreimal in zehn Minuten). Es wird nie etwas erneut gesendet. Das Log von vor der Störung steht in `data/logs/engine-gestopt-….log` |
 
 Die Logdatei der Engine ist `data/logs/engine-console.log`. Melde ein Problem mit dieser Datei auf
 [GitHub](https://github.com/pe5jw/BoltStation/issues); schau vorher nach, ob nichts darin steht, was du nicht teilen willst.

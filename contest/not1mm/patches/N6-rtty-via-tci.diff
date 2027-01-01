@@ -108,3 +108,28 @@ index 632939e..066813d 100644
      def set_cw_speed(self, speed):
          logger.debug("Setting CW speed %d", speed)
          if self.cat:
+diff --git a/test/cat_tci_tests.py b/test/cat_tci_tests.py
+index a52f9e0..9920a64 100644
+--- a/test/cat_tci_tests.py
++++ b/test/cat_tci_tests.py
+@@ -121,12 +121,19 @@ def test_set_vfo_sends_tci_command(cat):
+ 
+ 
+ def test_set_mode_translates_to_tci_naming(cat):
+-    go_online(cat)
++    go_online(cat, modes=["CW", "RTTY"])
+     cat.set_mode("CW")
+     cat.set_mode("RTTY")
+     assert cat.client.sent == ["modulation:0,cw;", "modulation:0,rtty;"]
+ 
+ 
++def test_rtty_is_digl_on_a_radio_without_an_rtty_mode(cat):
++    """BoltStation N6."""
++    go_online(cat, modes=["CWU", "CWL", "DIGI-L", "DIGI-U"])
++    cat.set_mode("RTTY")
++    assert cat.client.sent == ["modulation:0,digl;"]
++
++
+ def test_ptt_on_and_off(cat):
+     go_online(cat)
+     cat.ptt_on()
