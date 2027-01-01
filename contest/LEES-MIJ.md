@@ -113,6 +113,7 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N23 | Verbinden met Renfield-plus via een VPN. Staat bij *Multicast Group* een gewoon IP-adres (of een computernaam) in plaats van 239.1.1.1, dan belt Not1MM via TCP in bij die pc. Valt de verbinding weg, dan logt Not1MM door, belt vanzelf opnieuw in en stuurt meteen wat nog niet bevestigd was. *Interface IP* werkt nu ook echt: multicast gaat via die netwerkkaart. |
 | N24 | Storingen en correcties bij multi-op. QSO's die Renfield niet heeft bevestigd gaan vanzelf mee zodra Renfield er weer is, ook als Not1MM intussen opnieuw gestart is; dat geldt voor de laatste vier dagen, voor een ouder log blijft *Misc → Debug → Mark Contacts Dirty*. Zonder volgnummer van Renfield logt Not1MM niet meer met een leeg nummer: na 3 seconden vraagt het om zelf een nummer in te vullen, en dat nummer gaat ook de lucht in. Wijzig je een roepnaam in het log, dan worden land, continent, WPX-prefix, zone en punten opnieuw bepaald, behalve wat je zelf aanpast of ontvangen hebt; Renfield krijgt het ook. Het wolkje wordt nu altijd rood als Renfield weg is, niet alleen tijdens auto-CQ. |
 | N25 | ADIF importeren loopt in 26.12.26 aan het eind vast, omdat het venster geen apart veld voor multipliers meer heeft. Deze patch toont de score op de nieuwe manier. |
+| N26 | De licentie staat in `pyproject.toml` in de nieuwe schrijfwijze. De oude wordt na 18 februari 2027 niet meer ondersteund door setuptools, en dan zou het bouwen kunnen mislukken. |
 
 ## Renfield (multi-op)
 

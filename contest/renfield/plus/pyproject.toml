@@ -4,7 +4,7 @@ version = "0.11.0"
 description = "Veiliger, sneller renfield met live contest-monitoring, als laag bovenop het originele renfield."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "GPL-3.0-or-later" }
+license = "GPL-3.0-or-later"
 authors = [{ name = "PE5JW" }]
 dependencies = [
     "renfield>=26.10.4,<27",
@@ -18,7 +18,7 @@ dev = ["pytest>=8"]
 renfield-plus = "renfield_plus.__main__:run"
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

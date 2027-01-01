@@ -113,6 +113,7 @@ What was changed in Not1MM (the `.diff` files are in the folder):
 | N23 | Connecting to Renfield-plus through a VPN. If *Multicast Group* contains an ordinary IP address (or a computer name) instead of 239.1.1.1, Not1MM dials in to that PC over TCP. If the connection drops, Not1MM keeps logging, dials in again by itself and immediately sends what was not confirmed yet. *Interface IP* now really works too: multicast goes through that network card. |
 | N24 | Outages and corrections in multi-op. QSOs that Renfield has not confirmed are sent automatically as soon as Renfield is back, even if Not1MM was started again in the meantime; this covers the last four days, for an older log there is still *Misc → Debug → Mark Contacts Dirty*. Without a serial number from Renfield, Not1MM no longer logs an empty number: after 3 seconds it asks you to fill in a number yourself, and that number goes on the air too. If you change a callsign in the log, the country, continent, WPX prefix, zone and points are worked out again, except what you change yourself or received; Renfield gets it too. The cloud now always turns red when Renfield is gone, not only during auto CQ. |
 | N25 | Importing ADIF fails at the very end in 26.12.26, because the window no longer has a separate field for multipliers. This patch shows the score the new way. |
+| N26 | The licence in `pyproject.toml` uses the new notation. Setuptools stops supporting the old one after 18 February 2027, and building could then fail. |
 
 ## Renfield (multi-op)
 

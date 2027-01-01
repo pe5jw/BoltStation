@@ -1,0 +1,9 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index 70a6990..5d7a536 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -8,3 +8,3 @@ version = "26.12.26"
+ description = "NOT1MM Logger"
+-license = { text = "GPL-3.0-or-later" }
++license = "GPL-3.0-or-later"
+ readme = "README.md"
