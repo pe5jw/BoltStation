@@ -3,7 +3,7 @@ name = "boltvoice"
 dynamic = ["version"]
 description = "Lokale Chatterbox-spraak (Engels, eigen stem) voor de DVK-macro's van BoltStation en de letters van Not1MM."
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "PE5JW" }]
 # chatterbox-tts staat in requirements.txt: de app start ook zonder (alleen dan geen spraak maken)
 dependencies = ["numpy"]
@@ -15,7 +15,7 @@ dev = ["pytest>=8"]
 boltvoice = "boltvoice.__main__:main"
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
