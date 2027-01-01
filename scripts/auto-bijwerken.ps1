@@ -130,7 +130,7 @@ function Installeren {
     $vorige = if (Test-Path $stempel) { (Get-Content $stempel -Raw).Trim() } else { "" }
     if ($vorige -eq $head) { return }
     if ($vorige) {
-        [void](Git diff --quiet $vorige $head -- frontend engine-patches engine.lock contest boltsimbridge scripts ":(exclude)*.md")
+        [void](Git diff --quiet $vorige $head "--" frontend engine-patches engine.lock contest boltsimbridge scripts ":(exclude)*.md")
         if ($GitOk) { return }      # alleen documentatie en dergelijke
     }
     if ($Stand.mislukt -eq $head -and -not $Nu -and ((Get-Date) - [datetime]$Stand.misluktOp).TotalHours -lt 6) { return }

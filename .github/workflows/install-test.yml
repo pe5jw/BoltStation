@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [scripts/install.ps1, scripts/install.sh, scripts/snelkoppelingen.ps1, scripts/linux/snelkoppelingen.sh, scripts/firewall-renfield.ps1, scripts/firewall-suite.ps1, .github/workflows/install-test.yml]
+    paths: [scripts/install.ps1, scripts/auto-bijwerken.ps1, scripts/install.sh, scripts/snelkoppelingen.ps1, scripts/linux/snelkoppelingen.sh, scripts/firewall-renfield.ps1, scripts/firewall-suite.ps1, .github/workflows/install-test.yml]
 
 permissions:
   contents: read
@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0      # auto-bijwerken.ps1 heeft de geschiedenis nodig
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -44,11 +46,32 @@ jobs:
             if (-not (Test-Path (Join-Path $d $f))) { throw "ontbreekt: $f" }
             Write-Host "ok: $f"
           }
+          if ((Get-Content "$d\build\.geinstalleerd") -ne (git rev-parse HEAD)) { throw "install.ps1 onthoudt de versie niet" }
           if (Test-Path "$d\boltvoice") { throw "BoltVoice hoort er niet ongevraagd te zijn" }
           foreach ($a in "boltcluster", "BoltSimBridge") {
             New-Item -ItemType Directory -Force "$d\$a\data" | Out-Null
             Set-Content "$d\$a\data\blijft.txt" "x"
           }
+      - name: Automatisch bijwerken (aan, een ronde als taak, uit)
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\bs"; $r = "$env:RUNNER_TEMP\kopie"
+          $ErrorActionPreference = "Continue"
+          git clone -q https://github.com/pe5jw/BoltStation $r
+          git -C $r reset -q --hard HEAD~1     # loopt een samenvoeging achter
+          $ErrorActionPreference = "Stop"
+          Set-Content "$r\eigen.txt" "blijft"
+          .\scripts\auto-bijwerken.ps1 -Aan -AlleenCode -Repo $r -Dir $d
+          $log = "$env:LOCALAPPDATA\BoltStation\bijwerken\bijwerken.log"
+          Start-ScheduledTask "BoltStation bijwerken"
+          for ($i = 0; $i -lt 30 -and -not (Test-Path $log); $i++) { Start-Sleep 2 }
+          # zonder aangemelde gebruiker start Windows de taak niet; dan de ronde rechtstreeks
+          if (-not (Test-Path $log)) { Write-Host "taak startte niet"; .\scripts\auto-bijwerken.ps1 -Nu -AlleenCode -Repo $r -Dir $d }
+          .\scripts\auto-bijwerken.ps1 -Status
+          if ((git -C $r rev-parse HEAD) -ne (git -C $r rev-parse origin/main)) { throw "kopie is niet bijgewerkt" }
+          if (-not (Test-Path "$r\eigen.txt")) { throw "eigen bestand is weg" }
+          .\scripts\auto-bijwerken.ps1 -Uit
+          if (Get-ScheduledTask "BoltStation bijwerken" -ErrorAction SilentlyContinue) { throw "taak staat er nog" }
       - name: Tweede run slaat over wat niet veranderd is
         shell: powershell
         run: |
