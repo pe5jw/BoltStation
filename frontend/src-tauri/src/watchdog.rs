@@ -159,8 +159,8 @@ fn reconnect(state: &EngineState, port: u16, radio: &Radio) -> bool {
     false
 }
 
-/// De engine antwoordt al voordat zijn DSP klaar is. Wie dan verbindt, krijgt "Connected" maar geen
-/// ontvangst: de DSP hoort pas daarna van een nieuwe verbinding.
+/// De engine antwoordt al voordat zijn DSP klaar is. Verbinden wacht daar dan op (engine-patch 17),
+/// langer dan `http_post_json` geduld heeft; vraag het dus pas als hij klaar is.
 fn dsp_ready(port: u16) -> bool {
     http_get_json(port, "/api/station/dsp-diagnostics")
         .is_some_and(|d| d["engine"].as_str().is_some_and(|e| e != "None"))

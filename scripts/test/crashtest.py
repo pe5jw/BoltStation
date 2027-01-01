@@ -24,11 +24,11 @@ RADIO = "http://127.0.0.1:4062/"
 TEXT = "TEST DE PE5JW " * 6
 
 
-def call(url: str, body: dict | None = None):
+def call(url: str, body: dict | None = None, seconds: float = 5):
     data = None if body is None else json.dumps(body).encode()
     request = urllib.request.Request(url, data, {"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(request, timeout=5) as answer:
+        with urllib.request.urlopen(request, timeout=seconds) as answer:
             return json.loads(answer.read() or b"null")
     except (OSError, ValueError):
         return None
@@ -84,9 +84,9 @@ def connected() -> bool:
 def connect() -> bool:
     if connected():
         return True
-    if dsp().get("engine", "None") == "None":  # te vroeg: dan komt er geen ontvangst
-        return False
-    call(f"{ENGINE}/api/connect", {"endpoint": "127.0.0.1:1024", "sampleRate": 48000, "boardId": 6, "force": False})
+    # Meteen na de start: de engine moet zelf wachten tot hij kan ontvangen (patch 17).
+    call(f"{ENGINE}/api/connect",
+         {"endpoint": "127.0.0.1:1024", "sampleRate": 48000, "boardId": 6, "force": False}, 70)
     time.sleep(1)
     return connected()
 
@@ -109,7 +109,7 @@ def main() -> None:
         jobs.append(app)
         wait("engine antwoordt", lambda: call(f"{ENGINE}/api/state"), 90)
         wait("radio verbonden", connect, 120)
-        wait("ontvangst", receiving, 120)
+        wait("ontvangst, ook bij verbinden vlak na de start", receiving, 20)
         call(f"{ENGINE}/api/mode", {"mode": "CWU"})
         time.sleep(3)  # de watchdog kijkt elke twee seconden welke radio er verbonden is
 
