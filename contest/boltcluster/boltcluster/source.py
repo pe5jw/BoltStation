@@ -5,11 +5,27 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import socket
 import time
 
 log = logging.getLogger("boltcluster.source")
 
 PROMPT_RE = re.compile(r"(login|call(sign)?|enter your call|please enter)[^\n]*[:>]\s*$", re.I)
+
+# De centrale BoltCluster staat op het eigen netwerk: kort wachten, want zonder centrale zijn er geen spots.
+CENTRAL_RETRY_S = 5
+
+
+def _keepalive(writer: asyncio.StreamWriter) -> None:
+    """Merk binnen een halve minuut dat de andere pc zonder afscheid weg is (stroom, netwerkkabel)."""
+    sock = writer.get_extra_info("socket")
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        for name, value in (("TCP_KEEPIDLE", 15), ("TCP_KEEPINTVL", 5), ("TCP_KEEPCNT", 3)):
+            if hasattr(socket, name):
+                sock.setsockopt(socket.IPPROTO_TCP, getattr(socket, name), value)
+    except (OSError, AttributeError):
+        pass
 
 
 class TelnetSource:
@@ -28,6 +44,20 @@ class TelnetSource:
     @property
     def name(self) -> str:
         return self.cfg.get("name") or f"{self.cfg.get('host')}:{self.cfg.get('port')}"
+
+    @property
+    def central(self) -> bool:
+        return self.cfg.get("type") == "central"
+
+    def send(self, line: str) -> bool:
+        """Een regel naar deze bron sturen; alleen als er ingelogd is."""
+        if self.state != "verbonden" or self._writer is None:
+            return False
+        try:
+            self._writer.write((line + "\r\n").encode("ascii", "replace"))
+            return True
+        except Exception:  # noqa: BLE001
+            return False
 
     def start(self) -> None:
         if self._task is None or self._task.done():
@@ -49,7 +79,7 @@ class TelnetSource:
         while True:
             host = (self.cfg.get("host") or "").strip()
             port = int(self.cfg.get("port") or 23)
-            login = (self.cfg.get("login") or self.mycall or "").strip()
+            login = (self.cfg.get("login") or self.mycall or ("STATION" if self.central else "")).strip()
             if not host or not login:
                 self.state = "geen host of roepnaam"
                 return
@@ -57,16 +87,25 @@ class TelnetSource:
             try:
                 reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port), 15)
                 self._writer = writer
+                if self.central:
+                    _keepalive(writer)
                 self.state = "inloggen"
                 self.last_error = ""
                 await self._session(reader, writer, login)
                 self.last_error = "verbinding gesloten"
             except asyncio.CancelledError:
-                if self._writer:
-                    self._writer.close()
                 raise
             except Exception as e:  # noqa: BLE001
                 self.last_error = str(e) or e.__class__.__name__
+            finally:
+                if self._writer:
+                    self._writer.close()
+                    self._writer = None
+            # Was de verbinding goed, dan begint het wachten weer kort.
+            if self.central:
+                delay = CENTRAL_RETRY_S
+            elif self.connected_since and time.time() - self.connected_since > 60:
+                delay = 10
             self.state = f"wacht {delay} s"
             self.connected_since = None
             await asyncio.sleep(delay)

@@ -18,10 +18,14 @@ from .cty import Cty, clean_call
 from .filters import DEFAULT_FILTERS, SpotFilter
 from .server import TelnetServer
 from .source import TelnetSource
-from .spots import Spot, band_of, parse_line, tci_mode
+from .spots import Spot, band_of, parse_command, parse_line, tci_mode
 from .tci import TciLink
 
 log = logging.getLogger("boltcluster")
+
+# Blijft een station gespot worden, dan gaat de spot hooguit zo vaak (s) opnieuw naar radio en telnet.
+# Nodig: loggers en andere BoltClusters laten een spot anders verlopen terwijl hij hier blijft staan.
+REPEAT_S = 60
 
 DEFAULT_CONFIG: dict = {
     "mycall": "",
@@ -40,6 +44,9 @@ DEFAULT_CONFIG: dict = {
         {"name": "RBN FT8/FT4", "type": "rbn", "enabled": False, "host": "telnet.reversebeacon.net", "port": 7001,
          "login": "", "commands": []},
         {"name": "Skimmer (LAN)", "type": "lan", "enabled": False, "host": "", "port": 7300, "login": "",
+         "commands": []},
+        # Meer stations: de BoltCluster die de spots voor iedereen ophaalt (type "central").
+        {"name": "Centrale BoltCluster", "type": "central", "enabled": False, "host": "", "port": 7373, "login": "",
          "commands": []},
     ],
     "filters": copy.deepcopy(DEFAULT_FILTERS),
@@ -90,8 +97,10 @@ class BoltCluster:
         self.tci.on_vfo = self._on_vfo
         self._tci_task: asyncio.Task | None = None
         self.telnet = TelnetServer(self)
-        # op de radio: call → (spot, verzonden-tijd)
-        self.live: dict[str, tuple[Spot, float]] = {}
+        # op de radio: (call, band) → (spot, laatst gezien)
+        self.live: dict[tuple[str, str | None], tuple[Spot, float]] = {}
+        self.sent_at: dict[tuple[str, str | None], float] = {}  # laatst doorgegeven
+        self.shared: dict[tuple[str, float], float] = {}  # eigen spots die net naar de centrale gingen
         self.recent: deque[dict] = deque(maxlen=300)
         self.counts = {"in": 0, "ok": 0, "weg": 0}
         self.started = time.time()
@@ -163,24 +172,22 @@ class BoltCluster:
                     s.start()
         # filter of kleuren anders: wat er op de radio staat opnieuw beoordelen
         if old is not None and (old.get("filters") != self.cfg.get("filters") or old.get("colors") != self.cfg.get("colors")):
-            for call, (spot, _t) in list(self.live.items()):
-                if not self.filter.check(spot).ok:
-                    await self.tci.delete(call)
-                    del self.live[call]
+            await self._drop(k for k, (spot, _t) in list(self.live.items()) if not self.filter.check(spot).ok)
             await self.resend_all()
 
     def _on_vfo(self, khz: float | None) -> None:
         band = band_of(khz) if khz else None
         if band != self.filter.radio_band:
             self.filter.radio_band = band
-            if self.filter.f.get("radioBandOnly"):
-                asyncio.ensure_future(self._radio_band_changed())
+            asyncio.ensure_future(self._radio_band_changed())
 
     async def _radio_band_changed(self) -> None:
-        for call, (spot, _t) in list(self.live.items()):
-            if not self.filter.check(spot).ok:
-                await self.tci.delete(call)
-                del self.live[call]
+        if self.filter.f.get("radioBandOnly"):
+            await self._drop(k for k, (spot, _t) in list(self.live.items()) if not self.filter.check(spot).ok)
+        # calls die op meer banden staan: nu die van de nieuwe band tonen
+        for (call, band) in list(self.live):
+            if band == self.filter.radio_band and sum(c == call for c, _b in self.live) > 1:
+                await self._show(call)
 
     # ---- spots ----
     def _on_line(self, src: TelnetSource, line: str) -> bool:
@@ -198,6 +205,26 @@ class BoltCluster:
         if spot:
             self.queue.put_nowait(spot)
         return spot is not None
+
+    def own_spot(self, line: str, spotter: str) -> bool:
+        """Spot van een logger of een ander station ("dx CALL freq"). Gaat als elke spot door het filter en
+        bovendien naar de centrale BoltCluster, nooit naar een DX-cluster op internet."""
+        spot = parse_command(line, spotter)
+        if not spot:
+            return False
+        try:
+            self.queue.put_nowait(spot)
+        except asyncio.QueueFull:
+            return False
+        # Kijken twee BoltClusters naar elkaar, dan blijft een spot zo niet rondgaan.
+        key, now = (clean_call(spot.dx), spot.khz), time.time()
+        self.shared = {k: t for k, t in self.shared.items() if now - t < 30}
+        if key not in self.shared:
+            self.shared[key] = now
+            for s in self.sources:
+                if s.cfg.get("type") == "central":
+                    s.send(f"dx {spot.khz:.1f} {spot.dx} {spot.comment}".strip())
+        return True
 
     async def _worker(self) -> None:
         while True:
@@ -222,14 +249,16 @@ class BoltCluster:
             self.counts["weg"] += 1
             return
         self.counts["ok"] += 1
-        call = clean_call(spot.dx)
-        prev = self.live.get(call)
-        self.live[call] = (spot, time.time())
+        key, now = (clean_call(spot.dx), spot.band), time.time()
+        prev = self.live.get(key)
+        self.live[key] = (spot, now)
         # zelfde call, zelfde plek, kort geleden al gestuurd: alleen de tijd bijwerken
-        if prev and abs(prev[0].khz - spot.khz) < 0.5 and prev[0].mode == spot.mode and time.time() - prev[1] < 120:
+        if (prev and abs(prev[0].khz - spot.khz) < 0.5 and prev[0].mode == spot.mode
+                and now - self.sent_at.get(key, 0) < REPEAT_S):
             return
+        self.sent_at[key] = now
         self.telnet.broadcast(spot)
-        await self.send_spot(spot)
+        await self._show(key[0])
 
     def color(self, spot: Spot) -> int:
         cols = self.cfg.get("colors") or {}
@@ -247,24 +276,35 @@ class BoltCluster:
             parts.append(spot.comment)
         await self.tci.spot(clean_call(spot.dx), tci_mode(spot), spot.hz, self.color(spot), " ".join(parts))
 
+    async def _show(self, call: str) -> None:
+        """TCI kent per call één spot: die van de band van de radio, anders de nieuwste."""
+        mine = [(spot.band == self.filter.radio_band, t, spot) for (c, _b), (spot, t) in self.live.items() if c == call]
+        if mine:
+            await self.send_spot(max(mine, key=lambda x: x[:2])[2])
+
+    async def _drop(self, keys) -> None:
+        for key in list(keys):
+            self.live.pop(key, None)
+            self.sent_at.pop(key, None)
+            await self.tci.delete(key[0])
+            await self._show(key[0])  # staat hij nog op een andere band?
+
     async def resend_all(self) -> None:
-        for spot, _t in list(self.live.values()):
-            await self.send_spot(spot)
+        for call in dict.fromkeys(c for c, _b in list(self.live)):
+            await self._show(call)
 
     async def _expire_loop(self) -> None:
         while True:
             await asyncio.sleep(20)
             max_age = float(self.filter.f.get("maxAgeMin") or 15) * 60
             now = time.time()
-            for call, (_spot, t) in list(self.live.items()):
-                if now - t > max_age:
-                    await self.tci.delete(call)
-                    self.live.pop(call, None)
+            await self._drop(k for k, (_spot, t) in list(self.live.items()) if now - t > max_age)
 
     async def clear_radio(self) -> None:
-        for call in list(self.live):
+        for call in {c for c, _b in self.live}:
             await self.tci.delete(call)
         self.live.clear()
+        self.sent_at.clear()
 
     # ---- toestand voor de webpagina ----
     def state(self) -> dict:
