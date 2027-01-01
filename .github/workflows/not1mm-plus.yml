@@ -1,0 +1,35 @@
+# Not1MM-plus: alle tests van Not1MM (ruim 3000, met golden Cabrillo, ADIF en EDI per contest) op de
+# gepatchte bron. Rood is: een patch maakt iets stuk. Wat in de originele Not1MM ook faalt, is een
+# waarschuwing. Alleen op Linux: de tests gebruiken time.tzset(). Windows bouwt en test contest.yml.
+name: not1mm-plus
+
+on:
+  push:
+    branches: [main]
+    paths: [contest/not1mm/**, contest/fetch.sh, .github/workflows/not1mm-plus.yml]
+  pull_request:
+    paths: [contest/not1mm/**, contest/fetch.sh, .github/workflows/not1mm-plus.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Ophalen, met en zonder patches
+        run: |
+          bash contest/fetch.sh not1mm sim/not1mm
+          bash contest/fetch.sh not1mm sim/origineel --no-patches
+      - name: Installeren
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libportaudio2
+          python -m pip install -q ./sim/not1mm pytest pytest-xdist
+      - name: Alle tests
+        run: python contest/not1mm/run_tests.py sim/not1mm sim/origineel

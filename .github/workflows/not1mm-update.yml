@@ -82,6 +82,7 @@ jobs:
           ### Checklist
           - [ ] **Fork bijwerken:** op GitHub \`pe5jw/not1mm\` → *Sync fork* (de builds halen de commit tot die tijd bij upstream)
           - [ ] Contest-build op deze branch groen (Windows + Linux, starttest) — zie *Actions* → contest, branch \`$BR\`
+          - [ ] Alle tests van Not1MM met onze patches groen — zie *Actions* → not1mm-plus, branch \`$BR\`
           - [ ] Bestanden die wij patchen en nieuwe netwerkcode nagelopen (lijsten hierboven)
           - [ ] Testversie \`$TEST\` (pre-release) met BoltStation en de radio geprobeerd: Setup BoltStation (local), CW, spraak via TCI, RTTY
           - [ ] Samenvoegen; daarna een nieuwe release (tag \`contest-v…\` of een BoltStation-release)
@@ -92,6 +93,7 @@ jobs:
             gh issue create --title "Not1MM-update naar $VER (branch $BR)" --body-file body.md
           fi
           # bouwen, starttests en daarna de testrelease (pre-release)
+          gh workflow run not1mm-plus.yml --ref "$BR"
           gh workflow run contest.yml --ref "$BR" -f tag="$TEST" -f prerelease=true
 
       - name: Issue als patches niet passen
