@@ -419,9 +419,9 @@ index 0000000..bda0a06
 +def test_calls_again_after_an_interruption(link, server):
 +    answers = []
 +    link.connected.connect(lambda: answers.append(1))
-+    assert until(lambda: answers)
++    assert until(lambda: answers and "HELLO" in server.commands())
 +    server.client.abort()
-+    assert until(lambda: len(answers) == 2)
++    assert until(lambda: len(answers) == 2 and server.commands().count("HELLO") >= 2)
 +    assert len({p["instance"] for p in server.got if p["cmd"] == "HELLO"}) == 1
 +
 +
