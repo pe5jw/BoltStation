@@ -152,10 +152,10 @@ index 29baa5df..b402f2c6 100644
          rig = self.rig_control
 diff --git a/not1mm/lib/boltstation_prefs.py b/not1mm/lib/boltstation_prefs.py
 new file mode 100644
-index 00000000..a9633227
+index 00000000..e9a945f3
 --- /dev/null
 +++ b/not1mm/lib/boltstation_prefs.py
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,87 @@
 +"""BoltStation N5: the radio and the DX cluster of this pc in the settings.
 +
 +Not1MM knows several radios and clusters and starts with the first of each. These
@@ -210,10 +210,27 @@ index 00000000..a9633227
 +    return _put_first(pref, section, key, entry)
 +
 +
++def _is_factory_cluster(key: str, entry: dict) -> bool:
++    """Is this the example cluster Not1MM starts with, never changed by the user?"""
++    factory = preferences.default_cluster_entry()
++    return preferences.normalize_cluster_entry(key, entry) == (
++        preferences.normalize_cluster_entry(key, factory)
++    )
++
++
 +def local_cluster(pref: dict, port: int) -> str:
-+    """Set up BoltCluster on this pc as the first cluster. Returns its key."""
++    """Set up BoltCluster on this pc as the first cluster. Returns its key.
++
++    The example cluster of Not1MM goes: BoltCluster takes its place. Clusters that
++    the user set up stay in the list; Not1MM connects to one cluster at a time.
++    """
 +    section = preferences.SECTION_CLUSTERS
-+    clusters = preferences.get_entries(pref, section)
++    clusters = {
++        key: entry
++        for key, entry in preferences.get_entries(pref, section).items()
++        if not (isinstance(entry, dict) and _is_factory_cluster(key, entry))
++    }
++    pref[section] = clusters
 +    key = next(
 +        (k for k, entry in clusters.items() if isinstance(entry, dict) and _is_local(entry)),
 +        None,
@@ -228,10 +245,10 @@ index 00000000..a9633227
 +    return _put_first(pref, section, key, entry)
 diff --git a/test/boltstation_prefs_tests.py b/test/boltstation_prefs_tests.py
 new file mode 100644
-index 00000000..fb26dfff
+index 00000000..4c33b199
 --- /dev/null
 +++ b/test/boltstation_prefs_tests.py
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,62 @@
 +"""BoltStation N5: BoltStation as a radio and a cluster, next to the user's own."""
 +
 +from not1mm.lib import boltstation_prefs, preferences
@@ -263,7 +280,7 @@ index 00000000..fb26dfff
 +def test_cluster():
 +    pref = {"clusters": {"cluster-1": preferences.default_cluster_entry()}}
 +    key = boltstation_prefs.local_cluster(pref, 7373)
-+    assert list(pref["clusters"]) == [key, "cluster-1"] and key == "cluster-2"
++    assert list(pref["clusters"]) == [key]  # BoltCluster in place of the example
 +    assert preferences.cluster_entry(pref, key)["filter"] == ""
 +    pref["clusters"][key]["filter"] = "mine"
 +    assert boltstation_prefs.local_cluster(pref, 7374) == key
@@ -273,6 +290,21 @@ index 00000000..fb26dfff
 +        "port": 7374,
 +        "filter": "mine",
 +    }
++
++
++def test_own_clusters_stay_and_the_example_goes():
++    example = preferences.default_cluster_entry()
++    for change in ({"host": "my.cluster"}, {"login": "PA0SIM"}, {"filter": ""}):
++        own = {**example, **change}
++        pref = {"clusters": {"cluster-1": own}}
++        key = boltstation_prefs.local_cluster(pref, 7373)
++        assert list(pref["clusters"]) == [key, "cluster-1"] and key == "cluster-2"
++        assert pref["clusters"]["cluster-1"] == own
++    # left behind by an earlier test version, next to BoltCluster
++    local = {**example, "name": "BoltCluster", "host": "127.0.0.1", "filter": ""}
++    pref = {"clusters": {"cluster-2": local, "cluster-1": example}}
++    assert boltstation_prefs.local_cluster(pref, 7373) == "cluster-2"
++    assert pref["clusters"] == {"cluster-2": local}
 +
 +
 +def test_no_settings_at_all():

@@ -1,5 +1,5 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index 9fba26ba..134cab8b 100644
+index 8625029d..eb7e18cf 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
 @@ -78,7 +78,14 @@ from not1mm.checkwindow import CheckWindow
@@ -119,7 +119,7 @@ index 9fba26ba..134cab8b 100644
                  cmd = {}
                  cmd["cmd"] = "NEWDB"
                  if self.log_window:
-@@ -4722,6 +4774,8 @@ def run() -> None:
+@@ -4724,6 +4776,8 @@ def run() -> None:
      sys.exit(app.exec())
  
  
