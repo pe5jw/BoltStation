@@ -47,6 +47,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $RepoDir    = Resolve-Path (Join-Path $PSScriptRoot "..")
+$Contest    = Join-Path $RepoDir "contest"
 $EngineRepo = "https://github.com/pe5jw/station-engine"
 $EngineUpstream = "https://github.com/Zeus-SDR/station-engine"
 $EngineRef  = ((Get-Content (Join-Path $RepoDir "engine.lock") -TotalCount 1) -split "\s+")[0]
@@ -300,7 +301,6 @@ if ($ContestApps) {
         Write-Host "   Python 3.11+ niet gevonden: $($ContestApps -join ', ') overgeslagen (https://www.python.org, of: winget install Python.Python.3.12)" -ForegroundColor Red
     } else {
         Need git "Installeer Git for Windows."
-        $Contest = Join-Path $RepoDir "contest"
         New-Item -ItemType Directory -Force -Path $Build | Out-Null
         $Venv    = Join-Path $Build "venv"
         $VPy     = Join-Path $Venv "Scripts\python.exe"
@@ -576,18 +576,11 @@ if ($Do -contains "boltvoice") {
         )
         Copy-Item (Join-Path $VSrc "LEES-MIJ.md") $VoiceDir -Force
         foreach ($t in "en", "de") { Copy-Item (Join-Path $VSrc "LEES-MIJ.$t.md") (Join-Path $VoiceDir "README.$t.md") -Force }
-        # In de Startmenu-map BoltContestSuite, naast de andere programma's
-        $lnkDir = Join-Path ([Environment]::GetFolderPath("Programs")) "BoltContestSuite"
-        New-Item -ItemType Directory -Force -Path $lnkDir | Out-Null
-        $lnk = Join-Path $lnkDir "BoltVoice.lnk"
-        $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-        $sh.TargetPath = $VPyw
-        $sh.Arguments = "-m boltvoice"
-        $sh.WorkingDirectory = $VoiceDir
-        $sh.Save()
         Set-Content -Encoding ASCII $vstampFile $vstamp
         Write-Host "   boltvoice -> $VoiceDir\boltvoice.bat (Startmenu: BoltContestSuite → BoltVoice)"
     }
+    # Icoon voor de snelkoppeling (die maakt snelkoppelingen.ps1), ook als BoltVoice zelf ongewijzigd is
+    if (Test-Path $VPyw) { Copy-Item (Join-Path $Contest "iconen\boltvoice.ico") $VoiceDir -Force }
 }
 
 # ── snelkoppelingen ───────────────────────────────────────────────────────

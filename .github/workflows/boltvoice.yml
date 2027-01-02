@@ -36,6 +36,24 @@ jobs:
       - name: install.ps1 -Voice
         shell: powershell
         run: .\scripts\install.ps1 -Voice -Dir "$env:RUNNER_TEMP\bs"
+      - name: Snelkoppeling met eigen icoon, ook als BoltVoice ongewijzigd is
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\bs"; $ico = "$d\boltvoice\boltvoice.ico"
+          function Controle {
+            if (-not (Test-Path $ico)) { throw "boltvoice.ico ontbreekt" }
+            foreach ($m in "$([Environment]::GetFolderPath('Programs'))\BoltContestSuite", [Environment]::GetFolderPath("Desktop")) {
+              $s = (New-Object -ComObject WScript.Shell).CreateShortcut("$m\BoltVoice.lnk")
+              Write-Host "$($s.TargetPath) $($s.Arguments) icoon $($s.IconLocation)"
+              if ($s.IconLocation -notlike "*\boltvoice\boltvoice.ico,0" -or $s.Arguments -ne "-m boltvoice") { throw "snelkoppeling klopt niet in $m" }
+            }
+          }
+          Controle
+          Remove-Item $ico
+          $out = .\scripts\install.ps1 -Voice -Dir $d *>&1 | Out-String
+          Write-Host $out
+          if ($out -notmatch "boltvoice: ongewijzigd") { throw "tweede run hoort BoltVoice over te slaan" }
+          Controle
       - name: Starttest
         shell: powershell
         run: |

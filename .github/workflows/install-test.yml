@@ -197,8 +197,19 @@ jobs:
               if ((Split-Path -Leaf $s.TargetPath) -ne "$n.exe" -or $s.IconLocation -notlike "*\$n.exe,0") { throw "snelkoppeling klopt niet: $lnk" }
             }
           }
+          # BoltVoice: eigen Python, icoon uit een los bestand
+          if (Test-Path "$menu\BoltVoice.lnk") { throw "BoltVoice staat er niet, dus geen snelkoppeling" }
+          New-Item -ItemType Directory -Force "$d\boltvoice\venv\Scripts" | Out-Null
+          Copy-Item "$env:WINDIR\System32\ping.exe" "$d\boltvoice\venv\Scripts\pythonw.exe"
+          Copy-Item contest\iconen\boltvoice.ico "$d\boltvoice"
+          & "$d\renfield-plus\snelkoppelingen.ps1"
+          foreach ($lnk in "$menu\BoltVoice.lnk", "$desk\BoltVoice.lnk") {
+            $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+            Write-Host "$($s.TargetPath) $($s.Arguments) icoon $($s.IconLocation)"
+            if ($s.Arguments -ne "-m boltvoice" -or $s.IconLocation -notlike "*\boltvoice\boltvoice.ico,0" -or $s.WorkingDirectory -notlike "*\boltvoice") { throw "snelkoppeling klopt niet: $lnk" }
+          }
           & "$d\renfield-plus\snelkoppelingen.ps1" -Verwijder
-          if ((Test-Path $menu) -or (Test-Path "$desk\BoltTRXsim.lnk")) { throw "niet alles verwijderd" }
+          if ((Test-Path $menu) -or (Test-Path "$desk\BoltTRXsim.lnk") -or (Test-Path "$desk\BoltVoice.lnk")) { throw "niet alles verwijderd" }
 
   # BoltContest, BoltMMContest en BoltTest met nagemaakte programma's: volgorde, argumenten en wachten op de poort
   starten:

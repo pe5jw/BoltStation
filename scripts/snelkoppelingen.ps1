@@ -11,6 +11,7 @@
 #   boltcluster\boltcluster.exe     BoltCluster
 #   BoltSimBridge\BoltSimBridge.exe BoltSimBridge
 #   BoltTRXsim\BoltTRXsim.exe       BoltTRXsim
+#   boltvoice\venv\                BoltVoice (alleen via install.ps1 -Voice)
 #
 # Maakt in het Startmenu de map "BoltContestSuite" met een snelkoppeling per gevonden programma
 # plus BoltContest, BoltMMContest en BoltTest (meer programma's in één keer; wat al draait wordt niet
@@ -25,7 +26,7 @@ $ErrorActionPreference = "Stop"
 $Programs = [Environment]::GetFolderPath("Programs")
 $Desktop  = [Environment]::GetFolderPath("Desktop")      # ook als die "Bureaublad" heet of in OneDrive staat
 $Folder   = Join-Path $Programs "BoltContestSuite"
-$Names    = "BoltStation", "BoltContest", "BoltMMContest", "BoltTest", "Not1MM-plus", "Renfield-plus", "Renfield-plus (N1MM)", "BoltCluster", "BoltSimBridge", "BoltTRXsim", "Contest starten", "Not1MM", "Renfield"   # laatste drie: oude namen
+$Names    = "BoltStation", "BoltContest", "BoltMMContest", "BoltTest", "Not1MM-plus", "Renfield-plus", "Renfield-plus (N1MM)", "BoltCluster", "BoltSimBridge", "BoltTRXsim", "BoltVoice", "Contest starten", "Not1MM", "Renfield"   # laatste drie: oude namen
 
 if ($Verwijder) {
     if (Test-Path $Folder) { Remove-Item -Recurse -Force $Folder }
@@ -73,7 +74,8 @@ $RF = Find "renfield-plus\renfield-plus.exe", "renfield-plus\renfield.exe", "ren
 $BC = Find "boltcluster\boltcluster.exe"
 $SB = Find "BoltSimBridge\BoltSimBridge.exe"
 $TS = Find "BoltTRXsim\BoltTRXsim.exe"
-if (-not ($BS -or $N1 -or $RF -or $BC -or $SB -or $TS)) { throw "Geen BoltStation of contest-programma's gevonden in $Dir" }
+$BV = Find "boltvoice\venv\Scripts\pythonw.exe"
+if (-not ($BS -or $N1 -or $RF -or $BC -or $SB -or $TS -or $BV)) { throw "Geen BoltStation of contest-programma's gevonden in $Dir" }
 
 # Meer programma's in één keer, telkens in de volgorde waarin ze elkaar nodig hebben:
 #   BoltContest    BoltStation, BoltCluster, Not1MM-plus
@@ -155,6 +157,11 @@ if ($RF) { Link "Renfield-plus (N1MM)" $RF "--n1mm --monitor 0.0.0.0 8100" (Spli
 if ($BC) { Link "BoltCluster" $BC $null (Split-Path $BC) $BC "DX-spots naar BoltStation en Not1MM-plus" $false }
 if ($SB) { Link "BoltSimBridge" $SB $null (Split-Path $SB) $SB "Een andere radio dan de HL2 in BoltStation, via Hamlib" $false }
 if ($TS) { Link "BoltTRXsim" $TS $null (Split-Path $TS) $TS "Radiosimulator om BoltSimBridge te testen" $false }
+if ($BV) {   # draait in een eigen Python, dus het icoon is een los bestand
+    $bvDir = Split-Path (Split-Path (Split-Path $BV))
+    $ico = Join-Path $bvDir "boltvoice.ico"
+    Link "BoltVoice" $BV "-m boltvoice" $bvDir $(if (Test-Path $ico) { $ico }) "Spraak voor de DVK-macro's en de letters van Not1MM-plus" $false
+}
 
 # De oude losse snelkoppeling uit install.ps1 zit nu in de map; oude namen weg
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $Programs "BoltStation.lnk")
@@ -167,6 +174,13 @@ if (-not $GeenBureaublad) {
     foreach ($n in $made | Where-Object { $_ -ne "Renfield-plus (N1MM)" }) { Copy-Item -Force (Join-Path $Folder "$n.lnk") (Join-Path $Desktop "$n.lnk") }
     Write-Host "   ook op het bureaublad"
 }
+
+# Windows onthoudt iconen per pad: na een nieuwe build bleef het oude icoon van hetzelfde programma staan
+try {
+    & (Join-Path $env:WINDIR "System32\ie4uinit.exe") -show
+    Add-Type -Namespace BoltStation -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, IntPtr a, IntPtr b);'
+    [BoltStation.Shell]::SHChangeNotify(0x08000000, 0x1000, [IntPtr]::Zero, [IntPtr]::Zero)   # SHCNE_ASSOCCHANGED, SHCNF_FLUSH
+} catch { Write-Host "   (iconen niet ververst: $($_.Exception.Message))" -ForegroundColor Yellow }
 
 if (-not $N1) { Write-Host "   (Not1MM-plus niet gevonden: pak not1mm-plus-...-windows-x64.zip uit in $Dir of ernaast)" -ForegroundColor Yellow }
 if (-not $RF) { Write-Host "   (Renfield-plus niet gevonden: pak renfield-plus-...-windows-x64.zip uit in $Dir of ernaast)" -ForegroundColor Yellow }
