@@ -576,18 +576,11 @@ if ($Do -contains "boltvoice") {
         )
         Copy-Item (Join-Path $VSrc "LEES-MIJ.md") $VoiceDir -Force
         foreach ($t in "en", "de") { Copy-Item (Join-Path $VSrc "LEES-MIJ.$t.md") (Join-Path $VoiceDir "README.$t.md") -Force }
-        # In de Startmenu-map BoltContestSuite, naast de andere programma's
-        $lnkDir = Join-Path ([Environment]::GetFolderPath("Programs")) "BoltContestSuite"
-        New-Item -ItemType Directory -Force -Path $lnkDir | Out-Null
-        $lnk = Join-Path $lnkDir "BoltVoice.lnk"
-        $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-        $sh.TargetPath = $VPyw
-        $sh.Arguments = "-m boltvoice"
-        $sh.WorkingDirectory = $VoiceDir
-        $sh.Save()
         Set-Content -Encoding ASCII $vstampFile $vstamp
         Write-Host "   boltvoice -> $VoiceDir\boltvoice.bat (Startmenu: BoltContestSuite → BoltVoice)"
     }
+    # Icoon voor de snelkoppeling (die maakt snelkoppelingen.ps1), ook als BoltVoice zelf ongewijzigd is
+    if (Test-Path $VPyw) { Copy-Item (Join-Path $Contest "iconen\boltvoice.ico") $VoiceDir -Force }
 }
 
 # ── snelkoppelingen ───────────────────────────────────────────────────────

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>BoltVoice</title>
+  <rect x="40" y="40" width="944" height="944" rx="200" fill="#10161e"/>
+  <g fill="#ff7ac6"><rect x="116" y="437" width="68" height="150" rx="34"/><rect x="228" y="322" width="68" height="380" rx="34"/><rect x="340" y="202" width="68" height="620" rx="34"/><rect x="616" y="202" width="68" height="620" rx="34"/><rect x="728" y="322" width="68" height="380" rx="34"/><rect x="840" y="437" width="68" height="150" rx="34"/></g>
+  <polygon points="590,120 300,560 500,560 420,905 730,440 530,440" fill="#ffc400" stroke="#10161e" stroke-width="90" stroke-linejoin="round" paint-order="stroke" transform="translate(-3 0) scale(1)"/>
+</svg>
