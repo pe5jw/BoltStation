@@ -47,6 +47,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $RepoDir    = Resolve-Path (Join-Path $PSScriptRoot "..")
+$Contest    = Join-Path $RepoDir "contest"
 $EngineRepo = "https://github.com/pe5jw/station-engine"
 $EngineUpstream = "https://github.com/Zeus-SDR/station-engine"
 $EngineRef  = ((Get-Content (Join-Path $RepoDir "engine.lock") -TotalCount 1) -split "\s+")[0]
@@ -300,7 +301,6 @@ if ($ContestApps) {
         Write-Host "   Python 3.11+ niet gevonden: $($ContestApps -join ', ') overgeslagen (https://www.python.org, of: winget install Python.Python.3.12)" -ForegroundColor Red
     } else {
         Need git "Installeer Git for Windows."
-        $Contest = Join-Path $RepoDir "contest"
         New-Item -ItemType Directory -Force -Path $Build | Out-Null
         $Venv    = Join-Path $Build "venv"
         $VPy     = Join-Path $Venv "Scripts\python.exe"
