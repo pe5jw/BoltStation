@@ -1,0 +1,16 @@
+diff --git a/test/cwinterface_tests.py b/test/cwinterface_tests.py
+index d9b77fcf..99b70226 100644
+--- a/test/cwinterface_tests.py
++++ b/test/cwinterface_tests.py
+@@ -108,6 +108,11 @@ def test_cw_winkeyer_serial_mode_register(monkeypatch):
+             self.is_open = False
+ 
+     monkeypatch.setattr("not1mm.lib.cwinterface.serial.Serial", FakeSerial)
++    # BoltStation N30: the host open comes a second later, in the middle of another
++    # test. This port can not write, and then Qt aborts the whole run.
++    monkeypatch.setattr(
++        "not1mm.lib.cwinterface.QTimer.singleShot", lambda *_args: None
++    )
+     cw_b = CW({"cw_type": "winkeyer_serial", "cw_key_mode": "Iambic B"})
+     assert cw_b._build_mode_register() == 0b11000100
+ 

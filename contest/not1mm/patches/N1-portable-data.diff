@@ -1,5 +1,5 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index 2ad0e539..15589971 100644
+index 85a16a1d..65676a10 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
 @@ -740,7 +740,13 @@ class MainWindow(QtWidgets.QMainWindow):

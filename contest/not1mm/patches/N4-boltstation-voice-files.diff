@@ -1,5 +1,5 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index 6669fe3f..71da3683 100644
+index 199c7630..29baa5df 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
 @@ -554,6 +554,13 @@ class MainWindow(QtWidgets.QMainWindow):
@@ -16,7 +16,7 @@ index 6669fe3f..71da3683 100644
          self.voice_process.sounddevice = self._radio_sound_output()
          self.voice_thread.start()
  
-@@ -2709,6 +2716,70 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2728,6 +2735,70 @@ class MainWindow(QtWidgets.QMainWindow):
          ):
              self.rig_control.stopcw()
  

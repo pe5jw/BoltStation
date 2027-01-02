@@ -1,8 +1,8 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index ed36f5ae..ef3b4073 100644
+index b402f2c6..30112e64 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -2704,6 +2704,14 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2723,6 +2723,14 @@ class MainWindow(QtWidgets.QMainWindow):
  
      def stop_cw(self) -> None:
          """Stops CW output"""
@@ -67,10 +67,10 @@ index 68aefe97..535f705d 100644
          """Set the CW speed in wpm"""
          if not self.online:
 diff --git a/not1mm/logentry.py b/not1mm/logentry.py
-index fa706f5c..504ed7fe 100644
+index 147a1f3b..f734756f 100644
 --- a/not1mm/logentry.py
 +++ b/not1mm/logentry.py
-@@ -1512,9 +1512,17 @@ class LogEntry(QtCore.QObject):
+@@ -1519,9 +1519,17 @@ class LogEntry(QtCore.QObject):
              "DIGI-U",
              "DIGI-L",
          ]:

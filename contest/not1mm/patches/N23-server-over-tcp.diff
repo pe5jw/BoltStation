@@ -1,5 +1,5 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index 3527f475..5600ed05 100644
+index f0afb87c..8625029d 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
 @@ -125,6 +125,7 @@ from not1mm.lib.preferences import (
@@ -37,7 +37,7 @@ index 3527f475..5600ed05 100644
      def send_to_server(self, cmd: dict) -> None:
          """Send a command to the server; without a network only a line in the log."""
          try:
-@@ -3870,12 +3891,15 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3891,12 +3912,15 @@ class MainWindow(QtWidgets.QMainWindow):
              self.n1mm.radio_info["StationName"] = self.pref.get("n1mm_station_name", "")
  
          if self.pref.get("useserver", False):
@@ -290,10 +290,10 @@ index 00000000..88ccbd58
 +        self.answered = False
 +        self.socket.abort()
 diff --git a/not1mm/lib/settings.py b/not1mm/lib/settings.py
-index 6afafcbd..785e3ead 100644
+index f46d1ee2..4e652e19 100644
 --- a/not1mm/lib/settings.py
 +++ b/not1mm/lib/settings.py
-@@ -418,6 +418,10 @@ class Settings(QtWidgets.QDialog):
+@@ -468,6 +468,10 @@ class Settings(QtWidgets.QDialog):
          self.connect_to_server.setChecked(bool(self.preference.get("useserver", False)))
          self.be_the_master.setChecked(bool(self.preference.get("im_the_master", False)))
          self.multicast_group.setText(str(self.preference.get("multicast_group", "")))
