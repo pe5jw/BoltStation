@@ -117,6 +117,7 @@ What was changed in Not1MM (the `.diff` files are in the folder):
 | N27 | The first start with a new log is faster. Not1MM wrote the list of 251 contests to disk line by line; on a slow disk the program froze for half a minute to a full minute. Now it is done in one go. If you closed Not1MM during that wait, contests were missing from that log afterwards; that can no longer happen either. |
 | N28 | Every QSO has its band. In 26.12.31 only the first QSO after a change of frequency got the band; every next QSO on the same frequency went into the log and to Renfield with band 0, and then dupes, multipliers and score are wrong. Not1MM 27.1.1 fills in the band itself when logging; this patch already does so while you type. |
 | N29 | Copy of the old settings. Not1MM 26.12.31 converts radio, rotator and cluster to a new form that older versions do not know. At the first start the old settings are kept as `data/not1mm-old.json`. To go back to an older version: close Not1MM and put that file back as `data/not1mm.json`. The logs do not change. |
+| N30 | Only a test of Not1MM itself (27.1.1): it left a command for the WinKeyer behind, which sometimes crashed another test. Nothing changes in the program. |
 
 ## Renfield (multi-op)
 

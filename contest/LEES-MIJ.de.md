@@ -117,6 +117,7 @@ Was an Not1MM angepasst wurde (die `.diff`-Dateien liegen im Ordner):
 | N27 | Der erste Start mit einem neuen Log ist schneller. Not1MM schrieb die Liste mit 251 Contesten Zeile für Zeile auf die Festplatte; auf einer langsamen Platte stand das Programm dadurch eine halbe bis ganze Minute still. Jetzt geschieht das in einem Zug. Wer Not1MM während dieser Wartezeit schloss, dem fehlten danach Conteste in diesem Log; auch das kann nicht mehr passieren. |
 | N28 | Jedes QSO hat sein Band. In 26.12.31 bekam nur das erste QSO nach einem Frequenzwechsel das Band; jedes weitere QSO auf derselben Frequenz kam mit Band 0 ins Log und zu Renfield, und dann stimmen Dupes, Multiplikatoren und Punktzahl nicht. Not1MM 27.1.1 trägt das Band beim Loggen selbst ein; dieser Patch tut das schon während der Eingabe. |
 | N29 | Kopie der alten Einstellungen. Not1MM 26.12.31 wandelt Funkgerät, Rotor und Cluster in eine neue Form um, die ältere Versionen nicht kennen. Beim ersten Start bleiben die alten Einstellungen als `data/not1mm-old.json` erhalten. Zurück zu einer älteren Version: Not1MM schließen und diese Datei wieder als `data/not1mm.json` ablegen. Die Logs ändern sich nicht. |
+| N30 | Nur ein Test von Not1MM selbst (27.1.1): Er hinterließ einen Befehl für den WinKeyer, wodurch manchmal ein anderer Test abstürzte. Am Programm ändert sich nichts. |
 
 ## Renfield (Multi-OP)
 
