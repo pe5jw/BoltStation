@@ -175,6 +175,13 @@ if (-not $GeenBureaublad) {
     Write-Host "   ook op het bureaublad"
 }
 
+# Windows onthoudt iconen per pad: na een nieuwe build bleef het oude icoon van hetzelfde programma staan
+try {
+    & (Join-Path $env:WINDIR "System32\ie4uinit.exe") -show
+    Add-Type -Namespace BoltStation -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, IntPtr a, IntPtr b);'
+    [BoltStation.Shell]::SHChangeNotify(0x08000000, 0x1000, [IntPtr]::Zero, [IntPtr]::Zero)   # SHCNE_ASSOCCHANGED, SHCNF_FLUSH
+} catch { Write-Host "   (iconen niet ververst: $($_.Exception.Message))" -ForegroundColor Yellow }
+
 if (-not $N1) { Write-Host "   (Not1MM-plus niet gevonden: pak not1mm-plus-...-windows-x64.zip uit in $Dir of ernaast)" -ForegroundColor Yellow }
 if (-not $RF) { Write-Host "   (Renfield-plus niet gevonden: pak renfield-plus-...-windows-x64.zip uit in $Dir of ernaast)" -ForegroundColor Yellow }
 if (-not $BC) { Write-Host "   (BoltCluster niet gevonden: pak boltcluster-...-windows-x64.zip uit in $Dir of ernaast)" -ForegroundColor Yellow }
