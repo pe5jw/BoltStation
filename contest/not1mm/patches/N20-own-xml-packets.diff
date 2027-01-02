@@ -93,7 +93,7 @@ index 00000000..1913f34f
 +    """The packet as UTF-8 bytes, with ``root`` as the outer element."""
 +    return f'<?xml version="1.0" encoding="UTF-8" ?>{_element(root, payload)}'.encode()
 diff --git a/pyproject.toml b/pyproject.toml
-index df431a73..8a2c7701 100644
+index 9618b119..3fe03763 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -15,7 +15,6 @@ authors = [

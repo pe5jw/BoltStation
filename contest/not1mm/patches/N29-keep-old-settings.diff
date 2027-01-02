@@ -1,5 +1,5 @@
 diff --git a/not1mm/lib/preferences.py b/not1mm/lib/preferences.py
-index 97481b05..e7d97b53 100644
+index fbd544e0..3a525e24 100644
 --- a/not1mm/lib/preferences.py
 +++ b/not1mm/lib/preferences.py
 @@ -9,6 +9,7 @@ Exposes a Preferences class:
@@ -10,7 +10,7 @@ index 97481b05..e7d97b53 100644
  from copy import deepcopy
  from json import dumps, loads
  from json.decoder import JSONDecodeError
-@@ -513,6 +514,8 @@ class Preferences:
+@@ -537,6 +538,8 @@ class Preferences:
                      raise ValueError("preferences root must be an object")
                  data = deepcopy(cls._defaults)
                  data.update(raw)
@@ -19,7 +19,7 @@ index 97481b05..e7d97b53 100644
                  if SECTION_RADIOS not in raw:
                      data[SECTION_RADIOS] = {"radio-1": migrate_legacy_radio(data)}
                  if SECTION_ROTATORS not in raw:
-@@ -531,6 +534,19 @@ class Preferences:
+@@ -555,6 +558,19 @@ class Preferences:
              cls.save()
          return cls._data
  

@@ -38,7 +38,7 @@ check that it controls the radio. Then in *File → Configuration Settings*:
 | Tab | Setting |
 |---|---|
 | CAT | Choose *flrig* (port 12345) or *rigctld* (port 4532), with address `127.0.0.1` if it runs on the same PC |
-| CW | *CAT* lets the radio do the keying; *PyWinkeyer* is for a WinKeyer |
+| CW | *CAT* lets the radio do the keying; for a WinKeyer: *Winkeyer (Serial)* drives it directly through a COM port (since Not1MM 27.1.1), *Winkeyer (RPC)* through the program PyWinkeyer |
 | Sound | The sound card that carries the voice macros to the radio |
 
 RTTY is then sent and received with fldigi.

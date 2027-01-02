@@ -115,7 +115,7 @@ Wat er aan Not1MM is aangepast (de `.diff`-bestanden staan in de map):
 | N25 | ADIF importeren loopt in 26.12.26 aan het eind vast, omdat het venster geen apart veld voor multipliers meer heeft. Deze patch toont de score op de nieuwe manier. |
 | N26 | De licentie staat in `pyproject.toml` in de nieuwe schrijfwijze. De oude wordt na 18 februari 2027 niet meer ondersteund door setuptools, en dan zou het bouwen kunnen mislukken. |
 | N27 | De eerste start met een nieuw log is sneller. Not1MM zette de lijst met 251 contesten regel voor regel op schijf; op een trage schijf bleef het programma daardoor een halve tot hele minuut stil staan. Nu gaat dat in één keer. Sloot je Not1MM tijdens dat wachten af, dan ontbraken er daarna contesten in dat log; ook dat kan niet meer. |
-| N28 | De band staat in elk QSO. In 26.12.31 kreeg alleen het eerste QSO na een frequentiewijziging de band mee; elk volgend QSO op dezelfde frequentie kwam met band 0 in het log en in Renfield, en dan kloppen dupes, multipliers en score niet. |
+| N28 | De band staat in elk QSO. In 26.12.31 kreeg alleen het eerste QSO na een frequentiewijziging de band mee; elk volgend QSO op dezelfde frequentie kwam met band 0 in het log en in Renfield, en dan kloppen dupes, multipliers en score niet. Not1MM 27.1.1 vult de band zelf in bij het loggen; deze patch doet dat al tijdens het typen. |
 | N29 | Kopie van de oude instellingen. Not1MM 26.12.31 zet radio, rotor en cluster om naar een nieuwe vorm die oudere versies niet kennen. Bij de eerste start blijven de oude instellingen bewaard als `data/not1mm-old.json`. Terug naar een oudere versie: sluit Not1MM en zet dat bestand terug als `data/not1mm.json`. De logboeken veranderen niet. |
 
 ## Renfield (multi-op)

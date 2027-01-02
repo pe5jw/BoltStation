@@ -1,5 +1,5 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index ea0d01d6..a38a1cc0 100644
+index 457431e1..53746baa 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
 @@ -400,6 +400,9 @@ class MainWindow(QtWidgets.QMainWindow):
@@ -56,7 +56,7 @@ index ea0d01d6..a38a1cc0 100644
                          continue
  
                      if json_data.get("subject") == "HOSTINFO":
-@@ -3253,6 +3269,7 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3272,6 +3288,7 @@ class MainWindow(QtWidgets.QMainWindow):
  
      def stop_all(self) -> None:
          """Stop CW and rotator."""
@@ -182,7 +182,7 @@ index 00000000..b49c4b2b
 +            "No serial number from Renfield yet. Nothing was sent."
 +        )
 diff --git a/not1mm/logentry.py b/not1mm/logentry.py
-index d8ec86d9..9474896d 100644
+index d1878991..ee0564db 100644
 --- a/not1mm/logentry.py
 +++ b/not1mm/logentry.py
 @@ -32,6 +32,7 @@ from not1mm.lib.ham_utility import (
@@ -269,7 +269,7 @@ index d8ec86d9..9474896d 100644
          self.contact = host.database.empty_contact.copy()
          self._contact_info = None
          self._entry_prefill = ({}, frozenset())
-@@ -1506,6 +1534,13 @@ class LogEntry(QtCore.QObject):
+@@ -1513,6 +1541,13 @@ class LogEntry(QtCore.QObject):
              function_key = getattr(host, "F1", None)
          if function_key is None:
              return

@@ -1,8 +1,8 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index 51052d71..cf736c8d 100644
+index 43095b7c..dd93736e 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -2788,11 +2788,122 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2807,11 +2807,122 @@ class MainWindow(QtWidgets.QMainWindow):
          if found is not None:
              self.pref["boltstation_dvk"] = str(found)
              Preferences.save()
@@ -126,7 +126,7 @@ index 51052d71..cf736c8d 100644
      @staticmethod
      def boltstation_dir_ok(cand) -> bool:
          """True when cand looks like a BoltStation folder (has a data folder)."""
-@@ -3523,6 +3634,7 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3542,6 +3653,7 @@ class MainWindow(QtWidgets.QMainWindow):
          self.pref["current_op"] = self.settings_dialog.Operator.text().upper() or mycall
          Preferences.save()
          self.make_op_dir()

@@ -1,10 +1,10 @@
 diff --git a/pyproject.toml b/pyproject.toml
-index 8a2c7701..22341b7d 100644
+index 3fe03763..bba685e0 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
  name = "not1mm" 
- version = "26.12.31"
+ version = "27.1.1"
  description = "NOT1MM Logger"
 -license = { text = "GPL-3.0-or-later" }
 +license = "GPL-3.0-or-later"

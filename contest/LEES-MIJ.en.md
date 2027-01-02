@@ -115,7 +115,7 @@ What was changed in Not1MM (the `.diff` files are in the folder):
 | N25 | Importing ADIF fails at the very end in 26.12.26, because the window no longer has a separate field for multipliers. This patch shows the score the new way. |
 | N26 | The licence in `pyproject.toml` uses the new notation. Setuptools stops supporting the old one after 18 February 2027, and building could then fail. |
 | N27 | The first start with a new log is faster. Not1MM wrote the list of 251 contests to disk line by line; on a slow disk the program froze for half a minute to a full minute. Now it is done in one go. If you closed Not1MM during that wait, contests were missing from that log afterwards; that can no longer happen either. |
-| N28 | Every QSO has its band. In 26.12.31 only the first QSO after a change of frequency got the band; every next QSO on the same frequency went into the log and to Renfield with band 0, and then dupes, multipliers and score are wrong. |
+| N28 | Every QSO has its band. In 26.12.31 only the first QSO after a change of frequency got the band; every next QSO on the same frequency went into the log and to Renfield with band 0, and then dupes, multipliers and score are wrong. Not1MM 27.1.1 fills in the band itself when logging; this patch already does so while you type. |
 | N29 | Copy of the old settings. Not1MM 26.12.31 converts radio, rotator and cluster to a new form that older versions do not know. At the first start the old settings are kept as `data/not1mm-old.json`. To go back to an older version: close Not1MM and put that file back as `data/not1mm.json`. The logs do not change. |
 
 ## Renfield (multi-op)

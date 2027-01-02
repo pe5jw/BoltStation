@@ -38,7 +38,7 @@ prüfe, ob es das Funkgerät steuert. Danach in *File → Configuration Settings
 | Reiter | Einstellen |
 |---|---|
 | CAT | Wähle *flrig* (Port 12345) oder *rigctld* (Port 4532), mit Adresse `127.0.0.1`, wenn es auf demselben PC läuft |
-| CW | *CAT* lässt das Funkgerät selbst tasten; *PyWinkeyer* ist für einen WinKeyer |
+| CW | *CAT* lässt das Funkgerät selbst tasten; für einen WinKeyer: *Winkeyer (Serial)* steuert ihn direkt über einen COM-Port an (seit Not1MM 27.1.1), *Winkeyer (RPC)* über das Programm PyWinkeyer |
 | Sound | Die Soundkarte, über die Sprachmakros zum Funkgerät gehen |
 
 RTTY senden und empfangen geht dann mit fldigi.

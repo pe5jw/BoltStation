@@ -39,7 +39,7 @@ controleer dat het de radio bestuurt. Daarna in *File → Configuration Settings
 | Tabblad | Instellen |
 |---|---|
 | CAT | Kies *flrig* (poort 12345) of *rigctld* (poort 4532), met adres `127.0.0.1` als het op dezelfde pc draait |
-| CW | *CAT* laat de radio zelf seinen; *PyWinkeyer* is voor een WinKeyer |
+| CW | *CAT* laat de radio zelf seinen; voor een WinKeyer: *Winkeyer (serieel)* stuurt hem rechtstreeks aan via een COM-poort (sinds Not1MM 27.1.1), *Winkeyer (RPC)* via het programma PyWinkeyer |
 | Sound | De geluidskaart waarmee spraakmacro's naar de radio gaan |
 
 RTTY zenden en ontvangen gaat dan met fldigi.
