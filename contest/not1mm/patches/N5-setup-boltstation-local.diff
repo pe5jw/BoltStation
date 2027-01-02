@@ -1,5 +1,5 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index 2a476aa7..04c4e710 100644
+index 71da3683..ed36f5ae 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
 @@ -18,7 +18,7 @@ import time
@@ -11,7 +11,16 @@ index 2a476aa7..04c4e710 100644
  from json.decoder import JSONDecodeError
  from logging.handlers import RotatingFileHandler
  from pathlib import Path
-@@ -857,6 +857,9 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -77,7 +77,7 @@ from not1mm.checkwindow import CheckWindow
+ from not1mm.clusterwindow import ClusterWindow
+ from not1mm.multiplierwindow import MultiplierWindow
+ from not1mm.spotlistwindow import SpotListWindow
+-from not1mm.lib import catppuccin, contact_info, plugin_common, theme
++from not1mm.lib import boltstation_prefs, catppuccin, contact_info, plugin_common, theme
+ from not1mm.lib.about import About
+ from not1mm.lib.contest import (
+     FALLBACK_BASENAME,
+@@ -560,6 +560,9 @@ class MainWindow(QtWidgets.QMainWindow):
              lambda: self.setup_boltstation_voice(ask=True)
          )
          self.menuFile.addAction(self.actionBoltStationVoice)
@@ -19,9 +28,9 @@ index 2a476aa7..04c4e710 100644
 +        self.actionBoltStationSetup.triggered.connect(self.setup_boltstation_local)
 +        self.menuFile.addAction(self.actionBoltStationSetup)
          QtCore.QTimer.singleShot(1500, self.setup_boltstation_voice)
-         self.voice_process.sounddevice = self.pref.get("sounddevice", "default")
+         self.voice_process.sounddevice = self._radio_sound_output()
          self.voice_thread.start()
-@@ -3095,6 +3098,130 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2780,6 +2783,119 @@ class MainWindow(QtWidgets.QMainWindow):
          else:
              voice_keying.extra_voice_dirs = []
  
@@ -117,18 +126,7 @@ index 2a476aa7..04c4e710 100644
 +                QtWidgets.QMessageBox.warning(self, title, "Could not turn on TCI in BoltStation.")
 +                return
 +            notes.append("TCI turned on in BoltStation: restart its engine once (tray → Restart engine).")
-+        self.pref["useflrig"] = False
-+        self.pref["userigctld"] = False
-+        self.pref["usetci"] = True
-+        self.pref["CAT_ip"] = "127.0.0.1"
-+        self.pref["CAT_port"] = tci_port
-+        self.pref["cwtype"] = 3  # CW via CAT, i.e. TCI cw_macros
-+        self.pref.setdefault("cwip", "127.0.0.1")
-+        self.pref.setdefault("cwport", 6789)
-+        if not self.pref.get("cwip"):
-+            self.pref["cwip"] = "127.0.0.1"
-+        if not self.pref.get("cwport"):
-+            self.pref["cwport"] = 6789
++        self.active_radio_key = boltstation_prefs.local_radio(self.pref, tci_port)
 +        if root is not None and (root / "data" / "dvk").is_dir():
 +            self.pref["boltstation_dvk"] = str(root / "data" / "dvk")
 +        Preferences.save()
@@ -152,3 +150,132 @@ index 2a476aa7..04c4e710 100644
      def tci_voice_client(self):
          """The online TCI client when the radio is on TCI, else None (voice keyer)."""
          rig = self.rig_control
+diff --git a/not1mm/lib/boltstation_prefs.py b/not1mm/lib/boltstation_prefs.py
+new file mode 100644
+index 00000000..a9633227
+--- /dev/null
++++ b/not1mm/lib/boltstation_prefs.py
+@@ -0,0 +1,70 @@
++"""BoltStation N5: the radio and the DX cluster of this pc in the settings.
++
++Not1MM knows several radios and clusters and starts with the first of each. These
++functions find, or add, the one for BoltStation and put it first. The others stay
++as the user made them and can be chosen in Not1MM's menus.
++"""
++
++from not1mm.lib import preferences
++
++LOCAL = ("localhost", "127.0.0.1", "::1")
++
++
++def _is_local(entry: dict) -> bool:
++    return str(entry.get("host", "")).strip().lower() in LOCAL
++
++
++def _put_first(pref: dict, section: str, key: str, entry: dict) -> str:
++    entries = preferences.get_entries(pref, section)
++    pref[section] = {key: entry, **{k: v for k, v in entries.items() if k != key}}
++    return key
++
++
++def tci_port(pref: dict) -> int | None:
++    """The port of the radio that is set up for TCI on this pc, or None."""
++    for entry in preferences.get_entries(pref, preferences.SECTION_RADIOS).values():
++        if isinstance(entry, dict) and entry.get("cat") == "tci" and _is_local(entry):
++            return entry.get("port")
++    return None
++
++
++def local_radio(pref: dict, port: int) -> str:
++    """Set up BoltStation (TCI on this pc) as the first radio. Returns its key."""
++    section = preferences.SECTION_RADIOS
++    radios = preferences.get_entries(pref, section)
++    usable = [
++        key
++        for key, entry in radios.items()
++        if isinstance(entry, dict) and entry.get("cat") == "tci" and _is_local(entry)
++    ] or [
++        key
++        for key, entry in radios.items()
++        if isinstance(entry, dict) and entry.get("cat", "none") == "none"
++    ]
++    if usable:
++        key = usable[0]
++        entry = preferences.normalize_radio_entry(key, radios[key])
++    else:
++        key = preferences.unique_key(radios, "radio")
++        entry = preferences.default_radio_entry("BoltStation")
++    # CW through the radio, i.e. TCI cw_macros
++    entry |= {"cat": "tci", "host": "127.0.0.1", "port": int(port), "cw_type": "cat"}
++    return _put_first(pref, section, key, entry)
++
++
++def local_cluster(pref: dict, port: int) -> str:
++    """Set up BoltCluster on this pc as the first cluster. Returns its key."""
++    section = preferences.SECTION_CLUSTERS
++    clusters = preferences.get_entries(pref, section)
++    key = next(
++        (k for k, entry in clusters.items() if isinstance(entry, dict) and _is_local(entry)),
++        None,
++    )
++    if key is not None:
++        entry = preferences.normalize_cluster_entry(key, clusters[key])
++    else:
++        key = preferences.unique_key(clusters, "cluster")
++        entry = preferences.default_cluster_entry("BoltCluster")
++        entry["filter"] = ""  # the default only lets North American spotters through
++    entry |= {"host": "127.0.0.1", "port": int(port)}
++    return _put_first(pref, section, key, entry)
+diff --git a/test/boltstation_prefs_tests.py b/test/boltstation_prefs_tests.py
+new file mode 100644
+index 00000000..fb26dfff
+--- /dev/null
++++ b/test/boltstation_prefs_tests.py
+@@ -0,0 +1,47 @@
++"""BoltStation N5: BoltStation as a radio and a cluster, next to the user's own."""
++
++from not1mm.lib import boltstation_prefs, preferences
++
++
++def test_empty_radio_is_used():
++    pref = {"radios": {"radio-1": preferences.default_radio_entry()}}
++    assert boltstation_prefs.tci_port(pref) is None
++    assert boltstation_prefs.local_radio(pref, 40001) == "radio-1"
++    entry = preferences.radio_entry(pref, "radio-1")
++    assert (entry["cat"], entry["host"], entry["port"]) == ("tci", "127.0.0.1", 40001)
++    assert entry["cw_type"] == "cat" and entry["name"] == "Radio 1"
++    assert boltstation_prefs.tci_port(pref) == 40001
++
++
++def test_own_radio_stays_and_boltstation_comes_first():
++    own = {**preferences.default_radio_entry("IC-7300"), "cat": "rigctld"}
++    pref = {"radios": {"radio-1": own}}
++    key = boltstation_prefs.local_radio(pref, 40001)
++    assert key == preferences.resolve_radio_key(pref, None) == "radio-2"
++    assert pref["radios"]["radio-1"] == own
++    assert pref["radios"][key]["name"] == "BoltStation"
++    # a second time nothing is added, only the port follows
++    assert boltstation_prefs.local_radio(pref, 40002) == key
++    assert list(pref["radios"]) == [key, "radio-1"]
++    assert boltstation_prefs.tci_port(pref) == 40002
++
++
++def test_cluster():
++    pref = {"clusters": {"cluster-1": preferences.default_cluster_entry()}}
++    key = boltstation_prefs.local_cluster(pref, 7373)
++    assert list(pref["clusters"]) == [key, "cluster-1"] and key == "cluster-2"
++    assert preferences.cluster_entry(pref, key)["filter"] == ""
++    pref["clusters"][key]["filter"] = "mine"
++    assert boltstation_prefs.local_cluster(pref, 7374) == key
++    assert pref["clusters"][key] == {
++        **preferences.default_cluster_entry("BoltCluster"),
++        "host": "127.0.0.1",
++        "port": 7374,
++        "filter": "mine",
++    }
++
++
++def test_no_settings_at_all():
++    pref = {}
++    assert boltstation_prefs.local_radio(pref, 40001) == "radio-1"
++    assert boltstation_prefs.local_cluster(pref, 7373) == "cluster-1"

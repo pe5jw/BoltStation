@@ -1,0 +1,96 @@
+diff --git a/not1mm/lib/preferences.py b/not1mm/lib/preferences.py
+index 97481b05..e7d97b53 100644
+--- a/not1mm/lib/preferences.py
++++ b/not1mm/lib/preferences.py
+@@ -9,6 +9,7 @@ Exposes a Preferences class:
+ 
+ import logging
+ import os
++import shutil
+ from copy import deepcopy
+ from json import dumps, loads
+ from json.decoder import JSONDecodeError
+@@ -513,6 +514,8 @@ class Preferences:
+                     raise ValueError("preferences root must be an object")
+                 data = deepcopy(cls._defaults)
+                 data.update(raw)
++                if any(key in raw for key in LEGACY_KEYS_TO_REMOVE):
++                    cls.keep_old_file()
+                 if SECTION_RADIOS not in raw:
+                     data[SECTION_RADIOS] = {"radio-1": migrate_legacy_radio(data)}
+                 if SECTION_ROTATORS not in raw:
+@@ -531,6 +534,19 @@ class Preferences:
+             cls.save()
+         return cls._data
+ 
++    @classmethod
++    def keep_old_file(cls) -> None:
++        """BoltStation N29: a copy of the settings as the version before had them.
++
++        The radio, rotator and cluster get another form, which older versions do
++        not know. To go back, put the copy back as the settings file.
++        """
++        path = Path(cls._path)
++        try:
++            shutil.copy2(path, path.with_name(f"{path.stem}-old{path.suffix}"))
++        except OSError as exc:
++            logger.warning("no copy of %s: %s", path, exc)
++
+     @classmethod
+     def data(cls) -> dict:
+         """Live reference to the in-memory dict. Mutations are visible to all callers."""
+diff --git a/test/old_settings_tests.py b/test/old_settings_tests.py
+new file mode 100644
+index 00000000..bf80ae54
+--- /dev/null
++++ b/test/old_settings_tests.py
+@@ -0,0 +1,49 @@
++"""BoltStation N29: settings of an older version, with BoltStation as the radio."""
++
++import json
++
++import pytest
++
++from not1mm.lib import boltstation_prefs
++from not1mm.lib.preferences import Preferences, cluster_entry, radio_entry
++
++OLD = {
++    "usetci": True, "useflrig": False, "userigctld": False,
++    "CAT_ip": "127.0.0.1", "CAT_port": 40001, "CAT_polldelta": 500,
++    "cwtype": 3, "cwip": "127.0.0.1", "cwport": 6789, "sounddevice": "Speakers",
++    "cluster_server": "127.0.0.1", "cluster_port": 7373, "cluster_filter": "",
++    "cw_speed": 31, "boltstation_dvk": "C:/BoltStation/data/dvk",
++}  # fmt: skip
++
++
++@pytest.fixture
++def path(tmp_path, monkeypatch):
++    path = tmp_path / "not1mm.json"
++    monkeypatch.setattr(Preferences, "_path", path)
++    monkeypatch.setattr(Preferences, "_data", {})
++    return path
++
++
++def test_boltstation_settings_come_along_and_the_old_ones_are_kept(path):
++    path.write_text(json.dumps(OLD), encoding="utf-8")
++    pref = Preferences.load()
++    radio = radio_entry(pref, "radio-1")
++    assert (radio["cat"], radio["host"], radio["port"]) == ("tci", "127.0.0.1", 40001)
++    assert radio["cw_type"] == "cat" and radio["sound_output"] == "Speakers"
++    cluster = cluster_entry(pref, "cluster-1")
++    assert (cluster["host"], cluster["port"], cluster["filter"]) == ("127.0.0.1", 7373, "")
++    assert pref["cw_speed"] == 31 and pref["boltstation_dvk"] == OLD["boltstation_dvk"]
++    assert boltstation_prefs.local_radio(pref, 40001) == "radio-1"
++    assert boltstation_prefs.local_cluster(pref, 7373) == "cluster-1"
++
++    Preferences.save()
++    kept = path.with_name("not1mm-old.json")
++    assert json.loads(kept.read_text(encoding="utf-8")) == OLD
++    Preferences.load()  # the next start: the copy stays as it is
++    assert json.loads(kept.read_text(encoding="utf-8")) == OLD
++
++
++def test_no_copy_of_new_settings(path):
++    Preferences.load()
++    Preferences.load()
++    assert [item.name for item in path.parent.iterdir()] == ["not1mm.json"]

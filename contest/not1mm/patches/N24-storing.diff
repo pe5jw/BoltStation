@@ -1,17 +1,24 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index f68a2ce..cceb4cf 100644
+index 5600ed05..2c2fa5cc 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -79,7 +79,7 @@ from not1mm.checkwindow import CheckWindow
+@@ -78,7 +78,14 @@ from not1mm.checkwindow import CheckWindow
  from not1mm.clusterwindow import ClusterWindow
  from not1mm.multiplierwindow import MultiplierWindow
  from not1mm.spotlistwindow import SpotListWindow
--from not1mm.lib import catppuccin, contact_info, plugin_common, theme
-+from not1mm.lib import catppuccin, contact_edit, contact_info, plugin_common, theme
+-from not1mm.lib import boltstation_prefs, catppuccin, contact_info, plugin_common, theme
++from not1mm.lib import (
++    boltstation_prefs,
++    catppuccin,
++    contact_edit,
++    contact_info,
++    plugin_common,
++    theme,
++)
  from not1mm.lib.about import About
  from not1mm.lib.contest import (
      FALLBACK_BASENAME,
-@@ -1239,7 +1239,13 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -944,7 +951,13 @@ class MainWindow(QtWidgets.QMainWindow):
                  "subject"
              ):
                  self.server_commands.pop(index)
@@ -26,7 +33,7 @@ index f68a2ce..cceb4cf 100644
  
      def check_for_stale_commands(self) -> None:
          """
-@@ -1277,11 +1283,25 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -982,11 +995,25 @@ class MainWindow(QtWidgets.QMainWindow):
          self.server_seen = datetime.datetime.now(tz=datetime.UTC) + datetime.timedelta(
              seconds=15
          )
@@ -53,17 +60,7 @@ index f68a2ce..cceb4cf 100644
          ]
          past = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(seconds=1)
          for item in self.server_commands:
-@@ -1299,6 +1319,9 @@ class MainWindow(QtWidgets.QMainWindow):
-         """Show the UTC time. Start the timer again at the next full second."""
-         now = datetime.datetime.now(tz=datetime.UTC)
-         self.utc_clock.setText(now.strftime("%H:%M:%SZ"))
-+        # N24: this was only looked at during auto CQ
-+        if self.pref.get("useserver", False) is True and now > self.server_seen:
-+            self.server_icon.setPixmap(self.redserver)
-         self.utc_clock_timer.start(1000 - now.microsecond // 1000)
- 
-     def check_udp_queue(self) -> None:
-@@ -1326,9 +1349,10 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -1031,9 +1058,10 @@ class MainWindow(QtWidgets.QMainWindow):
  
              if json_data.get("cmd") == "PING":
                  if json_data.get("host"):
@@ -76,10 +73,10 @@ index f68a2ce..cceb4cf 100644
 +                    self.server_seen = now + datetime.timedelta(seconds=15)
                      # im_the_master
                      if self.pref.get("im_the_master", False) is True:
-                         self.server_icon.setPixmap(self.blueserver)
-@@ -1523,6 +1547,26 @@ class MainWindow(QtWidgets.QMainWindow):
+                         self.log_entry.set_server_icon_pixmap(self.blueserver)
+@@ -1195,6 +1223,26 @@ class MainWindow(QtWidgets.QMainWindow):
          if self.use_esm and getattr(self.contest, "UsesESM", False):
-             self.contest.process_esm()
+             self.contest.process_esm(self.log_entry, new_focused_widget=focused_widget)
  
 +    def contact_changed(self, msg: dict) -> None:
 +        """BoltStation N24: the operator changed a contact in the log window."""
@@ -104,7 +101,7 @@ index f68a2ce..cceb4cf 100644
      def dockwidget_message(self, msg: dict) -> None:
          """incomming signals from widgets"""
          if msg:
-@@ -1544,6 +1588,9 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -1216,6 +1264,9 @@ class MainWindow(QtWidgets.QMainWindow):
                  except OSError as err:
                      logger.warning("%s", err)
  
@@ -114,96 +111,15 @@ index f68a2ce..cceb4cf 100644
              if (
                  msg.get("cmd", "") == "CONTACTCHANGED"
                  and self.pref.get("useserver", False) is True
-@@ -2593,6 +2640,7 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2368,6 +2419,7 @@ class MainWindow(QtWidgets.QMainWindow):
                      self.ft8.set_callback(None)
  
-                 self.clearinputs()
+                 self.log_entry.clearinputs()
 +                self.send_unconfirmed()
                  cmd = {}
                  cmd["cmd"] = "NEWDB"
                  if self.log_window:
-@@ -3714,6 +3762,48 @@ class MainWindow(QtWidgets.QMainWindow):
-             if cmd:
-                 self.cluster_window.msg_from_main(cmd)
- 
-+    def server_gives_serial(self) -> bool:
-+        """Do the stations share one series of numbers, kept by the server?"""
-+        return (
-+            self.pref.get("useserver", False) is True
-+            and self.contest_settings.get("OperatorCategory", "") in ("MULTI-OP")
-+            and self.contest_settings.get("TransmitterCategory", "")
-+            not in ("ONE", "SWL")
-+        )
-+
-+    def typed_sent_nr(self) -> str:
-+        """BoltStation N24: what the operator typed in the SentNr box, not a prefill."""
-+        field = self.fields.by_column("SentNr")
-+        return field.edit.text() if field is not None and field.user_filled else ""
-+
-+    def focus_sent_nr(self) -> None:
-+        field = self.fields.by_column("SentNr")
-+        if field is not None:
-+            field.edit.setFocus()
-+            field.edit.selectAll()
-+
-+    def wait_for_serial(self) -> bool:
-+        """BoltStation N24: True when a contact has to wait for its serial number.
-+
-+        It is logged when the server answers. Without an answer the operator is
-+        asked to type a number: counting on here could give a number twice.
-+        """
-+        exchange = str(self.contest_settings.get("SentExchange", "") or "")
-+        if (
-+            not self.server_gives_serial()
-+            or self.fields.by_column("SentNr") is None
-+            or not self.needs_serial(exchange or self.contest.DefaultContestExchange)
-+            or self.typed_sent_nr().strip()
-+        ):
-+            return False
-+        if self.current_sn is None:
-+            self.get_sn()
-+        if not self.server_serial.missing():
-+            return False
-+        if self.save_contact not in self.server_serial.waiting:
-+            self.server_serial.when_known(self.save_contact)
-+        return True
-+
-     def get_sn(self) -> None:
-         """Generate a serial number."""
-         # {
-@@ -3721,12 +3811,7 @@ class MainWindow(QtWidgets.QMainWindow):
-         #     "Operator": "K6GTE",
-         #     "NetBiosName": "fredo",
-         # }
--        if (
--            self.pref.get("useserver", False) is True
--            and self.contest_settings.get("OperatorCategory", "") in ("MULTI-OP")
--            and self.contest_settings.get("TransmitterCategory", "")
--            not in ("ONE", "SWL")
--        ):
-+        if self.server_gives_serial():
-             if self.current_sn is None:
-                 self.server_serial.request(
-                     self.pref.get("current_op", ""), socket.gethostname()
-@@ -4111,6 +4196,8 @@ class MainWindow(QtWidgets.QMainWindow):
-             return
-         if not any(char.isalpha() for char in self.callsign.text()):
-             return
-+        if self.wait_for_serial():
-+            return
-         self.contact["TS"] = datetime.datetime.now(datetime.UTC).isoformat(" ")[:19]
-         self.contact["Call"] = self.callsign.text()
-         mode = normalize_mode(self.contact.get("Mode", ""))
-@@ -5820,8 +5907,6 @@ class MainWindow(QtWidgets.QMainWindow):
-                     milliseconds=self.auto_cq_delay
-                 )
-                 self.process_function_key(self.F1)
--            if now > self.server_seen:
--                self.server_icon.setPixmap(self.redserver)
- 
-         # The following pertains to radio polling.
-         logger.debug(f"{the_dict=}")
-@@ -6185,6 +6270,8 @@ def run() -> None:
+@@ -4703,6 +4755,8 @@ def run() -> None:
      sys.exit(app.exec())
  
  
@@ -214,7 +130,7 @@ index f68a2ce..cceb4cf 100644
      DEBUG_ENABLED = True
 diff --git a/not1mm/lib/contact_edit.py b/not1mm/lib/contact_edit.py
 new file mode 100644
-index 0000000..39fba77
+index 00000000..39fba77a
 --- /dev/null
 +++ b/not1mm/lib/contact_edit.py
 @@ -0,0 +1,71 @@
@@ -290,7 +206,7 @@ index 0000000..39fba77
 +        )
 +    return changes
 diff --git a/not1mm/lib/server_serial.py b/not1mm/lib/server_serial.py
-index 2929625..e494b61 100644
+index b49c4b2b..ca714a6c 100644
 --- a/not1mm/lib/server_serial.py
 +++ b/not1mm/lib/server_serial.py
 @@ -3,9 +3,13 @@
@@ -318,7 +234,7 @@ index 2929625..e494b61 100644
 @@ -35,6 +40,7 @@ class ServerSerial(QtCore.QObject):
      def request(self, operator: str, computer: str) -> None:
          """Ask for the next number. An unanswered request is asked again as it was."""
-         self.window.current_sn = REQUESTED
+         self.entry.current_sn = REQUESTED
 +        self.by_hand = False
          if self.command is None:
              self.command = {
@@ -329,16 +245,16 @@ index 2929625..e494b61 100644
      def missing(self) -> bool:
 -        """The number was asked for and is not there yet."""
 +        """The number was asked for and is not there yet, nor typed by the operator."""
-+        if self.by_hand or self.window.current_sn == REQUESTED:
++        if self.by_hand or self.entry.current_sn == REQUESTED:
 +            self.take_typed()
-         return self.window.current_sn == REQUESTED
+         return self.entry.current_sn == REQUESTED
  
 +    def take_typed(self) -> None:
 +        """Use the number in the SentNr box, if the operator typed one."""
-+        number = re.search(r"\d+", self.window.typed_sent_nr())
++        number = re.search(r"\d+", self.entry.typed_sent_nr())
 +        if number is None:
 +            return
-+        self.window.current_sn = str(int(number.group()))
++        self.entry.current_sn = str(int(number.group()))
 +        self.by_hand = True
 +        # An answer that still arrives is for nobody.
 +        self.command = None
@@ -353,22 +269,95 @@ index 2929625..e494b61 100644
          self.give_up.stop()
 +        if self.by_hand:  # the next contact asks the server again
 +            self.by_hand = False
-+            self.window.current_sn = None
++            self.entry.current_sn = None
  
      def no_number(self) -> None:
          logger.warning("No serial number from the server")
-+        logging_it = self.window.save_contact in self.waiting
++        logging_it = self.entry.save_contact in self.waiting
          self.waiting.clear()
-         self.window.system_message.setText(
+         self.entry.show_notice(
 -            "No serial number from Renfield yet. Nothing was sent."
 +            "No serial number from Renfield. "
 +            + ("Not logged" if logging_it else "Nothing was sent")
 +            + ": type your own number in the sent box, then try again."
          )
 +        if logging_it:
-+            self.window.focus_sent_nr()
++            self.entry.focus_sent_nr()
+diff --git a/not1mm/logentry.py b/not1mm/logentry.py
+index 9474896d..8123e264 100644
+--- a/not1mm/logentry.py
++++ b/not1mm/logentry.py
+@@ -359,15 +359,53 @@ class LogEntry(QtCore.QObject):
+             return vfo
+         return getattr(self.host, "radio_state", {}) or {}
+ 
+-    def get_sn(self) -> None:
+-        """Generate a serial number."""
++    def server_gives_serial(self) -> bool:
++        """Do the stations share one series of numbers, kept by the server?"""
++        settings = self.host.contest_settings
++        return (
++            self.pref.get("useserver", False) is True
++            and settings.get("OperatorCategory", "") in ("MULTI-OP")
++            and settings.get("TransmitterCategory", "") not in ("ONE", "SWL")
++        )
++
++    def typed_sent_nr(self) -> str:
++        """BoltStation N24: what the operator typed in the SentNr box, not a prefill."""
++        field = self.fields.by_column("SentNr")
++        return field.edit.text() if field is not None and field.user_filled else ""
++
++    def focus_sent_nr(self) -> None:
++        field = self.fields.by_column("SentNr")
++        if field is not None:
++            field.edit.setFocus()
++            field.edit.selectAll()
++
++    def wait_for_serial(self) -> bool:
++        """BoltStation N24: True when a contact has to wait for its serial number.
++
++        It is logged when the server answers. Without an answer the operator is
++        asked to type a number: counting on here could give a number twice.
++        """
+         host = self.host
++        exchange = str(host.contest_settings.get("SentExchange", "") or "")
+         if (
+-            self.pref.get("useserver", False) is True
+-            and host.contest_settings.get("OperatorCategory", "") in ("MULTI-OP")
+-            and host.contest_settings.get("TransmitterCategory", "")
+-            not in ("ONE", "SWL")
++            not self.server_gives_serial()
++            or self.fields.by_column("SentNr") is None
++            or not self.needs_serial(exchange or host.contest.DefaultContestExchange)
++            or self.typed_sent_nr().strip()
+         ):
++            return False
++        if self.current_sn is None:
++            self.get_sn()
++        if not self.server_serial.missing():
++            return False
++        if self.save_contact not in self.server_serial.waiting:
++            self.server_serial.when_known(self.save_contact)
++        return True
++
++    def get_sn(self) -> None:
++        """Generate a serial number."""
++        host = self.host
++        if self.server_gives_serial():
+             if self.current_sn is None:
+                 self.server_serial.request(
+                     self.pref.get("current_op", ""), socket.gethostname()
+@@ -846,6 +884,8 @@ class LogEntry(QtCore.QObject):
+             return
+         if not any(char.isalpha() for char in self.callsign.text()):
+             return
++        if self.wait_for_serial():
++            return
+         self.contact["TS"] = datetime.datetime.now(datetime.UTC).isoformat(" ")[:19]
+         self.contact["Call"] = self.callsign.text()
+         radio = self._radio_state()
 diff --git a/not1mm/logwindow.py b/not1mm/logwindow.py
-index e176ea4..d93bb27 100755
+index e176ea47..d93bb276 100755
 --- a/not1mm/logwindow.py
 +++ b/not1mm/logwindow.py
 @@ -374,6 +374,7 @@ class LogWindow(QDockWidget):
@@ -404,7 +393,7 @@ index e176ea4..d93bb27 100755
          self.show_like_calls(self.contact.get("Call", ""))
  
 diff --git a/test/server_link_tests.py b/test/server_link_tests.py
-index bda0a06..ef30568 100644
+index a5222f8e..2ec7dc11 100644
 --- a/test/server_link_tests.py
 +++ b/test/server_link_tests.py
 @@ -156,7 +156,7 @@ def test_waiting_contacts_go_at_once_after_the_connection_is_back():
@@ -418,10 +407,10 @@ index bda0a06..ef30568 100644
      assert sent == ["a", "b"]  # b was logged before a restart; a not twice
 diff --git a/test/server_outage_tests.py b/test/server_outage_tests.py
 new file mode 100644
-index 0000000..1c515df
+index 00000000..b43e3e6b
 --- /dev/null
 +++ b/test/server_outage_tests.py
-@@ -0,0 +1,282 @@
+@@ -0,0 +1,284 @@
 +"""BoltStation N24: contacts, numbers and corrections while the server is away."""
 +
 +import datetime
@@ -442,7 +431,8 @@ index 0000000..1c515df
 +from not1mm.lib import contact_edit, server_serial
 +from not1mm.lib.contest import load_contest
 +from not1mm.lib.database import DataBase
-+from not1mm.lib.server_serial import REQUESTED, ServerSerial
++from not1mm.lib.server_serial import REQUESTED
++from not1mm.logentry import LogEntry
 +
 +DATA = Path(not1mm.__file__).parent / "data"
 +CTY = json.loads((DATA / "cty.json").read_text(encoding="utf-8"))
@@ -473,7 +463,7 @@ index 0000000..1c515df
 +        contest_settings={"SentExchange": "#"}, radio_state={}, is_dupe=0,
 +        station={"Call": "PA9M", "GridSquare": "JO22AB"},
 +        station_info={"Call": "PA9M", "CountryPrefix": "PA", "Continent": "EU"},
-+        server_icon=SimpleNamespace(setPixmap=lambda _: None),
++        log_entry=SimpleNamespace(set_server_icon_pixmap=lambda _: None),
 +        greenserver=None, blueserver=None,
 +    )
 +    window.server_channel = SimpleNamespace(
@@ -625,22 +615,23 @@ index 0000000..1c515df
 +
 +@pytest.fixture
 +def entry(app, monkeypatch):
-+    """A main window as far as the serial number needs one."""
++    """A log entry as far as the serial number needs one."""
 +    monkeypatch.setattr(server_serial, "REPEAT_MS", 40)
 +    monkeypatch.setattr(server_serial, "GIVE_UP_MS", 100)
 +    box = SimpleNamespace(edit=QtWidgets.QLineEdit(), user_filled=False)
-+    entry = SimpleNamespace(
-+        pref={"useserver": True}, current_sn=None, sent=[], messages=[], logged=[], box=box,
++    host = SimpleNamespace(
++        pref={"useserver": True}, sent=[], messages=[],
 +        contest_settings={"SentExchange": "#", "OperatorCategory": "MULTI-OP",
 +                          "TransmitterCategory": "UNLIMITED"},
 +        contest=SimpleNamespace(DefaultContestExchange=""),
-+        fields=SimpleNamespace(by_column=lambda _: entry.box),
-+        focused=[],
 +    )
-+    entry.system_message = SimpleNamespace(setText=entry.messages.append)
-+    entry.server_serial = ServerSerial(entry, entry.sent.append)
-+    bind(entry, "server_gives_serial", "typed_sent_nr", "wait_for_serial", "needs_serial",
-+         "get_sn")
++    host.server_channel = SimpleNamespace(send_as_json=host.sent.append)
++    host.statusbar = SimpleNamespace(showMessage=lambda text, _: host.messages.append(text))
++    entry = LogEntry(host)
++    entry.box, entry.logged, entry.focused = box, [], []
++    entry.messages, entry.contest = host.messages, host.contest
++    entry.contest_settings = host.contest_settings
++    entry.fields = SimpleNamespace(by_column=lambda _: entry.box)
 +    entry.focus_sent_nr = lambda: entry.focused.append(1)
 +
 +    def save_contact():
@@ -705,15 +696,14 @@ index 0000000..1c515df
 +    entry.contest_settings["TransmitterCategory"] = "ONE"
 +    assert not entry.wait_for_serial()
 diff --git a/test/server_serial_wait_tests.py b/test/server_serial_wait_tests.py
-index 4f55ad9..982f386 100644
+index 6c033983..ebd76ae3 100644
 --- a/test/server_serial_wait_tests.py
 +++ b/test/server_serial_wait_tests.py
-@@ -30,6 +30,8 @@ def window(app, monkeypatch):
-         system_message=SimpleNamespace(setText=messages.append),
-         contest_settings={"SentExchange": "#"},
-     )
-+    window.typed_sent_nr = lambda: ""
-+    window.save_contact = lambda: None
-     window.server_serial = ServerSerial(window, window.sent.append)
-     window.needs_serial = lambda macro: MainWindow.needs_serial(window, macro)
+@@ -41,6 +41,7 @@ def window(app, monkeypatch):
+     window = LogEntry(host)
+     window.sent, window.messages = sent, messages
+     window.fkey_widgets = {}
++    window.fields = SimpleNamespace(by_column=lambda _: None)
      window.server_serial.request("PE5JW", "shack1")
+     yield window
+     window.server_serial.command = None

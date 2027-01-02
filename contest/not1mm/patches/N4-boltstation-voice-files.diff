@@ -1,8 +1,8 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index b4772627..2a476aa7 100644
+index 6669fe3f..71da3683 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -851,6 +851,13 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -554,6 +554,13 @@ class MainWindow(QtWidgets.QMainWindow):
          self.voice_process.data_path = fsutils.USER_DATA_PATH
          # BoltStation build: voice macros as TCI TX audio when the radio is on TCI
          voice_keying.tci_audio_client = self.tci_voice_client
@@ -13,10 +13,10 @@ index b4772627..2a476aa7 100644
 +        )
 +        self.menuFile.addAction(self.actionBoltStationVoice)
 +        QtCore.QTimer.singleShot(1500, self.setup_boltstation_voice)
-         self.voice_process.sounddevice = self.pref.get("sounddevice", "default")
+         self.voice_process.sounddevice = self._radio_sound_output()
          self.voice_thread.start()
  
-@@ -3024,6 +3031,70 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2709,6 +2716,70 @@ class MainWindow(QtWidgets.QMainWindow):
          ):
              self.rig_control.stopcw()
  

@@ -1,8 +1,8 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index e081f515..bb13668f 100644
+index 15589971..d5f41ad3 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -129,6 +129,7 @@ from not1mm.rotator import RotatorWindow
+@@ -138,6 +138,7 @@ from not1mm.rotator import RotatorWindow
  from not1mm.rtc_service import RTCService
  from not1mm.statistics import StatsWindow
  from not1mm.vfo import VfoWindow
@@ -10,16 +10,16 @@ index e081f515..bb13668f 100644
  from not1mm.voice_keying import Voice, has_output_device
  
  poll_time = datetime.datetime.now(tz=datetime.UTC)
-@@ -848,6 +849,8 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -551,6 +552,8 @@ class MainWindow(QtWidgets.QMainWindow):
          self.voice_process.ptt_on.connect(self.ptt_on)
          self.voice_process.ptt_off.connect(self.ptt_off)
          self.voice_process.data_path = fsutils.USER_DATA_PATH
 +        # BoltStation build: voice macros as TCI TX audio when the radio is on TCI
 +        voice_keying.tci_audio_client = self.tci_voice_client
-         self.voice_process.sounddevice = self.pref.get("sounddevice", "default")
+         self.voice_process.sounddevice = self._radio_sound_output()
          self.voice_thread.start()
  
-@@ -3015,6 +3018,15 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2700,6 +2703,15 @@ class MainWindow(QtWidgets.QMainWindow):
          ):
              self.rig_control.stopcw()
  
@@ -30,13 +30,13 @@ index e081f515..bb13668f 100644
 +            return None
 +        if os.environ.get("NOT1MM_TCI_VOICE", "1") == "0":
 +            return None
-+        return getattr(getattr(rig, "cat", None), "client", None)
++        return rig.tci_client()
 +
      def stop_all(self) -> None:
          """Stop CW and rotator."""
          self.stop_cw()
 diff --git a/not1mm/lib/tci_client.py b/not1mm/lib/tci_client.py
-index a48188fe..bd34bd46 100644
+index 3cf8b142..4d50a300 100644
 --- a/not1mm/lib/tci_client.py
 +++ b/not1mm/lib/tci_client.py
 @@ -12,6 +12,7 @@ the CAT layer reads the cache instead of querying.
@@ -47,7 +47,7 @@ index a48188fe..bd34bd46 100644
  
  from PyQt6.QtCore import (
      QMetaObject,
-@@ -41,11 +42,42 @@ logger = logging.getLogger(__name__)
+@@ -42,11 +43,42 @@ logger = logging.getLogger(__name__)
  
  RECONNECT_BACKOFF_MS = (1000, 2000, 5000)
  
@@ -90,7 +90,7 @@ index a48188fe..bd34bd46 100644
  
      def __init__(self, host: str, port: int, autostart: bool = True) -> None:
          super().__init__()
-@@ -59,6 +91,7 @@ class TCIClient(QObject):
+@@ -60,6 +92,7 @@ class TCIClient(QObject):
              self.moveToThread(self.thread)
              self.thread.started.connect(self.open_socket)
              self.send_requested.connect(self.write_command)
@@ -98,7 +98,7 @@ index a48188fe..bd34bd46 100644
              self.thread.start()
  
      def init_state(self) -> None:
-@@ -68,6 +101,10 @@ class TCIClient(QObject):
+@@ -69,6 +102,10 @@ class TCIClient(QObject):
          self.backoff = 0
          self.closing = False
          self.mutex = QMutex()
@@ -109,7 +109,7 @@ index a48188fe..bd34bd46 100644
          self.state = {
              "vfo": "",
              "mode": "",
-@@ -109,6 +146,34 @@ class TCIClient(QObject):
+@@ -168,6 +205,34 @@ class TCIClient(QObject):
          signal crosses threads as a queued connection."""
          self.send_requested.emit(command)
  
@@ -144,7 +144,7 @@ index a48188fe..bd34bd46 100644
      def wait_for_ready(self, timeout_ms: int) -> bool:
          """Block until the handshake completes or the timeout expires.
  
-@@ -156,6 +221,7 @@ class TCIClient(QObject):
+@@ -266,6 +331,7 @@ class TCIClient(QObject):
          self.socket.connected.connect(self.on_connected)
          self.socket.disconnected.connect(self.on_disconnected)
          self.socket.textMessageReceived.connect(self.on_text_message)
@@ -152,7 +152,7 @@ index a48188fe..bd34bd46 100644
          self.socket.errorOccurred.connect(self.on_error)
          self.reconnect_timer = QTimer()
          self.reconnect_timer.setSingleShot(True)
-@@ -211,6 +277,50 @@ class TCIClient(QObject):
+@@ -321,6 +387,50 @@ class TCIClient(QObject):
                  continue
              self.handle_frame(*parsed)
  
@@ -203,6 +203,22 @@ index a48188fe..bd34bd46 100644
      def close(self) -> None:
          """Stop the socket and its thread. Must run before app exit or the
          process hangs on a live thread."""
+diff --git a/not1mm/radio.py b/not1mm/radio.py
+index db4baa91..67e453e5 100644
+--- a/not1mm/radio.py
++++ b/not1mm/radio.py
+@@ -803,6 +803,11 @@ class Radio(QObject):
+     def _call_cat(self, name: str, *args) -> None:
+         self._call_requested.emit(name, args)
+ 
++    def tci_client(self):
++        """BoltStation N2: the TCI transport (safe from any thread), or None."""
++        client = getattr(getattr(self._worker, "cat", None), "client", None)
++        return client if self.interface == "tci" else None
++
+     def sendvoicememory(self, memoryspot=1):
+         """Queue a voice-memory command for the active VFO."""
+         self._call_cat("sendvoicememory", memoryspot)
 diff --git a/not1mm/voice_keying.py b/not1mm/voice_keying.py
 index 18c1ed48..c9c57e1b 100644
 --- a/not1mm/voice_keying.py

@@ -1,8 +1,8 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index 923b8b1..6a5e7bb 100644
+index 51052d71..cf736c8d 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -3099,11 +3099,122 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2788,11 +2788,122 @@ class MainWindow(QtWidgets.QMainWindow):
          if found is not None:
              self.pref["boltstation_dvk"] = str(found)
              Preferences.save()
@@ -126,7 +126,7 @@ index 923b8b1..6a5e7bb 100644
      @staticmethod
      def boltstation_dir_ok(cand) -> bool:
          """True when cand looks like a BoltStation folder (has a data folder)."""
-@@ -4248,6 +4359,7 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -3523,6 +3634,7 @@ class MainWindow(QtWidgets.QMainWindow):
          self.pref["current_op"] = self.settings_dialog.Operator.text().upper() or mycall
          Preferences.save()
          self.make_op_dir()
@@ -135,7 +135,7 @@ index 923b8b1..6a5e7bb 100644
          contest_count = self.database.fetch_all_contests()
          if len(contest_count) == 0:
 diff --git a/not1mm/lib/edit_opon.py b/not1mm/lib/edit_opon.py
-index fc7dcf7..7b1fbf8 100644
+index fc7dcf76..7b1fbf8f 100644
 --- a/not1mm/lib/edit_opon.py
 +++ b/not1mm/lib/edit_opon.py
 @@ -25,4 +25,8 @@ class OpOn(QtWidgets.QDialog):
@@ -148,7 +148,7 @@ index fc7dcf7..7b1fbf8 100644
 +                self.parent.boltstation_operator_notice()
          self.close()
 diff --git a/not1mm/lib/plugin_common.py b/not1mm/lib/plugin_common.py
-index 00c94fa..6ee2a8c 100644
+index 00c94fa5..6ee2a8cd 100644
 --- a/not1mm/lib/plugin_common.py
 +++ b/not1mm/lib/plugin_common.py
 @@ -206,6 +206,15 @@ def gen_adif(self, cabrillo_name: str, contest_id=""):

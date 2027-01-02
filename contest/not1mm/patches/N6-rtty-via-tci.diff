@@ -1,55 +1,38 @@
 diff --git a/not1mm/__main__.py b/not1mm/__main__.py
-index b0bedce..fdc881d 100644
+index ed36f5ae..ef3b4073 100644
 --- a/not1mm/__main__.py
 +++ b/not1mm/__main__.py
-@@ -3004,6 +3004,10 @@ class MainWindow(QtWidgets.QMainWindow):
+@@ -2704,6 +2704,14 @@ class MainWindow(QtWidgets.QMainWindow):
  
      def stop_cw(self) -> None:
          """Stops CW output"""
 +        # BoltStation N6: Esc also stops RTTY from the radio's generator.
-+        if self.rig_control is not None and self.rig_control.can_send_rtty():
-+            if self.radio_state.get("mode") in ("RTTY", "DIGI-L", "DIGI-U", "LSB-D", "USB-D", "PKTLSB", "PKTUSB"):
-+                self.rig_control.stoprtty()
-         self.auto_cq = False
-         self.leftdot.hide()
-         self.cwprogressBar.hide()
-@@ -4257,9 +4261,17 @@ class MainWindow(QtWidgets.QMainWindow):
-             "DIGI-U",
-             "DIGI-L",
-         ]:
--            self.fldigi_util.send_string(
--                self.process_macro(function_key.toolTip()), rxafter=rttysendrx
--            )
-+            rtty_text = self.process_macro(function_key.toolTip())
-+            # BoltStation N6: with TCI, the radio makes the RTTY itself (no fldigi
-+            # needed to transmit). Off with "rtty_via_tci": false in the settings.
-+            if (
-+                self.pref.get("rtty_via_tci", True)
-+                and self.rig_control is not None
-+                and self.rig_control.can_send_rtty()
-+            ):
-+                self.rig_control.sendrtty(rtty_text, rxafter=rttysendrx)
-+                return
-+            self.fldigi_util.send_string(rtty_text, rxafter=rttysendrx)
-             return
-         if self.cw:
-             macro_contests = self.process_macro(function_key.toolTip())
++        if (
++            self.rig_control is not None
++            and self.rig_control.can_send_rtty()
++            and self.radio_state.get("mode")
++            in ("RTTY", "DIGI-L", "DIGI-U", "LSB-D", "USB-D", "PKTLSB", "PKTUSB")
++        ):
++            self.rig_control.stoprtty()
+         self.log_entry.stop_auto_cq()
+         if self.cw is not None:
+             if self.cw.servertype == 1:
 diff --git a/not1mm/lib/cat_tci.py b/not1mm/lib/cat_tci.py
-index c086837..ecc7dfc 100644
+index 68aefe97..535f705d 100644
 --- a/not1mm/lib/cat_tci.py
 +++ b/not1mm/lib/cat_tci.py
-@@ -115,6 +115,10 @@ class TciCAT(CAT):
-         """Sets the radios mode"""
+@@ -209,6 +209,10 @@ class TciCAT(CAT):
+         trx, _channel = self._resolve_vfo(vfo_id)
          if not self.online:
              return False
 +        # BoltStation N6: a server without a native rtty mode (BoltStation,
 +        # deskHPSDR, ExpertSDR) does RTTY in DIGL.
 +        if mode == "RTTY" and "RTTY" not in self.get_mode_list():
 +            mode = "DIGI-L"
-         self.client.send(build_command("modulation", 0, not1mm_mode_to_tci(mode)))
+         self.client.send(build_command("modulation", trx, not1mm_mode_to_tci(mode)))
          return True
  
-@@ -148,6 +152,33 @@ class TciCAT(CAT):
+@@ -242,6 +246,33 @@ class TciCAT(CAT):
          self.client.send(build_command("cw_terminate"))
          self.client.send(build_command("cw_macros_stop"))
  
@@ -83,33 +66,54 @@ index c086837..ecc7dfc 100644
      def set_cw_speed(self, speed: int) -> None:
          """Set the CW speed in wpm"""
          if not self.online:
+diff --git a/not1mm/logentry.py b/not1mm/logentry.py
+index fa706f5c..504ed7fe 100644
+--- a/not1mm/logentry.py
++++ b/not1mm/logentry.py
+@@ -1512,9 +1512,17 @@ class LogEntry(QtCore.QObject):
+             "DIGI-U",
+             "DIGI-L",
+         ]:
+-            host.fldigi_util.send_string(
+-                self.process_macro(function_key.toolTip()), rxafter=rttysendrx
+-            )
++            rtty_text = self.process_macro(function_key.toolTip())
++            # BoltStation N6: with TCI, the radio makes the RTTY itself (no fldigi
++            # needed to transmit). Off with "rtty_via_tci": false in the settings.
++            if (
++                self.pref.get("rtty_via_tci", True)
++                and host.rig_control is not None
++                and host.rig_control.can_send_rtty()
++            ):
++                host.rig_control.sendrtty(rtty_text, rxafter=rttysendrx)
++                return
++            host.fldigi_util.send_string(rtty_text, rxafter=rttysendrx)
+             return
+         if host.cw:
+             macro_contests = self.process_macro(function_key.toolTip())
 diff --git a/not1mm/radio.py b/not1mm/radio.py
-index 632939e..066813d 100644
+index 67e453e5..8e8ab1a0 100644
 --- a/not1mm/radio.py
 +++ b/not1mm/radio.py
-@@ -158,6 +158,20 @@ class Radio(QObject):
-         if self.cat:
-             self.cat.stopcw()
+@@ -820,6 +820,16 @@ class Radio(QObject):
+         """Queue a CW stop command."""
+         self._call_cat("stopcw")
  
 +    # BoltStation N6: RTTY through the radio's own generator (TCI only)
 +    def can_send_rtty(self) -> bool:
-+        return bool(self.cat) and getattr(self.cat, "interface", "") == "tci" and self.cat.online
++        return self.interface == "tci" and self.online
 +
-+    def sendrtty(self, text: str, rxafter: bool = True) -> bool:
-+        logger.debug("Send RTTY: %s", text)
-+        if self.can_send_rtty():
-+            return self.cat.sendrtty(text, rxafter)
-+        return False
++    def sendrtty(self, text: str, rxafter: bool = True) -> None:
++        self._call_cat("sendrtty", text, rxafter)
 +
-+    def stoprtty(self):
-+        if self.can_send_rtty():
-+            self.cat.stoprtty()
++    def stoprtty(self) -> None:
++        self._call_cat("stoprtty")
 +
      def set_cw_speed(self, speed):
-         logger.debug("Setting CW speed %d", speed)
-         if self.cat:
+         """Queue a CW keyer speed change."""
+         self._call_cat("set_cw_speed", speed)
 diff --git a/test/cat_tci_tests.py b/test/cat_tci_tests.py
-index a52f9e0..9920a64 100644
+index a52f9e0c..9920a644 100644
 --- a/test/cat_tci_tests.py
 +++ b/test/cat_tci_tests.py
 @@ -121,12 +121,19 @@ def test_set_vfo_sends_tci_command(cat):

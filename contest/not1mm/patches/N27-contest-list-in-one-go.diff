@@ -1,5 +1,5 @@
 diff --git a/not1mm/lib/database.py b/not1mm/lib/database.py
-index 57c003d..b12dd90 100644
+index 57c003d2..b12dd905 100644
 --- a/not1mm/lib/database.py
 +++ b/not1mm/lib/database.py
 @@ -305,9 +305,14 @@ class DataBase:
@@ -22,7 +22,7 @@ index 57c003d..b12dd90 100644
          """Creates the ContestInstance table"""
 diff --git a/test/database_start_tests.py b/test/database_start_tests.py
 new file mode 100644
-index 0000000..1498a54
+index 00000000..1498a542
 --- /dev/null
 +++ b/test/database_start_tests.py
 @@ -0,0 +1,34 @@
